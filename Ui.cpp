@@ -1,0 +1,2261 @@
+/* wxWidgets Includes */
+#include <wx/wx.h>
+#include <wx/filedlg.h>
+#include <wx/wfstream.h>
+#include <wx/image.h>
+#include <wx/bitmap.h>
+#include <wx/string.h>
+#include <wx/sizer.h>
+#include <wx/grid.h>
+#include <wx/colour.h>
+#include <wx/brush.h>
+#include <wx/event.h>
+#include <wx/dialog.h>
+#include <wx/arrstr.h>
+#include <wx/combobox.h>
+#include <wx/stc/stc.h>
+
+#include <vector>
+#include <string>
+#include <fstream>
+#include <direct.h>
+
+#include "Top.h"
+#include "Tag.h"
+#include "Attribute.h"
+#include "Entity.h"
+#include "File.h"
+
+/* SQLite Includes */
+#include "sqlite3.h"
+
+/* ========================================================================= */
+/* ================================ Defines ================================ */
+/* ========================================================================= */
+#define	NEW_SCOPE
+
+
+#define GUI_APP_TITLE        "Taggin"
+#define GUI_NO_PARENT_WINDOW NULL
+
+#if defined(_WIN32) || defined(WIN32)
+	#define POPEN  _popen
+	#define PCLOSE _pclose
+
+#elif defined(__unix__)
+	#define POPEN  popen
+	#define PCLOSE pclose
+
+#endif
+
+#define TAGGING_DATABASE_FILEPATH "C:\\Users\\nil\\Documents\\Programming\\programs\\C\\just_a_lil_taggin\\Tags.db"
+
+#define BUFFER_SIZE 128
+
+#define DEEPDANBOORU_ROOT_DIR "G:\\DeepDanbooru\\"
+#undef DEEPDANBOORU_PROJECT_NAME "MyFirstProject"
+#define DEEPDANBOORU_PROJECT_NAME "deepdanbooru-v3-20211112-sgd-e28"
+
+#define DEEPDANBOORU_DATABASE_TABLE_NAME "posts"
+#define DEEPDANBOORU_DATABASE_SELECT_SQL_QUERY(filename_no_ext) "SELECT * FROM " DEEPDANBOORU_DATABASE_TABLE_NAME " WHERE md5='" + filename_no_ext + "';"
+
+#define DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH DEEPDANBOORU_ROOT_DIR PATH_DELIMITOR DEEPDANBOORU_PROJECT_NAME PATH_DELIMITOR "tags.txt"
+#define DEEPDANBOORU_DATABASE_FILEPATH "C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\test.db"
+
+#define PYTHON_PATH "G:\\SD\\stable-diffusion-webui\\venv\\Scripts\\python.exe"
+
+
+#define NEW_TAGS_FILEPATH "new_tags.txt"
+
+/* ========================================================================= */
+/* ================================ Enums ================================== */
+/* ========================================================================= */
+
+enum GUI_IDS
+{
+	GUI_ADD_TAG_BUTTON_ID = wxID_LAST + 1,
+	GUI_ADD_ATTR_BUTTON_ID,
+	GUI_ADD_ENTITY_BUTTON_ID,
+	GUI_SAVE_NEW_ATTRIBUTE_BUTTON_ID,
+	GUI_CANCEL_NEW_ATTRIBUTE_BUTTON_ID,
+	GUI_ID_ATTR_NAME_INPUT,
+	GUI_ID_ATTR_VALUES_INPUT,
+	GUI_ID_ENTITY_ADD_ATTR,
+	GUI_ID_TAG_ENTER,
+	GUI_ID_INTERROGATE_BTN_PRESS,
+	GUI_ID_TAG_CREATION_FORM_ADD_SUGGESTED_TAG,
+	GUI_ID_TAG_CREATION_FORM_REMOVE_TAG,
+	GUI_ID_TAG_CREATION_FORM_EDIT_TAG,
+	GUI_ID_TAG_CREATION_FORM_ADD_ALL_SUGGESTED_TAGS,
+};
+
+enum GUI_FILE_COMMANDS
+{
+	GUI_ID_ADD_FILE = 1,
+	GUI_ID_ADD_TAG,
+	GUI_ID_ADD_ATTRIBUTE,
+	GUI_ID_ADD_ENTITY
+};
+
+/* ========================================================================= */
+/* ================================ Globals ================================ */
+/* ========================================================================= */
+// TODO: Placing absolute list of tags here for now, want to create a new class for it later I think
+#if 1
+std::vector<PFile>   allFiles;
+std::vector<PEntity> allEntities;
+std::vector<PAttr>   allAttributes;
+std::vector<PTag>    allTags;
+#endif
+
+/* ========================================================================= */
+/* ============================== Prototypes =============================== */
+/* ========================================================================= */
+bool DeepDanbooruDoesTagExist(RTag tag);
+
+wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file);
+wxArrayString InterrogateCLIPOnImage(PFile file);
+
+PEntity GetEntity(const PEntity pEntity);
+PEntity GetEntity(const REntity rEntity);
+PEntity GetEntity(const std::string& rEntityName);
+PEntity GetEntity(const wxString& rEntityName);
+PAttr   GetAttribute(const PAttr pAttr);
+PAttr   GetAttribute(const RAttr rAttr);
+PAttr   GetAttribute(const std::string& rAttrName);
+PAttr   GetAttribute(const wxString& rAttrName);
+PTag    GetTag(const PTag pTag);
+PTag    GetTag(const RTag rTag);
+PTag    GetTag(const std::string& rTag);
+PTag    GetTag(const wxString& rTag);
+
+PTag    CreateTag(PTag pTag);
+PTag    CreateTag(RTag rTag);
+PTag    CreateTag(std::string& rTag);
+PTag    CreateTag(wxString& rTag);
+PAttr   CreateAttribute(PAttr pAttr);
+PAttr   CreateAttribute(RAttr rAttr);
+PAttr   CreateAttribute(std::string& rAttrName, std::vector<PTag>& rAttrVals);
+PAttr   CreateAttribute(std::string& rAttrName, std::vector<std::string*>& rAttrVals);
+PAttr   CreateAttribute(std::string& rAttrName, std::vector<wxString*>& rAttrVals);
+PAttr   CreateAttribute(wxString& rAttrName, std::vector<PTag>& rAttrVals);
+PAttr   CreateAttribute(PTag pAttrName, std::vector<PTag>& rAttrVals);
+PAttr   CreateAttribute(RTag rAttrName, std::vector<PTag>& rAttrVals);
+PEntity CreateEntity(PTag pTag);
+PEntity CreateEntity(PTag pTag);
+PEntity CreateEntity(PTag pTag);
+
+/* ========================================================================= */
+/* ============================== Definitions ============================== */
+/* ========================================================================= */
+
+wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
+{
+	// Gather list of suggested tags from CLIP
+	wxArrayString tagsArray;
+	char cszPipeBuffer[BUFFER_SIZE];
+	std::string interrogatedTags = "";
+	std::string interrogatedTag = "";
+	std::string interrogatedTagConfidence = "";
+	std::string temp = "";
+
+	std::string command =
+		// In order to use DeepDanbooru without weird problems, must CD to its directory first
+		"CD /D " DEEPDANBOORU_ROOT_DIR " && "
+		// Python interpreter
+		PYTHON_PATH " "
+		// Python interpreter flags
+		"-m "
+		// DeepDanbooru module to execute
+		"deepdanbooru "
+		// DeepDanbooru command to execute
+		"evaluate " + 
+		// Command arguments
+		// Path to image file
+		file->getAttributeValueStdString("filepath") + " " + 
+		// Path to project
+		"--project-path " DEEPDANBOORU_PROJECT_NAME " "
+		"--allow-folder";
+
+	FILE* pPipe = POPEN(
+		// Command
+		command.c_str(),
+		// Mode
+		"r"
+	);
+
+	if (NULL == pPipe)
+	{
+		wxLogError("Failed to create pipe to interrogate image!");
+	}
+	else
+	{
+		// Skip the first two lines
+		fgets(cszPipeBuffer, sizeof(cszPipeBuffer), pPipe);
+		fgets(cszPipeBuffer, sizeof(cszPipeBuffer), pPipe);
+		fgets(cszPipeBuffer, sizeof(cszPipeBuffer), pPipe);
+		fgets(cszPipeBuffer, sizeof(cszPipeBuffer), pPipe);
+		
+		while (fgets(cszPipeBuffer, sizeof(cszPipeBuffer), pPipe) != NULL)
+		{
+			temp = cszPipeBuffer;
+			interrogatedTag = temp.substr(temp.find(")") + 2);
+			interrogatedTags += interrogatedTag;
+			// TODO: Want to create an explict association between a file's tag and its confidence value
+			// TODO: trim whitespace and then convert to float
+			// TODO: move this over to tag creation
+			interrogatedTagConfidence = temp.substr(temp.find("(") + 1, temp.find(")") - 1);
+			tagsArray.Add(interrogatedTag);
+		}
+		wxString newStr(interrogatedTags);
+		wxLogMessage("interrogation results: %s", newStr);
+
+		PCLOSE(pPipe);
+	}
+
+	return tagsArray;
+}
+
+wxArrayString InterrogateCLIPOnImage(PFile file)
+{
+	// Gather list of suggested tags from CLIP
+	wxArrayString tagsArray;
+	char cszPipeBuffer[128];
+	std::string interrogatedTags = "";
+	std::string interrogatedTag = "";
+	std::string interrogatedTagConfidence = "";
+	std::string temp = "";
+
+	std::string command = 
+		// Python interpreter
+		"G:\\SD\\stable-diffusion-webui\\venv\\Scripts\\python.exe "
+		// Python source file to execute
+		"C:\\Users\\nil\\PycharmProjects\\ai_adven\\clip_interrogator.py "
+		// Program arguments
+		"--action interrogate --image_path " +
+		// Path to image file
+		file->getAttributeValueStdString("filepath");
+
+	FILE* pPipe = POPEN(
+		// Command
+		command.c_str(),
+		// Mode
+		"r"
+	);
+
+	if (NULL == pPipe)
+	{
+		wxLogError("Failed to create pipe to interrogate image!");
+	}
+	else
+	{
+		while (fgets(cszPipeBuffer, sizeof(cszPipeBuffer), pPipe) != NULL)
+		{
+			temp = cszPipeBuffer;
+			interrogatedTag = temp.substr(0, temp.find(" |"));
+			interrogatedTags += temp.substr(0, temp.find(" |"));
+			// TODO: Want to create an explict association between a file's tag and its confidence value
+			// TODO: trim whitespace and then convert to float
+			// TODO: move this over to tag creation
+			interrogatedTagConfidence = temp.substr(temp.find("|"), temp.size());
+			tagsArray.Add(interrogatedTag);
+		}
+		wxString newStr(interrogatedTags);
+		wxLogMessage("interrogation results: %s", newStr);
+
+		PCLOSE(pPipe);
+	}
+
+	return tagsArray;
+}
+
+PEntity GetEntity(const PEntity pEntity)
+{
+	PEntity pEntityRet = NULL;
+	
+	if (NULL != pEntity)
+	{
+		pEntityRet = GetEntity(*pEntity);
+	}
+	
+	return pEntityRet;
+}
+
+PEntity GetEntity(const REntity rEntity)
+{
+	PEntity pEntityRet = NULL;
+
+	for (auto it = allEntities.cbegin(); it != allEntities.cend(); it++)
+	{
+		if (*(*it) == rEntity)
+		{
+			pEntityRet = (*it);
+			break;
+		}
+	}
+
+	return pEntityRet;
+}
+
+PEntity GetEntity(const std::string rEntityName)
+{
+	PEntity pEntityRet = NULL;
+
+	for (auto it = allEntities.cbegin(); it != allEntities.cend(); it++)
+	{
+		if (*(*it)->getAttribute("name")->getName() == rEntityName)
+		{
+			pEntityRet = (*it);
+			break;
+		}
+	}
+
+	return pEntityRet;
+}
+
+PAttr GetAttribute(const PAttr pAttribute)
+{
+	PAttr pAttrRet = NULL;
+
+	if (NULL != pAttribute)
+	{
+		pAttrRet = GetAttribute(*pAttribute);
+	}
+
+	return pAttrRet;
+}
+
+PAttr GetAttribute(const RAttr rAttribute)
+{
+	PAttr pAttrRet = NULL;
+
+	for (auto it = allAttributes.cbegin(); it != allAttributes.cend(); it++) 
+	{
+		if (*(*it) == rAttribute) 
+		{
+			pAttrRet = (*it);
+			break;
+		}
+	}
+
+	return pAttrRet;
+}
+
+PAttr GetAttribute(const std::string& rAttrName)
+{
+	PAttr pAttrRet = NULL;
+
+	for (auto it = allAttributes.cbegin(); it != allAttributes.cend(); it++)
+	{
+		if (*(*it)->getName() == rAttrName)
+		{
+			pAttrRet = (*it);
+			break;
+		}
+	}
+
+	return pAttrRet;
+}
+
+PTag GetTag(const PTag pTag)
+{
+	PTag pTagRet = NULL;
+
+	if (NULL != pTag)
+	{
+		pTagRet = GetTag(*pTag);
+	}
+
+	return pTagRet;
+}
+
+PTag GetTag(const RTag rTag)
+{
+	PTag pTagRet = NULL;
+
+	for (auto it = allTags.cbegin(); it != allTags.cend(); it++)
+	{
+		if (*(*it) == rTag)
+		{
+			pTagRet = (*it);
+			break;
+		}
+	}
+
+	return pTagRet;
+}
+
+PTag GetTag(const std::string& rTagName)
+{
+	PTag pTagRet = NULL;
+
+	for (auto it = allTags.cbegin(); it != allTags.cend(); it++)
+	{
+		if ((*it)->getName() == rTagName)
+		{
+			pTagRet = (*it);
+			break;
+		}
+	}
+
+	return pTagRet;
+}
+
+PTag CreateTag(RTag rTag)
+{
+	PTag pTagRet = NULL;
+
+	pTagRet = GetTag(rTag);
+	if (NULL == pTagRet)
+	{
+		CreateTag(new Tag(rTag));
+	}
+
+	return pTagRet;
+}
+// TODO: Not sure if a copy should be made here
+PTag CreateTag(PTag pTag)
+{
+	PTag pTagRet = NULL;
+
+	pTagRet = GetTag(pTag);
+	if (NULL == pTagRet)
+	{
+		allTags.push_back(pTag);
+		pTagRet = pTag;
+	}
+
+	return pTagRet;
+}
+
+PTag CreateTag(std::string tag)
+{
+	PTag pTagRet = NULL;
+
+	pTagRet = CreateTag(new Tag(tag));
+
+	return pTagRet;
+}
+
+PAttr CreateAttribute(PAttr pAttr)
+{
+	PAttr pAttrRet = NULL;
+
+	pAttrRet = GetAttribute(pAttr);
+	if (NULL == pAttrRet)
+	{
+		allAttributes.push_back(pAttr);
+		pAttrRet = pAttr;
+	}
+
+	return pAttrRet;
+}
+
+PAttr CreateAttribute(PTag pAttrName, std::vector<PTag>& rAttrVals)
+{
+	PAttr pAttrRet = NULL;
+	PAttr pTempAttr = NULL;
+
+	pTempAttr = new Attr(pAttrName, rAttrVals);
+	pAttrRet = GetAttribute(pTempAttr);
+	if (NULL == pAttrRet)
+	{
+		allAttributes.push_back(pTempAttr);
+	}
+	else
+	{
+		delete pTempAttr;
+		pTempAttr = NULL;
+	}
+
+	return pAttrRet;
+}
+
+/* ========================================================================= */
+/* ============================== ImageViewer ============================== */
+/* ========================================================================= */
+class ImageViewer : public wxPanel
+{
+	DECLARE_DYNAMIC_CLASS(ImageViewer);
+
+private:
+	PFile file;
+	wxImage image;
+	wxBitmap bitmapImg;
+
+public:
+	ImageViewer(wxWindow* parent);
+	ImageViewer();
+
+	void PaintEvent(wxPaintEvent& event);
+	void PaintNow();
+	void Render(wxDC& dc);
+	void OnSize(wxSizeEvent& event);
+	void OnKeyPressed(wxKeyEvent& event);
+	void OnClick(wxMouseEvent& rEvent);
+
+	void SetImage(wxString filename, wxBitmapType format);
+	void SetFile(PFile newFile);
+	PFile GetFile();
+
+	DECLARE_EVENT_TABLE();
+};
+
+IMPLEMENT_DYNAMIC_CLASS(ImageViewer, wxPanel);
+
+BEGIN_EVENT_TABLE(ImageViewer, wxPanel)
+
+	EVT_PAINT(ImageViewer::PaintEvent)
+	EVT_SIZE(ImageViewer::OnSize)
+
+END_EVENT_TABLE()
+
+ImageViewer::ImageViewer(wxWindow* parent) : wxPanel(parent)
+{
+
+}
+
+ImageViewer::ImageViewer() : ImageViewer(NULL)
+{
+
+}
+
+void ImageViewer::SetImage(wxString filename, wxBitmapType format)
+{
+	image.LoadFile(filename, format);
+}
+
+void ImageViewer::SetFile(PFile newFile)
+{
+	file = newFile;
+}
+
+PFile ImageViewer::GetFile()
+{
+	return file;
+}
+
+void ImageViewer::Render(wxDC& dc)
+{
+	int width;
+	int height;
+
+	dc.GetSize(&width, &height);
+
+	bitmapImg = wxBitmap(image.Scale(width, height));
+	dc.DrawBitmap(bitmapImg, 0, 0);
+}
+
+void ImageViewer::PaintEvent(wxPaintEvent& event)
+{
+	wxPaintDC dc(this);
+	Render(dc);
+}
+
+void ImageViewer::PaintNow()
+{
+	wxClientDC dc(this);
+	Render(dc);
+}
+
+void ImageViewer::OnSize(wxSizeEvent& event)
+{
+	Refresh();
+	event.Skip();
+}
+
+#define ASCII_ESC_KEY 27
+void ImageViewer::OnKeyPressed(wxKeyEvent& event)
+{
+	if (event.GetKeyCode() == ASCII_ESC_KEY)
+	{
+		// Dismiss the viewer
+
+	}
+}
+
+void ImageViewer::OnClick(wxMouseEvent& rEvent)
+{
+	wxLogMessage("Clicked!");
+	wxObject* object = rEvent.GetEventObject();
+	wxClassInfo* classInfo = object->GetClassInfo();
+	wxClassInfo* thisClassInfo = GetClassInfo();
+	if (object->IsKindOf(thisClassInfo))
+	{
+		wxLogMessage("Clicked on ImageViewer!");
+	}
+}
+
+/* ========================================================================= */
+/* =============================== FilesPanel ============================== */
+/* ========================================================================= */
+class FilesPanel : public wxPanel
+{
+public:
+	FilesPanel(wxWindow* parent);
+	FilesPanel();
+
+	void PaintEvent(wxPaintEvent& event);
+	void PaintNow();
+	void Render(wxDC& dc);
+	void OnSize(wxSizeEvent& event);
+
+	void OnMouse(wxMouseEvent& rEvent);
+	void OnClick(wxMouseEvent& rEvent);
+	void OnEnter(wxMouseEvent& rEvent);
+
+	void AddFile(PFile file);
+
+private:
+	std::vector<PFile> files;
+
+	wxStaticText* text;
+	std::vector<ImageViewer*> images;
+	wxSizer* sizer;
+
+	DECLARE_EVENT_TABLE();
+};
+
+
+FilesPanel::FilesPanel(wxWindow* parent) : wxPanel(parent)
+{
+	text = new wxStaticText(this, wxID_ANY, "Files");
+	wxFont font = text->GetFont();
+	font.SetPointSize(16);
+	text->SetFont(font);
+	sizer = new wxBoxSizer(wxVERTICAL);
+	sizer->Add(text, 0, wxGROW | wxALL, 5);
+	SetSizer(sizer);
+}
+
+FilesPanel::FilesPanel() : FilesPanel(NULL)
+{
+
+}
+
+void FilesPanel::Render(wxDC& dc)
+{
+
+}
+
+void FilesPanel::PaintEvent(wxPaintEvent& event)
+{
+	wxPaintDC dc(this);
+	Render(dc);
+}
+
+void FilesPanel::PaintNow()
+{
+	wxClientDC dc(this);
+	Render(dc);
+}
+
+void FilesPanel::OnSize(wxSizeEvent& event)
+{
+	Refresh();
+	event.Skip();
+}
+
+void FilesPanel::OnMouse(wxMouseEvent& rEvent)
+{
+	wxLogMessage("Mouse event!");
+}
+
+void FilesPanel::OnClick(wxMouseEvent& rEvent)
+{
+	wxLogMessage("Clicked!");
+	wxObject* object = rEvent.GetEventObject();
+	wxClassInfo* classInfo = object->GetClassInfo();
+	if (object->IsKindOf(GetClassInfo()))
+	{
+		wxLogMessage("Clicked on FilesPanel!");
+	}
+}
+
+void FilesPanel::OnEnter(wxMouseEvent& rEvent)
+{
+	wxLogMessage("Entered!");
+}
+
+int AddFileToDatabase(PFile pFile)
+{
+	int nRet = RET_OK;
+	sqlite3* pMainDatabase = NULL;
+	const std::string sFileName = pFile->GetFileName();
+	const std::string sQueryFileStatement = "SELECT filepath FROM files "
+		"WHERE filepath = '" + pFile->getAttributeValueStdString("filepath") + "';";
+	struct sqlite3_stmt* pSelectStatement = NULL;
+	
+	// First check to see if the file already exists in the database
+	// Can only really compare based on filepath
+	if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pMainDatabase) != SQLITE_OK)
+	{
+		wxLogError("Failed to open main database file (%s)", TAGGING_DATABASE_FILEPATH);
+	}
+	else if ((nRet = sqlite3_prepare_v2(pMainDatabase, sQueryFileStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+	{
+		wxLogError("Failed to prepare sql statement: %d", nRet);
+	}
+	else if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
+	{
+		wxLogDebug("File already exists in database");	
+	}
+	else
+	{
+		wxLogDebug("File not found in database - Adding");
+		sqlite3_reset(pSelectStatement);
+
+		const std::string sInsertStatement = "INSERT INTO posts (md5, file_ext, tag_string, tag_count_general) VALUES ('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" + sAllNewTags + "', '1');";
+		sqlite3_exec(
+			pMainDatabase,
+			sInsertStatement.c_str(),
+			NULL,
+			NULL,
+			NULL
+		);
+		//  Create filepath tag if it doesn't already exist
+		const std::string sSelectFilepathTag = "SELECT id FROM tags WHERE val = 'filepath';";
+		if ((nRet = sqlite3_prepare_v2(pMainDatabase, sSelectFilepathTag.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+		{
+			wxLogError("Failed to prepare sql statement: %d", nRet);
+		}
+		else if (sqlite3_step(pSelectStatement) != SQLITE_ROW)
+		{
+			sqlite3_exec(
+				pMainDatabase,
+				"INSERT INTO tags (val) VALUES ('filepath');",
+				NULL,
+				NULL,
+				NULL
+			);
+		}
+	}
+
+	sqlite3_finalize(pSelectStatement);
+
+	if (NULL != pMainDatabase)
+	{
+		sqlite3_close(pMainDatabase);
+	}
+}
+
+void FilesPanel::AddFile(PFile file)
+{
+	files.push_back(file);
+
+	// Show a little thumbnail (not really atm) for the image
+	ImageViewer* imageView = new ImageViewer(this);	
+	imageView->SetFile(file);
+	// TODO: would like to determine file type and pass that in if there's any value in doing so
+	imageView->SetImage(file->getAttributeValueStdString("filepath"), wxBITMAP_TYPE_ANY);
+
+	images.push_back(imageView);
+	sizer->Add(imageView, 1, wxGROW, 10);
+	Layout();
+	Refresh();
+	Update();
+
+	// TODO: bring this into its own function
+	// Check to see if the file needs to be added to the DeepDanbooru database images directory
+	// Take the first two letters of the filename
+	char cszTwoLetterPrefix[3];
+	std::string sFilePath = file->getAttributeValueStdString("filepath");
+	std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+	strncpy_s(
+		cszTwoLetterPrefix, 
+		sizeof(cszTwoLetterPrefix), 
+		sFileName.c_str(),
+		(sFileName.size() >= 2 ? 2 : sFileName.size())
+	);
+
+	// TODO: use C++ code here instead
+	std::string sDeepDanbooruImageFilePath = "C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\images\\" + std::string(cszTwoLetterPrefix) + "\\" + sFileName;
+	FILE* pDeepDanbooruImageFile = fopen(sDeepDanbooruImageFilePath.c_str(), "r");
+	if (NULL == pDeepDanbooruImageFile)
+	{
+		// Need to copy the image over to the DeepDanbooru project directory then
+		std::ifstream src(sFilePath, std::ios::binary);
+
+		// This seems like windows specific code
+		if (_mkdir(sDeepDanbooruImageFilePath.substr(0, sDeepDanbooruImageFilePath.rfind(PATH_DELIMITOR)).c_str()))
+		{
+			switch (errno)
+			{
+				case ENOENT:
+					wxLogError("Failed to create directory for file [%s]", sDeepDanbooruImageFilePath);
+					break;
+
+				case EEXIST:
+				default:
+					break;
+			}
+		}
+
+		std::ofstream dst(sDeepDanbooruImageFilePath, std::ios::binary);
+		dst << src.rdbuf();
+	}
+	else
+	{
+		fclose(pDeepDanbooruImageFile);
+	}
+}
+
+BEGIN_EVENT_TABLE(FilesPanel, wxPanel)
+
+	EVT_PAINT(FilesPanel::PaintEvent)
+	EVT_SIZE(FilesPanel::OnSize)
+
+END_EVENT_TABLE()
+
+
+/* ========================================================================= */
+/* ============================ TagCreationForm ============================ */
+/* ========================================================================= */
+
+class TagCreationForm : public wxDialog
+{
+public:
+	         TagCreationForm();
+	         TagCreationForm(wxWindow* pParent, PFile pSelectedFile);
+
+	wxString GetInputTagValueAtIndex(int nIndex);
+	int      GetNumInputTagValues(void);
+
+	/**
+	 * This handler captures the enter key press while the tag input box is selected 
+	 * and moves the entered text over to the list box containing the selected file's total tags
+	 */
+	void     OnTagEnter(wxCommandEvent& rEvent);
+
+	/**
+	 * This handler captures a press of the Interrogate button and performs a CLIP interrogation of 
+	 * the selected file for its keywords/tags. Upon receiving the response from the CLIP, the tags 
+	 * returned will populate the list of suggested tags box
+	 */
+	void     OnInterrogateBtnPress(wxCommandEvent& rEvent);
+
+	void     OnAddSuggestedTagBtnPress(wxCommandEvent& rEvent);
+
+	void     OnRemoveTagBtnPress(wxCommandEvent& rEvent);
+
+	void     OnEditTagBtnPress(wxCommandEvent& rEvent);
+
+	void     OnAddAllSuggestedTagsBtnPress(wxCommandEvent& rEvent);
+
+private:
+	wxSizer* m_pDiagSizer;
+		wxSizer* m_pTagInputSizer;
+			wxStaticText* m_pTagInputLabel;
+			wxTextCtrl* m_pTagInput;
+
+		wxSizer* m_pTagsListSizer;
+			wxSizer* m_pSuggestedTagsListSizer;
+				wxStaticText* m_pSuggestedTagsListLabel;
+				wxListBox* m_pSuggestedTagsList;
+				wxButton* m_pInterrogateBtn;
+
+			wxSizer* m_pTagsManipulatorBtnSizer;
+				wxButton* m_pAddSuggestedTagBtn;
+				wxButton* m_pRemoveTagBtn;
+				wxButton* m_pEditTagBtn;
+				wxButton* m_pAddAllSuggestedTagsBtn;
+
+			wxSizer* m_pFileTagsListSizer;
+				wxStaticText* m_pFileTagsListLabel;
+				wxListBox* m_pFileTagsList;
+
+		wxSizer* m_pButtonsSizer;
+
+	PFile m_pSelectedFile;
+
+	bool m_bInterrogationInProgress;
+		
+	void AddSuggestedTagByIdx(int nIdx);
+
+	DECLARE_EVENT_TABLE();
+};
+
+BEGIN_EVENT_TABLE(TagCreationForm, wxDialog)
+	EVT_TEXT_ENTER(GUI_ID_TAG_ENTER, TagCreationForm::OnTagEnter)
+	EVT_BUTTON(GUI_ID_INTERROGATE_BTN_PRESS, TagCreationForm::OnInterrogateBtnPress)
+	EVT_BUTTON(GUI_ID_TAG_CREATION_FORM_ADD_SUGGESTED_TAG, TagCreationForm::OnAddSuggestedTagBtnPress)
+	EVT_BUTTON(GUI_ID_TAG_CREATION_FORM_REMOVE_TAG, TagCreationForm::OnRemoveTagBtnPress)
+	EVT_BUTTON(GUI_ID_TAG_CREATION_FORM_ADD_ALL_SUGGESTED_TAGS, TagCreationForm::OnAddAllSuggestedTagsBtnPress)
+END_EVENT_TABLE()
+
+TagCreationForm::TagCreationForm(wxWindow* pParent, PFile pSelectedFile) : wxDialog(pParent, wxID_ANY, "Create Tag")
+{
+	m_pSelectedFile = pSelectedFile;
+	m_bInterrogationInProgress = false;
+
+	/* ==================== Tag Input ====================*/
+	m_pTagInputSizer = new wxBoxSizer(wxHORIZONTAL);
+	m_pTagInputLabel = new wxStaticText(this, wxID_ANY, "Enter new tag:");
+	m_pTagInput = new wxTextCtrl(this, GUI_ID_TAG_ENTER, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
+
+	wxArrayString options;
+	for (int i = 0; i < allTags.size(); i++)
+	{
+		options.Add(allTags.at(i)->getName());
+	}
+	m_pTagInput->AutoComplete(options);
+
+
+	m_pTagInputSizer->Add(m_pTagInputLabel, 0, wxALL, 5);
+	m_pTagInputSizer->Add(m_pTagInput, 1, wxEXPAND | wxALL, 5);
+
+
+	/* ==================== Suggested Tags ====================*/
+	m_pSuggestedTagsListSizer = new wxBoxSizer(wxVERTICAL);
+	m_pSuggestedTagsListLabel = new wxStaticText(this, wxID_ANY, "Suggested Tags");
+	m_pSuggestedTagsList = new wxListBox(this, wxID_ANY);
+	m_pInterrogateBtn = new wxButton(this, GUI_ID_INTERROGATE_BTN_PRESS, "Interrogate");
+
+	
+
+	m_pSuggestedTagsListSizer->Add(m_pSuggestedTagsListLabel, 0, wxBOTTOM | wxALIGN_CENTER, 2);
+	m_pSuggestedTagsListSizer->Add(m_pSuggestedTagsList, 1, wxGROW);
+	m_pSuggestedTagsListSizer->Add(m_pInterrogateBtn, 0, wxGROW);
+
+	/* ==================== Tag Manipulators ====================*/
+	m_pTagsManipulatorBtnSizer = new wxBoxSizer(wxVERTICAL);
+	m_pAddSuggestedTagBtn = new wxButton(this, GUI_ID_TAG_CREATION_FORM_ADD_SUGGESTED_TAG, "Add Tag [->]");
+	m_pRemoveTagBtn = new wxButton(this, GUI_ID_TAG_CREATION_FORM_REMOVE_TAG, "Remove Tag [X]");
+	m_pEditTagBtn = new wxButton(this, GUI_ID_TAG_CREATION_FORM_EDIT_TAG, "Edit Tag");
+	m_pAddAllSuggestedTagsBtn = new wxButton(this, GUI_ID_TAG_CREATION_FORM_ADD_ALL_SUGGESTED_TAGS, "Add All");
+
+	m_pTagsManipulatorBtnSizer->Add(m_pAddSuggestedTagBtn, 0, wxGROW);
+	m_pTagsManipulatorBtnSizer->Add(m_pRemoveTagBtn, 0, wxGROW);
+	m_pTagsManipulatorBtnSizer->Add(m_pEditTagBtn, 0, wxGROW);
+	m_pTagsManipulatorBtnSizer->Add(m_pAddAllSuggestedTagsBtn, 0, wxGROW);
+
+	/* ==================== File Tags ====================*/
+	m_pFileTagsListSizer = new wxBoxSizer(wxVERTICAL);
+	m_pFileTagsListLabel = new wxStaticText(this, wxID_ANY, "File tags");
+	m_pFileTagsList = new wxListBox(this, wxID_ANY);
+
+	m_pFileTagsListSizer->Add(m_pFileTagsListLabel, 0, wxBOTTOM | wxALIGN_CENTER, 2);
+	m_pFileTagsListSizer->Add(m_pFileTagsList, 1, wxGROW);
+
+
+	/* ==================== Tags List ====================*/
+	m_pTagsListSizer = new wxBoxSizer(wxHORIZONTAL);
+	m_pTagsListSizer->Add(m_pSuggestedTagsListSizer, 1, wxGROW | wxALL, 5);
+	m_pTagsListSizer->Add(m_pTagsManipulatorBtnSizer, 1, wxGROW | wxALL, 5);
+	m_pTagsListSizer->Add(m_pFileTagsListSizer, 1, wxGROW | wxALL, 5);
+
+
+	/* ==================== Buttons ====================*/
+	m_pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
+
+
+	/* ==================== Dialog ====================*/
+	m_pDiagSizer = new wxBoxSizer(wxVERTICAL);
+	m_pDiagSizer->Add(m_pTagInputSizer, 0, wxALIGN_CENTER);
+	m_pDiagSizer->Add(m_pTagsListSizer, 1, wxALIGN_CENTER);
+	m_pDiagSizer->Add(m_pButtonsSizer, 0, wxALIGN_RIGHT);
+
+	SetSizer(m_pDiagSizer);
+	Fit();
+}
+
+void TagCreationForm::AddSuggestedTagByIdx(int nIdx)
+{
+	if (NULL == m_pFileTagsList)
+	{
+
+	}
+	else if (nIdx < 0 || nIdx >= m_pSuggestedTagsList->GetCount())
+	{
+		// maybe make a debug print here
+	}
+	else
+	{
+		const wxString selectedTagValue = m_pSuggestedTagsList->GetString(nIdx);
+		if (m_pFileTagsList->FindString(selectedTagValue) == wxNOT_FOUND)
+		{
+			m_pFileTagsList->Append(selectedTagValue);
+		}
+	}
+}
+
+void TagCreationForm::OnTagEnter(wxCommandEvent& rEvent)
+{
+	if ((NULL != m_pTagInput) && (NULL != m_pFileTagsList))
+	{
+		m_pFileTagsList->Append(m_pTagInput->GetValue());
+		m_pTagInput->Clear();
+		m_pFileTagsList->Refresh();
+		m_pTagInput->Refresh();
+	}
+	rEvent.Skip();
+}
+
+void TagCreationForm::OnInterrogateBtnPress(wxCommandEvent& rEvent)
+{
+	if (NULL != m_pSelectedFile)
+	{
+		// TODO: run this in its own thread - it takes a while to process and freezes up the client
+		//wxArrayString suggestedTagsArray = InterrogateCLIPOnImage(m_pSelectedFile);
+		wxArrayString suggestedTagsArray = DeepDanbooruInterrogateCLIPOnImage(m_pSelectedFile);
+		if (suggestedTagsArray.size() > 0)
+		{
+			m_pSuggestedTagsList->InsertItems(suggestedTagsArray, 0);
+		}
+	}
+}
+
+void TagCreationForm::OnAddSuggestedTagBtnPress(wxCommandEvent& rEvent)
+{
+	if (NULL == m_pSuggestedTagsList)
+	{
+		wxLogError("List of suggested tags is NULL");
+	}
+	else
+	{
+		const int nSelectedTagIdx = m_pSuggestedTagsList->GetSelection();
+		if (nSelectedTagIdx < 0 || nSelectedTagIdx >= m_pSuggestedTagsList->GetCount())
+		{
+			wxLogError(
+				"Index of selected suggested tag (%d) falls out of bounds [0, %d]", 
+				nSelectedTagIdx, 
+				m_pSuggestedTagsList->GetCount() - 1
+			);
+		}
+		else
+		{
+			AddSuggestedTagByIdx(nSelectedTagIdx);
+		}
+	}
+}
+
+void TagCreationForm::OnRemoveTagBtnPress(wxCommandEvent& rEvent)
+{
+	
+	if (NULL == m_pFileTagsList)
+	{
+		wxLogError("List of file tags is NULL");
+	}
+	else
+	{
+		const int nSelectedTagIdx = m_pFileTagsList->GetSelection();
+		if (nSelectedTagIdx < 0 || nSelectedTagIdx >= m_pFileTagsList->GetCount())
+		{
+			wxLogError(
+				"Index of selected file tag (%d) falls out of bounds [0, %d]",
+				nSelectedTagIdx,
+				m_pFileTagsList->GetCount() - 1
+			);
+		}
+		else
+		{
+			m_pFileTagsList->Delete(nSelectedTagIdx);
+		}
+	}
+}
+
+void TagCreationForm::OnEditTagBtnPress(wxCommandEvent& rEvent)
+{
+
+}
+
+void TagCreationForm::OnAddAllSuggestedTagsBtnPress(wxCommandEvent& rEvent)
+{
+	if (NULL == m_pSuggestedTagsList)
+	{
+
+	}
+	else
+	{
+		for (int i = 0; i < m_pSuggestedTagsList->GetCount(); i++)
+		{
+			AddSuggestedTagByIdx(i);
+		}
+	}
+}
+
+wxString TagCreationForm::GetInputTagValueAtIndex(int nIndex)
+{
+	wxString attrValRet;
+
+	if ((NULL != m_pFileTagsList) && (nIndex >= 0) && (nIndex < m_pFileTagsList->GetCount()))
+	{
+		attrValRet = m_pFileTagsList->GetString(nIndex);
+	}
+
+	return attrValRet;
+}
+
+int TagCreationForm::GetNumInputTagValues(void)
+{
+	int nNumAttrsRet = -1;
+
+	if (NULL != m_pFileTagsList)
+	{
+		nNumAttrsRet = m_pFileTagsList->GetCount();
+	}
+
+	return nNumAttrsRet;
+}
+
+/* ========================================================================= */
+/* ============================= FileTagsPanel ============================= */
+/* ========================================================================= */
+class FileTagsPanel : public wxPanel
+{
+	DECLARE_DYNAMIC_CLASS(FilesTagPanel);
+
+public:
+	FileTagsPanel();
+	FileTagsPanel(wxWindow* pParent);
+
+	void OnSize(wxSizeEvent& rEvent);
+
+	void OnAddTagBtnClick(wxCommandEvent& rEvent);
+
+	void SetSelectedFile(PFile pFile);
+	void PopulateTags(PFile pFile);
+
+private:
+	PFile m_pSelectedFile;
+	wxButton* m_pAddTagBtn;
+	wxSizer* m_pSizer;
+	wxListBox* m_pTagsList;
+	wxStaticText* m_pText;
+
+	DECLARE_EVENT_TABLE();
+};
+
+IMPLEMENT_DYNAMIC_CLASS(FileTagsPanel, wxPanel);
+
+BEGIN_EVENT_TABLE(FileTagsPanel, wxPanel)
+	EVT_SIZE(FileTagsPanel::OnSize)
+	EVT_BUTTON(GUI_ADD_TAG_BUTTON_ID, FileTagsPanel::OnAddTagBtnClick)	
+END_EVENT_TABLE()
+
+FileTagsPanel::FileTagsPanel() : FileTagsPanel(NULL)
+{
+
+}
+
+FileTagsPanel::FileTagsPanel(wxWindow* pParent) : wxPanel(pParent)
+{
+	m_pSizer = new wxBoxSizer(wxVERTICAL);
+	m_pText = new wxStaticText(this, wxID_ANY, "Tags");
+	wxFont font = m_pText->GetFont();
+	font.SetPointSize(16);
+	m_pText->SetFont(font);
+	m_pTagsList = new wxListBox(this, wxID_ANY);
+	m_pAddTagBtn = new wxButton(this, GUI_ADD_TAG_BUTTON_ID, "Add Tag");
+	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pSizer->Add(m_pTagsList, 1, wxGROW);
+	m_pSizer->Add(m_pAddTagBtn);
+	SetSizer(m_pSizer);
+
+	Layout();
+	Refresh();
+	Update();
+}
+
+void FileTagsPanel::SetSelectedFile(PFile file)
+{
+	m_pSelectedFile = file;
+}
+
+bool DeepDanbooruDoesTagExist(RTag rTag)
+{
+	// TODO: Use C++ style instead
+	FILE* pDeepDanbooruTagsFile = fopen(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH, "a+");
+	bool bTagFound = false;
+	if (pDeepDanbooruTagsFile == NULL)
+	{
+		wxLogError("%s file does not exist!", DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
+	}
+	else
+	{
+		char cszTagsBuffer[BUFFER_SIZE];
+		// TODO: Could simply check if the tag exists in the program's list of tags, would have 
+		// to make sure that if a tag is added to this list then it was also added to the tags.txt
+		// file.
+		// Check to see if the new tags exist in the DeepDanbooru's tags.txt file
+		while (fgets(cszTagsBuffer, sizeof(cszTagsBuffer), pDeepDanbooruTagsFile))
+		{
+			if (strstr(cszTagsBuffer, rTag.getName().c_str()) == rTag.getName().c_str())
+			{
+				bTagFound = true;
+				break;
+			}
+		}
+
+		fclose(pDeepDanbooruTagsFile);
+	}
+
+	return bTagFound;
+}
+
+void DeepDanbooruAddTagtoTagsTextFile(RTag rTag)
+{
+	std::fstream tagsFile(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
+	std::string sTags;
+	tagsFile >> sTags;
+	if (sTags.at(sTags.size() - 1) != '\n')
+	{
+		tagsFile << '\n';
+	}
+	tagsFile << rTag.getName() << '\n';
+}
+
+void DeepDanbooruAddTagToDatabase(RTag rTag)
+{
+
+}
+
+void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
+{
+	if (NULL != m_pSelectedFile)
+	{
+		TagCreationForm* pTagCreateDiag = new TagCreationForm(this, m_pSelectedFile);
+		int nCommand = pTagCreateDiag->ShowModal();
+		// Pressing Cancel on the dialog box will return an empty string
+		if (wxID_OK == nCommand)
+		{
+			bool bTagFound = false;
+			wxArrayString sNewTags;
+			wxString sTagValue;
+			PTag pTag = NULL;
+			for (int i = 0; i < pTagCreateDiag->GetNumInputTagValues(); i++)
+			{
+				sTagValue = pTagCreateDiag->GetInputTagValueAtIndex(i);
+				if (sTagValue != wxEmptyString)
+				{
+					pTag = CreateTag(sTagValue.ToStdString());
+					m_pSelectedFile->addTag(pTag);
+				}
+
+				// Also record new tags
+				// TODO: Could simply check if the tag exists in the program's list of tags, would have 
+				// to make sure that if a tag is added to this list then it was also added to the tags.txt
+				// file.
+				// Check to see if the new tags exist in the DeepDanbooru's tags.txt file
+				bTagFound = DeepDanbooruDoesTagExist(*pTag);
+				if (!bTagFound)
+				{
+					// TODO: don't mix C and C++ file manipulation stuff, just stick with C++ here
+					sNewTags.Add(sTagValue);
+					//std::ofstream tagstxt(pDeepDanbooruTagsFile);
+					//tagstxt << sTagValue << "\n";
+				}
+			}
+
+			PopulateTags(m_pSelectedFile);
+
+			{
+				// Write the new tags to a file, will later be used to train the CLIP model
+				std::ofstream newTagsFile(NEW_TAGS_FILEPATH);
+				for (int i = 0; i < sNewTags.size(); i++)
+				{
+					newTagsFile << sNewTags[i] << "\n";
+				}
+			}
+
+			
+
+
+			// TOOD: throw all of this into a function, don't want to automatically add tags to the database 
+			//       anymore. This will be done on some explicit action to train the CLIP model
+			// Need to make sure that the tags added to the file here are also added to the DeepDanbooru database
+			sqlite3* pDeepDanbooruDb = NULL;
+			const std::string sFilePath = m_pSelectedFile->getAttributeValueStdString("filepath");
+			const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+			const std::string sFileNameOnly = sFileName.substr(0, sFileName.rfind("."));
+			const std::string sSqlStatement = "SELECT * FROM posts WHERE md5 = '" + sFileNameOnly + "';";
+			struct sqlite3_stmt* pSelectStatement = NULL;
+			int nRet = RET_OK;
+			if (sqlite3_open(DEEPDANBOORU_DATABASE_FILEPATH, &pDeepDanbooruDb) != SQLITE_OK)
+			{
+				wxLogError("Failed to open DeepDanbooru database file (%s)", DEEPDANBOORU_DATABASE_FILEPATH);
+			}
+			else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, sSqlStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+			{
+				wxLogError("Failed to prepare sql statement: %d", nRet);
+			}
+			else
+			{
+				// Concatenate all new tags into a single string
+				std::string sAllNewTags = "";
+				const int nNumTags = pTagCreateDiag->GetNumInputTagValues();
+				for (int i = 0; i < nNumTags; i++)
+				{
+					sAllNewTags += pTagCreateDiag->GetInputTagValueAtIndex(i) + (i < (nNumTags - 1) ? + " " : "");
+				}
+
+				if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
+				{
+					const std::string sUpdateStatement = "UPDATE posts SET tag_string = tag_string + ' " + sAllNewTags + "' WHERE md5 = '" + sFileNameOnly + "';";
+					wxLogDebug("Record found");
+					sqlite3_exec(
+						pDeepDanbooruDb,
+						sUpdateStatement.c_str(),
+						NULL,
+						NULL,
+						NULL
+					);
+				}
+				else
+				{
+					wxLogDebug("Record not found");
+					sqlite3_reset(pSelectStatement);
+
+					const std::string sFileExtOnly = sFileName.substr(sFileName.rfind(".") + 1);
+					const std::string sInsertStatement = "INSERT INTO posts (md5, file_ext, tag_string, tag_count_general) VALUES ('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" + sAllNewTags + "', '1');";
+					sqlite3_exec(
+						pDeepDanbooruDb,
+						sInsertStatement.c_str(),
+						NULL,
+						NULL,
+						NULL
+					);
+				}
+			}
+			
+			sqlite3_finalize(pSelectStatement);
+
+			if (NULL != pDeepDanbooruDb)
+			{
+				sqlite3_close(pDeepDanbooruDb);
+			}
+		}
+
+		pTagCreateDiag->Destroy();
+	}
+
+	rEvent.Skip();
+}
+
+void FileTagsPanel::PopulateTags(PFile file)
+{
+	if (NULL == file)
+	{
+		wxLogError("Incoming file is NULL");
+	}
+	else
+	{
+		m_pTagsList->Clear();
+
+		wxArrayString tagsArray;
+		const std::vector<PTag> tags = file->getTags();
+		for (int i = 0; i < tags.size(); i++)
+		{
+			tagsArray.Add(tags.at(i)->getName());
+		}
+
+		if (tagsArray.size() > 0)
+		{
+			m_pTagsList->InsertItems(tagsArray, 0);
+		}
+	}
+}
+
+void FileTagsPanel::OnSize(wxSizeEvent& event)
+{
+	Refresh();
+	event.Skip();
+}
+
+
+/* ========================================================================= */
+/* ========================== CreateAttributeForm ========================== */
+/* ========================================================================= */
+
+class AttributeCreationForm : public wxDialog
+{
+public:
+	AttributeCreationForm();
+	AttributeCreationForm(wxWindow* pParent);
+
+	wxString GetInputAttrName(void);
+	wxString GetInputAttrValueAtIndex(int nIndex);
+	int      GetNumInputAttrValues(void);
+
+private:
+	wxTextCtrl* m_pAttrNameInput;
+	wxStyledTextCtrl* m_pAttrValuesInput;
+
+	wxSizer* m_pDiagSizer;
+	wxSizer* m_pAttrInputSizer;
+	wxSizer* m_pButtonsSizer;
+};
+
+AttributeCreationForm::AttributeCreationForm(wxWindow* pParent) : wxDialog(pParent, wxID_ANY, "Create Attribute")
+{
+	m_pAttrNameInput = new wxTextCtrl(this, GUI_ID_ATTR_NAME_INPUT, "Enter Attribute Name...");
+	m_pAttrValuesInput = new wxStyledTextCtrl(this, GUI_ID_ATTR_VALUES_INPUT, wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE);
+
+	wxArrayString options;
+	for (int i = 0; i < allTags.size(); i++)
+	{
+		options.Add(allTags.at(i)->getName());
+	}
+	m_pAttrValuesInput->AutoComplete(options);
+
+	m_pDiagSizer = new wxBoxSizer(wxVERTICAL);
+	m_pAttrInputSizer = new wxBoxSizer(wxHORIZONTAL);
+
+	m_pAttrInputSizer->Add(m_pAttrNameInput, 1, wxGROW | wxLEFT | wxTOP | wxBOTTOM, 10);
+	m_pAttrInputSizer->Add(m_pAttrValuesInput, 1, wxGROW | wxRIGHT | wxTOP | wxBOTTOM, 10);
+
+	m_pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
+
+	m_pDiagSizer->Add(m_pAttrInputSizer, 1, wxALIGN_CENTER);
+	m_pDiagSizer->Add(m_pButtonsSizer, 1, wxALIGN_RIGHT);
+
+	SetSizer(m_pDiagSizer);
+}
+
+wxString AttributeCreationForm::GetInputAttrName(void)
+{
+	wxString attrNameRet;
+
+	if (NULL != m_pAttrNameInput)
+	{
+		attrNameRet = m_pAttrNameInput->GetValue();
+	}
+
+	return attrNameRet;
+}
+
+wxString AttributeCreationForm::GetInputAttrValueAtIndex(int nIndex)
+{
+	wxString attrValRet;
+
+	if ((NULL != m_pAttrValuesInput) && (nIndex >= 0) && (nIndex < m_pAttrValuesInput->GetNumberOfLines()))
+	{
+		attrValRet = m_pAttrValuesInput->GetLineText(nIndex);
+	}
+
+	return attrValRet;
+}
+
+int AttributeCreationForm::GetNumInputAttrValues(void)
+{
+	int nNumAttrsRet = -1;
+
+	if (NULL != m_pAttrValuesInput)
+	{
+		nNumAttrsRet = m_pAttrValuesInput->GetNumberOfLines();
+	}
+
+	return nNumAttrsRet;
+}
+
+
+/* ========================================================================= */
+/* ========================== FileAttributesPanel ========================== */
+/* ========================================================================= */
+class FileAttributesPanel : public wxPanel
+{
+public:
+	FileAttributesPanel(wxWindow* pParent);
+
+	void OnSize(wxSizeEvent& rEvent);
+
+	void OnAddAttrBtnClick(wxCommandEvent& rEvent);
+
+	void SetSelectedFile(PFile pFile);
+	void PopulateAttributes(PFile pFile);
+
+private:
+	PFile m_pSelectedFile;
+	wxButton* m_pAddAttrBtn;
+	wxSizer* m_pSizer;
+	wxListBox* m_pAttrsList;
+	wxStaticText* m_pText;
+
+	AttributeCreationForm* m_pAttrForm;
+
+	void OnSaveNewAttrBtnClick(wxCommandEvent& rEvent);
+	void OnCancelNewAttrBtnClick(wxCommandEvent& rEvent);
+
+	DECLARE_EVENT_TABLE();
+};
+
+BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
+	EVT_SIZE(FileAttributesPanel::OnSize)
+	EVT_BUTTON(GUI_ADD_ATTR_BUTTON_ID, FileAttributesPanel::OnAddAttrBtnClick)
+END_EVENT_TABLE()
+
+FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : wxPanel(pParent)
+{
+	m_pAttrForm = NULL;
+
+	m_pSizer = new wxBoxSizer(wxVERTICAL);
+	m_pText = new wxStaticText(this, wxID_ANY, "Attributes");
+	wxFont font = m_pText->GetFont();
+	font.SetPointSize(16);
+	m_pText->SetFont(font);
+	m_pAttrsList = new wxListBox(this, wxID_ANY);
+	m_pAddAttrBtn = new wxButton(this, GUI_ADD_ATTR_BUTTON_ID, "Add Attribute");
+	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pSizer->Add(m_pAttrsList, 1, wxGROW);
+	m_pSizer->Add(m_pAddAttrBtn);
+	SetSizer(m_pSizer);
+
+	Layout();
+	Refresh();
+	Update();
+}
+
+void FileAttributesPanel::SetSelectedFile(PFile file)
+{
+	m_pSelectedFile = file;
+}
+
+#if NO_LONGER_USED
+// TODO: Create a new wxDialog derived class for this
+// Done
+wxDialog* CreateAttributeFormDialog(wxWindow* pParent)
+{
+	wxDialog* pAttrFormDiag = new wxDialog(pParent, wxID_ANY, "Create Attribute");
+	wxTextCtrl* pAttrNameInput = new wxTextCtrl(pAttrFormDiag, GUI_ID_ATTR_NAME_INPUT, "Enter Attribute Name...");
+	wxTextCtrl* pAttrValuesInput = new wxTextCtrl(pAttrFormDiag, GUI_ID_ATTR_VALUES_INPUT, "Enter Attribute Value(s)...", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE);
+	//wxButton* pCancelBtn = new wxButton(pEntityFormDiag, wxCANCEL, "Cancel");
+	//wxButton* pSaveBtn = new wxButton(pEntityFormDiag, wxOK, "Save");
+	wxSizer* pDiagSizer = new wxBoxSizer(wxVERTICAL);
+	wxSizer* pAttrInputSizer = new wxBoxSizer(wxHORIZONTAL);
+	//wxSizer* pButtonSizer = new wxBoxSizer(wxHORIZONTAL);
+
+	pAttrInputSizer->Add(pAttrNameInput, 1, wxGROW | wxLEFT | wxTOP | wxBOTTOM, 10);
+	pAttrInputSizer->Add(pAttrValuesInput, 1, wxGROW | wxRIGHT | wxTOP | wxBOTTOM, 10);
+	//pButtonSizer->Add(pCancelBtn, 1, wxEXPAND | wxALL, 5);
+	//pButtonSizer->Add(pSaveBtn, 1, wxEXPAND | wxALL, 5);
+
+	wxSizer* pButtonSizer2 = pAttrFormDiag->CreateButtonSizer(wxOK | wxCANCEL);
+
+	pDiagSizer->Add(pAttrInputSizer, 1, wxALIGN_CENTER);
+	pDiagSizer->Add(pButtonSizer2, 1, wxALIGN_RIGHT);
+	pAttrFormDiag->SetSizer(pDiagSizer);
+
+	return pAttrFormDiag;
+}
+#endif
+
+void FileAttributesPanel::OnAddAttrBtnClick(wxCommandEvent& rEvent)
+{
+	if (NULL != m_pSelectedFile)
+	{
+		m_pAttrForm = new AttributeCreationForm(this);
+
+		if (m_pAttrForm->ShowModal() == wxID_OK)
+		{
+			PTag pAttrName = CreateTag(m_pAttrForm->GetInputAttrName().ToStdString());
+			// TODO: Check if the attribute name already exists, if so then suggest it but don't force
+			std::vector<PTag> attrValues;
+
+			// First gather all of the attribute values and put them into a vector
+			// The attribute values (which are wxStrings) will be converted to Tag* objects and 
+			// will be added to the global list of tags.
+			for (int i = 0; i < m_pAttrForm->GetNumInputAttrValues(); i++)
+			{
+				attrValues.push_back(CreateTag(m_pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+			}
+
+			PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
+			m_pSelectedFile->addAttribute(pNewAttribute);
+			PopulateAttributes(m_pSelectedFile);
+		}
+
+		m_pAttrForm->Destroy();
+		m_pAttrForm = NULL;
+	}
+
+	rEvent.Skip();
+}
+
+void FileAttributesPanel::PopulateAttributes(PFile file)
+{
+	if (NULL == file)
+	{
+		wxLogError("Incoming file is NULL");
+	}
+	else
+	{
+		m_pAttrsList->Clear();
+
+		wxArrayString attrsArray;
+		const std::vector<PAttr> attrs = file->getAttributes();
+		wxString attrStr;
+		PAttr attr;
+		for (int i = 0; i < attrs.size(); i++)
+		{
+			attr = attrs.at(i);
+			attrStr = attr->getName()->getName() + " : ";
+			for (int q = 0; q < attr->getVals().size(); q++)
+			{
+				attrStr += attr->getVals().at(q)->getName();
+				if (q != (attr->getVals().size() - 1))
+				{
+					attrStr += ", ";
+				}
+			}
+			attrsArray.Add(attrStr);
+		}
+
+		m_pAttrsList->InsertItems(attrsArray, 0);
+	}
+}
+
+void FileAttributesPanel::OnSize(wxSizeEvent& event)
+{
+	Refresh();
+	event.Skip();
+}
+
+/* ========================================================================= */
+/* =========================== FileEntitiesPanel =========================== */
+/* ========================================================================= */
+class FileEntitiesPanel : public wxPanel
+{
+	DECLARE_DYNAMIC_CLASS(FileEntitiesPanel);
+
+public:
+	FileEntitiesPanel(wxWindow* pParent);
+	FileEntitiesPanel();
+
+	void OnSize(wxSizeEvent& rEvent);
+
+	void OnAddEntityBtnClick(wxCommandEvent& rEvent);
+
+	PFile GetSelectedFile(void);
+	void SetSelectedFile(PFile pFile);
+	void PopulateEntities(PFile pFile);
+
+	//void OnEntityCreateAttr(wxCommandEvent& rEvent);
+
+private:
+	PFile m_pSelectedFile;
+	wxButton* m_pAddEntityBtn;
+	wxSizer* m_pSizer;
+	wxListBox* m_pEntitiesList;
+	wxStaticText* m_pText;
+
+	AttributeCreationForm* m_pAttrForm;
+
+	DECLARE_EVENT_TABLE();
+};
+
+IMPLEMENT_DYNAMIC_CLASS(FileEntitiesPanel, wxPanel);
+
+BEGIN_EVENT_TABLE(FileEntitiesPanel, wxPanel)
+	EVT_SIZE(FileEntitiesPanel::OnSize)
+	EVT_BUTTON(GUI_ADD_ENTITY_BUTTON_ID, FileEntitiesPanel::OnAddEntityBtnClick)
+END_EVENT_TABLE()
+
+FileEntitiesPanel::FileEntitiesPanel() : FileEntitiesPanel(NULL)
+{
+
+}
+
+FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : wxPanel(pParent)
+{
+	m_pSizer = new wxBoxSizer(wxVERTICAL);
+	m_pText = new wxStaticText(this, wxID_ANY, "Entities");
+	wxFont font = m_pText->GetFont();
+	font.SetPointSize(16);
+	m_pText->SetFont(font);
+	m_pEntitiesList = new wxListBox(this, wxID_ANY);
+	m_pAddEntityBtn = new wxButton(this, GUI_ADD_ENTITY_BUTTON_ID, "Add Entity");
+	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pSizer->Add(m_pEntitiesList, 1, wxGROW);
+	m_pSizer->Add(m_pAddEntityBtn);
+	SetSizer(m_pSizer);
+
+	Layout();
+	Refresh();
+	Update();
+}
+
+PFile FileEntitiesPanel::GetSelectedFile(void)
+{
+	return m_pSelectedFile;
+}
+
+void FileEntitiesPanel::SetSelectedFile(PFile file)
+{
+	m_pSelectedFile = file;
+}
+
+void OnEntityCreateAttr(wxCommandEvent& rEvent)
+{
+	// TODO: Avoid dynamic casts
+	FileEntitiesPanel* pThis = wxDynamicCast(wxDynamicCast(rEvent.GetEventObject(), wxDialog)->GetParentForModalDialog(), FileEntitiesPanel);
+	if (NULL != pThis->GetSelectedFile())
+	{
+		AttributeCreationForm* pAttrForm = new AttributeCreationForm(pThis);
+
+		if (pAttrForm->ShowModal() == wxID_OK)
+		{
+			PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+			// Check if the attribute name already exists, if so then suggest it but don't force
+			std::vector<PTag> attrValues;
+
+			for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
+			{
+				attrValues.push_back(CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+			}
+
+			// TODO: consider passing in a reference or pointer instead
+			PAttr pNewAttribute = new Attribute(pAttrName, attrValues);
+			pThis->GetSelectedFile()->addAttribute(pNewAttribute);
+			pThis->PopulateEntities(pThis->GetSelectedFile());
+		}
+
+		pAttrForm->Destroy();
+		pAttrForm = NULL;
+	}
+}
+
+void FileEntitiesPanel::OnAddEntityBtnClick(wxCommandEvent& rEvent)
+{
+	if (NULL != m_pSelectedFile)
+	{
+		wxSizer* pDiagSizer = new wxBoxSizer(wxVERTICAL);
+		wxDialog* pEntityFormDiag = new wxDialog(this, wxID_ANY, "Create Entity", wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+
+		/*============== Entity Name ==============*/
+		wxSizer* pAttrNameSizer = new wxBoxSizer(wxHORIZONTAL);
+		wxStaticText* pEntityNameText = new wxStaticText(pEntityFormDiag, wxID_ANY, "Enter Entity Name:");
+		wxTextCtrl* pEntityNameInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY);
+		wxArrayString options;
+		const std::vector<PEntity> pFileEntities = m_pSelectedFile->getEntities();
+		PEntity pCurrentEntity = NULL;
+		options.Add("test1"); 
+		options.Add("test2");
+		options.Add("test3");
+		for (int i = 0; i < pFileEntities.size(); i++)
+		{
+			pCurrentEntity = pFileEntities.at(i);
+			options.Add(pCurrentEntity->getAttribute("name")->getVals().front()->getName());
+		}
+		//pEntityNameInput->Insert(options, 0);
+		pEntityNameInput->AutoComplete(options);
+		pAttrNameSizer->Add(pEntityNameText, 0, wxLEFT | wxTOP | wxBOTTOM, 10);
+		pAttrNameSizer->Add(pEntityNameInput, 1, wxGROW | wxALL, 10);
+
+		/*============== Entity Tags ==============*/
+		wxSizer* pTagsInputSizer = new wxBoxSizer(wxVERTICAL);
+		wxStaticText* pTagsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY, "Tags");
+		wxFont font = pTagsLabel->GetFont();
+		font.SetPointSize(12);
+		pTagsLabel->SetFont(font);
+		wxTextCtrl* pEntityTagsInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY, "Enter Tags here", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE);
+		pTagsInputSizer->Add(pTagsLabel, 0, wxBOTTOM, 5);
+		pTagsInputSizer->Add(pEntityTagsInput, 1, wxGROW);
+
+		/*============== Entity Attributes ==============*/
+		//wxDialog* pEntityAttrsInput =
+		wxSizer* pAttrInputSizer = new wxBoxSizer(wxVERTICAL);
+		wxStaticText* pAttrsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY, "Attributes");
+		font = pAttrsLabel->GetFont();
+		font.SetPointSize(12);
+		pAttrsLabel->SetFont(font);
+		wxTextCtrl* pAttrNames = new wxTextCtrl(pEntityFormDiag, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE);
+		pAttrNames->SetEditable(false);
+		wxButton* pAttrCreateBtn = new wxButton(pEntityFormDiag, GUI_ID_ENTITY_ADD_ATTR, "Create Attribute");
+		//Bind(wxEVT_BUTTON, &OnEntityCreateAttr, pEntityFormDiag, GUI_ID_ENTITY_ADD_ATTR);
+		//wxButton* pCancelBtn = new wxButton(pEntityFormDiag, wxCANCEL, "Cancel");
+		//wxButton* pSaveBtn = new wxButton(pEntityFormDiag, wxOK, "Save");
+		
+		//wxSizer* pButtonSizer = new wxBoxSizer(wxHORIZONTAL);
+		pAttrInputSizer->Add(pAttrsLabel, 0, wxLEFT, 5);
+		pAttrInputSizer->Add(pAttrNames, 1, wxGROW);
+		pAttrInputSizer->Add(pAttrCreateBtn, 0, wxRIGHT | wxTOP | wxBOTTOM, 10);
+		//pButtonSizer->Add(pCancelBtn, 1, wxEXPAND | wxALL, 5);
+		//pButtonSizer->Add(pSaveBtn, 1, wxEXPAND | wxALL, 5);
+
+		/*============== Entity Sub-Entities ==============*/
+		// TODO: Complete
+
+		wxSizer* pButtonSizer2 = pEntityFormDiag->CreateButtonSizer(wxOK | wxCANCEL);
+
+		pDiagSizer->Add(pAttrNameSizer, 0, wxGROW);
+		pDiagSizer->Add(pTagsInputSizer, 0, wxGROW);
+		pDiagSizer->Add(pAttrInputSizer, 0, wxGROW);
+		pDiagSizer->Add(pButtonSizer2, 0, wxALIGN_RIGHT);
+		pEntityFormDiag->SetSizer(pDiagSizer);
+		Layout();
+		pDiagSizer->Fit(pEntityFormDiag);
+
+		bool bExitDialog = false;
+		while (!bExitDialog)
+		{
+			int nCommand = pEntityFormDiag->ShowModal();
+			if (nCommand == wxID_OK)
+			{
+				PEntity pNewEntity = new Entity();
+
+				// Gather tags
+				for (int i = 0; i < pEntityTagsInput->GetNumberOfLines(); i++)
+				{
+					pNewEntity->addTag(new Tag(pEntityTagsInput->GetLineText(i).ToStdString()));
+				}
+
+				// Gather attributes
+				// probably not much to do aside from entity name, implcitly added using the Add Attribute button
+				pNewEntity->addAttribute(new Attribute("name", pEntityNameInput->GetValue().ToStdString()));
+
+				// Gather sub entities
+				// TODO:
+				m_pSelectedFile->addEntity(pNewEntity);
+				PopulateEntities(m_pSelectedFile);
+				pEntityFormDiag->Destroy();
+				bExitDialog = true;
+			}
+			else if (nCommand == GUI_ID_ENTITY_ADD_ATTR)
+			{
+				//pEntityFormDiag->Destroy();
+				
+			}
+			else
+			{
+				pEntityFormDiag->Destroy();
+				bExitDialog = true;
+			}
+		}
+		
+	}
+	rEvent.Skip();
+}
+
+void FileEntitiesPanel::PopulateEntities(PFile file)
+{
+	if (NULL == file)
+	{
+		wxLogError("Incoming file is NULL");
+	}
+	else
+	{
+		m_pEntitiesList->Clear();
+
+		wxArrayString EntityNamesArray;
+		const std::vector<PEntity> entities = file->getEntities();
+		for (int i = 0; i < entities.size(); i++)
+		{
+			EntityNamesArray.Add(entities.at(i)->getAttribute("name")->getVals().front()->getName());
+		}
+
+		if (EntityNamesArray.size() > 0)
+		{
+			m_pEntitiesList->InsertItems(EntityNamesArray, 0);
+		}
+	}
+}
+
+void FileEntitiesPanel::OnSize(wxSizeEvent& event)
+{
+	Refresh();
+	event.Skip();
+}
+
+/* ========================================================================= */
+/* ============================= FileInfoPanel ============================= */
+/* ========================================================================= */
+class FileInfoPanel : public wxPanel
+{
+public:
+	FileInfoPanel(wxFrame* pParent);
+
+	void PaintEvent(wxPaintEvent& event);
+	void PaintNow();
+	void Render(wxDC& dc);
+	void OnSize(wxSizeEvent& event);
+
+	void OnAddTagBtnClick(wxCommandEvent& rEvent);
+
+	void AddTag(PTag tag);
+	void AddAttr(PAttr attr);
+	void AddEntity(PEntity entity);
+
+	void DisplayTagsInfoBasedOnFile(PFile pFile);
+
+	void SetSelectedFile(PFile pFile);
+
+private:
+	std::vector<PTag> tags;
+	std::vector<PAttr> attributes;
+	std::vector<PEntity> entities;
+
+	wxStaticText* text;
+
+	wxSizer* sizer;
+
+	wxListBox* tagsList;
+	wxListBox* attrsList;
+	wxListBox* entitiesList;
+
+	FileTagsPanel* m_pTagsPanel;
+	FileAttributesPanel* m_pAttrsPanel;
+	FileEntitiesPanel* m_pEntitiesPanel;
+
+	PFile m_pSelectedFile;
+
+	DECLARE_EVENT_TABLE();
+};
+
+BEGIN_EVENT_TABLE(FileInfoPanel, wxPanel)
+
+	EVT_PAINT(FileInfoPanel::PaintEvent)
+	EVT_SIZE(FileInfoPanel::OnSize)
+	//EVT_BUTTON(GUI_ADD_TAG_BUTTON_ID, FileInfoPanel::OnAddTagBtnClick)
+
+END_EVENT_TABLE()
+
+FileInfoPanel::FileInfoPanel(wxFrame* pParent) : wxPanel(pParent)
+{
+	/*wxSizer* tagsSizer = new wxBoxSizer(wxVERTICAL);
+	wxPanel* tagsPanel = new wxPanel(this);
+	text = new wxStaticText(tagsPanel, wxID_ANY, "Tags");
+	wxFont font = text->GetFont();
+	font.SetPointSize(16);
+	text->SetFont(font);
+	tagsList = new wxListBox(tagsPanel, wxID_ANY);
+	wxButton* addTagBtn = new wxButton(tagsPanel, GUI_ADD_TAG_BUTTON_ID, "Add Tag");
+	tagsSizer->Add(text);
+	tagsSizer->Add(tagsList, 1, wxGROW);
+	tagsSizer->Add(addTagBtn);
+	tagsPanel->SetSizer(tagsSizer);
+
+	wxSizer* attributesSizer = new wxBoxSizer(wxVERTICAL);
+	wxPanel* attributesPanel = new wxPanel(this);
+	wxStaticText* attrText = new wxStaticText(attributesPanel, wxID_ANY, "Attributes");
+	font = attrText->GetFont();
+	font.SetPointSize(16);
+	attrText->SetFont(font);
+	attrsList = new wxListBox(attributesPanel, wxID_ANY);
+	attributesSizer->Add(attrText);
+	attributesSizer->Add(attrsList, 1, wxGROW);
+	attributesPanel->SetSizer(attributesSizer);
+
+	wxSizer* entitiesSizer = new wxBoxSizer(wxVERTICAL);
+	wxPanel* entitiesPanel = new wxPanel(this);
+	wxStaticText* entityText = new wxStaticText(entitiesPanel, wxID_ANY, "Entities");
+	font = entityText->GetFont();
+	font.SetPointSize(16);
+	entityText->SetFont(font);
+	entitiesList = new wxListBox(entitiesPanel, wxID_ANY);
+	entitiesSizer->Add(entityText);
+	entitiesSizer->Add(entitiesList, 1, wxGROW);
+	entitiesPanel->SetSizer(entitiesSizer);
+	
+	sizer = new wxBoxSizer(wxVERTICAL);
+
+	sizer->Add(tagsPanel, 1, wxGROW);
+	sizer->Add(attributesPanel, 1, wxGROW);
+	sizer->Add(entitiesPanel, 1, wxGROW);*/
+
+	sizer = new wxBoxSizer(wxVERTICAL);
+
+	m_pTagsPanel = new FileTagsPanel(this);
+	m_pAttrsPanel = new FileAttributesPanel(this);
+	m_pEntitiesPanel = new FileEntitiesPanel(this);
+
+	sizer->Add(m_pTagsPanel, 1, wxGROW);
+	sizer->Add(m_pAttrsPanel, 1, wxGROW);
+	sizer->Add(m_pEntitiesPanel, 1, wxGROW);
+
+	SetSizer(sizer);
+
+	Layout();
+	Refresh();
+	Update();
+}
+
+void FileInfoPanel::SetSelectedFile(PFile pFile)
+{
+	m_pSelectedFile = pFile;
+	m_pTagsPanel->SetSelectedFile(pFile);
+	m_pAttrsPanel->SetSelectedFile(pFile);
+	m_pEntitiesPanel->SetSelectedFile(pFile);
+}
+
+void FileInfoPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
+{
+	if (NULL != m_pSelectedFile)
+	{
+		wxString tagValue = wxGetTextFromUser("Enter tag");
+		PTag tag = new Tag(tagValue.ToStdString());
+		m_pSelectedFile->addTag(tag);
+		DisplayTagsInfoBasedOnFile(m_pSelectedFile);
+	}
+	rEvent.Skip();
+}
+
+void FileInfoPanel::DisplayTagsInfoBasedOnFile(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		wxLogError("Incoming file is NULL");
+	}
+	else
+	{
+		// TODO: the whole file parameter feels redundant
+		m_pTagsPanel->PopulateTags(pFile);
+		m_pAttrsPanel->PopulateAttributes(pFile);
+		m_pEntitiesPanel->PopulateEntities(pFile);
+		//->Clear();
+
+		/*wxArrayString tagsArray;
+		const std::vector<PTag> tags = pFile->getTags();
+		for (int i = 0; i < tags.size(); i++)
+		{
+			tagsArray.Add(tags.at(i)->getName());
+		}
+
+		if (tagsArray.size() > 0)
+		{
+			tagsList->InsertItems(tagsArray, 0);
+		}
+		
+		attrsList->Clear();
+
+		wxArrayString attrsArray;
+		const std::vector<PAttr> attrs = pFile->getAttributes();
+		wxString attrStr;
+		PAttr attr;
+		for (int i = 0; i < attrs.size(); i++)
+		{
+			attr = attrs.at(i);
+			attrStr = attr->getName()->getName() + " : ";
+			for (int q = 0; q < attr->getVals().size(); q++)
+			{
+				attrStr += attr->getVals().at(q)->getName();
+				if (q != (attr->getVals().size() - 1))
+				{
+					attrStr += ", ";
+				}
+			}
+			attrsArray.Add(attrStr);
+		}
+
+		attrsList->InsertItems(attrsArray, 0);*/
+
+		/*wxArrayString entitiesArray;
+		const std::vector<PEntity> entities = pFile->getEntities();
+		for (int i = 0; i < entities.size(); i++)
+		{
+			entitiesArray.Add(entities.at(i)->getVals().front()->getName());
+		}
+
+		tagsList->InsertItems(entitiesArray, 0);*/
+	}
+}
+
+void FileInfoPanel::Render(wxDC& dc)
+{
+}
+
+void FileInfoPanel::PaintEvent(wxPaintEvent& event)
+{
+	wxPaintDC dc(this);
+	Render(dc);
+}
+
+void FileInfoPanel::PaintNow()
+{
+	wxClientDC dc(this);
+	Render(dc);
+}
+
+void FileInfoPanel::OnSize(wxSizeEvent& event)
+{
+	Refresh();
+	event.Skip();
+}
+
+void FileInfoPanel::AddTag(PTag tag)
+{
+
+}
+
+void FileInfoPanel::AddAttr(PAttr attr)
+{
+
+}
+
+void FileInfoPanel::AddEntity(PEntity entity)
+{
+
+}
+
+
+/* ========================================================================= */
+/* ============================== TagginFrame ============================== */
+/* ========================================================================= */
+class TagginFrame : public wxFrame
+{
+public:
+	TagginFrame(wxWindow* parent);
+	ImageViewer* GetImageViewer();
+
+	void SetTagInfoBasedOnFile(PFile file);
+
+
+private:
+	void OnAddFile(wxCommandEvent& event);
+	void OnExit(wxCommandEvent& event);
+	void OnAbout(wxCommandEvent& event);
+	void OnClick(wxMouseEvent& rEvent);
+	void OnEnter(wxMouseEvent& rEvent);
+	
+
+	ImageViewer* imagePanel;
+
+	FilesPanel* filesPanel;
+	FileInfoPanel* tagsPanel;
+};
+
+void TagginFrame::SetTagInfoBasedOnFile(PFile file)
+{
+	tagsPanel->SetSelectedFile(file);
+	tagsPanel->DisplayTagsInfoBasedOnFile(file);
+}
+
+void TagginFrame::OnEnter(wxMouseEvent& rEvent)
+{
+	wxLogMessage("Mouse motion detected!");
+}
+
+void TagginFrame::OnClick(wxMouseEvent& rEvent)
+{
+	wxLogMessage("Mouse click detected!");
+}
+
+void TagginFrame::OnExit(wxCommandEvent& event)
+{
+	Close(true);
+}
+
+void TagginFrame::OnAbout(wxCommandEvent& event)
+{
+	wxMessageBox("We do a lil' Taggin here", "About Taggin", (wxOK | wxICON_INFORMATION));
+}
+
+#define DEFAULT_DIR ""
+#define DEFAULT_FILE ""
+#define DEFAULT_WILDCARD "*"
+void TagginFrame::OnAddFile(wxCommandEvent& event)
+{
+	wxLogMessage("Tag!");
+
+	wxFileDialog addFileDialog(this, _("Add a file"), DEFAULT_DIR, DEFAULT_FILE, DEFAULT_WILDCARD, (wxFD_OPEN | wxFD_FILE_MUST_EXIST));
+	if (addFileDialog.ShowModal() == wxID_CANCEL)
+	{
+		wxLogInfo("User cancelled file selection");
+	}
+	else
+	{
+		PFile file = new File();
+		file->addAttribute(new Attr("filepath", addFileDialog.GetPath().ToStdString()));
+		//file->addTag(new Tag("Anime"));
+		if (NULL != filesPanel)
+		{
+			filesPanel->AddFile(file);
+		}
+	}
+}
+
+// This is the actual main window frame
+TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_TITLE)
+{
+	SetSize(wxSize(512, 512));
+
+	wxMenu* menuFile = new wxMenu();
+	menuFile->Append(GUI_ID_ADD_FILE, "&Add File");
+	menuFile->AppendSeparator();
+	menuFile->Append(wxID_EXIT);
+
+	wxMenu* menuHelp = new wxMenu();
+	menuHelp->Append(wxID_ABOUT);
+
+	wxMenuBar* menuBar = new wxMenuBar();
+	menuBar->Append(menuFile, "&File");
+	menuBar->Append(menuHelp, "&Help");
+
+	SetMenuBar(menuBar);
+
+	CreateStatusBar();
+	SetStatusText("We do a lil' Taggin");
+
+	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
+	Bind(wxEVT_MENU, &TagginFrame::OnAbout, this, wxID_ABOUT);
+	Bind(wxEVT_MENU, &TagginFrame::OnExit, this, wxID_EXIT);
+
+	wxSizer* sizer = new wxBoxSizer(wxHORIZONTAL);
+
+	filesPanel = new FilesPanel(this);
+	tagsPanel = new FileInfoPanel(this);
+
+	sizer->Add(filesPanel, 1, wxGROW);
+	sizer->Add(tagsPanel, 1, wxGROW);
+
+	SetSizer(sizer);
+
+	filesPanel->Show();
+	tagsPanel->Show();
+}
+
+ImageViewer* TagginFrame::GetImageViewer()
+{
+	return imagePanel;
+}
+
+
+/* ========================================================================= */
+/* =============================== TagginApp =============================== */
+/* ========================================================================= */
+class TagginApp : public wxApp
+{
+public:
+	bool OnInit() wxOVERRIDE;
+	void OnClick(wxMouseEvent& rEvent);
+
+	TagginFrame* frame;
+private:
+	
+	DECLARE_EVENT_TABLE()
+};
+
+void TagginApp::OnClick(wxMouseEvent& rEvent)
+{
+	wxObject* object = rEvent.GetEventObject();
+	wxClassInfo* classInfo = object->GetClassInfo();
+	const wxChar* className = classInfo->GetClassName();
+	if (className == L"ImageViewer")
+	{
+		//wxLogMessage("Clicked on ImageViewer!");
+		ImageViewer* image = wxDynamicCast(object, ImageViewer);
+		frame->SetTagInfoBasedOnFile(image->GetFile());
+	}
+	else
+	{
+		//wxLogMessage("Click!");
+	}
+
+	rEvent.Skip();
+}
+
+BEGIN_EVENT_TABLE(TagginApp, wxApp)
+	EVT_LEFT_DOWN(TagginApp::OnClick)
+END_EVENT_TABLE()
+
+bool TagginApp::OnInit()
+{
+	bool ret = false;
+	frame = new TagginFrame(this->GetTopWindow());
+
+	wxInitAllImageHandlers();
+	ret = frame->Show();
+
+	return ret;
+}
+
+wxIMPLEMENT_APP(TagginApp);

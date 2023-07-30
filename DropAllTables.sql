@@ -1,0 +1,10 @@
+DROP TABLE files;
+DROP TABLE tags;
+DROP TABLE attributes;
+DROP TABLE entities;
+DROP TABLE entity_attributes;
+DROP TABLE entity_sub_entities;
+DROP TABLE entity_tags;
+DROP TABLE file_attributes;
+DROP TABLE file_entities;
+DROP TABLE file_tags;

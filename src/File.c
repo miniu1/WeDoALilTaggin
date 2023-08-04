@@ -157,15 +157,18 @@ int FileFree(PFile file) {
 
 using namespace std;
 
-File::File() {
+File::File() 
+{
 
 }
 
-File::File(const File& file) {
+File::File(const File& file) 
+{
 
 }
 
-File::~File() {
+File::~File() 
+{
 
 }
 
@@ -174,20 +177,24 @@ long File::getId(void) const
 	return id;
 }
 
-int File::addEntity(const PEntity entity) {
-	int ret{ RET_OK };
+int File::addEntity(const PEntity pEntity) 
+{
+	int nRet = RET_OK;
 
-	if (nullptr == entity) {
-		ret = RET_BAD_PARAM;
+	if (nullptr == pEntity) 
+	{
+		nRet = RET_BAD_PARAM;
 	}
-	else {
-		entities.push_back(entity);
+	else 
+	{
+		entities.push_back(pEntity);
 	}
 
-	return ret;
+	return nRet;
 }
 
-const std::vector<PEntity>& File::getEntities(void) const {
+const std::vector<PEntity>& File::getEntities(void) const 
+{
 	return entities;
 }
 
@@ -430,11 +437,16 @@ bool operator!=(const RFile entity, const RFile other)
 	return !(entity == other);
 }
 
+std::string File::GetFilePath() const
+{
+	return getAttributeValueStdString("filepath");
+}
+
 std::string File::GetFileName() const
 {
-	const std::string sFilePath = getAttributeValueStdString("filepath");
+	const std::string sFilePath = GetFilePath();
 	// TODO: make sure we're not going out of bounds
-	std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
 
 	return sFileName;
 }

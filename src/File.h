@@ -61,6 +61,7 @@ public:
 	std::ostream&               print(std::ostream& out) const;
 
 	std::string                 GetFileName() const;
+	std::string                 GetFilePath() const;
 
 };
 

@@ -66,6 +66,7 @@
 
 
 #define NEW_TAGS_FILEPATH "new_tags.txt"
+#define NEW_FILES_FILEPATH "new_files.txt"
 
 /* ========================================================================= */
 /* ================================ Enums ================================== */
@@ -87,6 +88,7 @@ enum GUI_IDS
 	GUI_ID_TAG_CREATION_FORM_REMOVE_TAG,
 	GUI_ID_TAG_CREATION_FORM_EDIT_TAG,
 	GUI_ID_TAG_CREATION_FORM_ADD_ALL_SUGGESTED_TAGS,
+	GUI_ID_TRAIN_DEEPDANBOORU
 };
 
 enum GUI_FILE_COMMANDS
@@ -113,6 +115,7 @@ std::vector<PTag>    allTags;
 /* ========================================================================= */
 bool DeepDanbooruDoesTagExist(RTag tag);
 
+bool DeepDanbooruTrain(void);
 wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file);
 wxArrayString InterrogateCLIPOnImage(PFile file);
 
@@ -148,6 +151,39 @@ PEntity CreateEntity(PTag pTag);
 /* ========================================================================= */
 /* ============================== Definitions ============================== */
 /* ========================================================================= */
+
+bool DeepDanbooruTrain(void)
+{
+	char cszPipeBuffer[BUFFER_SIZE];
+	const std::string sCommand =
+		// In order to use DeepDanbooru without weird problems, must CD to its directory first
+		"CD /D " DEEPDANBOORU_ROOT_DIR " && "
+		// Python interpreter
+		PYTHON_PATH " "
+		// Python interpreter flags
+		"-m "
+		// DeepDanbooru module to execute
+		"deepdanbooru "
+		// DeepDanbooru command to execute
+		"train-project " 
+		// Command arguments
+		DEEPDANBOORU_PROJECT_NAME;
+		
+	FILE* pDeepDanbooruPipe = POPEN(
+		// Command
+		sCommand.c_str(),
+		// Mode
+		"r"
+	);
+	if (NULL == pDeepDanbooruPipe)
+	{
+		wxLogError("Failed to create pipe for DeepDanbooru!");
+	}
+	else
+	{
+		// Let it do its thing
+	}
+}
 
 wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
 {
@@ -677,58 +713,64 @@ void FilesPanel::OnEnter(wxMouseEvent& rEvent)
 	wxLogMessage("Entered!");
 }
 
-int AddFileToDatabase(PFile pFile)
+bool AddFileToDatabase(PFile pFile)
 {
-	int nRet = RET_OK;
+	bool     bRet          = false;
+	int      nSqlRet       = SQLITE_ERROR;
 	sqlite3* pMainDatabase = NULL;
+	
 	const std::string sFileName = pFile->GetFileName();
+	const std::string sFilePath = pFile->getAttributeValueStdString("filepath");
 	const std::string sQueryFileStatement = "SELECT filepath FROM files "
-		"WHERE filepath = '" + pFile->getAttributeValueStdString("filepath") + "';";
+		"WHERE filepath = '" + sFilePath + "';";
 	struct sqlite3_stmt* pSelectStatement = NULL;
+	
+	wxLogInfo("Attempting to add file [%s] to database", sFilePath);
 	
 	// First check to see if the file already exists in the database
 	// Can only really compare based on filepath
-	if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pMainDatabase) != SQLITE_OK)
+	if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pMainDatabase) != 
+		SQLITE_OK)
 	{
-		wxLogError("Failed to open main database file (%s)", TAGGING_DATABASE_FILEPATH);
+		wxLogError(
+			"Failed to open main database file (%s)", 
+			TAGGING_DATABASE_FILEPATH
+		);
 	}
-	else if ((nRet = sqlite3_prepare_v2(pMainDatabase, sQueryFileStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+	else if ((nSqlRet = sqlite3_prepare_v2(pMainDatabase, 
+		sQueryFileStatement.c_str(), -1, &pSelectStatement, NULL)) != 
+		SQLITE_OK)
 	{
-		wxLogError("Failed to prepare sql statement: %d", nRet);
+		wxLogError("Failed to prepare sql statement: %d", nSqlRet);
 	}
-	else if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
+	else if ((nSqlRet = sqlite3_step(pSelectStatement)) == SQLITE_ROW)
 	{
-		wxLogDebug("File already exists in database");	
+		wxLogInfo("File already exists in database");	
+	}
+	else if (nSqlRet == SQLITE_DONE)
+	{
+		wxLogInfo("File not found in database - Adding");
+		
+		const std::string sInsertFile = "INSERT INTO files " 
+			 "(filepath) VALUES ('" + sFilePath + "');";
+		if (sqlite3_prepare_v2(pMainDatabase, sInsertFile.c_str(), 
+			-1, &pSelectStatement, NULL) != SQLITE_OK)
+		{
+			wxLogError("Failed to prepare sql statement");
+		}
+		else if (sqlite3_step(pSelectStatement) != SQLITE_DONE)
+		{
+			wxLogError("Failed to add file to database");
+		}
+		else
+		{
+			wxLogInfo("Successfully added file to database");
+			bRet = true;
+		}
 	}
 	else
 	{
-		wxLogDebug("File not found in database - Adding");
-		sqlite3_reset(pSelectStatement);
-
-		const std::string sInsertStatement = "INSERT INTO posts (md5, file_ext, tag_string, tag_count_general) VALUES ('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" + sAllNewTags + "', '1');";
-		sqlite3_exec(
-			pMainDatabase,
-			sInsertStatement.c_str(),
-			NULL,
-			NULL,
-			NULL
-		);
-		//  Create filepath tag if it doesn't already exist
-		const std::string sSelectFilepathTag = "SELECT id FROM tags WHERE val = 'filepath';";
-		if ((nRet = sqlite3_prepare_v2(pMainDatabase, sSelectFilepathTag.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare sql statement: %d", nRet);
-		}
-		else if (sqlite3_step(pSelectStatement) != SQLITE_ROW)
-		{
-			sqlite3_exec(
-				pMainDatabase,
-				"INSERT INTO tags (val) VALUES ('filepath');",
-				NULL,
-				NULL,
-				NULL
-			);
-		}
+		wxLogError("Failed to execute SQL statement: %d", nSqlRet);
 	}
 
 	sqlite3_finalize(pSelectStatement);
@@ -739,27 +781,13 @@ int AddFileToDatabase(PFile pFile)
 	}
 }
 
-void FilesPanel::AddFile(PFile file)
+bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
 {
-	files.push_back(file);
-
-	// Show a little thumbnail (not really atm) for the image
-	ImageViewer* imageView = new ImageViewer(this);	
-	imageView->SetFile(file);
-	// TODO: would like to determine file type and pass that in if there's any value in doing so
-	imageView->SetImage(file->getAttributeValueStdString("filepath"), wxBITMAP_TYPE_ANY);
-
-	images.push_back(imageView);
-	sizer->Add(imageView, 1, wxGROW, 10);
-	Layout();
-	Refresh();
-	Update();
-
 	// TODO: bring this into its own function
 	// Check to see if the file needs to be added to the DeepDanbooru database images directory
 	// Take the first two letters of the filename
-	char cszTwoLetterPrefix[3];
-	std::string sFilePath = file->getAttributeValueStdString("filepath");
+	char cszTwoLetterPrefix[3] = { '\0' };
+	std::string sFilePath = pFile->getAttributeValueStdString("filepath");
 	std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
 	strncpy_s(
 		cszTwoLetterPrefix, 
@@ -777,12 +805,20 @@ void FilesPanel::AddFile(PFile file)
 		std::ifstream src(sFilePath, std::ios::binary);
 
 		// This seems like windows specific code
-		if (_mkdir(sDeepDanbooruImageFilePath.substr(0, sDeepDanbooruImageFilePath.rfind(PATH_DELIMITOR)).c_str()))
+		// TODO: make linux code for this as well
+		if (_mkdir(
+			sDeepDanbooruImageFilePath.substr(
+				0, sDeepDanbooruImageFilePath.rfind(PATH_DELIMITOR)
+			).c_str())
+		)
 		{
 			switch (errno)
 			{
 				case ENOENT:
-					wxLogError("Failed to create directory for file [%s]", sDeepDanbooruImageFilePath);
+					wxLogError(
+						"Failed to create directory for file [%s]", 
+						sDeepDanbooruImageFilePath
+					);
 					break;
 
 				case EEXIST:
@@ -798,6 +834,50 @@ void FilesPanel::AddFile(PFile file)
 	{
 		fclose(pDeepDanbooruImageFile);
 	}
+}
+
+void FilesPanel::AddFile(PFile pFile)
+{
+	files.push_back(pFile);
+
+	// Show a little thumbnail (not really atm) for the image
+	ImageViewer* imageView = new ImageViewer(this);	
+	imageView->SetFile(pFile);
+	// TODO: would like to determine file type and pass that in if there's any value in doing so
+	imageView->SetImage(pFile->GetFilePath(), wxBITMAP_TYPE_ANY);
+
+	images.push_back(imageView);
+	sizer->Add(imageView, 1, wxGROW, 10);
+	Layout();
+	Refresh();
+	Update();
+
+	if (AddFileToDatabase(pFile))
+	{
+		// When a new file is added, want to remember it to a file so 
+		// that when a user wishes to train their deepdanbooru model 
+		// with their new files, it can be done so easily by reading 
+		// the file
+		FILE* pNewFilesTextFile = POPEN(NEW_FILES_FILEPATH, "a");
+		if (NULL == pNewFilesTextFile)
+		{
+			wxLogError("Failed to open file: %s", NEW_FILES_FILEPATH);
+		}
+		else
+		{
+			fprintf(pNewFilesTextFile, "%s\n", pFile->GetFilePath());
+			PCLOSE(pNewFilesTextFile);
+		}
+		
+		// Also want to simply add this to a list in memory so that 
+		// we don't have to read from a file when training is to be done
+		
+	}
+	
+	// TOOD: consider moving this to a dedicated training function 
+	// or something - may not want to automatically copy files over 
+	// on every file add to the program.
+	CopyFileToDeepDanbooruTrainingDirectory(pFile);
 }
 
 BEGIN_EVENT_TABLE(FilesPanel, wxPanel)
@@ -1063,7 +1143,7 @@ void TagCreationForm::OnAddAllSuggestedTagsBtnPress(wxCommandEvent& rEvent)
 {
 	if (NULL == m_pSuggestedTagsList)
 	{
-
+		wxLogError("List of suggested tags box is NULL");
 	}
 	else
 	{
@@ -1197,23 +1277,119 @@ void DeepDanbooruAddTagtoTagsTextFile(RTag rTag)
 {
 	std::fstream tagsFile(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
 	std::string sTags;
-	tagsFile >> sTags;
-	if (sTags.at(sTags.size() - 1) != '\n')
+	if (!DeepDanbooruDoesTagExist(rTag))
 	{
-		tagsFile << '\n';
+		tagsFile >> sTags;
+		if (sTags.at(sTags.size() - 1) != '\n')
+		{
+			tagsFile << '\n';
+		}
+		tagsFile << rTag.getName() << '\n';
 	}
-	tagsFile << rTag.getName() << '\n';
 }
 
-void DeepDanbooruAddTagToDatabase(RTag rTag)
+void DeepDanbooruAddAllNewFilesToDatabase(const std::string& rNewFilesListFilePath)
 {
+	FILE* pNewFilesTextFile = POPEN(rNewFilesListFilePath.c_str(), "r");
+	if (NULL == pNewFilesTextFile)
+	{
+		wxLogError(
+			"Failed to open file [%s] containing all new files", 
+			rNewFilesListFilePath
+		);
+	}
+	else
+	{
+		while (
+	}
+}
 
+void DeepDanbooruAddFileToDatabase(PFile pFile)
+{
+	// TOOD: throw all of this into a function, don't want to automatically add tags to the database 
+	//       anymore. This will be done on some explicit action to train the CLIP model
+	// Need to make sure that the tags added to the file here are also added to the DeepDanbooru database
+	sqlite3* pDeepDanbooruDb = NULL;
+	const std::string sFilePath = pFile->getAttributeValueStdString("filepath");
+	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+	const std::string sFileNameOnly = sFileName.substr(0, sFileName.rfind("."));
+	const std::string sSqlStatement = "SELECT * FROM posts WHERE md5 = '" + sFileNameOnly + "';";
+	struct sqlite3_stmt* pSelectStatement = NULL;
+	int nRet = RET_OK;
+	if (sqlite3_open(DEEPDANBOORU_DATABASE_FILEPATH, &pDeepDanbooruDb) != SQLITE_OK)
+	{
+		wxLogError("Failed to open DeepDanbooru database file (%s)", DEEPDANBOORU_DATABASE_FILEPATH);
+	}
+	else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, sSqlStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+	{
+		wxLogError("Failed to prepare sql statement: %d", nRet);
+	}
+	else
+	{
+		// Concatenate all tags into a single string
+		// This is needed because the deepdanbooru database 
+		// requires all tags to be entered as a single string, 
+		// delimited by spaces
+		const std::vector<PTag>& rFileTags = *pFile->getTags();
+		std::string sAllNewTags = "";
+		const int nNumTags = rFileTags.size();
+		for (int i = 0; i < nNumTags; i++)
+		{
+			sAllNewTags += rFileTags(i) + 
+				(i < (nNumTags - 1) ? + " " : "");
+		}
+
+		if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
+		{
+			const std::string sUpdateStatement = "UPDATE posts "
+				"SET tag_string = tag_string + ' " + sAllNewTags
+				 + "' WHERE md5 = '" + sFileNameOnly + "';";
+			wxLogDebug("Record found");
+			sqlite3_exec(
+				pDeepDanbooruDb,
+				sUpdateStatement.c_str(),
+				NULL,
+				NULL,
+				NULL
+			);
+		}
+		else
+		{
+			wxLogDebug("Record not found");
+			sqlite3_reset(pSelectStatement);
+
+			const std::string sFileExtOnly = sFileName.substr(
+				sFileName.rfind(".") + 1
+			);
+			const std::string sInsertStatement = "INSERT INTO posts "
+				"(md5, file_ext, tag_string, tag_count_general) VALUES "
+				"('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" + 
+				sAllNewTags + "', '1');";
+			sqlite3_exec(
+				pDeepDanbooruDb,
+				sInsertStatement.c_str(),
+				NULL,
+				NULL,
+				NULL
+			);
+		}
+	}
+	
+	sqlite3_finalize(pSelectStatement);
+
+	if (NULL != pDeepDanbooruDb)
+	{
+		sqlite3_close(pDeepDanbooruDb);
+	}
 }
 
 void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
 {
 	if (NULL != m_pSelectedFile)
 	{
+		// Create a new form to help the user add new tags to the file.
+		// Upon creation of TagCreationForm, it will automatically 
+		// be displayed.
 		TagCreationForm* pTagCreateDiag = new TagCreationForm(this, m_pSelectedFile);
 		int nCommand = pTagCreateDiag->ShowModal();
 		// Pressing Cancel on the dialog box will return an empty string
@@ -1228,6 +1404,10 @@ void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
 				sTagValue = pTagCreateDiag->GetInputTagValueAtIndex(i);
 				if (sTagValue != wxEmptyString)
 				{
+					// This function will either create a new tag if 
+					// it doesn't already exist and return it, or 
+					// simply return the address to the tag if it 
+					// already exists
 					pTag = CreateTag(sTagValue.ToStdString());
 					m_pSelectedFile->addTag(pTag);
 				}
@@ -1257,73 +1437,11 @@ void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
 					newTagsFile << sNewTags[i] << "\n";
 				}
 			}
-
 			
-
-
-			// TOOD: throw all of this into a function, don't want to automatically add tags to the database 
-			//       anymore. This will be done on some explicit action to train the CLIP model
-			// Need to make sure that the tags added to the file here are also added to the DeepDanbooru database
-			sqlite3* pDeepDanbooruDb = NULL;
-			const std::string sFilePath = m_pSelectedFile->getAttributeValueStdString("filepath");
-			const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
-			const std::string sFileNameOnly = sFileName.substr(0, sFileName.rfind("."));
-			const std::string sSqlStatement = "SELECT * FROM posts WHERE md5 = '" + sFileNameOnly + "';";
-			struct sqlite3_stmt* pSelectStatement = NULL;
-			int nRet = RET_OK;
-			if (sqlite3_open(DEEPDANBOORU_DATABASE_FILEPATH, &pDeepDanbooruDb) != SQLITE_OK)
-			{
-				wxLogError("Failed to open DeepDanbooru database file (%s)", DEEPDANBOORU_DATABASE_FILEPATH);
-			}
-			else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, sSqlStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
-			{
-				wxLogError("Failed to prepare sql statement: %d", nRet);
-			}
-			else
-			{
-				// Concatenate all new tags into a single string
-				std::string sAllNewTags = "";
-				const int nNumTags = pTagCreateDiag->GetNumInputTagValues();
-				for (int i = 0; i < nNumTags; i++)
-				{
-					sAllNewTags += pTagCreateDiag->GetInputTagValueAtIndex(i) + (i < (nNumTags - 1) ? + " " : "");
-				}
-
-				if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
-				{
-					const std::string sUpdateStatement = "UPDATE posts SET tag_string = tag_string + ' " + sAllNewTags + "' WHERE md5 = '" + sFileNameOnly + "';";
-					wxLogDebug("Record found");
-					sqlite3_exec(
-						pDeepDanbooruDb,
-						sUpdateStatement.c_str(),
-						NULL,
-						NULL,
-						NULL
-					);
-				}
-				else
-				{
-					wxLogDebug("Record not found");
-					sqlite3_reset(pSelectStatement);
-
-					const std::string sFileExtOnly = sFileName.substr(sFileName.rfind(".") + 1);
-					const std::string sInsertStatement = "INSERT INTO posts (md5, file_ext, tag_string, tag_count_general) VALUES ('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" + sAllNewTags + "', '1');";
-					sqlite3_exec(
-						pDeepDanbooruDb,
-						sInsertStatement.c_str(),
-						NULL,
-						NULL,
-						NULL
-					);
-				}
-			}
-			
-			sqlite3_finalize(pSelectStatement);
-
-			if (NULL != pDeepDanbooruDb)
-			{
-				sqlite3_close(pDeepDanbooruDb);
-			}
+			// TODO: move this out to new function that explicitly 
+			//       prepares the deepdanbooru environment for 
+			//       training
+			DeepDanbooruAddFileToDatabase(m_pSelectedFile);
 		}
 
 		pTagCreateDiag->Destroy();
@@ -2098,13 +2216,13 @@ public:
 
 	void SetTagInfoBasedOnFile(PFile file);
 
-
 private:
 	void OnAddFile(wxCommandEvent& event);
 	void OnExit(wxCommandEvent& event);
 	void OnAbout(wxCommandEvent& event);
 	void OnClick(wxMouseEvent& rEvent);
 	void OnEnter(wxMouseEvent& rEvent);
+	void TrainDeepDanbooru(wxCommandEvent& rEvent);
 	
 
 	ImageViewer* imagePanel;
@@ -2113,10 +2231,10 @@ private:
 	FileInfoPanel* tagsPanel;
 };
 
-void TagginFrame::SetTagInfoBasedOnFile(PFile file)
+void TagginFrame::SetTagInfoBasedOnFile(PFile pFile)
 {
-	tagsPanel->SetSelectedFile(file);
-	tagsPanel->DisplayTagsInfoBasedOnFile(file);
+	tagsPanel->SetSelectedFile(pFile);
+	tagsPanel->DisplayTagsInfoBasedOnFile(pFile);
 }
 
 void TagginFrame::OnEnter(wxMouseEvent& rEvent)
@@ -2129,14 +2247,17 @@ void TagginFrame::OnClick(wxMouseEvent& rEvent)
 	wxLogMessage("Mouse click detected!");
 }
 
-void TagginFrame::OnExit(wxCommandEvent& event)
+void TagginFrame::OnExit(wxCommandEvent& rEvent)
 {
 	Close(true);
 }
 
-void TagginFrame::OnAbout(wxCommandEvent& event)
+void TagginFrame::OnAbout(wxCommandEvent& rEvent)
 {
-	wxMessageBox("We do a lil' Taggin here", "About Taggin", (wxOK | wxICON_INFORMATION));
+	wxMessageBox(
+		"We do a lil' Taggin here", "About Taggin", 
+		(wxOK | wxICON_INFORMATION)
+	);
 }
 
 #define DEFAULT_DIR ""
@@ -2146,7 +2267,14 @@ void TagginFrame::OnAddFile(wxCommandEvent& event)
 {
 	wxLogMessage("Tag!");
 
-	wxFileDialog addFileDialog(this, _("Add a file"), DEFAULT_DIR, DEFAULT_FILE, DEFAULT_WILDCARD, (wxFD_OPEN | wxFD_FILE_MUST_EXIST));
+	wxFileDialog addFileDialog(
+		this, 
+		_("Add a file"), 
+		DEFAULT_DIR, 
+		DEFAULT_FILE, 
+		DEFAULT_WILDCARD, 
+		(wxFD_OPEN | wxFD_FILE_MUST_EXIST)
+	);
 	if (addFileDialog.ShowModal() == wxID_CANCEL)
 	{
 		wxLogInfo("User cancelled file selection");
@@ -2154,13 +2282,52 @@ void TagginFrame::OnAddFile(wxCommandEvent& event)
 	else
 	{
 		PFile file = new File();
-		file->addAttribute(new Attr("filepath", addFileDialog.GetPath().ToStdString()));
-		//file->addTag(new Tag("Anime"));
+		file->addAttribute(
+			new Attr("filepath", addFileDialog.GetPath().ToStdString())
+		);
 		if (NULL != filesPanel)
 		{
 			filesPanel->AddFile(file);
 		}
 	}
+}
+
+void TagginFrame::TrainDeepDanbooru(wxCommandEvent& rEvent)
+{
+	// Read a list of filepaths which should be saved to a file
+	// This list should represent all new or updated files that were 
+	// added by the user and not yet added to the deepdanbooru training 
+	// environment
+	
+	// Ensure each new file read exists in the training directory. 
+	// Copy the file over if not. Need to respect the directory rules 
+	// for storing files in the training directory (must be contained 
+	// within "images" directory, and must be directly contained a folder 
+	// containing the first two characters of its filename
+	
+	// Add the file to the deepdanbooru database, this will include 
+	// creating a new record in the "posts" table if the file doesn't 
+	// already exist in the following format:
+	//   id (auto increment), md5 (md5 hash or just the filename), 
+	//     ext (file extension; jpg, png, webp, etc.), tag_string (
+	//       which is just a long string of all tags for the file, 
+	//         delimited by spaces), tag_count_general (not sure)
+	// If the file already exists, simply update the tags_string field
+	
+	
+	// Add new tags to the deepdanbooru project tags.txt file if 
+	// needed
+	// TODO: training an existing model file with a different number 
+	//       tags defined in tags.txt will throw an error during 
+	//       training. This is because the dimensions of the old 
+	//       model and the new model to be trained would be different,
+	//       and the current training software does not like that
+	// TODO: Need to find a way to remedy this. Ideally 
+	//       want to be able to take a previously trained model and 
+	//       train it on an additional set of images and tags
+	
+	
+	DeepDanbooruTrain();
 }
 
 // This is the actual main window frame
@@ -2173,11 +2340,15 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	menuFile->AppendSeparator();
 	menuFile->Append(wxID_EXIT);
 
+	wxMenu* pMenuTrain = new wxMenu();
+	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, "&Train DeepDanbooru");
+	
 	wxMenu* menuHelp = new wxMenu();
 	menuHelp->Append(wxID_ABOUT);
 
 	wxMenuBar* menuBar = new wxMenuBar();
 	menuBar->Append(menuFile, "&File");
+	menuBar->Append(pMenuTrain, "&Train");
 	menuBar->Append(menuHelp, "&Help");
 
 	SetMenuBar(menuBar);
@@ -2186,6 +2357,7 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	SetStatusText("We do a lil' Taggin");
 
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
+	Bind(wxEVT_MENU, &TagginFrame::TrainDeepDanbooru, this, GUI_ID_TRAIN_DEEPDANBOORU);
 	Bind(wxEVT_MENU, &TagginFrame::OnAbout, this, wxID_ABOUT);
 	Bind(wxEVT_MENU, &TagginFrame::OnExit, this, wxID_EXIT);
 
@@ -2249,13 +2421,13 @@ END_EVENT_TABLE()
 
 bool TagginApp::OnInit()
 {
-	bool ret = false;
+	bool bRet = false;
 	frame = new TagginFrame(this->GetTopWindow());
 
 	wxInitAllImageHandlers();
-	ret = frame->Show();
+	bRet = frame->Show();
 
-	return ret;
+	return bRet;
 }
 
 wxIMPLEMENT_APP(TagginApp);

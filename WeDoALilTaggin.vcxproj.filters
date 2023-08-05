@@ -15,60 +15,72 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Taggin.cpp">
+    <ClCompile Include="src\DeepDanbooru.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="GeneralArray.c">
+    <ClCompile Include="src\Entity.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Entity.c">
+    <ClCompile Include="src\File.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Attribute.c">
+    <ClCompile Include="src\GeneralArray.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Tag.c">
+    <ClCompile Include="src\HistoryManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="File.c">
+    <ClCompile Include="src\Tag.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Ui.cpp">
+    <ClCompile Include="src\Taggin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="UniqueGenericEntity.c">
+    <ClCompile Include="src\Ui.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="util.cpp">
+    <ClCompile Include="src\UniqueGenericEntity.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\util.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Attribute.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="GeneralArray.h">
+    <ClInclude Include="src\DeepDanbooru.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Top.h">
+    <ClInclude Include="src\Entity.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Tag.h">
+    <ClInclude Include="src\File.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Attribute.h">
+    <ClInclude Include="src\GeneralArray.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Entity.h">
+    <ClInclude Include="src\HistoryManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="File.h">
+    <ClInclude Include="src\Tag.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Ui.h">
+    <ClInclude Include="src\Top.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="UniqueGenericEntity.h">
+    <ClInclude Include="src\Ui.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Util.h">
+    <ClInclude Include="src\UniqueGenericEntity.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Util.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Attribute.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

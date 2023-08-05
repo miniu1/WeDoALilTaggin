@@ -18,6 +18,32 @@
       <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\Attribute.c" />
+    <ClCompile Include="src\DeepDanbooru.cpp" />
+    <ClCompile Include="src\Entity.c" />
+    <ClCompile Include="src\File.c" />
+    <ClCompile Include="src\GeneralArray.c" />
+    <ClCompile Include="src\HistoryManager.cpp" />
+    <ClCompile Include="src\Tag.c" />
+    <ClCompile Include="src\Taggin.cpp" />
+    <ClCompile Include="src\Ui.cpp" />
+    <ClCompile Include="src\UniqueGenericEntity.c" />
+    <ClCompile Include="src\util.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Attribute.h" />
+    <ClInclude Include="src\DeepDanbooru.h" />
+    <ClInclude Include="src\Entity.h" />
+    <ClInclude Include="src\File.h" />
+    <ClInclude Include="src\GeneralArray.h" />
+    <ClInclude Include="src\HistoryManager.h" />
+    <ClInclude Include="src\Tag.h" />
+    <ClInclude Include="src\Top.h" />
+    <ClInclude Include="src\Ui.h" />
+    <ClInclude Include="src\UniqueGenericEntity.h" />
+    <ClInclude Include="src\Util.h" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
@@ -59,19 +85,19 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\..\wxWidgets-3.2.2.1\wxwidgets.props" />
+    <Import Project="wxWidgets-3.2.2.1\wxwidgets.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\..\wxWidgets-3.2.2.1\wxwidgets.props" />
+    <Import Project="wxWidgets-3.2.2.1\wxwidgets.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\..\wxWidgets-3.2.2.1\wxwidgets.props" />
+    <Import Project="wxWidgets-3.2.2.1\wxwidgets.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\..\wxWidgets-3.2.2.1\wxwidgets.props" />
+    <Import Project="wxWidgets-3.2.2.1\wxwidgets.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
@@ -95,12 +121,12 @@
       <DisableLanguageExtensions>false</DisableLanguageExtensions>
       <CompileAs>CompileAsCpp</CompileAs>
       <CallingConvention>Cdecl</CallingConvention>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\..\sqlite-amalgamation-3420000\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)\sqlite-amalgamation-3420000\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(ProjectDir)..\..\sqlite-amalgamation-3420000\sqlite3.lib</AdditionalDependencies>
+      <AdditionalDependencies>$(ProjectDir)\sqlite-amalgamation-3420000\sqlite3.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -125,6 +151,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)\sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -147,28 +174,6 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
-  <ItemGroup>
-    <ClCompile Include="Attribute.c" />
-    <ClCompile Include="Entity.c" />
-    <ClCompile Include="File.c" />
-    <ClCompile Include="GeneralArray.c" />
-    <ClCompile Include="UniqueGenericEntity.c" />
-    <ClCompile Include="Taggin.cpp" />
-    <ClCompile Include="Tag.c" />
-    <ClCompile Include="Ui.cpp" />
-    <ClCompile Include="util.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Attribute.h" />
-    <ClInclude Include="Entity.h" />
-    <ClInclude Include="File.h" />
-    <ClInclude Include="GeneralArray.h" />
-    <ClInclude Include="UniqueGenericEntity.h" />
-    <ClInclude Include="Tag.h" />
-    <ClInclude Include="Top.h" />
-    <ClInclude Include="Ui.h" />
-    <ClInclude Include="Util.h" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

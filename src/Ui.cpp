@@ -154,6 +154,8 @@ PEntity CreateEntity(PTag pTag);
 
 bool DeepDanbooruTrain(void)
 {
+	bool bRet = true;
+
 	char cszPipeBuffer[BUFFER_SIZE];
 	const std::string sCommand =
 		// In order to use DeepDanbooru without weird problems, must CD to its directory first
@@ -183,6 +185,8 @@ bool DeepDanbooruTrain(void)
 	{
 		// Let it do its thing
 	}
+
+	return bRet;
 }
 
 wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
@@ -779,11 +783,13 @@ bool AddFileToDatabase(PFile pFile)
 	{
 		sqlite3_close(pMainDatabase);
 	}
+
+	return bRet;
 }
 
 bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
 {
-	// TODO: bring this into its own function
+	bool bRet = false;
 	// Check to see if the file needs to be added to the DeepDanbooru database images directory
 	// Take the first two letters of the filename
 	char cszTwoLetterPrefix[3] = { '\0' };
@@ -822,18 +828,34 @@ bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
 					break;
 
 				case EEXIST:
+					bRet = true;
 				default:
 					break;
 			}
 		}
+		
 
-		std::ofstream dst(sDeepDanbooruImageFilePath, std::ios::binary);
-		dst << src.rdbuf();
+		{
+			std::ofstream dst(sDeepDanbooruImageFilePath, std::ios::binary);
+			if (!dst)
+			{
+				wxLogError("Failed to open output stream for file %s", sDeepDanbooruImageFilePath);
+			}
+			else
+			{
+				dst << src.rdbuf();
+				bRet = true;
+			}
+			
+		}
+		
 	}
 	else
 	{
 		fclose(pDeepDanbooruImageFile);
 	}
+
+	return bRet;
 }
 
 void FilesPanel::AddFile(PFile pFile)
@@ -1242,25 +1264,33 @@ void FileTagsPanel::SetSelectedFile(PFile file)
 	m_pSelectedFile = file;
 }
 
+#define STRNCMP_MATCH_OK 0
+#define ARRAY_ELEMENT_COUNT(a) (sizeof(a) / sizeof(a[0]))
+#define REMOVE_NEWLINE_FROM_END_OF_STR(s) if (s[strnlen(s, ARRAY_ELEMENT_COUNT(s)) - 1] == '\n') \
+{ \
+	s[strnlen(s, ARRAY_ELEMENT_COUNT(s)) - 1] = '\0'; \
+} 
+
 bool DeepDanbooruDoesTagExist(RTag rTag)
 {
-	// TODO: Use C++ style instead
+	// TODO: just use streams instead
 	FILE* pDeepDanbooruTagsFile = fopen(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH, "a+");
 	bool bTagFound = false;
 	if (pDeepDanbooruTagsFile == NULL)
 	{
-		wxLogError("%s file does not exist!", DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
+		wxLogError("Failed to open file [%s] for appending!", DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
 	}
 	else
 	{
-		char cszTagsBuffer[BUFFER_SIZE];
+		char pszTagsBuffer[BUFFER_SIZE];
 		// TODO: Could simply check if the tag exists in the program's list of tags, would have 
 		// to make sure that if a tag is added to this list then it was also added to the tags.txt
 		// file.
 		// Check to see if the new tags exist in the DeepDanbooru's tags.txt file
-		while (fgets(cszTagsBuffer, sizeof(cszTagsBuffer), pDeepDanbooruTagsFile))
+		while (fgets(pszTagsBuffer, sizeof(pszTagsBuffer), pDeepDanbooruTagsFile))
 		{
-			if (strstr(cszTagsBuffer, rTag.getName().c_str()) == rTag.getName().c_str())
+			REMOVE_NEWLINE_FROM_END_OF_STR(pszTagsBuffer);
+			if (strncmp(pszTagsBuffer, rTag.getName().c_str(), ARRAY_ELEMENT_COUNT(pszTagsBuffer)) == STRNCMP_MATCH_OK)
 			{
 				bTagFound = true;
 				break;
@@ -1277,14 +1307,20 @@ void DeepDanbooruAddTagtoTagsTextFile(RTag rTag)
 {
 	std::fstream tagsFile(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
 	std::string sTags;
+
+	tagsFile >> sTags;
+	if (sTags.at(sTags.size() - 1) != '\n')
+	{
+		tagsFile << '\n';
+	}
+	tagsFile << rTag.getName() << '\n';
+}
+
+void DeepDanbooruAddTagToTagsTextFileIfNotExist(RTag rTag)
+{
 	if (!DeepDanbooruDoesTagExist(rTag))
 	{
-		tagsFile >> sTags;
-		if (sTags.at(sTags.size() - 1) != '\n')
-		{
-			tagsFile << '\n';
-		}
-		tagsFile << rTag.getName() << '\n';
+		DeepDanbooruAddTagtoTagsTextFile(rTag);
 	}
 }
 
@@ -1300,7 +1336,11 @@ void DeepDanbooruAddAllNewFilesToDatabase(const std::string& rNewFilesListFilePa
 	}
 	else
 	{
-		while (
+		char pszFilePathBuffer[BUFFER_SIZE];
+		while (fgets(pszFilePathBuffer, ARRAY_ELEMENT_COUNT(pszFilePathBuffer), pNewFilesTextFile))
+		{
+
+		}
 	}
 }
 
@@ -1330,12 +1370,12 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 		// This is needed because the deepdanbooru database 
 		// requires all tags to be entered as a single string, 
 		// delimited by spaces
-		const std::vector<PTag>& rFileTags = *pFile->getTags();
+		const std::vector<PTag>& rFileTags = pFile->getTags();
 		std::string sAllNewTags = "";
 		const int nNumTags = rFileTags.size();
 		for (int i = 0; i < nNumTags; i++)
 		{
-			sAllNewTags += rFileTags(i) + 
+			sAllNewTags += rFileTags[i]->getName() + 
 				(i < (nNumTags - 1) ? + " " : "");
 		}
 

@@ -2,12 +2,12 @@
 
 using namespace std;
 
-UniqueGenericEntity::UniqueGenericEntity() : id(0)
+UniqueGenericEntity::UniqueGenericEntity() : m_unId(0)
 {
 
 }
 
-UniqueGenericEntity::UniqueGenericEntity(ENTITY_ID_T id) : id(id)
+UniqueGenericEntity::UniqueGenericEntity(ENTITY_ID_T id) : m_unId(id)
 {
 
 }
@@ -17,12 +17,18 @@ UniqueGenericEntity::~UniqueGenericEntity()
 
 }
 
-ENTITY_ID_T UniqueGenericEntity::getId() const {
-	return id;
+ENTITY_ID_T UniqueGenericEntity::getId() const 
+{
+	return m_unId;
+}
+
+void UniqueGenericEntity::SetId(ENTITY_ID_T unId)
+{
+	m_unId = unId;
 }
 
 ostream& UniqueGenericEntity::print(ostream& out) const {
-	return out << "ID: [" << id << "]";
+	return out << "ID: [" << m_unId << "]";
 }
 
 ostream& operator<<(ostream& out, RGenEntity gen_entity)

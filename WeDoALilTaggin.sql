@@ -4,10 +4,16 @@ CREATE TABLE tags (
 );
 
 CREATE TABLE attributes (
+	id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
 	name_tag_id INTEGER NOT NULL,
+	CONSTRAINT name_tag_fk FOREIGN KEY (name_tag_id) REFERENCES tags (id)
+);
+
+CREATE TABLE attribute_values (
+	attribute_id INTEGER NOT NULL,
 	value_tag_id INTEGER NOT NULL,
-	CONSTRAINT attributes_pk PRIMARY KEY (name_tag_id, value_tag_id),
-	CONSTRAINT name_tag_fk FOREIGN KEY (name_tag_id) REFERENCES tags (id),
+	CONSTRAINT attributes_pk PRIMARY KEY (attribute_id, value_tag_id),
+	CONSTRAINT attribute_fk FOREIGN KEY (attribute_id) REFERENCES attributes (id),
 	CONSTRAINT value_tag_fk FOREIGN KEY (value_tag_id) REFERENCES tags (id)
 );
 
@@ -27,7 +33,7 @@ CREATE TABLE entity_attributes (
 	entity_id INTEGER NOT NULL,
 	attribute_id INTEGER NOT NULL,
 	CONSTRAINT entity_attributes_pk PRIMARY KEY (entity_id, attribute_id),
-	CONSTRAINT attributes_fk FOREIGN KEY (attribute_id) REFERENCES attributes (name_tag_id),
+	CONSTRAINT attributes_fk FOREIGN KEY (attribute_id) REFERENCES attributes (id),
 	CONSTRAINT entities_fk FOREIGN KEY (entity_id) REFERENCES entities (id)
 );
 
@@ -56,7 +62,7 @@ CREATE TABLE file_attributes (
 	file_id INTEGER NOT NULL,
 	attribute_id INTEGER NOT NULL,
 	CONSTRAINT file_attributes_pk PRIMARY KEY (file_id, attribute_id),
-	CONSTRAINT attributes_fk FOREIGN KEY (attribute_id) REFERENCES attributes (name_tag_id),
+	CONSTRAINT attributes_fk FOREIGN KEY (attribute_id) REFERENCES attributes (id),
 	CONSTRAINT files_fk FOREIGN KEY (file_id) REFERENCES files (id)
 );
 

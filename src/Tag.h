@@ -27,6 +27,7 @@ private:
 public:
 	              Tag();
 				  Tag(ENTITY_ID_T id, std::string name = std::string{ "" });
+				  Tag(ENTITY_ID_T id, const unsigned char* pszName);
 				  Tag(const std::string name);
    				  Tag(const Tag& tag);
 	virtual       ~Tag();

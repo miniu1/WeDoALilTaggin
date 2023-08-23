@@ -33,13 +33,17 @@ int   FileFree(PFile file);
 
 class File : public UniqueGenericEntity {
 private:
-	std::vector<PTag>    tags       { };
-	std::vector<PAttr>   attributes { };
-	std::vector<PEntity> entities   { };
+	std::string          m_sFilePath;
+
+	std::vector<PTag>    tags;
+	std::vector<PAttr>   attributes;
+	std::vector<PEntity> entities;
 
 public:
 	                            File();
 	                            File(const File& file);
+								File(const int nFileId, const char* pszFilePath);
+								File(const int nFileId, const unsigned char* pszFilePath);
 	virtual                     ~File();
 
 	long                        getId(void) const;

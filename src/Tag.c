@@ -64,7 +64,17 @@ Tag::Tag() : GenEntity(0), name{ "" } {
 
 }
 
-Tag::Tag(ENTITY_ID_T id, string val) : GenEntity(id), name { val } {
+Tag::Tag(ENTITY_ID_T id, string val) : 
+	  GenEntity(id)
+	, name { val } 
+{
+
+}
+
+Tag::Tag(ENTITY_ID_T id, const unsigned char* pszName) :
+	  GenEntity(id)
+	, name((const char*)pszName)
+{
 
 }
 

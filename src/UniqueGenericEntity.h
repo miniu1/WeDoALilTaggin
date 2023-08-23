@@ -11,10 +11,11 @@ public:
 	virtual               ~UniqueGenericEntity();
 						  
 	ENTITY_ID_T           getId() const;
+	void                  SetId(ENTITY_ID_T unId);
 	virtual std::ostream& print(std::ostream& out) const;
 
 protected:
-	ENTITY_ID_T id;
+	ENTITY_ID_T m_unId;
 };
 
 typedef UniqueGenericEntity* PGenEntity;

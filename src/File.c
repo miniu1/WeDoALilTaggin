@@ -157,7 +157,14 @@ int FileFree(PFile file) {
 
 using namespace std;
 
-File::File() 
+File::File()
+{
+
+}
+
+File::File(const int nFileId, const unsigned char* pszFilePath) :
+	  UniqueGenericEntity(nFileId)
+	, m_sFilePath((const char*) pszFilePath) // HELP, INSPECT ME
 {
 
 }

@@ -17,6 +17,8 @@
 	#define PATH_DELIMITOR "/"
 #endif
 
+#define INVALID_ID (-1)
+
 enum RET_CODES {
 	RET_INVALID_OBJ_STATE = -5,
 	RET_INVLD_ARR_STATE   = -4,

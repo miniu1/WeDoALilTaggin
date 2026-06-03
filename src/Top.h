@@ -10,14 +10,27 @@
 #elif defined(CPP)
 #include <string>
 #include <iostream>
+#include <cstring>
 #endif
 #if defined(_WIN32) || defined(WIN32)
 	#define PATH_DELIMITOR "\\"
+	#define POPEN  _popen
+	#define PCLOSE _pclose
 #else
 	#define PATH_DELIMITOR "/"
+	#define POPEN  popen
+	#define PCLOSE pclose
 #endif
 
 #define INVALID_ID (-1)
+
+#define ARRAY_ELEMENT_COUNT(a) (sizeof(a) / sizeof(a[0]))
+#define STRNCMP_MATCH_OK 0
+#define REMOVE_NEWLINE_FROM_END_OF_STR(s) \
+	if (s[strnlen(s, ARRAY_ELEMENT_COUNT(s)) - 1] == '\n') \
+	{ \
+		s[strnlen(s, ARRAY_ELEMENT_COUNT(s)) - 1] = '\0'; \
+	}
 
 enum RET_CODES {
 	RET_INVALID_OBJ_STATE = -5,

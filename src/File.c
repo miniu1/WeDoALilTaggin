@@ -179,11 +179,6 @@ File::~File()
 
 }
 
-long File::getId(void) const 
-{
-	return id;
-}
-
 int File::addEntity(const PEntity pEntity) 
 {
 	int nRet = RET_OK;
@@ -446,16 +441,48 @@ bool operator!=(const RFile entity, const RFile other)
 
 std::string File::GetFilePath() const
 {
+	/* Primary path: member set for UI-added and DB-loaded files. */
+	if (!m_sFilePath.empty())
+	{
+		return m_sFilePath;
+	}
+	/* Legacy: console Taggin and older code that only set a "filepath" attr. */
 	return getAttributeValueStdString("filepath");
+}
+
+void File::SetFilePath(const std::string& sPath)
+{
+	m_sFilePath = sPath;
+}
+
+std::string File::GetBaseName() const
+{
+	const std::string sFilePath = GetFilePath();
+	const size_t      nSlash    = sFilePath.rfind(PATH_DELIMITOR);
+	if (std::string::npos == nSlash)
+	{
+		return sFilePath;
+	}
+	return sFilePath.substr(nSlash + 1);
 }
 
 std::string File::GetFileName() const
 {
-	const std::string sFilePath = GetFilePath();
-	// TODO: make sure we're not going out of bounds
-	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+	const std::string sBase = GetBaseName();
+	const size_t      nDot  = sBase.rfind('.');
+	/* Treat a leading dot as "this file has no extension" (e.g. .gitignore)
+	   so we don't return an empty string for those. */
+	if (std::string::npos == nDot || 0 == nDot)
+	{
+		return sBase;
+	}
+	return sBase.substr(0, nDot);
+}
 
-	return sFileName;
+bool File::operator==(const File& pOtherFile) const
+{
+	return (m_sFilePath == pOtherFile.m_sFilePath) && (tags == pOtherFile.tags) && 
+		(attributes == pOtherFile.attributes) && (entities == pOtherFile.entities);
 }
 
 #endif

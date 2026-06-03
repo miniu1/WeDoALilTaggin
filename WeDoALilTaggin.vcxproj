@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -25,8 +25,11 @@
     <ClCompile Include="src\File.c" />
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
+    <ClCompile Include="src\SearchEngine.cpp" />
+    <ClCompile Include="src\SearchResultsView.cpp" />
     <ClCompile Include="src\Tag.c" />
     <ClCompile Include="src\Taggin.cpp" />
+    <ClCompile Include="src\TagManager.cpp" />
     <ClCompile Include="src\Ui.cpp" />
     <ClCompile Include="src\UniqueGenericEntity.c" />
     <ClCompile Include="src\util.cpp" />
@@ -38,11 +41,19 @@
     <ClInclude Include="src\File.h" />
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
+    <ClInclude Include="src\SearchEngine.h" />
+    <ClInclude Include="src\SearchFilter.h" />
+    <ClInclude Include="src\SearchResultsView.h" />
+    <ClInclude Include="src\SearchWidgets.h" />
     <ClInclude Include="src\Tag.h" />
+    <ClInclude Include="src\TagManager.h" />
     <ClInclude Include="src\Top.h" />
     <ClInclude Include="src\Ui.h" />
     <ClInclude Include="src\UniqueGenericEntity.h" />
     <ClInclude Include="src\Util.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="WeDoALilTaggin.sql" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
@@ -61,20 +72,20 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>

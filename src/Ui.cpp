@@ -12,13 +12,19 @@
 #include <wx/event.h>
 #include <wx/dialog.h>
 #include <wx/arrstr.h>
-#include <wx/combobox.h>
+#include <wx/statline.h>
 #include <wx/stc/stc.h>
 #include <wx/dnd.h>
 #include <wx/settings.h>
 #include <wx/utils.h>
 #include <wx/weakref.h>
 #include <wx/button.h>
+#include <wx/textctrl.h>
+#include <wx/srchctrl.h>
+#include <wx/popupwin.h>
+#include <wx/listbox.h>
+#include <wx/wrapsizer.h>
+#include <wx/dcbuffer.h>
 
 #include <algorithm>
 #include <vector>
@@ -26,6 +32,8 @@
 #include <fstream>
 #include <direct.h>
 #include <format>
+#include <functional>
+#include <utility>
 
 #include "Top.h"
 #include "Tag.h"
@@ -35,10 +43,12 @@
 
 #include "DeepDanbooru.h"
 
+#include "HistoryManager.h"
+#include "SearchEngine.h"
+#include "SearchFilter.h"
+#include "SearchResultsView.h"
+#include "SearchWidgets.h"
 #include "TagManager.h"
-
-/* SQLite Includes */
-#include "sqlite3.h"
 
 /* ========================================================================= */
 /* ================================ Defines ================================ */
@@ -51,18 +61,6 @@
 #define GUI_APP_TITLE        "Taggin"
 #define GUI_NO_PARENT_WINDOW NULL
 
-#if defined(_WIN32) || defined(WIN32)
-	#define POPEN  _popen
-	#define PCLOSE _pclose
-
-#elif defined(__unix__)
-	#define POPEN  popen
-	#define PCLOSE pclose
-
-#endif
-
-#define TAGGING_DATABASE_FILEPATH "C:\\Users\\nil\\Documents\\Programming\\programs\\C\\WeDoALilTaggin\\Tags.db"
-
 #define BUFFER_SIZE 128
 
 /* Matches prior default window dimensions; frame cannot shrink below this. */
@@ -74,15 +72,8 @@
 #define FILES_PANEL_THUMB_CELL_STRIDE_PX \
 	(FILES_PANEL_THUMB_MIN_LENGTH_PX + 2 * FILES_PANEL_THUMB_CELL_MARGIN_PX)
 
-#define DEEPDANBOORU_ROOT_DIR "G:\\DeepDanbooru\\"
-#undef DEEPDANBOORU_PROJECT_NAME "MyFirstProject"
-#define DEEPDANBOORU_PROJECT_NAME "deepdanbooru-v3-20211112-sgd-e28"
-
 #define DEEPDANBOORU_DATABASE_TABLE_NAME "posts"
 #define DEEPDANBOORU_DATABASE_SELECT_SQL_QUERY(filename_no_ext) "SELECT * FROM " DEEPDANBOORU_DATABASE_TABLE_NAME " WHERE md5='" + filename_no_ext + "';"
-
-#define DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH DEEPDANBOORU_ROOT_DIR PATH_DELIMITOR DEEPDANBOORU_PROJECT_NAME PATH_DELIMITOR "tags.txt"
-#define DEEPDANBOORU_DATABASE_FILEPATH "C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\test.db"
 
 #define PYTHON_PATH "G:\\SD\\stable-diffusion-webui\\venv\\Scripts\\python.exe"
 
@@ -115,7 +106,9 @@ enum GUI_IDS
 	GUI_ID_TRAIN_DEEPDANBOORU,
 	GUI_REMOVE_TAG_BUTTON_ID,
 	GUI_ID_FILES_PANEL_PAGE_PREV,
-	GUI_ID_FILES_PANEL_PAGE_NEXT
+	GUI_ID_FILES_PANEL_PAGE_NEXT,
+	GUI_ID_FILES_PANEL_FILTER,
+	GUI_ID_FILE_TAGS_QUICK_INPUT
 };
 
 enum GUI_FILE_COMMANDS
@@ -127,26 +120,9 @@ enum GUI_FILE_COMMANDS
 };
 
 /* ========================================================================= */
-/* ================================ Globals ================================ */
-/* ========================================================================= */
-CDeepDanbooruManager DeepDanbooruMgr;
-
-/* ========================================================================= */
 /* ============================== Prototypes =============================== */
 /* ========================================================================= */
-bool DeepDanbooruDoesTagExist(RTag tag);
-void LoadAllFilesFromDatabase(void);
-
 void RecordNewTag(PTag pTag);
-
-void SaveTagToDatabase(Tag* pTag);
-bool SaveAttrToDatabase(Attr* pAttr);
-bool SaveEntityToDatabase(Entity* pEntity);
-bool DoesEntityExistInDatabase(Entity* pEntity);
-bool SaveFileToDatabase(File* pFile);
-bool SaveFileTagsToDatabase(File* pFile);
-bool RemoveFileTagFromDatabase(File* pFile, PTag pTag);
-bool DeleteFileFromDatabase(File* pFile);
 
 bool DeepDanbooruTrain(void);
 wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file);
@@ -198,7 +174,7 @@ PEntity CreateEntity(PTag pTag);
    On Windows, wxExecute uses CreateProcess, which does not run through the
    shell, so a line starting with "CD" or using "&&" is invalid (the first
    token must be a real .exe), producing Win32 error 2. The legacy _popen
-   path used cmd.exe implicitly; we run "cmd.exe /C \"…\"" with inner quotes
+   path used cmd.exe implicitly; we run "cmd.exe /C \"...\"" with inner quotes
    doubled per cmd rules. */
 static long RunCommandCaptureStdoutLinesHidden(const std::string& command, wxArrayString& outLines)
 {
@@ -293,6 +269,81 @@ wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
 	wxLogMessage("interrogation results: %s", newStr);
 
 	return tagsArray;
+}
+
+#define DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN 2
+bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
+{
+	bool bRet = false;
+	// Check to see if the file needs to be added to the DeepDanbooru database images directory
+	// Take the first two letters of the filename
+	char cszTwoLetterPrefix[DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN + 1] = { '\0' };
+	const std::string sFilePath = pFile->GetFilePath();
+	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+
+	// This will only copy, at most, the first 2 characters of the filename into a temporary buffer
+	strncpy_s(
+		cszTwoLetterPrefix, 
+		sizeof(cszTwoLetterPrefix), 
+		sFileName.c_str(),
+		(sFileName.size() >= DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN ? DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN : sFileName.size())
+	);
+
+	std::string sDeepDanbooruImageFilePath = "C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\images\\" + 
+		std::string(cszTwoLetterPrefix) + "\\" + sFileName;
+	FILE* pDeepDanbooruImageFile = fopen(sDeepDanbooruImageFilePath.c_str(), "r");
+	if (NULL == pDeepDanbooruImageFile)
+	{
+		// Need to copy the image over to the DeepDanbooru project directory then
+		std::ifstream src(sFilePath, std::ios::binary);
+
+		// This seems like windows specific code
+		// TODO: make linux code for this as well
+		if (_mkdir(
+			sDeepDanbooruImageFilePath.substr(
+				0, sDeepDanbooruImageFilePath.rfind(PATH_DELIMITOR)
+			).c_str())
+		)
+		{
+			switch (errno)
+			{
+				case ENOENT:
+					wxLogError(
+						"Failed to create directory for file [%s]", 
+						sDeepDanbooruImageFilePath
+					);
+					break;
+
+				case EEXIST:
+					bRet = true;
+
+				default:
+					break;
+			}
+		}
+		
+		{
+			std::ofstream dst(sDeepDanbooruImageFilePath, std::ios::binary);
+			if (!dst)
+			{
+				wxLogError("Failed to open output stream for file %s", sDeepDanbooruImageFilePath);
+			}
+			else
+			{
+				dst << src.rdbuf();
+				bRet = true;
+			}
+			
+		}
+		
+	}
+	else
+	{
+		fclose(pDeepDanbooruImageFile);
+		bRet = true;
+	}
+
+	return bRet;
 }
 
 wxArrayString InterrogateCLIPOnImage(PFile file)
@@ -529,7 +580,7 @@ Tag* CreateTag(Tag* pTag)
 		TagManager::instance().addTag(pTag);
 		pTagRet = pTag;
 
-		SaveTagToDatabase(pTag);
+		TagManager::instance().SaveTagToDatabase(pTag);
 	}
 
 	return pTagRet;
@@ -911,6 +962,9 @@ void Thumbnail::OnClick(wxMouseEvent& rEvent)
 /* ===================== FilesPanel selection observers ==================== */
 /* ========================================================================= */
 class FilesPanel;
+/* Defined far below; FilesPanel only needs the pointer type for its inline
+   filter search bar member, so a forward declaration is enough. */
+class SearchBarPanel;
 
 /** Which logical UI subject to subscribe to via TagginFrame::RegisterObserver / UnregisterObserver. */
 enum class ObserverRegistrationTarget
@@ -924,6 +978,115 @@ public:
 	virtual ~IFilesPanelObserver() {}
 
 	virtual void OnFilesPanelSelectionChanged(ImageViewer* selectedViewer) = 0;
+};
+
+/* ========================================================================= */
+/* ============================ FilterIconButton =========================== */
+/* ========================================================================= */
+/* Small custom button that paints a filter-funnel glyph and fires a
+   wxEVT_BUTTON when clicked, just like a wxButton. We draw it ourselves so
+   the icon is consistent across platforms and themes (wxArtProvider has no
+   stock filter art) and so we get fine-grained control over hover / pressed
+   visual states. */
+class FilterIconButton : public wxControl
+{
+public:
+	FilterIconButton(wxWindow* pParent, wxWindowID nId)
+		: wxControl(pParent, nId, wxDefaultPosition, wxSize(24, 24), wxBORDER_NONE),
+		  m_bHovered(false), m_bPressed(false)
+	{
+		SetBackgroundStyle(wxBG_STYLE_PAINT);
+		SetMinSize(wxSize(24, 24));
+		SetCursor(wxCursor(wxCURSOR_HAND));
+		SetToolTip(wxT("Filter"));
+
+		Bind(wxEVT_PAINT,        &FilterIconButton::OnPaint,    this);
+		Bind(wxEVT_LEFT_DOWN,    &FilterIconButton::OnLeftDown, this);
+		Bind(wxEVT_LEFT_UP,      &FilterIconButton::OnLeftUp,   this);
+		Bind(wxEVT_ENTER_WINDOW, &FilterIconButton::OnEnter,    this);
+		Bind(wxEVT_LEAVE_WINDOW, &FilterIconButton::OnLeave,    this);
+	}
+
+private:
+	void OnPaint(wxPaintEvent& /*rEvent*/)
+	{
+		// TODO: load an icon file instead for filter symbol
+		wxAutoBufferedPaintDC dc(this);
+		dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+		dc.Clear();
+
+		const wxSize sz = GetClientSize();
+
+		/* Hover / pressed background pill so the user gets feedback when
+		   interacting with the icon. */
+		if (m_bHovered || m_bPressed)
+		{
+			const wxColour cHi = m_bPressed
+				? wxColour(180, 180, 200)
+				: wxColour(220, 220, 235);
+			dc.SetBrush(wxBrush(cHi));
+			dc.SetPen(*wxTRANSPARENT_PEN);
+			dc.DrawRoundedRectangle(0, 0, sz.GetWidth(), sz.GetHeight(), 3);
+		}
+
+		/* Funnel: trapezoid on top narrowing to a stem at the bottom. All
+		   coords are derived from the client size so the icon scales if the
+		   button is given a different size. */
+		const int nPad      = 4;
+		const int nStemHalf = std::max(2, (sz.GetWidth() - 2 * nPad) / 8);
+		const int nTop      = nPad;
+		const int nBot      = sz.GetHeight() - nPad;
+		const int nMid      = sz.GetHeight() / 2;
+		const int nLeft     = nPad;
+		const int nRight    = sz.GetWidth() - nPad;
+		const int nStemL    = sz.GetWidth() / 2 - nStemHalf;
+		const int nStemR    = sz.GetWidth() / 2 + nStemHalf;
+
+		wxPoint pts[6];
+		pts[0] = wxPoint(nLeft,  nTop);
+		pts[1] = wxPoint(nRight, nTop);
+		pts[2] = wxPoint(nStemR, nMid);
+		pts[3] = wxPoint(nStemR, nBot);
+		pts[4] = wxPoint(nStemL, nBot);
+		pts[5] = wxPoint(nStemL, nMid);
+
+		dc.SetPen(wxPen(wxColour(60, 60, 60), 1));
+		dc.SetBrush(wxBrush(wxColour(90, 110, 160)));
+		dc.DrawPolygon(6, pts);
+	}
+
+	void OnLeftDown(wxMouseEvent& /*rEvent*/)
+	{
+		m_bPressed = true;
+		CaptureMouse();
+		Refresh();
+	}
+
+	void OnLeftUp(wxMouseEvent& rEvent)
+	{
+		const bool bWasPressed = m_bPressed;
+		m_bPressed = false;
+		if (HasCapture())
+		{
+			ReleaseMouse();
+		}
+		Refresh();
+		/* Only treat this as a click when the press completed inside the
+		   button (matches native button semantics). */
+		const wxRect rcClient(GetClientSize());
+		if (bWasPressed && rcClient.Contains(rEvent.GetPosition()))
+		{
+			wxCommandEvent click(wxEVT_BUTTON, GetId());
+			click.SetEventObject(this);
+			GetEventHandler()->ProcessEvent(click);
+		}
+	}
+
+	void OnEnter(wxMouseEvent& /*rEvent*/) { m_bHovered = true;  Refresh(); }
+	void OnLeave(wxMouseEvent& /*rEvent*/) { m_bHovered = false; Refresh(); }
+
+	bool m_bHovered;
+	bool m_bPressed;
 };
 
 /* ========================================================================= */
@@ -945,15 +1108,43 @@ public:
 	void OnEnter(wxMouseEvent& rEvent);
 	void OnFilesPanelPagePrev(wxCommandEvent& rEvent);
 	void OnFilesPanelPageNext(wxCommandEvent& rEvent);
+	void OnFilterIconClicked(wxCommandEvent& rEvent);
+	/** Click on FilesPanel/thumb-area background (i.e. anywhere in the
+	    files area that is NOT an ImageViewer) clears the selection and
+	    notifies observers so the file info panel reflects "no selection". */
+	void OnDeselectClick(wxMouseEvent& rEvent);
+	/** Arrow-key navigation across the visible (filtered) image grid.
+	    Auto-paginates when the target lands on another page.
+	    @return true when the key was an arrow key (caller should swallow the
+	            event so default focus traversal does not run). */
+	bool HandleThumbnailNavKey(wxKeyEvent& rEvent);
 
 	/** @return true if the file was added as a new thumbnail. */
 	bool AddFile(PFile pFile);
 	bool DoesFileExist(const File* pFile);
 
+	/** Rebuilds the thumbnail grid from TagManager::files(). Used after
+	    Undo / Redo and any other catalog mutation that bypasses AddFile.
+	    Selection is dropped (the previously-selected File may have been
+	    deleted), and observers are notified so the file info panel
+	    reflects "no selection". */
+	void RefreshThumbnailsFromCatalog();
+
 	/** At most one image viewer in this panel is selected; used for the highlight border. */
 	void SetSelectedImageViewer(ImageViewer* pViewer);
 
 	ImageViewer* GetSelectedImageViewer() const { return m_pSelectedImageViewer; }
+
+	/** Select the thumbnail backing pFile, if it is currently on the
+	    visible (filtered + paginated) page. No-op when pFile is NULL or
+	    not in m_Images. Returns true when a selection was made. */
+	bool SelectFile(PFile pFile);
+
+	/** Replace the current search filter. Pass an empty filter (default-constructed)
+	    to clear any active criteria. Triggers a re-layout so the grid reflects
+	    the new visible subset. */
+	void SetSearchFilter(const SearchFilter& rFilter);
+	const SearchFilter& GetSearchFilter() const       { return m_SearchFilter; }
 
 	void AddSelectionObserver(IFilesPanelObserver* pObserver);
 	void RemoveSelectionObserver(IFilesPanelObserver* pObserver);
@@ -962,24 +1153,41 @@ public:
 	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 
 private:
+	/** Builds an ImageViewer for pFile, registers it with m_Images, and
+	    binds key navigation. Does NOT select, page-flip, layout, save to
+	    DB, or touch history - callers handle whichever of those they need. */
+	ImageViewer* CreateThumbnailFor(PFile pFile);
 	void RemoveImageViewer(ImageViewer* pView);
 	void LayoutThumbnailGrid();
 	void NotifySelectionObservers();
 	void ApplyThumbnailPageChange();
 	void UpdateFilesPanelPageNavControls();
+	/* Lazy-builds m_pInlineSearchBar inside the toolbar. Defined out-of-line
+	   below SearchBarPanel so the constructor here can stay header-clean. */
+	void BuildInlineSearchBar();
+	/** wxEVT_KEY_DOWN entry point; delegates to HandleThumbnailNavKey. */
+	void OnNavKey(wxKeyEvent& rEvent);
 	/** Thumbnail count that fits in the thumb area at its current size (at least 1). */
 	unsigned GetThumbnailGridPageCapacity() const;
 	/** @return true if pViewer is one of our thumbnails and falls on the current grid page. */
 	bool IsImageViewerSelectable(ImageViewer* pViewer) const;
+	/** Subset of m_Images that match m_SearchFilter (in their original order). */
+	std::vector<ImageViewer*> GetVisibleImageViewers() const;
 
-	wxStaticText* m_pText;
-	wxButton*     m_pPrevPageBtn;
-	wxButton*     m_pNextPageBtn;
-	wxPanel*      m_pThumbArea;
+	wxStaticText*     m_pText;
+	wxPanel*          m_pToolbar;
+	FilterIconButton* m_pFilterIcon;
+	SearchBarPanel*   m_pInlineSearchBar;
+	bool              m_bInlineSearchVisible;
+	wxButton*         m_pPrevPageBtn;
+	wxStaticText*     m_pPageCounter;
+	wxButton*         m_pNextPageBtn;
+	wxPanel*          m_pThumbArea;
 	std::vector<ImageViewer*> m_Images;
 	std::vector<IFilesPanelObserver*> m_selectionObservers;
 	wxBoxSizer*   m_pRootSizer;
 	ImageViewer*  m_pSelectedImageViewer;
+	SearchFilter  m_SearchFilter;
 
 	unsigned int m_nCurrentPage;
 
@@ -987,32 +1195,81 @@ private:
 };
 
 
-FilesPanel::FilesPanel(wxWindow* parent) : wxPanel(parent), m_pThumbArea(NULL),
-	m_pPrevPageBtn(NULL), m_pNextPageBtn(NULL),
+FilesPanel::FilesPanel(wxWindow* parent) : wxPanel(parent),
+	m_pText(NULL), m_pToolbar(NULL), m_pFilterIcon(NULL),
+	m_pInlineSearchBar(NULL), m_bInlineSearchVisible(false),
+	m_pPrevPageBtn(NULL), m_pPageCounter(NULL), m_pNextPageBtn(NULL),
+	m_pThumbArea(NULL),
 	m_pSelectedImageViewer(NULL), m_nCurrentPage(0)
 {
 	m_pText = new wxStaticText(this, wxID_ANY, "Files");
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
+
+	/* Thin toolbar row that sits between the "Files" title and the
+	   thumbnail grid. Currently it only hosts the filter icon, but it is
+	   structured as a separate panel so future actions (sort, view mode,
+	   etc.) can be dropped in without disturbing the rest of the layout. */
+	m_pToolbar = new wxPanel(this, wxID_ANY);
+	m_pFilterIcon = new FilterIconButton(m_pToolbar, GUI_ID_FILES_PANEL_FILTER);
+	wxBoxSizer* const pToolbarSizer = new wxBoxSizer(wxHORIZONTAL);
+	pToolbarSizer->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
+	m_pToolbar->SetSizer(pToolbarSizer);
+
 	m_pPrevPageBtn = new wxButton(this, GUI_ID_FILES_PANEL_PAGE_PREV, "Prev");
+	m_pPageCounter = new wxStaticText(this, wxID_ANY, wxT("-"));
 	m_pNextPageBtn = new wxButton(this, GUI_ID_FILES_PANEL_PAGE_NEXT, "Next");
 	m_pThumbArea = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
 		wxTAB_TRAVERSAL);
+	/* Make the thumb area focusable so it can receive arrow-key events
+	   after the user deselects with a click on its empty space. */
+	m_pThumbArea->SetCanFocus(true);
+
+	/* Click on either the FilesPanel itself (its own gutter regions) or on
+	   the thumb area's empty space (between/around thumbnails) is treated
+	   as a deselect. Clicks that land on an ImageViewer never reach these
+	   handlers because the child window receives the event first. */
+	this->Bind(wxEVT_LEFT_DOWN,        &FilesPanel::OnDeselectClick, this);
+	m_pThumbArea->Bind(wxEVT_LEFT_DOWN, &FilesPanel::OnDeselectClick, this);
+	/* Arrow-key handler is bound in three places so it fires regardless of
+	   what currently has focus inside the files area: the thumb area
+	   (after a deselect click) gets one binding here, and each ImageViewer
+	   gets its own binding in AddFile(). */
+	m_pThumbArea->Bind(wxEVT_KEY_DOWN,  &FilesPanel::OnNavKey,        this);
+
 	m_pRootSizer = new wxBoxSizer(wxVERTICAL);
 	m_pRootSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pRootSizer->Add(m_pToolbar, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
 	m_pRootSizer->Add(m_pThumbArea, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 5);
 	wxBoxSizer* const pPageNavSizer = new wxBoxSizer(wxHORIZONTAL);
 	pPageNavSizer->Add(m_pPrevPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 5);
+	pPageNavSizer->Add(m_pPageCounter, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 5);
 	pPageNavSizer->Add(m_pNextPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, 5);
 	m_pRootSizer->Add(pPageNavSizer, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 	SetSizer(m_pRootSizer);
 
-	for (int i = 0; i < TagManager::instance().files().size(); i++)
+	/* Startup: build thumbnails for every catalog file WITHOUT going through
+	   AddFile. AddFile is the user-driven add path - it re-saves to the DB,
+	   logs to NEW_FILES_FILEPATH, registers the file with the DeepDanbooru
+	   manager, and records a HistoryManager entry. None of those side
+	   effects belong here, where we are simply mirroring rows that the DB
+	   already contains. (Going through AddFile was why Undo was clickable
+	   on launch - every loaded file ended up on the history stack.) */
+	const std::vector<PFile>& catalog = TagManager::instance().files();
+	for (size_t i = 0; i < catalog.size(); ++i)
 	{
-		AddFile(TagManager::instance().files()[i]);
+		if (NULL != catalog[i])
+		{
+			CreateThumbnailFor(catalog[i]);
+		}
 	}
 	LayoutThumbnailGrid();
+
+	/* SearchBarPanel's full definition is below this point in the
+	   translation unit; the call is fine because the function body is also
+	   defined later (after SearchBarPanel is complete). */
+	BuildInlineSearchBar();
 }
 
 FilesPanel::FilesPanel() : FilesPanel(NULL)
@@ -1045,6 +1302,39 @@ void FilesPanel::OnSize(wxSizeEvent& event)
 	event.Skip();
 }
 
+std::vector<ImageViewer*> FilesPanel::GetVisibleImageViewers() const
+{
+	std::vector<ImageViewer*> out;
+	out.reserve(m_Images.size());
+	if (m_SearchFilter.IsEmpty())
+	{
+		out = m_Images;
+		return out;
+	}
+	for (size_t i = 0; i < m_Images.size(); ++i)
+	{
+		ImageViewer* const pV = m_Images[i];
+		if (NULL == pV)
+		{
+			continue;
+		}
+		if (SearchEngine::MatchesFile(pV->GetFile(), m_SearchFilter))
+		{
+			out.push_back(pV);
+		}
+	}
+	return out;
+}
+
+void FilesPanel::SetSearchFilter(const SearchFilter& rFilter)
+{
+	m_SearchFilter = rFilter;
+	m_nCurrentPage = 0u;
+	LayoutThumbnailGrid();
+	Refresh();
+	Update();
+}
+
 unsigned FilesPanel::GetThumbnailGridPageCapacity() const
 {
 	if (m_pThumbArea == NULL)
@@ -1070,13 +1360,24 @@ unsigned FilesPanel::GetThumbnailGridPageCapacity() const
 
 void FilesPanel::LayoutThumbnailGrid()
 {
+	/* Hide everything first; the loop below shows only those on the current
+	   page of the filtered subset. */
+	for (size_t i = 0; i < m_Images.size(); ++i)
+	{
+		if (NULL != m_Images[i])
+		{
+			m_Images[i]->Show(false);
+		}
+	}
+
 	if (NULL == m_pThumbArea)
 	{
 		UpdateFilesPanelPageNavControls();
 		return;
 	}
 
-	const unsigned nNumImages = (unsigned)m_Images.size();
+	const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+	const unsigned nNumImages = (unsigned)rVisible.size();
 	if (nNumImages == 0)
 	{
 		UpdateFilesPanelPageNavControls();
@@ -1093,28 +1394,21 @@ void FilesPanel::LayoutThumbnailGrid()
 	}
 	const int nCols = std::max(1, nAvailW / nStride);
 	const unsigned ucols = (unsigned)nCols;
+	const unsigned nTotalPages = (nNumImages + nNumImagesPerPage - 1) / nNumImagesPerPage;
 
-	if (m_nCurrentPage > ((nNumImages + nNumImagesPerPage - 1) / nNumImagesPerPage))
+	if (m_nCurrentPage >= nTotalPages)
 	{
 		m_nCurrentPage = 0;
 	}
 	const unsigned pageStart = m_nCurrentPage * nNumImagesPerPage;
 	const unsigned nOnThisPage = (pageStart >= nNumImages) ? 0u : std::min(nNumImagesPerPage, nNumImages - pageStart);
-	for (unsigned j = 0; j < nNumImages; ++j)
-	{
-		const bool bOnPage = (j >= pageStart && j < pageStart + nOnThisPage);
-		if (!bOnPage)
-		{
-			m_Images[j]->Show(false);
-		}
-	}
 	for (unsigned i = 0; i < nOnThisPage; ++i)
 	{
 		const unsigned row = i / ucols;
 		const unsigned col = i % ucols;
 		const int x = static_cast<int>(col * (unsigned)nStride);
 		const int y = static_cast<int>(row * (unsigned)nStride);
-		ImageViewer* const p = m_Images[pageStart + i];
+		ImageViewer* const p = rVisible[pageStart + i];
 		p->SetSize(x, y, nStride, nStride);
 		p->Show(true);
 	}
@@ -1127,21 +1421,36 @@ void FilesPanel::UpdateFilesPanelPageNavControls()
 	{
 		return;
 	}
-	const unsigned nNumImages = (unsigned)m_Images.size();
+	const unsigned nNumImages = (unsigned)GetVisibleImageViewers().size();
 	bool bEnablePrev = false;
 	bool bEnableNext = false;
+	unsigned nPages = 0u;
 	if (nNumImages > 0u)
 	{
 		const unsigned nCap = GetThumbnailGridPageCapacity();
 		if (nCap > 0u)
 		{
-			const unsigned nPages = (nNumImages + nCap - 1u) / nCap;
+			nPages = (nNumImages + nCap - 1u) / nCap;
 			if (nPages > 1u)
 			{
 				bEnablePrev = (m_nCurrentPage > 0u);
 				bEnableNext = (m_nCurrentPage + 1u < nPages);
 			}
 		}
+	}
+	if (m_pPageCounter != NULL)
+	{
+		wxString pageLabel;
+		if (nNumImages == 0u || nPages == 0u)
+		{
+			pageLabel = wxT("-");
+		}
+		else
+		{
+			const unsigned nDisplayPage = m_nCurrentPage + 1u;
+			pageLabel = wxString::Format(wxT("%u / %u"), nDisplayPage, nPages);
+		}
+		m_pPageCounter->SetLabel(pageLabel);
 	}
 	m_pPrevPageBtn->Enable(bEnablePrev);
 	m_pNextPageBtn->Enable(bEnableNext);
@@ -1219,81 +1528,6 @@ void FilesPanel::OnEnter(wxMouseEvent& rEvent)
 	wxLogMessage("Entered!");
 }
 
-#define DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN 2
-bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
-{
-	bool bRet = false;
-	// Check to see if the file needs to be added to the DeepDanbooru database images directory
-	// Take the first two letters of the filename
-	char cszTwoLetterPrefix[DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN + 1] = { '\0' };
-	const std::string sFilePath = pFile->GetFilePath();
-	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
-
-	// This will only copy, at most, the first 2 characters of the filename into a temporary buffer
-	strncpy_s(
-		cszTwoLetterPrefix, 
-		sizeof(cszTwoLetterPrefix), 
-		sFileName.c_str(),
-		(sFileName.size() >= DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN ? DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN : sFileName.size())
-	);
-
-	std::string sDeepDanbooruImageFilePath = "C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\images\\" + 
-		std::string(cszTwoLetterPrefix) + "\\" + sFileName;
-	FILE* pDeepDanbooruImageFile = fopen(sDeepDanbooruImageFilePath.c_str(), "r");
-	if (NULL == pDeepDanbooruImageFile)
-	{
-		// Need to copy the image over to the DeepDanbooru project directory then
-		std::ifstream src(sFilePath, std::ios::binary);
-
-		// This seems like windows specific code
-		// TODO: make linux code for this as well
-		if (_mkdir(
-			sDeepDanbooruImageFilePath.substr(
-				0, sDeepDanbooruImageFilePath.rfind(PATH_DELIMITOR)
-			).c_str())
-		)
-		{
-			switch (errno)
-			{
-				case ENOENT:
-					wxLogError(
-						"Failed to create directory for file [%s]", 
-						sDeepDanbooruImageFilePath
-					);
-					break;
-
-				case EEXIST:
-					bRet = true;
-
-				default:
-					break;
-			}
-		}
-		
-		{
-			std::ofstream dst(sDeepDanbooruImageFilePath, std::ios::binary);
-			if (!dst)
-			{
-				wxLogError("Failed to open output stream for file %s", sDeepDanbooruImageFilePath);
-			}
-			else
-			{
-				dst << src.rdbuf();
-				bRet = true;
-			}
-			
-		}
-		
-	}
-	else
-	{
-		fclose(pDeepDanbooruImageFile);
-		bRet = true;
-	}
-
-	return bRet;
-}
-
 bool FilesPanel::DoesFileExist(const File* pFile)
 {
 	if (NULL == pFile)
@@ -1368,11 +1602,14 @@ bool FilesPanel::IsImageViewerSelectable(ImageViewer* pViewer) const
 	bool bSelectable = false;
 	if (pViewer != NULL && m_pThumbArea != NULL)
 	{
-		const auto it = std::find(m_Images.begin(), m_Images.end(), pViewer);
-		if (it != m_Images.end())
+		/* Selection is restricted to the filtered, currently-visible page so
+		   thumbnails hidden by the search filter cannot become selected. */
+		const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+		const auto it = std::find(rVisible.begin(), rVisible.end(), pViewer);
+		if (it != rVisible.end())
 		{
-			const unsigned nIdx = static_cast<unsigned>(it - m_Images.begin());
-			const unsigned nNumImages = static_cast<unsigned>(m_Images.size());
+			const unsigned nIdx = static_cast<unsigned>(it - rVisible.begin());
+			const unsigned nNumImages = static_cast<unsigned>(rVisible.size());
 			if (nNumImages > 0)
 			{
 				const unsigned nNumImagesPerPage = GetThumbnailGridPageCapacity();
@@ -1417,6 +1654,139 @@ void FilesPanel::SetSelectedImageViewer(ImageViewer* pViewer)
 	NotifySelectionObservers();
 }
 
+bool FilesPanel::SelectFile(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return false;
+	}
+	const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+	for (size_t i = 0; i < rVisible.size(); ++i)
+	{
+		if (NULL != rVisible[i] && rVisible[i]->GetFile() == pFile)
+		{
+			SetSelectedImageViewer(rVisible[i]);
+			return GetSelectedImageViewer() == rVisible[i];
+		}
+	}
+	return false;
+}
+
+void FilesPanel::OnDeselectClick(wxMouseEvent& rEvent)
+{
+	if (m_pSelectedImageViewer != NULL)
+	{
+		SetSelectedImageViewer(NULL);
+	}
+	/* Park focus on the thumb area so a subsequent arrow-key press still
+	   reaches our nav handler (otherwise focus would stay on the now-
+	   deselected ImageViewer or move to whatever child happened to be
+	   under the click). */
+	if (m_pThumbArea != NULL)
+	{
+		m_pThumbArea->SetFocus();
+	}
+	rEvent.Skip();
+}
+
+bool FilesPanel::HandleThumbnailNavKey(wxKeyEvent& rEvent)
+{
+	const int nCode = rEvent.GetKeyCode();
+	if (nCode != WXK_LEFT  && nCode != WXK_RIGHT
+	 && nCode != WXK_UP    && nCode != WXK_DOWN)
+	{
+		return false;
+	}
+
+	const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+	const int nTotal = static_cast<int>(rVisible.size());
+	if (nTotal <= 0)
+	{
+		return true;
+	}
+
+	/* No selection yet - first arrow press picks the first visible image
+	   (jumping to page 0 if needed). Useful right after a deselect click. */
+	if (m_pSelectedImageViewer == NULL)
+	{
+		if (m_nCurrentPage != 0u)
+		{
+			m_nCurrentPage = 0u;
+			Layout();
+			LayoutThumbnailGrid();
+			Refresh();
+		}
+		SetSelectedImageViewer(rVisible[0]);
+		return true;
+	}
+
+	const auto it = std::find(rVisible.begin(), rVisible.end(), m_pSelectedImageViewer);
+	if (it == rVisible.end())
+	{
+		/* Selected image is no longer in the visible set (e.g. filter
+		   changed since selection); recover by selecting the first one. */
+		SetSelectedImageViewer(rVisible[0]);
+		return true;
+	}
+	const int nCurIdx = static_cast<int>(it - rVisible.begin());
+
+	/* Column count must match LayoutThumbnailGrid so vertical moves land
+	   on the thumbnail directly above/below the current one. */
+	const int nStride = FILES_PANEL_THUMB_CELL_STRIDE_PX;
+	int nAvailW = nStride;
+	if (NULL != m_pThumbArea)
+	{
+		const int nW = m_pThumbArea->GetClientSize().GetWidth();
+		if (nW >= 1)
+		{
+			nAvailW = nW;
+		}
+	}
+	const int nCols = std::max(1, nAvailW / nStride);
+
+	int nNewIdx = nCurIdx;
+	switch (nCode)
+	{
+		case WXK_LEFT:  nNewIdx = nCurIdx - 1;     break;
+		case WXK_RIGHT: nNewIdx = nCurIdx + 1;     break;
+		case WXK_UP:    nNewIdx = nCurIdx - nCols; break;
+		case WXK_DOWN:  nNewIdx = nCurIdx + nCols; break;
+	}
+
+	if (nNewIdx < 0 || nNewIdx >= nTotal)
+	{
+		/* Out of range - swallow the key so default focus navigation does
+		   not move focus elsewhere. */
+		return true;
+	}
+
+	/* Auto-paginate: if the target lands on a different page, switch
+	   pages first so the new selection ends up visible. We deliberately
+	   bypass ApplyThumbnailPageChange here because that helper resets
+	   selection to the first thumbnail of the new page on its own. */
+	const unsigned nCap = GetThumbnailGridPageCapacity();
+	const unsigned nNewPage =
+		(nCap > 0u) ? (static_cast<unsigned>(nNewIdx) / nCap) : 0u;
+	if (nNewPage != m_nCurrentPage)
+	{
+		m_nCurrentPage = nNewPage;
+		Layout();
+		LayoutThumbnailGrid();
+		Refresh();
+	}
+
+	SetSelectedImageViewer(rVisible[nNewIdx]);
+	return true;
+}
+
+void FilesPanel::OnNavKey(wxKeyEvent& rEvent)
+{
+	if (!HandleThumbnailNavKey(rEvent))
+	{
+		rEvent.Skip();
+	}
+}
+
 void FilesPanel::RemoveImageViewer(ImageViewer* pView)
 {
 	if (pView == NULL)
@@ -1439,6 +1809,68 @@ void FilesPanel::RemoveImageViewer(ImageViewer* pView)
 	Refresh();
 }
 
+ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
+{
+	if (NULL == pFile || NULL == m_pThumbArea)
+	{
+		return NULL;
+	}
+	ImageViewer* const imageView = new ImageViewer(m_pThumbArea);
+	const wxSize cellSize(
+		FILES_PANEL_THUMB_CELL_STRIDE_PX,
+		FILES_PANEL_THUMB_CELL_STRIDE_PX);
+	imageView->SetMinSize(cellSize);
+	imageView->SetSize(cellSize);
+	imageView->SetFile(pFile);
+	// TODO: would like to determine file type and pass that in if there's any value in doing so
+	imageView->SetImage(pFile->GetFilePath(), wxBITMAP_TYPE_ANY);
+	imageView->Show(false);
+	/* Route arrow-key presses on this thumbnail through FilesPanel's
+	   navigation logic. Bind here (instead of in ImageViewer's own ctor)
+	   so the navigation code stays inside FilesPanel where it has full
+	   access to grid layout, paging, and selection state. */
+	imageView->Bind(wxEVT_KEY_DOWN, &FilesPanel::OnNavKey, this);
+	m_Images.push_back(imageView);
+	return imageView;
+}
+
+void FilesPanel::RefreshThumbnailsFromCatalog()
+{
+	/* Selection is dropped first because the previously-selected File*
+	   may have been deleted by the catalog mutation that triggered this
+	   refresh (e.g. an Undo of a FileAdded). Reading from a dangling
+	   pointer below would be undefined behaviour. */
+	m_pSelectedImageViewer = NULL;
+
+	for (size_t i = 0; i < m_Images.size(); ++i)
+	{
+		if (NULL != m_Images[i])
+		{
+			m_Images[i]->Destroy();
+		}
+	}
+	m_Images.clear();
+
+	const std::vector<PFile>& catalog = TagManager::instance().files();
+	for (size_t i = 0; i < catalog.size(); ++i)
+	{
+		if (NULL != catalog[i])
+		{
+			CreateThumbnailFor(catalog[i]);
+		}
+	}
+
+	m_nCurrentPage = 0u;
+	if (NULL != m_pThumbArea)
+	{
+		m_pThumbArea->Layout();
+	}
+	Layout();
+	LayoutThumbnailGrid();
+	Refresh();
+	NotifySelectionObservers();
+}
+
 bool FilesPanel::AddFile(PFile pFile)
 {
 	bool bAdded = false;
@@ -1453,21 +1885,12 @@ bool FilesPanel::AddFile(PFile pFile)
 	}
 	else
 	{
-		// Show a little thumbnail for the image
-		ImageViewer* imageView = new ImageViewer(m_pThumbArea);
+		ImageViewer* const imageView = CreateThumbnailFor(pFile);
+		if (NULL == imageView)
 		{
-			const wxSize cellSize(
-				FILES_PANEL_THUMB_CELL_STRIDE_PX,
-				FILES_PANEL_THUMB_CELL_STRIDE_PX);
-			imageView->SetMinSize(cellSize);
-			imageView->SetSize(cellSize);
+			return false;
 		}
-		imageView->SetFile(pFile);
-		// TODO: would like to determine file type and pass that in if there's any value in doing so
-		imageView->SetImage(pFile->GetFilePath(), wxBITMAP_TYPE_ANY);
-		imageView->Show(false);
 		m_pThumbArea->Layout();
-		m_Images.push_back(imageView);
 		Layout();
 		{
 			const unsigned cap = GetThumbnailGridPageCapacity();
@@ -1482,8 +1905,13 @@ bool FilesPanel::AddFile(PFile pFile)
 
 		SetSelectedImageViewer(imageView);
 
-		if (SaveFileToDatabase(pFile))
+		if (TagManager::instance().SaveFileToDatabase(pFile))
 		{
+			/* Record the addition only after the DB row exists (so the
+			   snapshot captures a valid file id, which Undo uses to look
+			   the file back up via TagManager::getFileById). */
+			HistoryManager::instance().RecordFileAdded(pFile);
+
 			// TODO: ideally a callback is used to notify the deepdanbooru manager that a new file was added.
 			// When a new file is added, want to remember it to a file so 
 			// that when a user wishes to train their deepdanbooru model 
@@ -1502,7 +1930,7 @@ bool FilesPanel::AddFile(PFile pFile)
 
 			// Also want to simply add this to a list in memory so that 
 			// we don't have to read from a file when training is to be done
-			DeepDanbooruMgr.AddNewFile(pFile);
+			CDeepDanbooruManager::instance().AddNewFile(pFile);
 		}
 
 		bAdded = true;
@@ -1516,6 +1944,7 @@ BEGIN_EVENT_TABLE(FilesPanel, wxPanel)
 	EVT_SIZE(FilesPanel::OnSize)
 	EVT_BUTTON(GUI_ID_FILES_PANEL_PAGE_PREV, FilesPanel::OnFilesPanelPagePrev)
 	EVT_BUTTON(GUI_ID_FILES_PANEL_PAGE_NEXT, FilesPanel::OnFilesPanelPageNext)
+	EVT_BUTTON(GUI_ID_FILES_PANEL_FILTER,    FilesPanel::OnFilterIconClicked)
 END_EVENT_TABLE()
 
 
@@ -1828,16 +2257,20 @@ public:
 
 	void OnAddTagBtnClick(wxCommandEvent& rEvent);
 	void OnRemoveTagBtnClick(wxCommandEvent& rEvent);
+	void OnTagQuickInputEnter(wxCommandEvent& rEvent);
 
 	void SetSelectedFile(PFile pFile);
 	void PopulateTags(PFile pFile);
 
 private:
+	void RefreshTagInputAutocomplete();
+
 	PFile m_pSelectedFile;
 	wxButton* m_pAddTagBtn;
 	wxButton* m_pRemoveTagBtn;
 	wxSizer* m_pSizer;
 	wxListBox* m_pTagsList;
+	wxTextCtrl* m_pTagInput;
 	wxStaticText* m_pText;
 
 	DECLARE_EVENT_TABLE();
@@ -1849,6 +2282,7 @@ BEGIN_EVENT_TABLE(FileTagsPanel, wxPanel)
 	EVT_SIZE(FileTagsPanel::OnSize)
 	EVT_BUTTON(GUI_ADD_TAG_BUTTON_ID, FileTagsPanel::OnAddTagBtnClick)
 	EVT_BUTTON(GUI_REMOVE_TAG_BUTTON_ID, FileTagsPanel::OnRemoveTagBtnClick)
+	EVT_TEXT_ENTER(GUI_ID_FILE_TAGS_QUICK_INPUT, FileTagsPanel::OnTagQuickInputEnter)
 END_EVENT_TABLE()
 
 FileTagsPanel::FileTagsPanel() : FileTagsPanel(NULL)
@@ -1864,6 +2298,14 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : wxPanel(pParent)
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
 	m_pTagsList = new wxListBox(this, wxID_ANY);
+	m_pTagInput = new wxTextCtrl(
+		this,
+		GUI_ID_FILE_TAGS_QUICK_INPUT,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxTE_PROCESS_ENTER);
+	RefreshTagInputAutocomplete();
 	m_pAddTagBtn    = new wxButton(this, GUI_ADD_TAG_BUTTON_ID, "Add Tag");
 	m_pRemoveTagBtn = new wxButton(this, GUI_REMOVE_TAG_BUTTON_ID, "Remove Tag");
 	wxBoxSizer* pTagButtonsSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -1871,6 +2313,8 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : wxPanel(pParent)
 	pTagButtonsSizer->Add(m_pRemoveTagBtn, 0);
 	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
 	m_pSizer->Add(m_pTagsList, 1, wxGROW);
+	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
+	m_pSizer->Add(m_pTagInput, 0, wxGROW | wxLEFT | wxRIGHT | wxBOTTOM);
 	m_pSizer->Add(pTagButtonsSizer, 0, wxALIGN_LEFT);
 	SetSizer(m_pSizer);
 
@@ -1884,181 +2328,18 @@ void FileTagsPanel::SetSelectedFile(PFile file)
 	m_pSelectedFile = file;
 }
 
-#define STRNCMP_MATCH_OK 0
-#define ARRAY_ELEMENT_COUNT(a) (sizeof(a) / sizeof(a[0]))
-#define REMOVE_NEWLINE_FROM_END_OF_STR(s) if (s[strnlen(s, ARRAY_ELEMENT_COUNT(s)) - 1] == '\n') \
-{ \
-	s[strnlen(s, ARRAY_ELEMENT_COUNT(s)) - 1] = '\0'; \
-} 
-
-bool DeepDanbooruDoesTagExist(Tag* pTag)
+void FileTagsPanel::RefreshTagInputAutocomplete()
 {
-	bool bTagFound = false;
-
-	if (NULL == pTag)
+	if (NULL == m_pTagInput)
 	{
-		wxLogError("Incoming tag is NULL");
+		return;
 	}
-	else
+	wxArrayString options;
+	for (int i = 0; i < (int)TagManager::instance().tags().size(); i++)
 	{
-		// TODO: just use streams instead
-		FILE* pDeepDanbooruTagsFile = fopen(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH, "a+");
-		if (pDeepDanbooruTagsFile == NULL)
-		{
-			wxLogError("Failed to open file [%s] for appending!", DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
-		}
-		else
-		{
-			char pszTagsBuffer[BUFFER_SIZE];
-			// TODO: Could simply check if the tag exists in the program's list of tags, would have 
-			// to make sure that if a tag is added to this list then it was also added to the tags.txt
-			// file.
-			// Check to see if the new tags exist in the DeepDanbooru's tags.txt file
-			while (fgets(pszTagsBuffer, sizeof(pszTagsBuffer), pDeepDanbooruTagsFile))
-			{
-				REMOVE_NEWLINE_FROM_END_OF_STR(pszTagsBuffer);
-				if (strncmp(pszTagsBuffer, pTag->getName().c_str(), ARRAY_ELEMENT_COUNT(pszTagsBuffer)) == STRNCMP_MATCH_OK)
-				{
-					bTagFound = true;
-					break;
-				}
-			}
-
-			fclose(pDeepDanbooruTagsFile);
-		}
+		options.Add(TagManager::instance().tags().at(i)->getName());
 	}
-
-	return bTagFound;
-}
-
-void DeepDanbooruAddTagtoTagsTextFile(PTag pTag)
-{
-	if (NULL == pTag)
-	{
-		wxLogError("Incoming tag is NULL");
-	}
-	else
-	{
-		std::fstream tagsFile(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH);
-		std::string sTags;
-
-		tagsFile >> sTags;
-		if (sTags.at(sTags.size() - 1) != '\n')
-		{
-			tagsFile << '\n';
-		}
-		tagsFile << pTag->getName() << '\n';
-	}
-}
-
-/**
- * Adds a new tag entry in the tags.txt file in the deepdanbooru project directory
- * WARNING: in doing so will change the dimension of the model for the project
- */
-void DeepDanbooruAddTagToTagsTextFileIfNotExist(PTag pTag)
-{
-	if (!DeepDanbooruDoesTagExist(pTag))
-	{
-		DeepDanbooruAddTagtoTagsTextFile(pTag);
-	}
-}
-
-void DeepDanbooruAddAllNewFilesToDatabase(const std::string& rNewFilesListFilePath)
-{
-	FILE* pNewFilesTextFile = POPEN(rNewFilesListFilePath.c_str(), "r");
-	if (NULL == pNewFilesTextFile)
-	{
-		wxLogError(
-			"Failed to open file [%s] containing all new files", 
-			rNewFilesListFilePath
-		);
-	}
-	else
-	{
-		char pszFilePathBuffer[BUFFER_SIZE];
-		while (fgets(pszFilePathBuffer, ARRAY_ELEMENT_COUNT(pszFilePathBuffer), pNewFilesTextFile))
-		{
-
-		}
-	}
-}
-
-void DeepDanbooruAddFileToDatabase(PFile pFile)
-{
-	//       anymore. This will be done on some explicit action to train the CLIP model
-	// Need to make sure that the tags added to the file here are also added to the DeepDanbooru database
-	sqlite3* pDeepDanbooruDb = NULL;
-	const std::string sFilePath = pFile->GetFilePath();
-	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
-	const std::string sFileNameOnly = sFileName.substr(0, sFileName.rfind("."));
-	const std::string sSqlStatement = "SELECT * FROM posts WHERE md5 = '" + sFileNameOnly + "';";
-	struct sqlite3_stmt* pSelectStatement = NULL;
-	int nRet = RET_OK;
-	if (sqlite3_open(DEEPDANBOORU_DATABASE_FILEPATH, &pDeepDanbooruDb) != SQLITE_OK)
-	{
-		wxLogError("Failed to open DeepDanbooru database file (%s)", DEEPDANBOORU_DATABASE_FILEPATH);
-	}
-	else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, sSqlStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
-	{
-		wxLogError("Failed to prepare sql statement: %d", nRet);
-	}
-	else
-	{
-		// Concatenate all tags into a single string
-		// This is needed because the deepdanbooru database 
-		// requires all tags to be entered as a single string, 
-		// delimited by spaces
-		const std::vector<PTag>& rFileTags = pFile->getTags();
-		std::string sAllNewTags = "";
-		const int nNumTags = rFileTags.size();
-		for (int i = 0; i < nNumTags; i++)
-		{
-			sAllNewTags += rFileTags[i]->getName() + 
-				(i < (nNumTags - 1) ? + " " : "");
-		}
-
-		if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
-		{
-			const std::string sUpdateStatement = "UPDATE posts "
-				"SET tag_string = tag_string + ' " + sAllNewTags
-				 + "' WHERE md5 = '" + sFileNameOnly + "';";
-			wxLogDebug("Record found");
-			sqlite3_exec(
-				pDeepDanbooruDb,
-				sUpdateStatement.c_str(),
-				NULL,
-				NULL,
-				NULL
-			);
-		}
-		else
-		{
-			wxLogDebug("Record not found");
-			sqlite3_reset(pSelectStatement);
-
-			const std::string sFileExtOnly = sFileName.substr(
-				sFileName.rfind(".") + 1
-			);
-			const std::string sInsertStatement = "INSERT INTO posts "
-				"(md5, file_ext, tag_string, tag_count_general) VALUES "
-				"('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" + 
-				sAllNewTags + "', '1');";
-			sqlite3_exec(
-				pDeepDanbooruDb,
-				sInsertStatement.c_str(),
-				NULL,
-				NULL,
-				NULL
-			);
-		}
-	}
-	
-	sqlite3_finalize(pSelectStatement);
-
-	if (NULL != pDeepDanbooruDb)
-	{
-		sqlite3_close(pDeepDanbooruDb);
-	}
+	m_pTagInput->AutoComplete(options);
 }
 
 void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
@@ -2108,16 +2389,16 @@ void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
 							RecordNewTag(pTag);
 						}
 
-						bTagFound = DeepDanbooruMgr.DoesTagExist(pTag);
+						bTagFound = CDeepDanbooruManager::instance().DoesTagExist(pTag);
 						if (!bTagFound)
 						{
-							DeepDanbooruMgr.AddNewTag(pTag);
+							CDeepDanbooruManager::instance().AddNewTag(pTag);
 						}
 					}
 				}
 			}
 			// Need to create an entry in the database for the file's tag as well
-			SaveFileTagsToDatabase(m_pSelectedFile);
+			TagManager::instance().SaveFileTagsToDatabase(m_pSelectedFile);
 
 			PopulateTags(m_pSelectedFile);
 		}
@@ -2128,12 +2409,66 @@ void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
 	rEvent.Skip();
 }
 
+void FileTagsPanel::OnTagQuickInputEnter(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	wxString sTagValue = m_pTagInput->GetValue();
+	sTagValue.Trim(true);
+	sTagValue.Trim(false);
+	if (sTagValue.IsEmpty())
+	{
+		return;
+	}
+	if (NULL == m_pSelectedFile)
+	{
+		wxLogError("There is no selected file - Cannot add tag to non-existent file!");
+		return;
+	}
+	const std::string sNew = sTagValue.ToStdString();
+	const std::vector<PTag>& rFileTags = m_pSelectedFile->getTags();
+	for (size_t i = 0; i < rFileTags.size(); ++i)
+	{
+		const PTag pExisting = rFileTags[i];
+		if (NULL != pExisting && pExisting->getName() == sNew)
+		{
+			wxLogWarning("That tag is already on this file.");
+			m_pTagInput->Clear();
+			return;
+		}
+	}
+
+	Tag* pTag = CreateTag(sNew);
+	if (NULL == pTag)
+	{
+		wxLogError("%s: Failed to create tag for value %s", __FUNCTION__, sTagValue);
+	}
+	else
+	{
+		m_pSelectedFile->addTag(pTag);
+
+		bool bTagFound = (GetTag(pTag) != NULL);
+		if (!bTagFound)
+		{
+			RecordNewTag(pTag);
+		}
+
+		bTagFound = CDeepDanbooruManager::instance().DoesTagExist(pTag);
+		if (!bTagFound)
+		{
+			CDeepDanbooruManager::instance().AddNewTag(pTag);
+		}
+
+		TagManager::instance().SaveFileTagsToDatabase(m_pSelectedFile);
+		PopulateTags(m_pSelectedFile);
+	}
+}
+
 void FileTagsPanel::OnRemoveTagBtnClick(wxCommandEvent& rEvent)
 {
 	(void)rEvent;
 	if (NULL == m_pSelectedFile)
 	{
-		wxLogError("There is no selected file — cannot remove a tag.");
+		wxLogError("There is no selected file - cannot remove a tag.");
 	}
 	else
 	{
@@ -2159,7 +2494,7 @@ void FileTagsPanel::OnRemoveTagBtnClick(wxCommandEvent& rEvent)
 				else
 				{
 					m_pSelectedFile->removeTag(pTag);
-					if (!RemoveFileTagFromDatabase(m_pSelectedFile, pTag))
+					if (!TagManager::instance().RemoveFileTagFromDatabase(m_pSelectedFile, pTag))
 					{
 						wxLogError(
 							"Tag was removed from the file in memory, but removing it from the database failed."
@@ -2183,12 +2518,17 @@ void FileTagsPanel::PopulateTags(PFile file)
 	m_pTagsList->Clear();
 	if (NULL == file)
 	{
+		if (NULL != m_pTagInput)
+		{
+			m_pTagInput->Clear();
+		}
+		RefreshTagInputAutocomplete();
 		return;
 	}
 
 	wxArrayString tagsArray;
 	const std::vector<PTag> tags = file->getTags();
-	for (int i = 0; i < tags.size(); i++)
+	for (int i = 0; i < (int)tags.size(); i++)
 	{
 		tagsArray.Add(tags.at(i)->getName());
 	}
@@ -2197,6 +2537,11 @@ void FileTagsPanel::PopulateTags(PFile file)
 	{
 		m_pTagsList->InsertItems(tagsArray, 0);
 	}
+	if (NULL != m_pTagInput)
+	{
+		m_pTagInput->Clear();
+	}
+	RefreshTagInputAutocomplete();
 }
 
 void FileTagsPanel::OnSize(wxSizeEvent& event)
@@ -2672,6 +3017,54 @@ class FileInfoPanel;
 /* ========================================================================= */
 /* ============================== TagginFrame ============================== */
 /* ========================================================================= */
+
+/* ------------------------------------------------------------------------- */
+/* Inline filter search bar wiring for FilesPanel. SearchBarPanel lives in
+   SearchWidgets.h, but FilesPanel methods that consume it are defined here
+   to keep the header-only widget free of FilesPanel coupling. */
+/* ------------------------------------------------------------------------- */
+void FilesPanel::BuildInlineSearchBar()
+{
+	if (NULL != m_pInlineSearchBar || NULL == m_pToolbar)
+	{
+		return;
+	}
+
+	m_pInlineSearchBar = new SearchBarPanel(m_pToolbar);
+	m_pInlineSearchBar->Hide();
+	m_pToolbar->GetSizer()->Add(m_pInlineSearchBar, 1, wxEXPAND | wxLEFT, 4);
+
+	/* Only react to chip-driven commits (Enter / chip-X / ClearAll), not to
+	   raw keystrokes - per spec the filter is applied on Enter, not live. */
+	m_pInlineSearchBar->SetOnQueryCommitted(
+		[this](const wxString& sFullQuery)
+		{
+			SearchFilter f = SearchEngine::ParseQuery(sFullQuery);
+			SetSearchFilter(f);
+		}
+	);
+}
+
+void FilesPanel::OnFilterIconClicked(wxCommandEvent& /*rEvent*/)
+{
+	if (NULL == m_pInlineSearchBar)
+	{
+		return;
+	}
+
+	m_bInlineSearchVisible = !m_bInlineSearchVisible;
+	m_pInlineSearchBar->Show(m_bInlineSearchVisible);
+	/* Re-flow both the toolbar row and the FilesPanel root sizer because
+	   showing the inline bar grows the toolbar's preferred height. */
+	m_pToolbar->Layout();
+	Layout();
+
+	if (m_bInlineSearchVisible)
+	{
+		m_pInlineSearchBar->GetSearchCtrl()->SetFocus();
+	}
+}
+
 class TagginFrame : public wxFrame
 {
 public:
@@ -2695,12 +3088,31 @@ private:
 	void OnEnter             (wxMouseEvent&   rEvent);
 	void OnTrainDeepDanbooru (wxCommandEvent& rEvent);
 	void OnCharHook          (wxKeyEvent&     rEvent);
+	void OnSearch            (wxCommandEvent& rEvent);
+	void OnSearchCancel      (wxCommandEvent& rEvent);
+	void OnUndo              (wxCommandEvent& rEvent);
+	void OnRedo              (wxCommandEvent& rEvent);
+	/* Drives the enabled state of the Edit > Undo / Redo menu items. */
+	void OnUpdateUndo        (wxUpdateUIEvent& rEvent);
+	void OnUpdateRedo        (wxUpdateUIEvent& rEvent);
+
+	/* Toggle between the standard FilesPanel/FileInfoPanel content row and
+	   the SearchResultsView. Both are children of this frame and live in
+	   the same outer-sizer slot, so swapping is a Show/Hide + Layout. */
+	void ShowSearchResults(const wxString& sQuery);
+	void HideSearchResults();
 
 	ImageViewer*   m_pImagePanel;
 
+	SearchBarPanel* m_pSearchBarPanel;
 	FilesPanel*    m_pFilesPanel;
 	wxWeakRef<FilesPanel> m_weakFilesPanel;
 	FileInfoPanel* m_pTagsPanel;
+
+	/* Held so OnSearch can flip its visibility against m_pSearchResultsView
+	   without the constructor's local sizer needing to leak. */
+	wxBoxSizer*        m_pContentRowSizer;
+	SearchResultsView* m_pSearchResultsView;
 };
 
 /* Drop target must live after TagginFrame is complete so it can call AddFileFromPath. */
@@ -2928,9 +3340,17 @@ FileInfoPanel::FileInfoPanel(wxFrame* pParent)
 	m_pAttrsPanel = new FileAttributesPanel(this);
 	m_pEntitiesPanel = new FileEntitiesPanel(this);
 
-	m_pSizer->Add(m_pTagsPanel, 1, wxGROW);
-	m_pSizer->Add(m_pAttrsPanel, 1, wxGROW);
-	m_pSizer->Add(m_pEntitiesPanel, 1, wxGROW);
+	/* Proportion 1:1:1 splits only the space left after each child's minimum height.
+	   FileTagsPanel has more fixed chrome (input, buttons, divider), so without this
+	   its minimum is taller and the three stripes look uneven. */
+	const wxSize equalPanelMinSize(-1, 0);
+	m_pTagsPanel->SetMinSize(equalPanelMinSize);
+	m_pAttrsPanel->SetMinSize(equalPanelMinSize);
+	m_pEntitiesPanel->SetMinSize(equalPanelMinSize);
+
+	m_pSizer->Add(m_pTagsPanel, 1, wxEXPAND);
+	m_pSizer->Add(m_pAttrsPanel, 1, wxEXPAND);
+	m_pSizer->Add(m_pEntitiesPanel, 1, wxEXPAND);
 
 	SetSizer(m_pSizer);
 
@@ -2978,7 +3398,13 @@ bool FilesPanel::RequestDeleteSelectedFile(wxWindow* dialogParent)
 
 			if (dlg.ShowModal() == wxID_YES)
 			{
-				if (!DeleteFileFromDatabase(pFile))
+				/* Snapshot up-front: by the time removeFile() runs, pFile
+				   has been deleted, so we can no longer read its links.
+				   The snapshot is only committed to history if both the
+				   DB delete and the in-memory unregister succeed. */
+				const FileSnapshot snap = HistoryManager::CaptureFile(pFile);
+
+				if (!TagManager::instance().DeleteFileFromDatabase(pFile))
 				{
 					wxLogError("Could not remove the file from the database.");
 				}
@@ -2993,6 +3419,8 @@ bool FilesPanel::RequestDeleteSelectedFile(wxWindow* dialogParent)
 					}
 					else
 					{
+						HistoryManager::instance().RecordFileDeleted(snap);
+
 						if (m_Images.empty())
 						{
 							NotifySelectionObservers();
@@ -3101,18 +3529,33 @@ void TagginFrame::OnCharHook(wxKeyEvent& rEvent)
 	bool bSkipEvent = true;
 
 	const int key = rEvent.GetKeyCode();
-	if (key == WXK_DELETE || key == WXK_NUMPAD_DELETE)
+	wxWindow* const focus = wxWindow::FindFocus();
+	FilesPanel* const fp = m_weakFilesPanel.get();
+	const bool bFocusInFilesColumn =
+		(NULL != fp)
+		&& (NULL != focus)
+		&& (fp->IsDescendant(focus) || (focus == fp));
+	/* Leave arrow keys to text controls (inline filter search bar, etc.). */
+	const bool bFocusInTextEntry =
+		(NULL != focus)
+		&& (NULL != wxDynamicCast(focus, wxTextCtrl));
+
+	if (bFocusInFilesColumn && !bFocusInTextEntry)
 	{
-		wxWindow* focus = wxWindow::FindFocus();
-		FilesPanel* const fp = m_weakFilesPanel.get();
-		if (NULL != fp)
+		if (key == WXK_DELETE || key == WXK_NUMPAD_DELETE)
 		{
-			const bool bFocusInFilesColumn =
-				(NULL != focus)
-				&& (fp->IsDescendant(focus) || (focus == fp));
-			if (
-				bFocusInFilesColumn
-				&& fp->RequestDeleteSelectedFile(this))
+			if (fp->RequestDeleteSelectedFile(this))
+			{
+				bSkipEvent = false;
+			}
+		}
+		else if (
+			key == WXK_LEFT  || key == WXK_RIGHT
+		 || key == WXK_UP    || key == WXK_DOWN)
+		{
+			/* wxEVT_CHAR_HOOK on the frame runs before wxEVT_KEY_DOWN on
+			   child thumbnails, so route arrow keys here explicitly. */
+			if (fp->HandleThumbnailNavKey(rEvent))
 			{
 				bSkipEvent = false;
 			}
@@ -3131,7 +3574,7 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 	// This list should represent all new or updated files that were 
 	// added by the user and not yet added to the deepdanbooru training 
 	// environment
-	std::vector<PFile>* pNewFiles = DeepDanbooruMgr.GetNewFiles();
+	std::vector<PFile>* pNewFiles = CDeepDanbooruManager::instance().GetNewFiles();
 
 	if (NULL == pNewFiles)
 	{
@@ -3188,7 +3631,7 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 	// TODO: Need to find a way to remedy this. Ideally 
 	//       want to be able to take a previously trained model and 
 	//       train it on an additional set of images and tags
-	std::vector<PTag>* pNewTags = DeepDanbooruMgr.GetNewTags();
+	std::vector<PTag>* pNewTags = CDeepDanbooruManager::instance().GetNewTags();
 	if (NULL == pNewTags)
 	{
 		wxLogError("List of new tags for DeepDanbooru is NULL!");
@@ -3211,14 +3654,29 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 // This is the actual main window frame
 TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_TITLE)
 {
+	// TODO: need to move a lot of this code to a new view panel called CatalogView
 	const wxSize defaultFrame(TAGGIN_FRAME_MIN_SIZE_DIM_PX, TAGGIN_FRAME_MIN_SIZE_DIM_PX);
 	SetMinSize(defaultFrame);
 	SetSize(defaultFrame);
+
+	/* Match the child panels' background so the padding around the divider
+	   line does not show the default (gray) frame background as a band. */
+	SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+
+	m_pContentRowSizer   = NULL;
+	m_pSearchResultsView = NULL;
 
 	wxMenu* pMenuFile = new wxMenu();
 	pMenuFile->Append(GUI_ID_ADD_FILE, "&Add File");
 	pMenuFile->AppendSeparator();
 	pMenuFile->Append(wxID_EXIT);
+
+	/* Standard Edit menu - using the wxID_UNDO / wxID_REDO stock IDs picks
+	   up the platform's default labels and keyboard shortcuts (Ctrl+Z /
+	   Ctrl+Y on Windows). */
+	wxMenu* pMenuEdit = new wxMenu();
+	pMenuEdit->Append(wxID_UNDO, "&Undo\tCtrl+Z");
+	pMenuEdit->Append(wxID_REDO, "&Redo\tCtrl+Y");
 
 	wxMenu* pMenuTrain = new wxMenu();
 	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, "&Train DeepDanbooru");
@@ -3228,6 +3686,7 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 
 	wxMenuBar* pMenuBar = new wxMenuBar();
 	pMenuBar->Append(pMenuFile, "&File");
+	pMenuBar->Append(pMenuEdit, "&Edit");
 	pMenuBar->Append(pMenuTrain, "&Train");
 	pMenuBar->Append(pMenuHelp, "&Help");
 
@@ -3239,20 +3698,91 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
 	Bind(wxEVT_MENU, &TagginFrame::OnTrainDeepDanbooru, this, GUI_ID_TRAIN_DEEPDANBOORU);
 	Bind(wxEVT_MENU, &TagginFrame::OnAbout, this, wxID_ABOUT);
-	Bind(wxEVT_MENU, &TagginFrame::OnExit, this, wxID_EXIT);
+	Bind(wxEVT_MENU, &TagginFrame::OnExit,  this, wxID_EXIT);
+	Bind(wxEVT_MENU, &TagginFrame::OnUndo,  this, wxID_UNDO);
+	Bind(wxEVT_MENU, &TagginFrame::OnRedo,  this, wxID_REDO);
+	Bind(wxEVT_UPDATE_UI, &TagginFrame::OnUpdateUndo, this, wxID_UNDO);
+	Bind(wxEVT_UPDATE_UI, &TagginFrame::OnUpdateRedo, this, wxID_REDO);
 	Bind(wxEVT_CHAR_HOOK, &TagginFrame::OnCharHook, this);
 
-	wxSizer* pSizer = new wxBoxSizer(wxHORIZONTAL);
+	/* Top-of-frame bar is a generic application-wide search input - it does
+	   not filter the FilesPanel, so it does not need chips either. */
+	m_pSearchBarPanel = new SearchBarPanel(this, /*bEnableChips=*/false);
+	m_pSearchBarPanel->GetSearchCtrl()->Bind(wxEVT_SEARCH,        &TagginFrame::OnSearch, this);
+	m_pSearchBarPanel->GetSearchCtrl()->Bind(wxEVT_TEXT_ENTER,    &TagginFrame::OnSearch, this);
+	//m_pSearchBarPanel->GetSearchCtrl()->Bind(wxEVT_TEXT,          &TagginFrame::OnSearch, this);
+	m_pSearchBarPanel->GetSearchCtrl()->Bind(wxEVT_SEARCH_CANCEL, &TagginFrame::OnSearchCancel, this);
+	m_pFilesPanel     = new FilesPanel(this);
+	m_weakFilesPanel  = m_pFilesPanel;
+	m_pTagsPanel      = new FileInfoPanel(this);
 
-	m_pFilesPanel = new FilesPanel(this);
-	m_weakFilesPanel = m_pFilesPanel;
-	m_pTagsPanel = new FileInfoPanel(this);
+	/* Lower row: files panel, rainbow divider, file info panel. */
+	m_pContentRowSizer = new wxBoxSizer(wxHORIZONTAL);
+	m_pContentRowSizer->Add(m_pFilesPanel, 3, wxGROW);
+	m_pContentRowSizer->Add(new RainbowDivider(this), 0, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	m_pContentRowSizer->Add(m_pTagsPanel, 1, wxGROW);
 
-	pSizer->Add(m_pFilesPanel, 1, wxGROW);
-	pSizer->Add(m_pTagsPanel, 1, wxGROW);
+	/* Sibling view that occupies the same outer-sizer slot as the content
+	   row above; only one of the two is visible at any given time. Starts
+	   hidden so the standard catalog UI is shown on launch. */
+	m_pSearchResultsView = new SearchResultsView(this);
+	m_pSearchResultsView->Hide();
+
+	/* Same as the global search bar's cancel ([x]): clear the top bar and
+	   return to the catalog. */
+	m_pSearchResultsView->SetOnExitRequested(
+		[this]() {
+			if (NULL != m_pSearchBarPanel)
+			{
+				m_pSearchBarPanel->ClearAll();
+			}
+			HideSearchResults();
+		}
+	);
+
+	/* Default click behavior: surface the picked row in the status bar
+	   (cheap visible feedback), and for File rows also drop the user
+	   back to the main catalog with that file selected so the click acts
+	   as a "jump to" affordance. */
+	m_pSearchResultsView->SetOnResultActivated(
+		[this](const SearchResultsView::Result& r) {
+			SetStatusText(
+				wxString::Format(wxT("%s: %s"),
+					(r.kind == SearchResultsView::ResultKind::Tag)       ? wxT("Tag") :
+					(r.kind == SearchResultsView::ResultKind::Attribute) ? wxT("Attribute") :
+					(r.kind == SearchResultsView::ResultKind::Entity)    ? wxT("Entity") :
+					                                                       wxT("File"),
+					wxString::FromUTF8(r.sLabel.c_str())
+				)
+			);
+
+			if (r.kind != SearchResultsView::ResultKind::File || NULL == r.pFile)
+			{
+				return;
+			}
+			FilesPanel* const fp = m_weakFilesPanel.get();
+			if (NULL == fp)
+			{
+				return;
+			}
+			HideSearchResults();
+			/* SelectFile is a no-op when the file is not on the current
+			   visible page; the user can paginate to it manually. */
+			fp->SelectFile(r.pFile);
+		}
+	);
+
+	/* Outer column: global search bar, then either the standard content
+	   row OR the search results view (mutually exclusive). The results
+	   view owns its own close button. */
+	wxBoxSizer* pSizer = new wxBoxSizer(wxVERTICAL);
+	pSizer->Add(m_pSearchBarPanel,    0, wxEXPAND);
+	pSizer->Add(m_pContentRowSizer,   1, wxEXPAND);
+	pSizer->Add(m_pSearchResultsView, 1, wxEXPAND);
 
 	SetSizer(pSizer);
 
+	m_pSearchBarPanel->Show();
 	m_pFilesPanel->Show();
 	m_pTagsPanel->Show();
 
@@ -3260,6 +3790,119 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	m_pFilesPanel->SetDropTarget(new TagginFileDropTarget(this));
 	m_pTagsPanel->SetDropTarget(new TagginFileDropTarget(this));
 	SetDropTarget(new TagginFileDropTarget(this));
+}
+
+void TagginFrame::ShowSearchResults(const wxString& sQuery)
+{
+	wxSizer* const pOuter = GetSizer();
+	if (NULL == pOuter || NULL == m_pSearchResultsView || NULL == m_pContentRowSizer)
+	{
+		return;
+	}
+
+	m_pSearchResultsView->SetQuery(sQuery);
+
+	if (NULL != m_pSearchBarPanel)
+	{
+		pOuter->Show(m_pSearchBarPanel, false);
+	}
+
+	/* Recursive=true so every descendant of the content row (FilesPanel,
+	   divider, FileInfoPanel) is also hidden, not just the row itself. */
+	pOuter->Show(m_pContentRowSizer,   false, /*recursive=*/true);
+	pOuter->Show(m_pSearchResultsView, true);
+	pOuter->Layout();
+}
+
+void TagginFrame::HideSearchResults()
+{
+	wxSizer* const pOuter = GetSizer();
+	if (NULL == pOuter || NULL == m_pSearchResultsView || NULL == m_pContentRowSizer)
+	{
+		return;
+	}
+
+	if (NULL != m_pSearchBarPanel)
+	{
+		pOuter->Show(m_pSearchBarPanel, true);
+	}
+
+	pOuter->Show(m_pSearchResultsView, false);
+	pOuter->Show(m_pContentRowSizer,   true,  /*recursive=*/true);
+	pOuter->Layout();
+}
+
+void TagginFrame::OnSearch(wxCommandEvent& rEvent)
+{
+	rEvent.Skip();
+
+	if (NULL == m_pSearchBarPanel)
+	{
+		return;
+	}
+
+	const wxString sQuery = m_pSearchBarPanel->GetFullQuery();
+
+	/* Empty submission acts as a "close results view" gesture, restoring
+	   the standard FilesPanel / FileInfoPanel layout. */
+	if (sQuery.IsEmpty())
+	{
+		HideSearchResults();
+		return;
+	}
+
+	ShowSearchResults(sQuery);
+}
+
+void TagginFrame::OnSearchCancel(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	/* Only the top (catalog) search bar is bound here; it is hidden while
+	   the results view is up, so this runs on the catalog view only.
+	   Exiting the results view is handled by SearchResultsView's close
+	   button via SetOnExitRequested. */
+	if (NULL != m_pSearchBarPanel)
+	{
+		m_pSearchBarPanel->ClearAll();
+	}
+}
+
+void TagginFrame::OnUndo(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	if (HistoryManager::instance().Undo())
+	{
+		FilesPanel* const fp = m_weakFilesPanel.get();
+		if (NULL != fp)
+		{
+			fp->RefreshThumbnailsFromCatalog();
+		}
+		SetStatusText("Undo");
+	}
+}
+
+void TagginFrame::OnRedo(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	if (HistoryManager::instance().Redo())
+	{
+		FilesPanel* const fp = m_weakFilesPanel.get();
+		if (NULL != fp)
+		{
+			fp->RefreshThumbnailsFromCatalog();
+		}
+		SetStatusText("Redo");
+	}
+}
+
+void TagginFrame::OnUpdateUndo(wxUpdateUIEvent& rEvent)
+{
+	rEvent.Enable(HistoryManager::instance().CanUndo());
+}
+
+void TagginFrame::OnUpdateRedo(wxUpdateUIEvent& rEvent)
+{
+	rEvent.Enable(HistoryManager::instance().CanRedo());
 }
 
 /* ========================================================================= */
@@ -3308,7 +3951,7 @@ bool TagginApp::OnInit()
 	   wxImage::LoadFile in ImageViewer::SetImage can decode PNG/JPEG/WebP/etc. */
 	wxInitAllImageHandlers();
 
-	LoadAllFilesFromDatabase();
+	TagManager::instance().LoadAllFromDatabase();
 
 	m_pFrame = new TagginFrame(this->GetTopWindow());
 
@@ -3319,1873 +3962,3 @@ bool TagginApp::OnInit()
 
 wxIMPLEMENT_APP(TagginApp);
 
-#define SQLITE_PREPARE_FLAGS_NONE                      -1
-
-#define SQL_TABLE_TAGS_ID_COL_IDX                       0
-#define SQL_TABLE_TAGS_NAME_COL_IDX                     1
-
-#define SQL_TABLE_ATTRIBUTES_ID_COL_IDX                 0
-#define SQL_TABLE_ATTRIBUTES_NAME_TAG_ID_COL_IDX        1
-
-#define SQL_TABLE_ATTRIBUTE_VALUES_ATTRIBUTE_ID_COL_IDX 0
-#define SQL_TABLE_ATTRIBUTE_VALUES_VALUE_TAG_ID_COL_IDX 1
-
-#define SQL_TABLE_ENTITIES_ID_COL_IDX                   0
-
-#define SQL_TABLE_FILES_ID_COL_IDX                      0
-#define SQL_TABLE_FILES_FILEPATH_COL_IDX                1
-void LoadAllFilesFromDatabase(void)
-{
-	int           nRet                                = RET_OK;
-	sqlite3*      pDatabase                           = NULL;
-	sqlite3_stmt* pSelecFilesStatement                = NULL;
-	sqlite3_stmt* pSelectTagsStatement                = NULL;
-	sqlite3_stmt* pSelectAttrsStatement               = NULL;
-	sqlite3_stmt* pSelectEntitiesStatement            = NULL;
-	char          szSqlSelectAllTags[BUFFER_SIZE]     = { "\0" };
-	char          szSqlSelectAllAttrs[BUFFER_SIZE]    = { "\0" };
-	char          szSqlSelectAllEntities[BUFFER_SIZE] = { "\0" };
-	char          szSqlSelectAllFiles[BUFFER_SIZE]    = { "\0" };
-
-	snprintf(
-		szSqlSelectAllTags,
-		ARRAY_ELEMENT_COUNT(szSqlSelectAllTags),
-		"SELECT id, val FROM tags;"
-	);
-
-	snprintf(
-		szSqlSelectAllAttrs,
-		ARRAY_ELEMENT_COUNT(szSqlSelectAllAttrs),
-		"SELECT id, name_tag_id FROM attributes;"
-	);
-
-	snprintf(
-		szSqlSelectAllEntities,
-		ARRAY_ELEMENT_COUNT(szSqlSelectAllEntities),
-		"SELECT id FROM entities;"
-	);
-
-	snprintf(
-		szSqlSelectAllFiles,
-		ARRAY_ELEMENT_COUNT(szSqlSelectAllFiles),
-		"SELECT id, filepath FROM files;"
-	);
-
-	if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pDatabase) != SQLITE_OK)
-	{
-		wxLogError("%s: Failed to open database file (%s)", __FUNCTION__, TAGGING_DATABASE_FILEPATH);
-	}
-	else if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllTags, SQLITE_PREPARE_FLAGS_NONE, &pSelectTagsStatement, NULL)) != SQLITE_OK)
-	{
-		wxLogError("%s: Failed to prepare sql statement for tags: %d", __FUNCTION__, nRet);
-	}
-	else if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllAttrs, SQLITE_PREPARE_FLAGS_NONE, &pSelectAttrsStatement, NULL)) != SQLITE_OK)
-	{
-		wxLogError("%s: Failed to prepare sql statement for attributes: %d", __FUNCTION__, nRet);
-	}
-	else if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, SQLITE_PREPARE_FLAGS_NONE, &pSelectEntitiesStatement, NULL)) != SQLITE_OK)
-	{
-		wxLogError("%s: Failed to prepare sql statement for entities: %d", __FUNCTION__, nRet);
-	}
-	else if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, SQLITE_PREPARE_FLAGS_NONE, &pSelecFilesStatement, NULL)) != SQLITE_OK)
-	{
-		wxLogError("%s: Failed to prepare sql statement for files: %d", __FUNCTION__, nRet);
-	}
-	else
-	{
-		Tag*          pTag               = NULL;
-		Attr*         pAttr              = NULL;
-		Entity*       pEntity            = NULL;
-		File*         pFile              = NULL;
-
-		sqlite3_stmt* pAttrVals          = NULL;
-		sqlite3_stmt* pEntityTags        = NULL;
-		sqlite3_stmt* pEntityAttrs       = NULL;
-		sqlite3_stmt* pEntitySubEntities = NULL;
-		sqlite3_stmt* pFileTags          = NULL;
-		sqlite3_stmt* pFileAttrs         = NULL;
-		sqlite3_stmt* pFileEntities      = NULL;
-
-		bool          bValidAttr         = true;
-		bool          bValidEntity       = true;
-		bool          bValidFile         = true;
-
-		// Load all tags first
-		while (sqlite3_step(pSelectTagsStatement) == SQLITE_ROW)
-		{
-			const int nTagId = sqlite3_column_int(pSelectTagsStatement, SQL_TABLE_TAGS_ID_COL_IDX);
-			const unsigned char* pszTagName = sqlite3_column_text(pSelectTagsStatement, SQL_TABLE_TAGS_NAME_COL_IDX);
-
-			if ((nTagId >= 0) && (pszTagName != NULL))
-			{
-				pTag = new Tag(nTagId, pszTagName);
-				TagManager::instance().addTag(pTag);
-			}
-		}
-
-		// Then load all attributes
-		while (sqlite3_step(pSelectAttrsStatement) == SQLITE_ROW)
-		{
-			// This part requires querying all value tags based on the current name tag
-			const int nAttrId    = sqlite3_column_int(pSelectAttrsStatement, SQL_TABLE_ATTRIBUTES_ID_COL_IDX);
-			const int nNameTagId = sqlite3_column_int(pSelectAttrsStatement, SQL_TABLE_ATTRIBUTES_NAME_TAG_ID_COL_IDX);
-
-			if (nAttrId < 0)
-			{
-				wxLogError("ID returned for attribute [%d] was negative!", nAttrId);
-			}
-			else if (nNameTagId < 0)
-			{
-				wxLogError("ID returned for name_tag_id [%d] was negative!", nNameTagId);
-			}
-			else
-			{
-				Tag* pNameTag = NULL;
-
-				pNameTag = GetTagById(nNameTagId);
-				if (NULL == pNameTag)
-				{
-					wxLogError("Failed to find Tag object for name_tag_id %d", nNameTagId);
-					bValidAttr = false;
-				}
-				else
-				{
-					pAttr = new Attr();
-					bValidAttr = true;
-				
-					pAttr->SetId(nAttrId);
-					pAttr->setName(pNameTag);
-
-					snprintf(
-						szSqlSelectAllAttrs,
-						ARRAY_ELEMENT_COUNT(szSqlSelectAllAttrs),
-						"SELECT value_tag_id FROM attribute_values WHERE attribute_id = %d;",
-						nAttrId
-					);
-
-					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllAttrs, -1, &pAttrVals, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
-						bValidAttr = false;
-					}
-					else
-					{
-						Tag* pValueTag = NULL;
-
-						// Step through all corresponding value_tag_ids, grab the actual tag object address from the 
-						// list of allTags in memory using the value_tag_id
-						while (sqlite3_step(pAttrVals) == SQLITE_ROW)
-						{
-							const int nValueTagId = sqlite3_column_int(pAttrVals, 0);
-
-							if (nValueTagId < 0)
-							{
-								wxLogError("ID returned for value_tag_id [%d] was negative!", nValueTagId);
-								bValidAttr = false;
-							}
-							else
-							{
-								pValueTag = GetTagById(nValueTagId);
-
-								if (NULL == pValueTag)
-								{
-									wxLogError("Failed to find Tag object for value_tag_id %d", nValueTagId);
-									bValidAttr = false;
-								}
-								else
-								{
-									pAttr->addVal(pValueTag);
-								}
-							}
-						}
-
-						sqlite3_finalize(pAttrVals);
-						pAttrVals = NULL;
-
-						if (!bValidAttr && (NULL != pAttr))
-						{
-							delete pAttr;
-							pAttr = NULL;
-						}
-						else
-						{
-							TagManager::instance().addAttribute(pAttr);
-						}
-					}
-				}
-			}
-		}
-
-		// Load all entities
-		// Need to first load entity's tags and attributes first, then load their sub-entities after they've all been created.
-		while (sqlite3_step(pSelectEntitiesStatement) == SQLITE_ROW)
-		{
-			const int nEntityId = sqlite3_column_int(pSelectEntitiesStatement, SQL_TABLE_FILES_ID_COL_IDX);
-
-			if (nEntityId < 0)
-			{
-				wxLogError("ID returned for entity [%d] was negative!", nEntityId);
-			}
-			else
-			{
-				// TODO: make constructor with id param
-				pEntity = new Entity();
-				pEntity->SetId(nEntityId);
-
-				bValidEntity = true;
-
-				// Grab all contained tags first
-				snprintf(
-					szSqlSelectAllEntities,
-					ARRAY_ELEMENT_COUNT(szSqlSelectAllEntities),
-					"SELECT tag_id FROM entity_tags WHERE entity_id = %d;",
-					nEntityId
-				);
-
-				if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pEntityTags, NULL)) != SQLITE_OK)
-				{
-					wxLogError("Failed to prepare sql statement: %d", nRet);
-					bValidEntity = false;
-				}
-				else
-				{
-					Tag* pEntityTag = NULL;
-
-					while (sqlite3_step(pEntityTags) == SQLITE_ROW)
-					{
-						const int nTagId = sqlite3_column_int(pEntityTags, 0);
-
-						if (nTagId < 0)
-						{
-							wxLogError("ID returned for tag [%d] was negative!", nTagId);
-							bValidEntity = false;
-						}
-						else
-						{
-							pEntityTag = GetTagById(nTagId);
-							if (NULL == pEntityTag)
-							{
-								wxLogError("GetTagById() returned NULL unexpectedly for ID [%d]!", nTagId);
-								bValidEntity = false;
-							}
-							else
-							{
-								pEntity->addTag(pEntityTag);
-							}
-						}
-					}
-
-					sqlite3_finalize(pEntityTags);
-					pEntityTags = NULL;
-				}
-
-				if (bValidEntity)
-				{
-					// Load all contained attributes next
-					snprintf(
-						szSqlSelectAllEntities,
-						ARRAY_ELEMENT_COUNT(szSqlSelectAllEntities),
-						"SELECT attribute_id FROM entity_attributes WHERE entity_id = %d;",
-						nEntityId
-					);
-
-					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pEntityAttrs, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
-						bValidEntity = false;
-					}
-					else
-					{
-						Attr* pEntityAttr = NULL;
-
-						while (sqlite3_step(pEntityAttrs) == SQLITE_ROW)
-						{
-							const int nAttrId = sqlite3_column_int(pEntityAttrs, 0);
-
-							if (nAttrId < 0)
-							{
-								wxLogError("ID returned for attribute [%d] was negative!", nAttrId);
-								bValidEntity = false;
-							}
-							else
-							{
-								pEntityAttr = GetAttrById(nAttrId);
-								if (NULL == pEntityAttr)
-								{
-									wxLogError("GetAttrById() returned NULL unexpectedly for ID [%d]!", nAttrId);
-									bValidEntity = false;
-								}
-								else
-								{
-									pEntity->addAttribute(pEntityAttr);
-								}
-							}
-						}
-					}
-
-					sqlite3_finalize(pEntityAttrs);
-					pEntityAttrs = NULL;
-				}
-
-				if (!bValidEntity && (NULL != pEntity))
-				{
-					delete pEntity;
-					pEntity = NULL;
-				}
-				else
-				{
-					TagManager::instance().addEntity(pEntity);
-				}
-			}
-		}
-
-		// Load all sub entities for each entity now since all entities have been created and loaded to memory
-		sqlite3_finalize(pSelectEntitiesStatement);
-		pSelectEntitiesStatement = NULL;
-
-		snprintf(
-			szSqlSelectAllEntities,
-			ARRAY_ELEMENT_COUNT(szSqlSelectAllEntities),
-			"SELECT id FROM entities;"
-		);
-
-		if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pSelectEntitiesStatement, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare sql statement: %d", nRet);
-		}
-		else
-		{
-			while (sqlite3_step(pSelectEntitiesStatement) == SQLITE_ROW)
-			{
-				const int nEntityId = sqlite3_column_int(pSelectEntitiesStatement, SQL_TABLE_FILES_ID_COL_IDX);
-
-				pEntity = GetEntityById(nEntityId);
-				if (NULL == pEntity)
-				{
-					wxLogError("GetEntityById() returned NULL unexpectedly for ID [%d]!", nEntityId);
-				}
-				else
-				{
-					// Load all contained sub entities
-					snprintf(
-						szSqlSelectAllEntities,
-						ARRAY_ELEMENT_COUNT(szSqlSelectAllEntities),
-						"SELECT sub_entity_id FROM entity_sub_entities WHERE entity_id = %d;",
-						nEntityId
-					);
-
-					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pEntitySubEntities, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
-					}
-					else
-					{
-						Entity* pSubEntity = NULL;
-						while (sqlite3_step(pEntitySubEntities) == SQLITE_ROW)
-						{
-							const int nSubEntityId = sqlite3_column_int(pEntitySubEntities, 0);
-
-							pSubEntity = GetEntityById(nSubEntityId);
-							if (NULL == pSubEntity)
-							{
-								wxLogError("GetEntityById() returned NULL unexpectedly for ID [%d]!", nSubEntityId);
-							}
-							else
-							{
-								pEntity->addSubEntity(pSubEntity);
-							}
-						}
-
-						sqlite3_finalize(pEntitySubEntities);
-						pEntitySubEntities = NULL;
-					}
-				}
-			}
-		}
-
-		// Finally load all files
-		while (sqlite3_step(pSelecFilesStatement) == SQLITE_ROW)
-		{
-			const int nFileId = sqlite3_column_int(pSelecFilesStatement, SQL_TABLE_FILES_ID_COL_IDX);
-			const unsigned char* pszFilePath = sqlite3_column_text(
-				pSelecFilesStatement,
-				SQL_TABLE_FILES_FILEPATH_COL_IDX
-			);
-
-			if (nFileId < 0)
-			{
-				wxLogError("ID returned for file [%d] was negative!", nFileId);
-			}
-			else if (pszFilePath == NULL)
-			{
-				wxLogError("Missing filepath for file id [%d]!", nFileId);
-			}
-			else
-			{
-				pFile      = new File(nFileId, pszFilePath);
-				bValidFile = true;
-
-				// Grab all contained tags first
-				snprintf(
-					szSqlSelectAllFiles,
-					ARRAY_ELEMENT_COUNT(szSqlSelectAllFiles),
-					"SELECT tag_id FROM file_tags WHERE file_id = %d;",
-					nFileId
-				);
-
-				if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, -1, &pFileTags, NULL)) != SQLITE_OK)
-				{
-					wxLogError("Failed to prepare sql statement: %d", nRet);
-					bValidFile = false;
-				}
-				else
-				{
-					Tag* pFileTag = NULL;
-
-					while (sqlite3_step(pFileTags) == SQLITE_ROW)
-					{
-						const int nTagId = sqlite3_column_int(pFileTags, 0);
-
-						if (nTagId < 0)
-						{
-							wxLogError("ID returned for tag_id [%d] was negative!", nTagId);
-							bValidFile = false;
-						}
-						else
-						{
-							pFileTag = GetTagById(nTagId);
-							if (NULL == pFileTag)
-							{
-								wxLogError("GetTagById() returned NULL unexpectedly for ID [%d]!", nTagId);
-								bValidFile = false;
-							}
-							else
-							{
-								pFile->addTag(pFileTag);
-							}
-						}
-					}
-
-					sqlite3_finalize(pFileTags);
-					pFileTags = NULL;
-				}
-
-				if (bValidFile)
-				{
-					// Load all contained attributes next
-					snprintf(
-						szSqlSelectAllFiles,
-						ARRAY_ELEMENT_COUNT(szSqlSelectAllFiles),
-						"SELECT attribute_id FROM file_attributes WHERE file_id = %d;",
-						nFileId
-					);
-
-					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, -1, &pFileAttrs, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
-						bValidFile = false;
-					}
-					else
-					{
-						Attr* pFileAttr = NULL;
-
-						while (sqlite3_step(pFileAttrs) == SQLITE_ROW)
-						{
-							const int nAttrId = sqlite3_column_int(pFileAttrs, 0);
-
-							if (nAttrId < 0)
-							{
-								wxLogError("ID returned for attribute_id [%d] was negative!", nAttrId);
-								bValidFile = false;
-							}
-							else
-							{
-								pFileAttr = GetAttrById(nAttrId);
-								if (NULL == pFileAttr)
-								{
-									wxLogError("GetAttrById() returned NULL unexpectedly for ID [%d]!", nAttrId);
-									bValidFile = false;
-								}
-								else
-								{
-									pFile->addAttribute(pFileAttr);
-								}
-							}
-						}
-					}
-
-					sqlite3_finalize(pFileAttrs);
-					pFileAttrs = NULL;
-				}
-
-				if (bValidFile)
-				{
-					// Load all contained entities next
-					snprintf(
-						szSqlSelectAllFiles,
-						ARRAY_ELEMENT_COUNT(szSqlSelectAllFiles),
-						"SELECT entity_id FROM file_entities WHERE file_id = %d;",
-						nFileId
-					);
-
-					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, -1, &pFileEntities, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
-						bValidFile = false;
-					}
-					else
-					{
-						Entity* pFileEntity = NULL;
-
-						while (sqlite3_step(pFileEntities) == SQLITE_ROW)
-						{
-							const int nEntityId = sqlite3_column_int(pFileEntities, 0);
-
-							if (nEntityId < 0)
-							{
-								wxLogError("ID returned for entity_id [%d] was negative!", nEntityId);
-								bValidFile = false;
-							}
-							else
-							{
-								pFileEntity = GetEntityById(nEntityId);
-								if (NULL == pFileEntity)
-								{
-									wxLogError("GetEntityById() returned NULL unexpectedly for ID [%d]!", nEntityId);
-									bValidFile = false;
-								}
-								else
-								{
-									pFile->addEntity(pFileEntity);
-								}
-							}
-						}
-					}
-
-					sqlite3_finalize(pFileEntities);
-					pFileEntities = NULL;
-				}
-
-				if (!bValidFile && (NULL != pFile))
-				{
-					delete pFile;
-					pFile = NULL;
-				}
-				else
-				{
-					TagManager::instance().addFile(pFile);
-				}
-			}
-		}
-
-		sqlite3_finalize(pSelecFilesStatement);
-		pSelecFilesStatement = NULL;
-		sqlite3_finalize(pSelectEntitiesStatement);
-		pSelectEntitiesStatement = NULL;
-		sqlite3_finalize(pSelectAttrsStatement);
-		pSelectAttrsStatement = NULL;
-		sqlite3_finalize(pSelectTagsStatement);
-		pSelectTagsStatement = NULL;
-	}
-
-	if (NULL != pDatabase)
-	{
-		sqlite3_close(pDatabase);
-	}
-}
-
-void LoadAllTagsFromDatabase(void)
-{
-
-}
-
-void LoadAllAttrsFromDatabase(void)
-{
-
-}
-
-void LoadAllEntitiesFromDatabase(void)
-{
-
-}
-
-void SaveTagToDatabase(Tag* pTag)
-{
-	sqlite3*      pTagsDatabase               = NULL;
-	sqlite3_stmt* pSqlStmt                    = NULL;
-	const char*   pszDatabaseFilePath         = TAGGING_DATABASE_FILEPATH;
-	int           nSqlite3Ret                 = SQLITE_ERROR;
-
-	if (NULL == pTag)
-	{
-		wxLogError("Incoming tag is NULL!");
-	}
-	else if (sqlite3_open(pszDatabaseFilePath, &pTagsDatabase) != SQLITE_OK)
-	{
-		wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
-	}
-	else
-	{
-		const std::string sName      = pTag->getName();
-		static const char szSelect[] = "SELECT id FROM tags WHERE val = ?;";
-
-		if ((nSqlite3Ret = sqlite3_prepare_v2(pTagsDatabase, szSelect, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare tag lookup: %d", nSqlite3Ret);
-		}
-		else if (
-			(nSqlite3Ret = sqlite3_bind_text(
-				pSqlStmt,
-				1,
-				sName.c_str(),
-				(int)sName.length(),
-				SQLITE_STATIC
-			)) != SQLITE_OK
-		)
-		{
-			wxLogError("Failed to bind tag name for lookup: %d", nSqlite3Ret);
-		}
-		else
-		{
-			nSqlite3Ret = sqlite3_step(pSqlStmt);
-			if (nSqlite3Ret == SQLITE_ROW)
-			{
-				pTag->SetId(static_cast<ENTITY_ID_T>(sqlite3_column_int(pSqlStmt, 0)));
-				wxLogDebug("Tag [%s] already in database (id = %d)", sName.c_str(), (int)pTag->GetId());
-			}
-			else if (nSqlite3Ret != SQLITE_DONE)
-			{
-				wxLogError("sqlite3_step() failed on tag lookup: %d", nSqlite3Ret);
-			}
-			else
-			{
-				sqlite3_finalize(pSqlStmt);
-				pSqlStmt = NULL;
-
-				static const char szInsert[] = "INSERT INTO tags (val) VALUES (?);";
-				if ((nSqlite3Ret = sqlite3_prepare_v2(pTagsDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-				{
-					wxLogError("Failed to prepare tag insert: %d", nSqlite3Ret);
-				}
-				else if (
-					(nSqlite3Ret = sqlite3_bind_text(
-						pSqlStmt,
-						1,
-						sName.c_str(),
-						(int)sName.length(),
-						SQLITE_STATIC
-					)) != SQLITE_OK
-				)
-				{
-					wxLogError("Failed to bind tag name for insert: %d", nSqlite3Ret);
-				}
-				else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
-				{
-					wxLogError("Failed to execute tag insert: %d", nSqlite3Ret);
-				}
-				else
-				{
-					pTag->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pTagsDatabase)));
-				}
-			}
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-	}
-
-	if (NULL != pTagsDatabase)
-	{
-		sqlite3_close(pTagsDatabase);
-	}
-
-}
-
-bool SaveAttrToDatabase(Attr* pAttr)
-{
-	bool          bRet                    = false;
-	sqlite3*      pDatabase               = NULL;
-	sqlite3_stmt* pSqlStmt                = NULL;
-	const char*   pszDatabaseFilePath     = TAGGING_DATABASE_FILEPATH;
-	int           nSqlite3Ret             = SQLITE_ERROR;
-
-	if (NULL == pAttr)
-	{
-		wxLogError("Incoming attribute is NULL!");
-	}
-	else if (NULL == pAttr->getName())
-	{
-		wxLogError("Attribute has no name tag!");
-	}
-	else
-	{
-		PTag pNameT = pAttr->getName();
-		if (static_cast<int>(pNameT->GetId()) <= INVALID_ID)
-		{
-			SaveTagToDatabase(pNameT);
-		}
-		if (static_cast<int>(pNameT->GetId()) <= INVALID_ID)
-		{
-			wxLogError("Attribute name tag could not be persisted.");
-		}
-		else
-		{
-			const std::vector<PTag>& rVals     = pAttr->getVals();
-			bool                     bTagsOk = true;
-			for (size_t t = 0; t < rVals.size(); t++)
-			{
-				PTag pVal = rVals[t];
-				if (NULL == pVal)
-				{
-					continue;
-				}
-				if (static_cast<int>(pVal->GetId()) <= INVALID_ID)
-				{
-					SaveTagToDatabase(pVal);
-				}
-				if (static_cast<int>(pVal->GetId()) <= INVALID_ID)
-				{
-					wxLogError("Value tag at index [%d] could not be persisted.", (int)t);
-					bTagsOk = false;
-					break;
-				}
-			}
-			if (bTagsOk)
-			{
-				if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
-				{
-					wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
-				}
-				else
-				{
-					const int nNameTagId = static_cast<int>(pNameT->GetId());
-					static const char szSelect[] = "SELECT id FROM attributes WHERE name_tag_id = ?;";
-
-					if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szSelect, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare attribute lookup: %d", nSqlite3Ret);
-					}
-					else if ((nSqlite3Ret = sqlite3_bind_int(pSqlStmt, 1, nNameTagId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind name_tag_id: %d", nSqlite3Ret);
-					}
-					else
-					{
-						nSqlite3Ret = sqlite3_step(pSqlStmt);
-						if (nSqlite3Ret == SQLITE_ROW)
-						{
-							pAttr->SetId(
-								static_cast<ENTITY_ID_T>(sqlite3_column_int(pSqlStmt, 0))
-							);
-							wxLogDebug("Attribute for name_tag_id [%d] already in database (id = %d)", nNameTagId, (int)pAttr->GetId());
-							sqlite3_finalize(pSqlStmt);
-							pSqlStmt = NULL;
-							bRet     = true;
-						}
-						else if (nSqlite3Ret != SQLITE_DONE)
-						{
-							wxLogError("sqlite3_step() failed on attribute lookup: %d", nSqlite3Ret);
-						}
-						else
-						{
-							sqlite3_finalize(pSqlStmt);
-							pSqlStmt = NULL;
-
-							static const char szInsert[] = "INSERT INTO attributes (name_tag_id) VALUES (?);";
-							if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-							{
-								wxLogError("Failed to prepare attribute insert: %d", nSqlite3Ret);
-							}
-							else if ((nSqlite3Ret = sqlite3_bind_int(pSqlStmt, 1, nNameTagId)) != SQLITE_OK)
-							{
-								wxLogError("Failed to bind name_tag_id for insert: %d", nSqlite3Ret);
-							}
-							else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
-							{
-								wxLogError("Failed to execute attribute insert: %d", nSqlite3Ret);
-							}
-							else
-							{
-								const sqlite3_int64 nAttrRowId = sqlite3_last_insert_rowid(pDatabase);
-								pAttr->SetId(static_cast<ENTITY_ID_T>(nAttrRowId));
-
-								sqlite3_finalize(pSqlStmt);
-								pSqlStmt = NULL;
-
-								static const char szValIns[] =
-									"INSERT INTO attribute_values (attribute_id, value_tag_id) VALUES (?, ?);";
-								if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szValIns, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-								{
-									wxLogError("Failed to prepare attribute_values insert: %d", nSqlite3Ret);
-								}
-								else
-								{
-									bool                     bValuesOk = true;
-									const std::vector<PTag>& rVals     = pAttr->getVals();
-
-									for (size_t i = 0; i < rVals.size(); i++)
-									{
-										PTag pValTag = rVals[i];
-										if (NULL == pValTag)
-										{
-											wxLogError("Attribute value tag is NULL at index [%d]", (int)i);
-											bValuesOk = false;
-											break;
-										}
-										if (static_cast<int>(pValTag->GetId()) <= INVALID_ID)
-										{
-											wxLogError(
-												"Value tag at index [%d] is not persisted; save tags first.",
-												(int)i
-											);
-											bValuesOk = false;
-											break;
-										}
-										if ((nSqlite3Ret = sqlite3_bind_int64(pSqlStmt, 1, nAttrRowId)) != SQLITE_OK)
-										{
-											wxLogError("Failed to bind attribute_id: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-										if (
-											(nSqlite3Ret = sqlite3_bind_int(
-												pSqlStmt,
-												2,
-												static_cast<int>(pValTag->GetId())
-											)) != SQLITE_OK
-										)
-										{
-											wxLogError("Failed to bind value_tag_id: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-										nSqlite3Ret = sqlite3_step(pSqlStmt);
-										if (nSqlite3Ret != SQLITE_DONE)
-										{
-											wxLogError("Failed to insert attribute_values row: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-										nSqlite3Ret = sqlite3_reset(pSqlStmt);
-										if (nSqlite3Ret != SQLITE_OK)
-										{
-											wxLogError("sqlite3_reset failed: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-									}
-
-									if (bValuesOk)
-									{
-										bRet = true;
-									}
-								}
-							}
-						}
-					}
-
-					if (NULL != pSqlStmt)
-					{
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-					}
-				}
-			}
-		}
-	}
-
-	if (NULL != pDatabase)
-	{
-		sqlite3_close(pDatabase);
-	}
-
-	return bRet;
-}
-
-bool SaveEntityToDatabase(Entity* pEntity)
-{
-	bool          bRet                    = false;
-	sqlite3*      pDatabase               = NULL;
-	sqlite3_stmt* pSqlStmt                = NULL;
-	const char*   pszDatabaseFilePath     = TAGGING_DATABASE_FILEPATH;
-	int           nSqlite3Ret             = SQLITE_ERROR;
-
-	if (NULL == pEntity)
-	{
-		wxLogError("Incoming entity is NULL!");
-	}
-	else if (DoesEntityExistInDatabase(pEntity))
-	{
-		bRet = true;
-	}
-	else if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
-	{
-		wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
-	}
-	else
-	{
-		static const char szInsert[] = "INSERT INTO entities DEFAULT VALUES;";
-
-		if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare entity insert: %d", nSqlite3Ret);
-		}
-		else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
-		{
-			wxLogError("Failed to execute entity insert: %d", nSqlite3Ret);
-		}
-		else
-		{
-			pEntity->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pDatabase)));
-			bRet = true;
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-	}
-
-	if (NULL != pDatabase)
-	{
-		sqlite3_close(pDatabase);
-	}
-
-	return bRet;
-}
-
-bool DoesEntityExistInDatabase(Entity* pEntity)
-{
-	sqlite3* pDatabase     = NULL;
-	bool     bEntityExists = false;
-
-	if (NULL == pEntity)
-	{
-		wxLogError("Entity is NULL");
-	}
-	else
-	{
-		const std::string sSelectEntity = "SELECT * FROM entities "
-			"WHERE id = '" + std::to_string(pEntity->GetId()) + "';";
-		sqlite3_stmt* pSelectStatement = NULL;
-		int nSqlRet = SQLITE_ERROR;
-		if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pDatabase) != SQLITE_OK)
-		{
-			wxLogError(
-				"Failed to open main database file (%s)",
-				TAGGING_DATABASE_FILEPATH
-			);
-		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pDatabase,
-			sSelectEntity.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare sql statement: [%s] | Error code = %d", sSelectEntity, nSqlRet);
-		}
-		else if (((nSqlRet = sqlite3_step(pSelectStatement)) != SQLITE_DONE) && (nSqlRet != SQLITE_ROW))
-		{
-			wxLogError("Invalid SQL return code: [%d]", nSqlRet);
-		}
-		else
-		{
-			bEntityExists = (nSqlRet == SQLITE_ROW);
-		}
-	}
-
-	return bEntityExists;
-}
-
-bool SaveFileEntitiesToDatabase(File* pFile)
-{
-	bool          bRet                 = false;
-	int           nSqlRet              = SQLITE_ERROR;
-	sqlite3*      pTagsDatabase        = NULL;
-	sqlite3_stmt* pSqlStmt             = NULL;
-	const char*   szDatabaseFilePath   = TAGGING_DATABASE_FILEPATH;
-
-	if (NULL == pFile)
-	{
-		wxLogError("Incoming file is NULL!");
-	}
-	else
-	{
-		const std::string sFilePath = pFile->GetFilePath();
-		static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
-
-		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
-		{
-			wxLogError(
-				"Failed to open main database file (%s), error code = %d",
-				szDatabaseFilePath,
-				nSqlRet
-			);
-		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare file lookup: %d", nSqlRet);
-		}
-		else if (
-			(nSqlRet = sqlite3_bind_text(
-				pSqlStmt,
-				1,
-				sFilePath.c_str(),
-				(int)sFilePath.length(),
-				SQLITE_STATIC
-			)) != SQLITE_OK
-		)
-		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
-		}
-		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_ROW)
-		{
-			if (nSqlRet == SQLITE_DONE)
-			{
-				wxLogInfo("File does not exist in database; save the file row first.");
-			}
-			else
-			{
-				wxLogError("File lookup failed: invalid SQL return code [%d]", nSqlRet);
-			}
-		}
-		else
-		{
-			const int nFileId = sqlite3_column_int(pSqlStmt, 0);
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-
-			if (nFileId <= INVALID_ID)
-			{
-				wxLogError("Invalid file id read from database [%d]", nFileId);
-			}
-			else
-			{
-				const std::vector<PEntity>& entities = pFile->getEntities();
-				bRet = true;
-
-				static const char szSelectEntity[]   = "SELECT id FROM entities WHERE id = ?;";
-				static const char szInsertFileEntity[] =
-					"INSERT INTO file_entities (file_id, entity_id) VALUES (?, ?);";
-
-				for (int i = 0; i < (int)entities.size(); i++)
-				{
-					Entity* pCurrentEntity = entities.at(i);
-					if (NULL == pCurrentEntity)
-					{
-						wxLogError("Entity is NULL at index [%d]!", i);
-						bRet = false;
-						continue;
-					}
-
-					const int nCurrentEntityId = static_cast<int>(pCurrentEntity->GetId());
-					if (nCurrentEntityId <= INVALID_ID)
-					{
-						wxLogError("Invalid entity id at index [%d]!", i);
-						bRet = false;
-						continue;
-					}
-
-					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare entity lookup: %d", nSqlRet);
-						bRet = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nCurrentEntityId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind entity id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-
-					nSqlRet = sqlite3_step(pSqlStmt);
-					sqlite3_finalize(pSqlStmt);
-					pSqlStmt = NULL;
-
-					if (nSqlRet != SQLITE_ROW)
-					{
-						wxLogError(
-							"Entity (ID = %d) does not exist in database at index [%d]",
-							nCurrentEntityId,
-							i
-						);
-						bRet = false;
-						continue;
-					}
-
-					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFileEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare file_entities insert: %d", nSqlRet);
-						bRet = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind file_id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentEntityId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind entity_id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-
-					nSqlRet = sqlite3_step(pSqlStmt);
-					sqlite3_finalize(pSqlStmt);
-					pSqlStmt = NULL;
-
-					if (nSqlRet != SQLITE_DONE)
-					{
-						wxLogError("Failed to add file's entity to database, error code = %d", nSqlRet);
-						bRet = false;
-					}
-					else
-					{
-						wxLogInfo("Successfully added file's entity to database");
-					}
-				}
-			}
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-	}
-
-	if (NULL != pTagsDatabase)
-	{
-		sqlite3_close(pTagsDatabase);
-	}
-
-	return bRet;
-}
-
-/**
- * Saves all attributes for the file to the SQL tags database.
- */
-bool SaveFileAttributesToDatabase(File* pFile)
-{
-	bool          bRet                 = false;
-	int           nSqlRet              = SQLITE_ERROR;
-	sqlite3*      pTagsDatabase        = NULL;
-	sqlite3_stmt* pSqlStmt             = NULL;
-	const char*   szDatabaseFilePath   = TAGGING_DATABASE_FILEPATH;
-
-	if (NULL == pFile)
-	{
-		wxLogError("Incoming file is NULL!");
-	}
-	else
-	{
-		const string sFilePath = pFile->GetFilePath();
-		static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
-
-		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
-		{
-			wxLogError(
-				"Failed to open main database file (%s), error code = %d",
-				szDatabaseFilePath,
-				nSqlRet
-			);
-		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare sql statement: %d", nSqlRet);
-		}
-		else if (
-			(nSqlRet = sqlite3_bind_text(
-				pSqlStmt,
-				1,
-				sFilePath.c_str(),
-				(int)sFilePath.length(),
-				SQLITE_STATIC
-			)) != SQLITE_OK
-		)
-		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
-		}
-		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_ROW)
-		{
-			wxLogError(
-				"The file does not exist in the database, you probably didn't mean to call this function. return code: [%d]",
-				nSqlRet
-			);
-		}
-		else
-		{
-			const int nFileId = sqlite3_column_int(pSqlStmt, 0);
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-
-			if (nFileId <= INVALID_ID)
-			{
-				wxLogError("Invalid file id read from database [%d]", nFileId);
-			}
-			else
-			{
-				const vector<PAttr>& attrs = pFile->getAttributes();
-				bRet                       = true;
-
-				static const char szInsertFileAttr[] =
-					"INSERT INTO file_attributes (file_id, attribute_id) VALUES (?, ?);";
-
-				for (int i = 0; i < (int)attrs.size(); i++)
-				{
-					Attr* pCurrentAttr = attrs.at(i);
-					if (NULL == pCurrentAttr)
-					{
-						wxLogError("Attribute is NULL at index [%d]!", i);
-						bRet = false;
-						continue;
-					}
-
-					/* Path is on `File` / `files.filepath` only, not as an attribute. */
-					{
-						PTag pNameTag = pCurrentAttr->getName();
-						if (NULL != pNameTag && pNameTag->getName() == "filepath")
-						{
-							continue;
-						}
-					}
-
-					/* SaveAttrToDatabase is idempotent (SELECT then INSERT for `attributes` only
-					   when missing), but skip it if this attribute and all of its tags already
-					   have valid ids from a prior load or save. */
-					{
-						bool bNeedAttrSave = false;
-						if (static_cast<int>(pCurrentAttr->GetId()) <= INVALID_ID)
-						{
-							bNeedAttrSave = true;
-						}
-						else
-						{
-							PTag pN = pCurrentAttr->getName();
-							if (NULL == pN || static_cast<int>(pN->GetId()) <= INVALID_ID)
-							{
-								bNeedAttrSave = true;
-							}
-						}
-						if (!bNeedAttrSave)
-						{
-							const std::vector<PTag>& rV = pCurrentAttr->getVals();
-							for (size_t vi = 0; vi < rV.size(); vi++)
-							{
-								PTag pV = rV[vi];
-								if (NULL != pV && static_cast<int>(pV->GetId()) <= INVALID_ID)
-								{
-									bNeedAttrSave = true;
-									break;
-								}
-							}
-						}
-						if (bNeedAttrSave && !SaveAttrToDatabase(pCurrentAttr))
-						{
-							wxLogError(
-								"Could not persist attribute (and its tags) at index [%d] before file link.",
-								i
-							);
-							bRet = false;
-							continue;
-						}
-					}
-
-					const int nCurrentAttrId = static_cast<int>(pCurrentAttr->GetId());
-					if (nCurrentAttrId <= INVALID_ID)
-					{
-						wxLogError("Invalid attribute id at index [%d] after save.", i);
-						bRet = false;
-						continue;
-					}
-
-					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFileAttr, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare file_attributes insert: %d", nSqlRet);
-						bRet = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind file_id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentAttrId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind attribute_id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-
-					nSqlRet = sqlite3_step(pSqlStmt);
-					sqlite3_finalize(pSqlStmt);
-					pSqlStmt = NULL;
-
-					if (nSqlRet != SQLITE_DONE)
-					{
-						wxLogError("Failed to add file's attribute to database, error code = %d", nSqlRet);
-						bRet = false;
-					}
-					else
-					{
-						wxLogInfo("Successfully added file's attribute to database");
-					}
-				}
-			}
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-	}
-
-	if (NULL != pTagsDatabase)
-	{
-		sqlite3_close(pTagsDatabase);
-	}
-
-	return bRet;
-}
-
-/**
- * Deletes `files` row (by filepath lookup) plus all `file_tags`, `file_attributes`, and `file_entities`
- * rows for that file. Does not delete tags, attributes, or entities globally.
- */
-bool DeleteFileFromDatabase(File* pFile)
-{
-	int           nSqlRet            = SQLITE_ERROR;
-	sqlite3*      pTagsDatabase      = NULL;
-	sqlite3_stmt* pSqlStmt           = NULL;
-	const char*   szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
-	bool          bRet               = false;
-
-	if (NULL == pFile)
-	{
-		wxLogError("DeleteFileFromDatabase: file pointer is NULL");
-		return false;
-	}
-
-	const std::string sFilePath = pFile->GetFilePath();
-
-	if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
-	{
-		wxLogError(
-			"Failed to open database (%s): %d",
-			szDatabaseFilePath,
-			nSqlRet
-		);
-		return false;
-	}
-
-	nSqlRet = sqlite3_exec(pTagsDatabase, "BEGIN IMMEDIATE;", NULL, NULL, NULL);
-	if (nSqlRet != SQLITE_OK)
-	{
-		wxLogError("BEGIN TRANSACTION failed: %d", nSqlRet);
-		sqlite3_close(pTagsDatabase);
-		return false;
-	}
-
-	static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
-	if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-	{
-		wxLogError("Failed to prepare filepath lookup for delete: %d", nSqlRet);
-		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
-		sqlite3_close(pTagsDatabase);
-		return false;
-	}
-	if (
-		(nSqlRet = sqlite3_bind_text(
-			pSqlStmt,
-			1,
-			sFilePath.c_str(),
-			(int)sFilePath.length(),
-			SQLITE_STATIC
-		)) != SQLITE_OK
-	)
-	{
-		wxLogError("Failed to bind filepath for delete: %d", nSqlRet);
-		sqlite3_finalize(pSqlStmt);
-		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
-		sqlite3_close(pTagsDatabase);
-		return false;
-	}
-
-	nSqlRet = sqlite3_step(pSqlStmt);
-	if (nSqlRet != SQLITE_ROW)
-	{
-		sqlite3_finalize(pSqlStmt);
-		pSqlStmt = NULL;
-		sqlite3_exec(pTagsDatabase, "COMMIT;", NULL, NULL, NULL);
-		sqlite3_close(pTagsDatabase);
-		return true;
-	}
-
-	const int nFileId = sqlite3_column_int(pSqlStmt, 0);
-	sqlite3_finalize(pSqlStmt);
-	pSqlStmt = NULL;
-
-	if (nFileId <= INVALID_ID)
-	{
-		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
-		sqlite3_close(pTagsDatabase);
-		return false;
-	}
-
-	static const char* const kDeleteStmts[] = {
-		"DELETE FROM file_tags WHERE file_id = ?;",
-		"DELETE FROM file_attributes WHERE file_id = ?;",
-		"DELETE FROM file_entities WHERE file_id = ?;",
-		"DELETE FROM files WHERE id = ?;"
-	};
-
-	bRet = true;
-	for (size_t i = 0; i < sizeof(kDeleteStmts) / sizeof(kDeleteStmts[0]); i++)
-	{
-		if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, kDeleteStmts[i], -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("DeleteFileFromDatabase: prepare failed (%zu): %d", i, nSqlRet);
-			bRet = false;
-			break;
-		}
-		if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
-		{
-			wxLogError("DeleteFileFromDatabase: bind failed (%zu): %d", i, nSqlRet);
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-			bRet = false;
-			break;
-		}
-		nSqlRet = sqlite3_step(pSqlStmt);
-		sqlite3_finalize(pSqlStmt);
-		pSqlStmt = NULL;
-		if (nSqlRet != SQLITE_DONE)
-		{
-			wxLogError("DeleteFileFromDatabase: step failed (%zu): %d", i, nSqlRet);
-			bRet = false;
-			break;
-		}
-	}
-
-	if (bRet)
-	{
-		sqlite3_exec(pTagsDatabase, "COMMIT;", NULL, NULL, NULL);
-	}
-	else
-	{
-		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
-	}
-
-	if (NULL != pSqlStmt)
-	{
-		sqlite3_finalize(pSqlStmt);
-	}
-
-	sqlite3_close(pTagsDatabase);
-
-	return bRet;
-}
-
-/**
- * Removes one (file_id, tag_id) row from `file_tags` only. Does not delete the tag from `tags`.
- */
-bool RemoveFileTagFromDatabase(File* pFile, PTag pTag)
-{
-	int           nSqlRet              = SQLITE_ERROR;
-	sqlite3*      pTagsDatabase        = NULL;
-	sqlite3_stmt* pSqlStmt             = NULL;
-	const char*   szDatabaseFilePath   = TAGGING_DATABASE_FILEPATH;
-	bool          bRet                 = false;
-
-	if (NULL == pFile)
-	{
-		wxLogError("Incoming file is NULL!");
-	}
-	else if (NULL == pTag)
-	{
-		wxLogError("Incoming tag is NULL!");
-	}
-	else
-	{
-		const int nFileId = static_cast<int>(pFile->GetId());
-		const int nTagId  = static_cast<int>(pTag->GetId());
-		if (nFileId <= INVALID_ID || nTagId <= INVALID_ID)
-		{
-			/* No persisted ids — no junction row to delete. */
-			return true;
-		}
-
-		static const char szDeleteFileTag[] =
-			"DELETE FROM file_tags WHERE file_id = ? AND tag_id = ?;";
-
-		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
-		{
-			wxLogError(
-				"Failed to open main database file (%s), error code = %d",
-				szDatabaseFilePath,
-				nSqlRet
-			);
-		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare file_tags delete: %d", nSqlRet);
-		}
-		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
-		{
-			wxLogError("Failed to bind file_id: %d", nSqlRet);
-		}
-		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nTagId)) != SQLITE_OK)
-		{
-			wxLogError("Failed to bind tag_id: %d", nSqlRet);
-		}
-		else
-		{
-			nSqlRet = sqlite3_step(pSqlStmt);
-			if (nSqlRet != SQLITE_DONE)
-			{
-				wxLogError("file_tags delete failed, error code = %d", nSqlRet);
-			}
-			else
-			{
-				wxLogInfo("Removed file_tags link (file_id=%d, tag_id=%d)", nFileId, nTagId);
-				bRet = true;
-			}
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-
-		if (NULL != pTagsDatabase)
-		{
-			sqlite3_close(pTagsDatabase);
-			pTagsDatabase = NULL;
-		}
-	}
-
-	return bRet;
-}
-
-/**
- * Inserts into file_tags for each in-memory file tag. Requires a files row
- * (matched by `File::GetFilePath()` / `files.filepath`) and that each tag id exists in tags.
- */
-bool SaveFileTagsToDatabase(File* pFile)
-{
-	bool          bRet                 = false;
-	int           nSqlRet              = SQLITE_ERROR;
-	sqlite3*      pTagsDatabase        = NULL;
-	sqlite3_stmt* pSqlStmt             = NULL;
-	const char*   szDatabaseFilePath   = TAGGING_DATABASE_FILEPATH;
-
-	if (NULL == pFile)
-	{
-		wxLogError("Incoming file is NULL!");
-	}
-	else
-	{
-		const string sFilePath = pFile->GetFilePath();
-		static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
-
-		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
-		{
-			wxLogError(
-				"Failed to open main database file (%s), error code = %d",
-				szDatabaseFilePath,
-				nSqlRet
-			);
-		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare file lookup: %d", nSqlRet);
-		}
-		else if (
-			(nSqlRet = sqlite3_bind_text(
-				pSqlStmt,
-				1,
-				sFilePath.c_str(),
-				(int)sFilePath.length(),
-				SQLITE_STATIC
-			)) != SQLITE_OK
-		)
-		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
-		}
-		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_ROW)
-		{
-			wxLogError(
-				"File does not exist in database; save the file row first. Error code = %d",
-				nSqlRet
-			);
-		}
-		else
-		{
-			const int nFileId = sqlite3_column_int(pSqlStmt, 0);
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-
-			if (nFileId <= INVALID_ID)
-			{
-				wxLogError("Invalid file id read from database [%d]", nFileId);
-			}
-			else
-			{
-				wxLogInfo("Attempting to add all tags for file [%s] to database", sFilePath);
-
-				const std::vector<PTag>& tags = pFile->getTags();
-				bRet                          = true;
-
-				static const char szSelectTag[]    = "SELECT id FROM tags WHERE id = ?;";
-				static const char szInsertFileTag[] =
-					"INSERT INTO file_tags (file_id, tag_id) VALUES (?, ?);";
-
-				for (int i = 0; i < (int)tags.size(); i++)
-				{
-					Tag* pCurrentTag = tags.at(i);
-					if (NULL == pCurrentTag)
-					{
-						wxLogError("%s: Tag is NULL at index [%d]!", __FUNCTION__, i);
-						bRet = false;
-						continue;
-					}
-
-					const int nCurrentTagId = static_cast<int>(pCurrentTag->GetId());
-					if (nCurrentTagId <= INVALID_ID)
-					{
-						wxLogError(
-							"%s: tag id invalid at index [%d] (persist tags first).",
-							__FUNCTION__,
-							i
-						);
-						bRet = false;
-						continue;
-					}
-
-					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare tag lookup: %d", nSqlRet);
-						bRet = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nCurrentTagId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind tag id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-
-					nSqlRet = sqlite3_step(pSqlStmt);
-					sqlite3_finalize(pSqlStmt);
-					pSqlStmt = NULL;
-
-					if (nSqlRet != SQLITE_ROW)
-					{
-						wxLogError(
-							"Tag (ID = %d) does not exist in database at index [%d]",
-							nCurrentTagId,
-							i
-						);
-						bRet = false;
-						continue;
-					}
-
-					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFileTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-					{
-						wxLogError("Failed to prepare file_tags insert: %d", nSqlRet);
-						bRet = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind file_id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentTagId)) != SQLITE_OK)
-					{
-						wxLogError("Failed to bind tag_id: %d", nSqlRet);
-						sqlite3_finalize(pSqlStmt);
-						pSqlStmt = NULL;
-						bRet     = false;
-						continue;
-					}
-
-					nSqlRet = sqlite3_step(pSqlStmt);
-					sqlite3_finalize(pSqlStmt);
-					pSqlStmt = NULL;
-
-					if (nSqlRet != SQLITE_DONE)
-					{
-						wxLogError("Failed to add file's tag to database, error code = %d", nSqlRet);
-						bRet = false;
-					}
-					else
-					{
-						wxLogInfo("Successfully added file's tag to database");
-					}
-				}
-			}
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-	}
-
-	if (NULL != pTagsDatabase)
-	{
-		sqlite3_close(pTagsDatabase);
-	}
-
-	return bRet;
-}
-
-bool SaveFileToDatabase(File* pFile)
-{
-	bool          bRet                 = false;
-	int           nSqlRet              = SQLITE_ERROR;
-	sqlite3*      pTagsDatabase        = NULL;
-	sqlite3_stmt* pSqlStmt             = NULL;
-	const char*   szDatabaseFilePath   = TAGGING_DATABASE_FILEPATH;
-
-	if (NULL == pFile)
-	{
-		wxLogError("Incoming file is NULL!");
-	}
-	else
-	{
-		const std::string sFilePath = pFile->GetFilePath();
-		static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
-
-		wxLogDebug("Attempting to add file [%s] to database", sFilePath);
-
-		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
-		{
-			wxLogError(
-				"Failed to open main database file (%s), error code = %d",
-				szDatabaseFilePath,
-				nSqlRet
-			);
-		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-		{
-			wxLogError("Failed to prepare file lookup: %d", nSqlRet);
-		}
-		else if (
-			(nSqlRet = sqlite3_bind_text(
-				pSqlStmt,
-				1,
-				sFilePath.c_str(),
-				(int)sFilePath.length(),
-				SQLITE_STATIC
-			)) != SQLITE_OK
-		)
-		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
-		}
-		else if ((nSqlRet = sqlite3_step(pSqlStmt)) == SQLITE_ROW)
-		{
-			const int nFileId = sqlite3_column_int(pSqlStmt, 0);
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-
-			if (nFileId > INVALID_ID)
-			{
-				pFile->SetId(static_cast<ENTITY_ID_T>(nFileId));
-			}
-			//wxLogInfo("File already exists in database");
-			bRet = true;
-		}
-		else if (nSqlRet == SQLITE_DONE)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-
-			static const char szInsertFile[] = "INSERT INTO files (filepath) VALUES (?);";
-
-			if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
-			{
-				wxLogError("Failed to prepare file insert: %d", nSqlRet);
-			}
-			else if (
-				(nSqlRet = sqlite3_bind_text(
-					pSqlStmt,
-					1,
-					sFilePath.c_str(),
-					(int)sFilePath.length(),
-					SQLITE_STATIC
-				)) != SQLITE_OK
-			)
-			{
-				wxLogError("Failed to bind filepath for insert: %d", nSqlRet);
-			}
-			else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
-			{
-				wxLogError("Failed to add file to database, error code = %d", nSqlRet);
-			}
-			else
-			{
-				wxLogInfo("Successfully added file to database");
-				pFile->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pTagsDatabase)));
-
-				const bool bTags  = SaveFileTagsToDatabase(pFile);
-				const bool bAttrs = SaveFileAttributesToDatabase(pFile);
-				const bool bEnts  = SaveFileEntitiesToDatabase(pFile);
-				bRet = bTags && bAttrs && bEnts;
-				if (!bRet)
-				{
-					wxLogError(
-						"File row was inserted but one or more of tags / attributes / entities link saves failed."
-					);
-				}
-			}
-
-			if (NULL != pSqlStmt)
-			{
-				sqlite3_finalize(pSqlStmt);
-				pSqlStmt = NULL;
-			}
-		}
-		else
-		{
-			wxLogError("File lookup failed: %d", nSqlRet);
-		}
-
-		if (NULL != pSqlStmt)
-		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
-		}
-	}
-
-	if (NULL != pTagsDatabase)
-	{
-		sqlite3_close(pTagsDatabase);
-	}
-
-	return bRet;
-}

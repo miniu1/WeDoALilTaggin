@@ -1,0 +1,100 @@
+#ifndef TAG_MANAGER_H
+#define TAG_MANAGER_H
+
+#include "File.h" /* entity, attribute, tag */
+
+#include <unordered_map>
+#include <vector>
+
+/* Owns and indexes Tag / Attr / Entity / File instances in memory (tables + id lookups). */
+class TagManager {
+public:
+	static TagManager& instance();
+
+	~TagManager();
+
+	TagManager(const TagManager&) = delete;
+	TagManager& operator=(const TagManager&) = delete;
+	TagManager(TagManager&&) = delete;
+	TagManager& operator=(TagManager&&) = delete;
+
+	void clear();
+
+	/* Add takes ownership. Fails on null or duplicate id for that type. */
+	bool addTag(PTag pTag);
+	bool addAttribute(PAttr pAttribute);
+	bool addEntity(PEntity pEntity);
+	bool addFile(PFile pFile);
+
+	/* Drops ownership of the file pointer (deletes). Returns false if unknown. */
+	bool removeFile(PFile pFile);
+
+	Tag*    getTagById(ENTITY_ID_T id) const;
+	Attr*   getAttributeById(ENTITY_ID_T id) const;
+	Entity* getEntityById(ENTITY_ID_T id) const;
+	File*   getFileById(ENTITY_ID_T id) const;
+
+	const std::vector<PTag>&    tags() const;
+	const std::vector<PAttr>&   attributes() const;
+	const std::vector<PEntity>& entities() const;
+	const std::vector<PFile>&   files() const;
+
+	/* ----------------------------------------------------------------------- */
+	/* Database persistence (sqlite). Each function manages its own connection. */
+	/* ----------------------------------------------------------------------- */
+
+	/* Loads every tag / attribute / entity / file row (and their junctions)
+	   from the database, populating this manager in dependency order. */
+	void LoadAllFromDatabase();
+
+	/* Reserved stubs from the original Ui.cpp implementation. */
+	void LoadAllTagsFromDatabase();
+	void LoadAllAttributesFromDatabase();
+	void LoadAllEntitiesFromDatabase();
+
+	/* Persists a Tag row (SELECT then INSERT). Sets pTag->SetId() on success. */
+	void SaveTagToDatabase(PTag pTag);
+
+	/* Persists an Attribute (and its name/value tags) plus attribute_values links. */
+	bool SaveAttributeToDatabase(PAttr pAttribute);
+
+	/* Inserts a row into `entities` if one does not already exist for pEntity. */
+	bool SaveEntityToDatabase(PEntity pEntity);
+
+	/* Returns true when a row in `entities` matches pEntity->GetId(). */
+	bool DoesEntityExistInDatabase(PEntity pEntity);
+
+	/* Persists a File row plus its tags / attributes / entities links. */
+	bool SaveFileToDatabase(PFile pFile);
+
+	/* Persists only the file_tags / file_attributes / file_entities junction rows. */
+	bool SaveFileTagsToDatabase(PFile pFile);
+	bool SaveFileAttributesToDatabase(PFile pFile);
+	bool SaveFileEntitiesToDatabase(PFile pFile);
+
+	/* Removes one (file_id, tag_id) row from `file_tags` only. */
+	bool RemoveFileTagFromDatabase(PFile pFile, PTag pTag);
+
+	/* Deletes the `files` row plus all junctions for that file (transactional). */
+	bool DeleteFileFromDatabase(PFile pFile);
+
+private:
+	TagManager() = default;
+	void releaseAll();
+	/* UI-added files are first indexed under INVALID_ID in addFile(), then
+	   receive a real id from SaveFileToDatabase. Re-key the id map and
+	   drop any stale INVALID_ID entry for this pointer. */
+	void ReindexFile(PFile pFile);
+
+	std::vector<PTag>    m_tags;
+	std::vector<PAttr>   m_attributes;
+	std::vector<PEntity> m_entities;
+	std::vector<PFile>   m_files;
+
+	std::unordered_map<ENTITY_ID_T, PTag>    m_tagById;
+	std::unordered_map<ENTITY_ID_T, PAttr>   m_attributeById;
+	std::unordered_map<ENTITY_ID_T, PEntity> m_entityById;
+	std::unordered_map<ENTITY_ID_T, PFile>   m_fileById;
+};
+
+#endif

@@ -46,8 +46,6 @@ public:
 								File(const int nFileId, const unsigned char* pszFilePath);
 	virtual                     ~File();
 
-	long                        getId(void) const;
-
 	int                         addEntity(const PEntity entity);
 	const std::vector<PEntity>& getEntities(void) const;
 	int                         removeEntity(const PEntity entityToRemove);
@@ -64,9 +62,20 @@ public:
 
 	std::ostream&               print(std::ostream& out) const;
 
+	/* Trailing path component WITHOUT its extension (the "stem").
+	   Example: "C:/img/cat.png" -> "cat".
+	   For files that have no extension or are dot-prefixed (e.g.
+	   ".gitignore"), the full base name is returned unchanged. */
 	std::string                 GetFileName() const;
-	std::string                 GetFilePath() const;
 
+	/* Trailing path component WITH its extension (the basename).
+	   Example: "C:/img/cat.png" -> "cat.png". */
+	std::string                 GetBaseName() const;
+
+	std::string                 GetFilePath() const;
+	void                        SetFilePath(const std::string& sPath);
+
+	bool operator==(const File& pOtherFile) const;
 };
 
 typedef File& RFile;
@@ -74,6 +83,8 @@ typedef File* PFile;
 
 std::ostream& operator<<(std::ostream& out, RFile file);
 std::ostream& operator<<(std::ostream& out, PFile file);
+
+
 
 #endif
 

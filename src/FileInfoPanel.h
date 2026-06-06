@@ -1,0 +1,62 @@
+#ifndef FILE_INFO_PANEL_H
+#define FILE_INFO_PANEL_H
+
+#include <wx/wx.h>
+
+#include "BaseView.h"
+#include "File.h"
+#include "Tag.h"
+#include "Attribute.h"
+#include "Entity.h"
+
+/* Method bodies live in Ui.cpp; only the declaration is exposed here so
+   CatalogView.cpp can compose this panel. */
+class ImageViewer;          /* defined in Ui.cpp; used only by pointer */
+class FileTagsPanel;        /* defined in Ui.cpp; used only by pointer */
+class FileAttributesPanel;  /* defined in Ui.cpp; used only by pointer */
+class FileEntitiesPanel;    /* defined in Ui.cpp; used only by pointer */
+
+/* ========================================================================= */
+/* ============================= FileInfoPanel ============================= */
+/* ========================================================================= */
+class FileInfoPanel : public BaseView
+{
+public:
+	FileInfoPanel(wxWindow* pParent);
+	virtual ~FileInfoPanel();
+
+	void PaintEvent(wxPaintEvent& event);
+	void PaintNow();
+	void Render(wxDC& dc);
+	void OnSize(wxSizeEvent& event);
+
+	void OnAddTagBtnClick(wxCommandEvent& rEvent);
+
+	void AddTag(PTag tag);
+	void AddAttr(PAttr attr);
+	void AddEntity(PEntity entity);
+
+	void DisplayTagsInfoBasedOnFile(PFile pFile);
+
+	void SetSelectedFile(PFile pFile);
+	PFile GetSelectedFile() const { return m_pSelectedFile; }
+
+private:
+	wxStaticText* m_pText;
+
+	wxSizer* m_pSizer;
+
+	wxListBox* m_pTagsList;
+	wxListBox* m_pAttrsList;
+	wxListBox* m_pEntitiesList;
+
+	FileTagsPanel* m_pTagsPanel;
+	FileAttributesPanel* m_pAttrsPanel;
+	FileEntitiesPanel* m_pEntitiesPanel;
+
+	PFile m_pSelectedFile;
+
+	DECLARE_EVENT_TABLE();
+};
+
+#endif

@@ -1,0 +1,39 @@
+#ifndef VIEW_CONTROLLER_H
+#define VIEW_CONTROLLER_H
+
+class BaseView;
+
+/* ========================================================================= */
+/* ============================= ViewController ============================ */
+/* ========================================================================= */
+/* The "C" in MVC. A controller owns the behavioural wiring for a single view:
+   it mediates notifications between the view's sub-views and (eventually)
+   talks to the data layer, keeping the views themselves thin, passive
+   widgets. Every BaseView can hold (and owns) one controller; a view that
+   needs no behaviour simply leaves it NULL.
+
+   Lifetime: the controlled BaseView owns its controller and deletes it. A
+   controller therefore holds its view by a non-owning pointer. Construct the
+   controller after the view's sub-widgets exist, then call Init() once to let
+   it grab those sub-views and install its wiring. */
+/* ========================================================================= */
+class ViewController
+{
+public:
+	explicit ViewController(BaseView* pView) : m_pView(pView) {}
+	virtual ~ViewController() {}
+
+	ViewController(const ViewController&)            = delete;
+	ViewController& operator=(const ViewController&) = delete;
+
+	/* Called once, after the view's widgets are built, so the controller can
+	   resolve its sub-views and install its mediation wiring. Default no-op. */
+	virtual void Init() {}
+
+	BaseView* GetView() const { return m_pView; }
+
+protected:
+	BaseView* m_pView; /* non-owning; the view owns this controller */
+};
+
+#endif

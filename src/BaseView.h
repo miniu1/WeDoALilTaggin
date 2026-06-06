@@ -1,0 +1,64 @@
+#ifndef BASE_VIEW_H
+#define BASE_VIEW_H
+
+#include <wx/wx.h>
+
+struct ViewArgs;       /* forward decl - opaque activation payload (ViewManager.h) */
+class  ViewController;  /* forward decl - owned controller (ViewController.h)        */
+
+/* ========================================================================= */
+/* ================================ BaseView =============================== */
+/* ========================================================================= */
+/* Common base for every wxPanel-derived view/panel in the application.
+   Centralizes two concerns that previously lived in individual views:
+
+     1. Activation: the ViewManager calls Activate() when a view is requested
+        to be shown (and Deactivate() on the view being switched away from).
+        The default implementation shows / hides this window; override
+        Activate() to add view-specific refresh behaviour (call the base).
+
+     2. Controller ownership (MVC): a view may own a ViewController that holds
+        its behavioural wiring (mediating notifications between sub-views,
+        talking to the data layer, ...). SetController() transfers ownership;
+        the view deletes the controller in its destructor. Views that need no
+        behaviour leave the controller NULL. */
+/* ========================================================================= */
+class BaseView : public wxPanel
+{
+public:
+	BaseView() : wxPanel(), m_pController(NULL) {}
+
+	BaseView(wxWindow*      pParent,
+	         wxWindowID     id    = wxID_ANY,
+	         const wxPoint& pos   = wxDefaultPosition,
+	         const wxSize&  size  = wxDefaultSize,
+	         long           nStyle = wxTAB_TRAVERSAL)
+		: wxPanel(pParent, id, pos, size, nStyle),
+		  m_pController(NULL)
+	{
+	}
+
+	virtual ~BaseView();
+
+	/* Make this view visible. Called by ViewManager when the view is
+	   requested; pArgs carries optional view-specific data (may be NULL) that
+	   a derived view down-casts to its own ViewArgs subtype. The default
+	   ignores pArgs and just shows the panel - override to consume the
+	   payload / add refresh logic (and call BaseView::Activate). */
+	virtual void Activate(const ViewArgs* pArgs = NULL);
+
+	/* Hide this view. Called by ViewManager on the outgoing view. */
+	virtual void Deactivate();
+
+	/* Attach a controller to this view. Takes ownership: any previously held
+	   controller is deleted first, and the new one is deleted with the view.
+	   Does NOT call Init() on the controller - the caller drives that once
+	   the view's sub-widgets exist. */
+	void            SetController(ViewController* pController);
+	ViewController* GetController() const { return m_pController; }
+
+private:
+	ViewController* m_pController; /* owned; deleted in the destructor */
+};
+
+#endif

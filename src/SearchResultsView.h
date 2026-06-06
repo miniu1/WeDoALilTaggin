@@ -25,7 +25,9 @@
    embedder hook arbitrary behavior (navigate to the file, drill down on a
    tag, etc.). */
 
-#include "File.h" /* PTag, PAttr, PEntity, PFile */
+#include "BaseView.h"
+#include "ViewManager.h" /* ViewArgs (base of SearchResultsArgs) */
+#include "File.h"        /* PTag, PAttr, PEntity, PFile */
 
 #include <wx/panel.h>
 #include <wx/string.h>
@@ -39,7 +41,14 @@ class wxButton;
 class wxListBox;
 class SearchBarPanel; /* defined in SearchWidgets.h */
 
-class SearchResultsView : public wxPanel
+/* Activation payload for this view: the committed query string to run. Passed
+   through ViewManager::RequestView and consumed in Activate(). */
+struct SearchResultsArgs : public ViewArgs
+{
+	wxString query;
+};
+
+class SearchResultsView : public BaseView
 {
 public:
 	enum class ResultKind { Tag, Attribute, Entity, File };
@@ -60,6 +69,10 @@ public:
 	using OnExitRequestedCb   = std::function<void()>;
 
 	explicit SearchResultsView(wxWindow* pParent);
+
+	/* Shown via ViewManager. Reads the query from a SearchResultsArgs payload
+	   (if supplied) before making the view visible. */
+	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
 	/* Programmatically set the search query (chips-mode, so each whitespace-
 	   separated token becomes its own chip) and recompute the results. */

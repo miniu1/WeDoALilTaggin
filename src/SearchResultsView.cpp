@@ -52,7 +52,7 @@ const char* KindLabel(SearchResultsView::ResultKind kind)
 } /* anonymous namespace */
 
 SearchResultsView::SearchResultsView(wxWindow* pParent)
-	: wxPanel(pParent, wxID_ANY),
+	: BaseView(pParent, wxID_ANY),
 	  m_pExitBtn(NULL),
 	  m_pSearchBar(NULL),
 	  m_pResultsList(NULL)
@@ -115,6 +115,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 	pBody->Add(pSidebar,     1, wxEXPAND | wxALL, 4);
 
 	/* ---------------- Outer vertical: close button, then body ---------------- */
+	// TODO: remove this and leave it to the ViewLayout to manage.
 	wxBoxSizer* const pOuter = new wxBoxSizer(wxVERTICAL);
 	pOuter->Add(m_pExitBtn, 0, wxALIGN_LEFT | wxALL, 4);
 	pOuter->Add(pBody,      1, wxEXPAND);
@@ -122,6 +123,18 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 
 	/* Initial paint with empty results. */
 	Recompute(wxString());
+}
+
+void SearchResultsView::Activate(const ViewArgs* pArgs)
+{
+	/* Adopt the query carried by the request (if any) before showing. */
+	const SearchResultsArgs* const pSearchArgs =
+		dynamic_cast<const SearchResultsArgs*>(pArgs);
+	if (NULL != pSearchArgs)
+	{
+		SetQuery(pSearchArgs->query);
+	}
+	BaseView::Activate(pArgs);
 }
 
 void SearchResultsView::SetQuery(const wxString& sQuery)

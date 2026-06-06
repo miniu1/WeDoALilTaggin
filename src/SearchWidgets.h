@@ -24,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "BaseView.h"
 #include "SearchEngine.h"
 
 /* ========================================================================= */
@@ -33,11 +34,11 @@
    Holds the verbatim token (e.g. "tag:girl") used by the parser, and paints
    itself as a rounded, lightly-tinted rectangle with a small "x" close
    button. */
-class SearchChip : public wxPanel
+class SearchChip : public BaseView
 {
 public:
 	SearchChip(wxWindow* pParent, const wxString& sToken)
-		: wxPanel(pParent, wxID_ANY), m_sToken(sToken)
+		: BaseView(pParent, wxID_ANY), m_sToken(sToken)
 	{
 		// TODO: Need to consider very large strings
 		SetBackgroundStyle(wxBG_STYLE_PAINT);
@@ -367,11 +368,11 @@ private:
    plain search input: the chip row is never built, autocomplete picks
    replace the in-progress token in the input, and GetFullQuery() returns
    the raw text content. */
-class SearchBarPanel : public wxPanel
+class SearchBarPanel : public BaseView
 {
 public:
 	explicit SearchBarPanel(wxWindow* pParent, bool bEnableChips = true)
-		: wxPanel(pParent, wxID_ANY),
+		: BaseView(pParent, wxID_ANY),
 		  m_bChipsEnabled(bEnableChips),
 		  m_pChipsPanel(NULL),
 		  m_pChipsSizer(NULL),
@@ -409,8 +410,10 @@ public:
 
 		SetSizer(pOuter);
 
-		m_pSearchCtrl->Bind(wxEVT_TEXT,        &SearchBarPanel::OnSearchText,  this);
-		m_pSearchCtrl->Bind(wxEVT_TEXT_ENTER,  &SearchBarPanel::OnSearchEnter, this);
+		m_pSearchCtrl->Bind(wxEVT_TEXT,          &SearchBarPanel::OnSearchText,  this);
+		m_pSearchCtrl->Bind(wxEVT_TEXT_ENTER,    &SearchBarPanel::OnSearchEnter, this);
+		m_pSearchCtrl->Bind(wxEVT_SEARCH,        &SearchBarPanel::OnSearchButton, this);
+		m_pSearchCtrl->Bind(wxEVT_SEARCH_CANCEL, &SearchBarPanel::OnSearchCancelButton, this);
 		m_pSearchCtrl->Bind(wxEVT_KILL_FOCUS,  &SearchBarPanel::OnSearchKillFocus, this);
 		m_pSearchCtrl->Bind(wxEVT_SET_FOCUS,   &SearchBarPanel::OnSearchSetFocus,  this);
 		m_pSearchCtrl->Bind(wxEVT_CHAR_HOOK,   &SearchBarPanel::OnSearchCharHook, this);
@@ -453,10 +456,31 @@ public:
 		NotifyQueryChanged();
 	}
 
+	/* Fires whenever the effective query *changes* (a chip is added or
+	   removed, or the bar is cleared). Suited to live filtering. */
 	using OnQueryCommittedCb = std::function<void(const wxString&)>;
 	void SetOnQueryCommitted(OnQueryCommittedCb fn)
 	{
 		m_fnOnQueryCommitted = std::move(fn);
+	}
+
+	/* Fires on an explicit submit gesture (Enter or the search button).
+	   This is the "message" the bar emits to request that something act on
+	   the full query - e.g. the global bar asks the ViewManager to switch
+	   to the results view. Distinct from OnQueryCommitted so a bar can be
+	   used purely for submit-on-Enter without reacting to every change. */
+	using OnSubmitCb = std::function<void(const wxString&)>;
+	void SetOnSubmit(OnSubmitCb fn)
+	{
+		m_fnOnSubmit = std::move(fn);
+	}
+
+	/* Fires when the cancel ([x]) button is pressed. The bar has already
+	   cleared itself by the time this runs. */
+	using OnCancelCb = std::function<void()>;
+	void SetOnCancel(OnCancelCb fn)
+	{
+		m_fnOnCancel = std::move(fn);
 	}
 
 	void AddChipFromToken(const wxString& sToken)
@@ -543,19 +567,55 @@ private:
 	void OnSearchEnter(wxCommandEvent& rEvent)
 	{
 		(void)rEvent;
-		const wxString sTok = GetCurrentToken();
-		if (sTok.IsEmpty())
+		Submit();
+	}
+
+	void OnSearchButton(wxCommandEvent& rEvent)
+	{
+		(void)rEvent;
+		Submit();
+	}
+
+	void OnSearchCancelButton(wxCommandEvent& rEvent)
+	{
+		(void)rEvent;
+		ClearAll();
+		if (m_fnOnCancel)
+		{
+			m_fnOnCancel();
+		}
+	}
+
+	/* Single logical "submit" of the bar's contents. Owns popup dismissal
+	   and (when chips are enabled) committing the in-progress token, then
+	   emits the OnSubmit message with the full query. */
+	void Submit()
+	{
+		/* A single Enter press makes wxSearchCtrl emit BOTH wxEVT_TEXT_ENTER
+		   and wxEVT_SEARCH; collapse the pair into one submit. The flag is
+		   cleared on the next event-loop turn, after both have dispatched. */
+		if (m_bSubmitting)
 		{
 			return;
 		}
-		if (m_bChipsEnabled)
+		m_bSubmitting = true;
+		CallAfter([this]() { m_bSubmitting = false; });
+
+		const wxString sTok = GetCurrentToken();
+		if (m_bChipsEnabled && !sTok.IsEmpty())
 		{
 			AddChipFromToken(sTok);
 			m_pSearchCtrl->ChangeValue(wxEmptyString);
 		}
+
 		if (NULL != m_pSuggestionPopup)
 		{
 			m_pSuggestionPopup->Dismiss();
+		}
+
+		if (m_fnOnSubmit)
+		{
+			m_fnOnSubmit(GetFullQuery());
 		}
 	}
 
@@ -691,6 +751,10 @@ private:
 	std::vector<SearchChip*> m_chips;
 	SuggestionPopup*         m_pSuggestionPopup;
 	OnQueryCommittedCb       m_fnOnQueryCommitted;
+	OnSubmitCb               m_fnOnSubmit;
+	OnCancelCb               m_fnOnCancel;
+	/* Guards against the duplicate submit gesture described in Submit(). */
+	bool                     m_bSubmitting = false;
 };
 
 /* ========================================================================= */
@@ -698,11 +762,11 @@ private:
 /* ========================================================================= */
 /* Thin vertical strip that paints a top-to-bottom rainbow gradient (HSV
    hue sweep). Used as a divider between paired panels. */
-class RainbowDivider : public wxPanel
+class RainbowDivider : public BaseView
 {
 public:
 	RainbowDivider(wxWindow* pParent, int nThicknessPx = 2)
-		: wxPanel(pParent, wxID_ANY, wxDefaultPosition, wxSize(nThicknessPx, -1))
+		: BaseView(pParent, wxID_ANY, wxDefaultPosition, wxSize(nThicknessPx, -1))
 	{
 		SetMinSize(wxSize(nThicknessPx, -1));
 		SetBackgroundStyle(wxBG_STYLE_PAINT);

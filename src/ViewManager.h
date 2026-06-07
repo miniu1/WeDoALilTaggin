@@ -30,9 +30,12 @@ class ViewLayout;
 
 enum class AppView
 {
-	Catalog,       /* FilesPanel + FileInfoPanel (the default view) */
-	SearchResults, /* SearchResultsView */
-	TagViewer      /* TagViewerView (single-tag detail) */
+	Catalog,        /* FilesPanel + FileInfoPanel (the default view)      */
+	SearchResults,  /* SearchResultsView                                  */
+	TagViewer,      /* TagViewerView (single-tag detail)                  */
+	AttributeViewer,/* AttributeViewerView (single-attribute detail, JSON)*/
+	EntityViewer,   /* EntityViewerView (single-entity detail, JSON)      */
+	FileViewer      /* FileViewerView (single-file detail, image + JSON)  */
 };
 
 /* Base for per-view activation payloads. A view defines its own derived type
@@ -67,13 +70,22 @@ public:
 	/* Push (or re-activate) a view. pArgs carries optional view-specific data
 	   and is forwarded verbatim to the target view's Activate (may be NULL).
 	   When the requested view is already on top, only re-activates it (no
-	   push) so e.g. a fresh search query does not flicker. */
+	   push) so e.g. a fresh search query does not flicker. When it sits
+	   directly beneath the top, pops once instead of pushing a duplicate. */
 	void RequestView(AppView view, const ViewArgs* pArgs = NULL);
 
 	/* Pop the top view when it dismisses itself. view must match the current
 	   stack top; otherwise the request is ignored. The root view (bottom of
 	   stack) is never popped. */
 	void DeactivateView(AppView view);
+
+	/* Pop the current top view and return to the one beneath it, whatever it
+	   is. No-op when only the root view remains. Use for a generic back/close
+	   gesture (e.g. the global search bar) where the caller should not assume
+	   which view is currently shown or which one it returns to. This is
+	   introduced specifically for the global search bar which belongs to the
+	   frame, not to any views, so it requires special handling. */
+	void DismissCurrentView();
 
 	AppView CurrentView() const;
 

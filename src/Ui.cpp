@@ -1227,31 +1227,10 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	m_pLayout = new ViewLayout(this);
 	m_pLayout->Init();
 
-	SearchResultsView* const pResults = Results();
-	if (NULL != pResults)
-	{
-		/* Result-row behaviour (Tag drill-in, File self-deactivate) lives in
-		   the SearchResultsViewController now. The frame only supplies the
-		   cross-view glue: jumping to the picked file in the catalog once the
-		   results view has popped itself off the stack. */
-		SearchResultsViewController* const pResultsController =
-			pResults->GetController();
-		if (NULL != pResultsController)
-		{
-			pResultsController->SetOnFileActivated(
-				[this](PFile pFile) {
-					CatalogView* const pCatalog = Catalog();
-					if (NULL == pCatalog)
-					{
-						return;
-					}
-					/* SelectFile is a no-op when the file is not on the current
-					   visible page; the user can paginate to it manually. */
-					pCatalog->SelectFile(pFile);
-				}
-			);
-		}
-	}
+	/* Result-row behaviour (drilling each row kind into its own read-only
+	   detail view: Tag / Attribute / Entity / File) lives entirely in the
+	   SearchResultsViewController now, so the frame no longer wires any
+	   cross-view file-jump glue here. */
 
 	/* Catalog selection feeds the frame's status bar: show the basename of
 	   the file the user picks, and clear it when nothing is selected. The
@@ -1309,12 +1288,13 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	/* The global bar asks the mediator to switch views; it no longer needs
 	   to know about the results view, and the frame no longer intercepts the
 	   bar's raw text events (so the bar's own popup dismissal keeps working).
-	   An empty submission is a "close" gesture - fall back to the catalog. */
+	   An empty submission or cancel is a "close" gesture - dismiss the current
+	   view and return to whatever was beneath it (Catalog when at root). */
 	m_pSearchBarPanel->SetOnSubmit(
 		[](const wxString& sQuery) {
 			if (sQuery.IsEmpty())
 			{
-				ViewManager::instance().RequestView(AppView::Catalog);
+				ViewManager::instance().DismissCurrentView();
 				return;
 			}
 			SearchResultsArgs args;
@@ -1324,7 +1304,7 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	);
 	m_pSearchBarPanel->SetOnCancel(
 		[]() {
-			ViewManager::instance().RequestView(AppView::Catalog);
+			ViewManager::instance().DismissCurrentView();
 		}
 	);
 

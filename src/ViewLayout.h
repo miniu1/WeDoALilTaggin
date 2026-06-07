@@ -12,6 +12,9 @@ class BaseView;
 class CatalogView;
 class SearchResultsView;
 class TagViewerView;
+class AttributeViewerView;
+class EntityViewerView;
+class FileViewerView;
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */
@@ -52,9 +55,12 @@ public:
 
 	/* Typed accessors for frame code that needs concrete view behaviour
 	   (drop target, file selection, thumbnail refresh, ...). */
-	CatalogView*       GetCatalogView()       const { return m_pCatalogView; }
-	SearchResultsView* GetSearchResultsView() const { return m_pResultsView; }
-	TagViewerView*     GetTagViewerView()     const { return m_pTagViewerView; }
+	CatalogView*         GetCatalogView()         const { return m_pCatalogView; }
+	SearchResultsView*   GetSearchResultsView()   const { return m_pResultsView; }
+	TagViewerView*       GetTagViewerView()       const { return m_pTagViewerView; }
+	AttributeViewerView* GetAttributeViewerView() const { return m_pAttrViewerView; }
+	EntityViewerView*    GetEntityViewerView()    const { return m_pEntityViewerView; }
+	FileViewerView*      GetFileViewerView()      const { return m_pFileViewerView; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
 	   any view-specific payload). Used by ViewManager. No-op for unknown id. */
@@ -65,11 +71,14 @@ public:
 	void HideView(AppView view);
 
 private:
-	wxWindow*          m_pParent;       /* non-owning; parent of every view  */
-	wxSizer*           m_pContentSizer; /* owned by the parent's sizer tree   */
-	CatalogView*       m_pCatalogView;
-	SearchResultsView* m_pResultsView;
-	TagViewerView*     m_pTagViewerView;
+	wxWindow*            m_pParent;       /* non-owning; parent of every view  */
+	wxSizer*             m_pContentSizer; /* owned by the parent's sizer tree   */
+	CatalogView*         m_pCatalogView;
+	SearchResultsView*   m_pResultsView;
+	TagViewerView*       m_pTagViewerView;
+	AttributeViewerView* m_pAttrViewerView;
+	EntityViewerView*    m_pEntityViewerView;
+	FileViewerView*      m_pFileViewerView;
 };
 
 #endif // VIEW_LAYOUT_H

@@ -6,6 +6,9 @@
 #include "CatalogView.h"
 #include "SearchResultsView.h"
 #include "TagViewerView.h"
+#include "AttributeViewerView.h"
+#include "EntityViewerView.h"
+#include "FileViewerView.h"
 #include "ViewFactory.h"
 
 ViewLayout::ViewLayout(wxWindow* pParent)
@@ -13,7 +16,10 @@ ViewLayout::ViewLayout(wxWindow* pParent)
 	  m_pContentSizer(NULL),
 	  m_pCatalogView(NULL),
 	  m_pResultsView(NULL),
-	  m_pTagViewerView(NULL)
+	  m_pTagViewerView(NULL),
+	  m_pAttrViewerView(NULL),
+	  m_pEntityViewerView(NULL),
+	  m_pFileViewerView(NULL)
 {
 }
 
@@ -34,6 +40,12 @@ void ViewLayout::Init()
 		static_cast<SearchResultsView*>(ViewFactory::Create(AppView::SearchResults, m_pParent));
 	m_pTagViewerView =
 		static_cast<TagViewerView*>(ViewFactory::Create(AppView::TagViewer, m_pParent));
+	m_pAttrViewerView =
+		static_cast<AttributeViewerView*>(ViewFactory::Create(AppView::AttributeViewer, m_pParent));
+	m_pEntityViewerView =
+		static_cast<EntityViewerView*>(ViewFactory::Create(AppView::EntityViewer, m_pParent));
+	m_pFileViewerView =
+		static_cast<FileViewerView*>(ViewFactory::Create(AppView::FileViewer, m_pParent));
 
 	/* All views share a single sizer slot; only one is shown at a time. */
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
@@ -48,6 +60,18 @@ void ViewLayout::Init()
 	if (NULL != m_pTagViewerView)
 	{
 		m_pContentSizer->Add(m_pTagViewerView, 1, wxEXPAND);
+	}
+	if (NULL != m_pAttrViewerView)
+	{
+		m_pContentSizer->Add(m_pAttrViewerView, 1, wxEXPAND);
+	}
+	if (NULL != m_pEntityViewerView)
+	{
+		m_pContentSizer->Add(m_pEntityViewerView, 1, wxEXPAND);
+	}
+	if (NULL != m_pFileViewerView)
+	{
+		m_pContentSizer->Add(m_pFileViewerView, 1, wxEXPAND);
 	}
 
 	/* Start everything hidden; the ViewManager shows the default view
@@ -64,15 +88,30 @@ void ViewLayout::Init()
 	{
 		m_pTagViewerView->Hide();
 	}
+	if (NULL != m_pAttrViewerView)
+	{
+		m_pAttrViewerView->Hide();
+	}
+	if (NULL != m_pEntityViewerView)
+	{
+		m_pEntityViewerView->Hide();
+	}
+	if (NULL != m_pFileViewerView)
+	{
+		m_pFileViewerView->Hide();
+	}
 }
 
 BaseView* ViewLayout::GetView(AppView view) const
 {
 	switch (view)
 	{
-	case AppView::Catalog:       return m_pCatalogView;
-	case AppView::SearchResults: return m_pResultsView;
-	case AppView::TagViewer:     return m_pTagViewerView;
+	case AppView::Catalog:         return m_pCatalogView;
+	case AppView::SearchResults:   return m_pResultsView;
+	case AppView::TagViewer:       return m_pTagViewerView;
+	case AppView::AttributeViewer: return m_pAttrViewerView;
+	case AppView::EntityViewer:    return m_pEntityViewerView;
+	case AppView::FileViewer:      return m_pFileViewerView;
 	}
 	return NULL;
 }

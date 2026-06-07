@@ -21,11 +21,16 @@
   <ItemGroup>
     <ClCompile Include="src\Attribute.c" />
     <ClCompile Include="src\AttributeCreationForm.cpp" />
+    <ClCompile Include="src\AttributeViewerView.cpp" />
+    <ClCompile Include="src\AttributeViewerViewController.cpp" />
     <ClCompile Include="src\BaseView.cpp" />
     <ClCompile Include="src\CatalogView.cpp" />
     <ClCompile Include="src\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
     <ClCompile Include="src\Entity.c" />
+    <ClCompile Include="src\EntityJson.cpp" />
+    <ClCompile Include="src\EntityViewerView.cpp" />
+    <ClCompile Include="src\EntityViewerViewController.cpp" />
     <ClCompile Include="src\File.c" />
     <ClCompile Include="src\FileAttributesPanel.cpp" />
     <ClCompile Include="src\FileEntitiesPanel.cpp" />
@@ -33,6 +38,8 @@
     <ClCompile Include="src\FileInfoPanelController.cpp" />
     <ClCompile Include="src\FilesPanel.cpp" />
     <ClCompile Include="src\FileTagsPanel.cpp" />
+    <ClCompile Include="src\FileViewerView.cpp" />
+    <ClCompile Include="src\FileViewerViewController.cpp" />
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\SearchEngine.cpp" />
@@ -54,11 +61,16 @@
   <ItemGroup>
     <ClInclude Include="src\Attribute.h" />
     <ClInclude Include="src\AttributeCreationForm.h" />
+    <ClInclude Include="src\AttributeViewerView.h" />
+    <ClInclude Include="src\AttributeViewerViewController.h" />
     <ClInclude Include="src\BaseView.h" />
     <ClInclude Include="src\CatalogView.h" />
     <ClInclude Include="src\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
     <ClInclude Include="src\Entity.h" />
+    <ClInclude Include="src\EntityJson.h" />
+    <ClInclude Include="src\EntityViewerView.h" />
+    <ClInclude Include="src\EntityViewerViewController.h" />
     <ClInclude Include="src\File.h" />
     <ClInclude Include="src\FileAttributesPanel.h" />
     <ClInclude Include="src\FileEntitiesPanel.h" />
@@ -66,6 +78,8 @@
     <ClInclude Include="src\FileInfoPanelController.h" />
     <ClInclude Include="src\FilesPanel.h" />
     <ClInclude Include="src\FileTagsPanel.h" />
+    <ClInclude Include="src\FileViewerView.h" />
+    <ClInclude Include="src\FileViewerViewController.h" />
     <ClInclude Include="src\FilterIconButton.h" />
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />

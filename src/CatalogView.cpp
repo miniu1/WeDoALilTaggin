@@ -124,6 +124,14 @@ void CatalogView::SetTagInfoBasedOnFile(File* pFile)
 	}
 }
 
+void CatalogView::NotifyFileSelected(PFile pFile)
+{
+	if (m_fnOnFileSelected)
+	{
+		m_fnOnFileSelected(pFile);
+	}
+}
+
 bool CatalogView::HandleCharHook(wxKeyEvent& rEvent)
 {
 	CatalogViewController* const pController =

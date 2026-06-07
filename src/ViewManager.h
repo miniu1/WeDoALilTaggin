@@ -3,6 +3,7 @@
 
 #include <cstddef> /* NULL */
 #include <functional>
+#include <vector>
 
 /* Forward declarations - the manager only needs pointers. */
 class ViewLayout;
@@ -14,12 +15,13 @@ class ViewLayout;
    views (catalog, search results, ...). Colleagues request a view change
    through RequestView instead of reaching into the frame or into each other.
 
-   The manager is intentionally minimal: it tracks which view is current and
-   delegates the actual show/hide to a ViewLayout (which owns view creation
-   and placement). It does NOT own any surrounding frame chrome (the global
-   search bar, the outer sizer, the relayout) - those belong to the frame,
-   which is notified of a switch through the OnViewChanged callback so it can
-   update its own chrome.
+   The manager tracks a stack of activated views (top = visible). RequestView
+   pushes a new view onto the stack; DeactivateView pops the top after
+   verifying the caller is the current top view. It delegates show/hide to a
+   ViewLayout (which owns view creation and placement). It does NOT own any
+   surrounding frame chrome (the global search bar, the outer sizer, the
+   relayout) - those belong to the frame, which is notified of a switch
+   through the OnViewChanged callback so it can update its own chrome.
 
    View-specific data is passed opaquely as ViewArgs so RequestView stays
    generic across present and future views; each view down-casts the payload
@@ -29,7 +31,8 @@ class ViewLayout;
 enum class AppView
 {
 	Catalog,       /* FilesPanel + FileInfoPanel (the default view) */
-	SearchResults  /* SearchResultsView */
+	SearchResults, /* SearchResultsView */
+	TagViewer      /* TagViewerView (single-tag detail) */
 };
 
 /* Base for per-view activation payloads. A view defines its own derived type
@@ -61,20 +64,26 @@ public:
 	void Init(ViewLayout*     pLayout,
 	          OnViewChangedCb onViewChanged = OnViewChangedCb());
 
-	/* Sole entry point: show the requested view. pArgs carries optional
-	   view-specific data and is forwarded verbatim to the target view's
-	   Activate (may be NULL when the view needs no data). */
+	/* Push (or re-activate) a view. pArgs carries optional view-specific data
+	   and is forwarded verbatim to the target view's Activate (may be NULL).
+	   When the requested view is already on top, only re-activates it (no
+	   push) so e.g. a fresh search query does not flicker. */
 	void RequestView(AppView view, const ViewArgs* pArgs = NULL);
 
-	AppView CurrentView() const { return m_view; }
+	/* Pop the top view when it dismisses itself. view must match the current
+	   stack top; otherwise the request is ignored. The root view (bottom of
+	   stack) is never popped. */
+	void DeactivateView(AppView view);
+
+	AppView CurrentView() const;
 
 private:
 	ViewManager();
 	~ViewManager() = default;
 
-	ViewLayout*     m_pLayout;
-	OnViewChangedCb m_onViewChanged;
-	AppView         m_view;
+	ViewLayout*              m_pLayout;
+	OnViewChangedCb          m_onViewChanged;
+	std::vector<AppView>     m_stack;
 };
 
 #endif

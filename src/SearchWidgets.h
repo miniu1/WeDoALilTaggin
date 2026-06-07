@@ -93,6 +93,11 @@ class SuggestionPopup : public wxPopupTransientWindow
 {
 public:
 	using CommitCallback = std::function<void(const wxString& /*token*/)>;
+	/* Optional: when set, clicking a row in the *Tags* group routes the
+	   picked tag here instead of committing it as a search token/chip. Lets
+	   an embedder (the global search bar) treat a tag pick as "open this
+	   tag" rather than "filter by this tag". Non-tag groups are unaffected. */
+	using OnTagActivatedCallback = std::function<void(PTag /*pTag*/)>;
 
 	SuggestionPopup(wxWindow* pParent, CommitCallback fnCommit)
 		: wxPopupTransientWindow(pParent, wxBORDER_SIMPLE),
@@ -110,6 +115,11 @@ public:
 		SetSizer(m_pSizer);
 	}
 
+	void SetOnTagActivated(OnTagActivatedCallback fn)
+	{
+		m_fnTagActivated = std::move(fn);
+	}
+
 	bool Populate(const std::vector<SearchEngine::Suggestion>& rSuggestions)
 	{
 		ClearHighlight();
@@ -118,6 +128,7 @@ public:
 		m_pEntitiesList->Clear();
 		m_pFilesList->Clear();
 		m_TagTokens.clear();
+		m_TagPtrs.clear();
 		m_AttrTokens.clear();
 		m_EntityTokens.clear();
 		m_FileTokens.clear();
@@ -137,6 +148,7 @@ public:
 			case SearchEngine::SuggestionKind::Tag:
 				m_pTagsList->Append(sLabel);
 				m_TagTokens.push_back(sToken);
+				m_TagPtrs.push_back(s.pTag);
 				break;
 			case SearchEngine::SuggestionKind::Attribute:
 				m_pAttrsList->Append(sLabel);
@@ -291,6 +303,19 @@ private:
 		{
 			return;
 		}
+
+		/* A tag pick is special when an embedder asked to handle tags: route
+		   the underlying Tag to the callback ("open this tag") instead of
+		   committing a search token. Falls through to normal commit when no
+		   callback is installed or the tag pointer is missing. */
+		if (pList == m_pTagsList && m_fnTagActivated
+			&& (size_t)nIdx < m_TagPtrs.size() && NULL != m_TagPtrs[nIdx])
+		{
+			m_fnTagActivated(m_TagPtrs[nIdx]);
+			Dismiss();
+			return;
+		}
+
 		/* Use the parallel token vector rather than the listbox text -
 		   what's displayed (sLabel) and what we commit (sToken) can
 		   diverge for file suggestions (basename vs stem). */
@@ -335,7 +360,9 @@ private:
 		CommitFromList(pList, nIdx);
 	}
 
-	CommitCallback m_fnCommit;
+	CommitCallback         m_fnCommit;
+	// TODO: perhaps this could be made more generic for attributes and entities as well
+	OnTagActivatedCallback m_fnTagActivated;
 	wxBoxSizer*    m_pSizer;
 	wxStaticText* m_pTagsHeader;     wxListBox* m_pTagsList;
 	wxStaticText* m_pAttrsHeader;    wxListBox* m_pAttrsList;
@@ -352,6 +379,10 @@ private:
 	std::vector<std::string> m_AttrTokens;
 	std::vector<std::string> m_EntityTokens;
 	std::vector<std::string> m_FileTokens;
+
+	/* Parallel to m_pTagsList rows: the underlying Tag for each tag row, used
+	   when m_fnTagActivated routes a tag pick to the embedder. */
+	std::vector<PTag>        m_TagPtrs;
 };
 
 /* ========================================================================= */
@@ -410,14 +441,14 @@ public:
 
 		SetSizer(pOuter);
 
-		m_pSearchCtrl->Bind(wxEVT_TEXT,          &SearchBarPanel::OnSearchText,  this);
-		m_pSearchCtrl->Bind(wxEVT_TEXT_ENTER,    &SearchBarPanel::OnSearchEnter, this);
-		m_pSearchCtrl->Bind(wxEVT_SEARCH,        &SearchBarPanel::OnSearchButton, this);
+		m_pSearchCtrl->Bind(wxEVT_TEXT,          &SearchBarPanel::OnSearchText,         this);
+		m_pSearchCtrl->Bind(wxEVT_TEXT_ENTER,    &SearchBarPanel::OnSearchEnter,        this);
+		m_pSearchCtrl->Bind(wxEVT_SEARCH,        &SearchBarPanel::OnSearchButton,       this);
 		m_pSearchCtrl->Bind(wxEVT_SEARCH_CANCEL, &SearchBarPanel::OnSearchCancelButton, this);
-		m_pSearchCtrl->Bind(wxEVT_KILL_FOCUS,  &SearchBarPanel::OnSearchKillFocus, this);
-		m_pSearchCtrl->Bind(wxEVT_SET_FOCUS,   &SearchBarPanel::OnSearchSetFocus,  this);
-		m_pSearchCtrl->Bind(wxEVT_CHAR_HOOK,   &SearchBarPanel::OnSearchCharHook, this);
-		m_pSearchCtrl->Bind(wxEVT_LEFT_UP,     &SearchBarPanel::OnSearchLeftUp,   this);
+		m_pSearchCtrl->Bind(wxEVT_KILL_FOCUS,    &SearchBarPanel::OnSearchKillFocus,    this);
+		m_pSearchCtrl->Bind(wxEVT_SET_FOCUS,     &SearchBarPanel::OnSearchSetFocus,     this);
+		m_pSearchCtrl->Bind(wxEVT_CHAR_HOOK,     &SearchBarPanel::OnSearchCharHook,     this);
+		m_pSearchCtrl->Bind(wxEVT_LEFT_UP,       &SearchBarPanel::OnSearchLeftUp,       this);
 	}
 
 	wxSearchCtrl* GetSearchCtrl() const { return m_pSearchCtrl; }
@@ -481,6 +512,19 @@ public:
 	void SetOnCancel(OnCancelCb fn)
 	{
 		m_fnOnCancel = std::move(fn);
+	}
+
+	/* When set, picking a tag in the suggestion popup forwards the underlying
+	   Tag here instead of committing it as a chip / inserting it into the
+	   input. Used by the global bar to open a tag detail view on click. */
+	using OnTagActivatedCb = std::function<void(PTag)>;
+	void SetOnTagActivated(OnTagActivatedCb fn)
+	{
+		m_fnOnTagActivated = std::move(fn);
+		if (NULL != m_pSuggestionPopup)
+		{
+			m_pSuggestionPopup->SetOnTagActivated(m_fnOnTagActivated);
+		}
 	}
 
 	void AddChipFromToken(const wxString& sToken)
@@ -671,6 +715,9 @@ private:
 				}
 			);
 		}
+		/* (Re)install the tag-activation hook each time so a callback set
+		   before the popup was lazily created still takes effect. */
+		m_pSuggestionPopup->SetOnTagActivated(m_fnOnTagActivated);
 		m_pSuggestionPopup->Populate(rS);
 
 		const wxPoint ptOrigin = m_pSearchCtrl->ClientToScreen(
@@ -753,6 +800,7 @@ private:
 	OnQueryCommittedCb       m_fnOnQueryCommitted;
 	OnSubmitCb               m_fnOnSubmit;
 	OnCancelCb               m_fnOnCancel;
+	OnTagActivatedCb         m_fnOnTagActivated;
 	/* Guards against the duplicate submit gesture described in Submit(). */
 	bool                     m_bSubmitting = false;
 };

@@ -10,7 +10,6 @@
 
 CatalogViewController::CatalogViewController(CatalogView* pCatalogView)
 	: ViewController(pCatalogView),
-	  m_pCatalog(pCatalogView),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
 {
@@ -18,13 +17,14 @@ CatalogViewController::CatalogViewController(CatalogView* pCatalogView)
 
 void CatalogViewController::Init()
 {
-	if (NULL == m_pCatalog)
+	CatalogView* const pCatalog = GetView();
+	if (NULL == pCatalog)
 	{
 		return;
 	}
 
-	m_pFilesPanel    = m_pCatalog->GetFilesPanel();
-	m_pFileInfoPanel = m_pCatalog->GetFileInfoPanel();
+	m_pFilesPanel    = pCatalog->GetFilesPanel();
+	m_pFileInfoPanel = pCatalog->GetFileInfoPanel();
 
 	if (NULL != m_pFilesPanel)
 	{
@@ -45,18 +45,25 @@ void CatalogViewController::Init()
 
 void CatalogViewController::OnFileSelectionChanged(ImageViewer* pSelected)
 {
-	if (NULL == m_pFileInfoPanel)
+	PFile pFile = (NULL != pSelected) ? pSelected->GetFile() : NULL;
+
+	if (NULL != m_pFileInfoPanel)
 	{
-		return;
+		m_pFileInfoPanel->DisplayTagsInfoBasedOnFile(pFile);
 	}
 
-	PFile pFile = (NULL != pSelected) ? pSelected->GetFile() : NULL;
-	m_pFileInfoPanel->DisplayTagsInfoBasedOnFile(pFile);
+	/* Surface the selection to the embedder (e.g. frame status bar). */
+	CatalogView* const pCatalog = GetView();
+	if (NULL != pCatalog)
+	{
+		pCatalog->NotifyFileSelected(pFile);
+	}
 }
 
 bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)
 {
-	if (NULL == m_pFilesPanel || NULL == m_pCatalog)
+	CatalogView* const pCatalog = GetView();
+	if (NULL == m_pFilesPanel || NULL == pCatalog)
 	{
 		return false;
 	}
@@ -81,7 +88,7 @@ bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)
 		/* Top-level frame parents the confirmation dialog so it centers
 		   on the window rather than on this panel. */
 		return m_pFilesPanel->RequestDeleteSelectedFile(
-			wxGetTopLevelParent(m_pCatalog)
+			wxGetTopLevelParent(pCatalog)
 		);
 	}
 	if (key == WXK_LEFT || key == WXK_RIGHT

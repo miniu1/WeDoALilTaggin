@@ -30,7 +30,10 @@ public:
 	   resolve its sub-views and install its mediation wiring. Default no-op. */
 	virtual void Init() {}
 
-	BaseView* GetView() const { return m_pView; }
+	/* The canonical view pointer. Derived controllers may override this with a
+	   covariant return type (e.g. TagViewerView*) so callers get the concrete
+	   view without a separate accessor or duplicate member. */
+	virtual BaseView* GetView() const { return m_pView; }
 
 protected:
 	BaseView* m_pView; /* non-owning; the view owns this controller */

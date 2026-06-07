@@ -39,7 +39,8 @@
 /** Forward Declarations */
 class wxButton;
 class wxListBox;
-class SearchBarPanel; /* defined in SearchWidgets.h */
+class SearchBarPanel;                /* defined in SearchWidgets.h */
+class SearchResultsViewController;   /* owned controller (BaseView) */
 
 /* Activation payload for this view: the committed query string to run. Passed
    through ViewManager::RequestView and consumed in Activate(). */
@@ -70,6 +71,8 @@ public:
 
 	explicit SearchResultsView(wxWindow* pParent);
 
+	AppView GetAppViewId() const { return AppView::SearchResults; }
+
 	/* Shown via ViewManager. Reads the query from a SearchResultsArgs payload
 	   (if supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
@@ -86,6 +89,11 @@ public:
 	/* Direct access to the embedded search bar - useful when the embedder
 	   wants to focus the input or hook additional callbacks. */
 	SearchBarPanel* GetSearchBar() const { return m_pSearchBar; }
+
+	/* Typed access to this view's owned controller (NULL if none). Lets the
+	   embedder wire cross-view callbacks (e.g. SetOnFileActivated) without
+	   down-casting BaseView::GetController itself. */
+	SearchResultsViewController* GetResultsController() const;
 
 	/* Callback fired whenever the user activates a row in the results
 	   list (single click or keyboard selection). The Result reference is

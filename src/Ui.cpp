@@ -47,8 +47,10 @@
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "SearchResultsView.h"
+#include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
 #include "TagManager.h"
+#include "TagViewerView.h"
 #include "ViewManager.h"
 #include "ViewLayout.h"
 
@@ -936,11 +938,10 @@ private:
 	void OnUpdateUndo        (wxUpdateUIEvent& rEvent);
 	void OnUpdateRedo        (wxUpdateUIEvent& rEvent);
 
-	/* Toggle between the catalog view and the SearchResultsView. Both are
-	   children of this frame and live in the same outer-sizer slot, so
-	   swapping is a Show/Hide + Layout (handled by ViewManager). */
-	void ShowSearchResults(const wxString& sQuery);
-	void HideSearchResults();
+	/* Switch to the single-tag detail view (TagViewerView) for pTag. No-op for
+	   a NULL tag. Used by both the global search bar's suggestion popup and
+	   the SearchResultsView tag rows. */
+	void ShowTagViewer(PTag pTag);
 
 	// TODO: ideally the frame doesn't own any views. if it needs to modify or update a view, a message should be sent instead.
 	/* Frame owns only frame-level chrome now: the menu bar (+ handlers), the
@@ -1229,47 +1230,46 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	SearchResultsView* const pResults = Results();
 	if (NULL != pResults)
 	{
-		/* Same as the global search bar's cancel ([x]): clear the top bar and
-		   return to the catalog. */
-		pResults->SetOnExitRequested(
-			[this]() {
-				if (NULL != m_pSearchBarPanel)
-				{
-					m_pSearchBarPanel->ClearAll();
+		/* Result-row behaviour (Tag drill-in, File self-deactivate) lives in
+		   the SearchResultsViewController now. The frame only supplies the
+		   cross-view glue: jumping to the picked file in the catalog once the
+		   results view has popped itself off the stack. */
+		SearchResultsViewController* const pResultsController =
+			pResults->GetResultsController();
+		if (NULL != pResultsController)
+		{
+			pResultsController->SetOnFileActivated(
+				[this](PFile pFile) {
+					CatalogView* const pCatalog = Catalog();
+					if (NULL == pCatalog)
+					{
+						return;
+					}
+					/* SelectFile is a no-op when the file is not on the current
+					   visible page; the user can paginate to it manually. */
+					pCatalog->SelectFile(pFile);
 				}
-				HideSearchResults();
-			}
-		);
+			);
+		}
+	}
 
-		/* Default click behavior: surface the picked row in the status bar
-		   (cheap visible feedback), and for File rows also drop the user
-		   back to the main catalog with that file selected so the click acts
-		   as a "jump to" affordance. */
-		pResults->SetOnResultActivated(
-			[this](const SearchResultsView::Result& r) {
-				SetStatusText(
-					wxString::Format(wxT("%s: %s"),
-						(r.kind == SearchResultsView::ResultKind::Tag)       ? wxT("Tag") :
-						(r.kind == SearchResultsView::ResultKind::Attribute) ? wxT("Attribute") :
-						(r.kind == SearchResultsView::ResultKind::Entity)    ? wxT("Entity") :
-						                                                       wxT("File"),
-						wxString::FromUTF8(r.sLabel.c_str())
-					)
-				);
-
-				if (r.kind != SearchResultsView::ResultKind::File || NULL == r.pFile)
+	/* Catalog selection feeds the frame's status bar: show the basename of
+	   the file the user picks, and clear it when nothing is selected. The
+	   controller drives this for every selection path (click, arrow nav,
+	   programmatic SelectFile). */
+	CatalogView* const pCatalog = Catalog();
+	if (NULL != pCatalog)
+	{
+		pCatalog->SetOnFileSelected(
+			[this](PFile pFile) {
+				if (NULL != pFile)
 				{
-					return;
+					SetStatusText(wxString::FromUTF8(pFile->GetBaseName().c_str()));
 				}
-				CatalogView* const pCatalog = Catalog();
-				if (NULL == pCatalog)
+				else
 				{
-					return;
+					SetStatusText(wxEmptyString);
 				}
-				HideSearchResults();
-				/* SelectFile is a no-op when the file is not on the current
-				   visible page; the user can paginate to it manually. */
-				pCatalog->SelectFile(r.pFile);
 			}
 		);
 	}
@@ -1277,11 +1277,12 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	/* Outer column: global search bar on top, then the layout's content slot
 	   (which holds the mutually exclusive content views). */
 	wxBoxSizer* pSizer = new wxBoxSizer(wxVERTICAL);
-	pSizer->Add(m_pSearchBarPanel,           0, wxEXPAND);
+	pSizer->Add(m_pSearchBarPanel,            0, wxEXPAND);
 	pSizer->Add(m_pLayout->GetContentSizer(), 1, wxEXPAND);
 
 	SetSizer(pSizer);
 
+	// TODO: feel like this shouldn't be needed, maybe viewlayout instead?
 	/* Mediator that owns catalog <-> results view switching. It drives the
 	   ViewLayout to show/hide views; the frame keeps ownership of its own
 	   chrome (the global search bar and the relayout), updating it from the
@@ -1290,10 +1291,16 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 		m_pLayout,
 		[this](AppView view) {
 			/* The global search bar belongs to the frame: visible with the
-			   catalog, hidden while the results view owns the screen. */
+			   catalog, hidden while other views own the screen. Returning to
+			   the catalog also clears the bar (e.g. after closing search). */
 			if (NULL != m_pSearchBarPanel)
 			{
-				m_pSearchBarPanel->Show(view == AppView::Catalog);
+				const bool bCatalog = (view == AppView::Catalog);
+				m_pSearchBarPanel->Show(bCatalog);
+				if (bCatalog)
+				{
+					m_pSearchBarPanel->ClearAll();
+				}
 			}
 			Layout();
 		}
@@ -1321,6 +1328,15 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 		}
 	);
 
+	// TODO: events should be used instead of wiring callbacks to views from the frame?
+	/* Picking a tag in the bar's suggestion popup opens that tag's detail
+	   view rather than filtering by it. */
+	m_pSearchBarPanel->SetOnTagActivated(
+		[this](PTag pTag) {
+			ShowTagViewer(pTag);
+		}
+	);
+
 	m_pSearchBarPanel->Show();
 
 	/* Show the default view through the mediator so visibility + chrome have
@@ -1333,24 +1349,16 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	SetDropTarget(new TagginFileDropTarget(Catalog()));
 }
 
-/* Thin adapters that forward to the mediator. Kept so existing call sites
-   (the SearchResultsView callbacks below) read naturally; all the layout
-   mechanics live in ViewManager. */
-void TagginFrame::ShowSearchResults(const wxString& sQuery)
+void TagginFrame::ShowTagViewer(PTag pTag)
 {
-	if (sQuery.IsEmpty())
+	if (NULL == pTag)
 	{
-		ViewManager::instance().RequestView(AppView::Catalog);
 		return;
 	}
-	SearchResultsArgs args;
-	args.query = sQuery;
-	ViewManager::instance().RequestView(AppView::SearchResults, &args);
-}
 
-void TagginFrame::HideSearchResults()
-{
-	ViewManager::instance().RequestView(AppView::Catalog);
+	TagViewerArgs args;
+	args.pTag = pTag;
+	ViewManager::instance().RequestView(AppView::TagViewer, &args);
 }
 
 void TagginFrame::OnUndo(wxCommandEvent& rEvent)

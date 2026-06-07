@@ -3,8 +3,11 @@
 
 #include <wx/wx.h>
 
+#include <functional>
+
 #include "BaseView.h"
 #include "File.h"
+#include "ViewManager.h"
 
 class FilesPanel;     /* defined in Ui.cpp; used only by pointer here */
 class FileInfoPanel;  /* defined in Ui.cpp; used only by pointer here */
@@ -22,7 +25,15 @@ class ImageViewer;    /* defined in Ui.cpp; used only by pointer here */
 class CatalogView : public BaseView
 {
 public:
+	// TODO: ideally views don't signal or notify other views or the frame directly, the view controller should be involved in this.
+	/** Fired by the controller whenever the selected file changes. pFile is
+	    NULL when the selection is cleared. The embedder (e.g. TagginFrame)
+	    uses this for chrome that lives outside the view, like the status bar. */
+	using OnFileSelectedCb = std::function<void(PFile)>;
+
 	explicit CatalogView(wxWindow* pParent);
+
+	AppView GetAppViewId() const { return AppView::Catalog; }
 
 	FilesPanel*    GetFilesPanel()    const { return m_pFilesPanel; }
 	FileInfoPanel* GetFileInfoPanel() const { return m_pFileInfoPanel; }
@@ -47,9 +58,17 @@ public:
 	    wxEVT_CHAR_HOOK calls this; the controller owns the actual input logic. */
 	bool HandleCharHook(wxKeyEvent& rEvent);
 
+	/** Register the embedder's selection-changed handler (see OnFileSelectedCb). */
+	void SetOnFileSelected(OnFileSelectedCb fn) { m_fnOnFileSelected = std::move(fn); }
+
+	/** Invoke the registered selection-changed handler (no-op if none set).
+	    Called by CatalogViewController when the catalog selection changes. */
+	void NotifyFileSelected(PFile pFile);
+
 private:
-	FilesPanel*    m_pFilesPanel;
-	FileInfoPanel* m_pFileInfoPanel;
+	FilesPanel*      m_pFilesPanel;
+	FileInfoPanel*   m_pFileInfoPanel;
+	OnFileSelectedCb m_fnOnFileSelected;
 };
 
 #endif

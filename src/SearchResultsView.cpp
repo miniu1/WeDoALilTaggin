@@ -7,6 +7,7 @@
 #include "Tag.h"
 
 #include "SearchEngine.h"
+#include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
 #include "TagManager.h"
 
@@ -123,6 +124,16 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 
 	/* Initial paint with empty results. */
 	Recompute(wxString());
+
+	SearchResultsViewController* const pController =
+		new SearchResultsViewController(this);
+	SetController(pController);
+	pController->Init();
+}
+
+SearchResultsViewController* SearchResultsView::GetResultsController() const
+{
+	return static_cast<SearchResultsViewController*>(GetController());
 }
 
 void SearchResultsView::Activate(const ViewArgs* pArgs)

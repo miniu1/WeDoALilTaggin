@@ -11,6 +11,7 @@ class wxSizer;
 class BaseView;
 class CatalogView;
 class SearchResultsView;
+class TagViewerView;
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */
@@ -53,6 +54,7 @@ public:
 	   (drop target, file selection, thumbnail refresh, ...). */
 	CatalogView*       GetCatalogView()       const { return m_pCatalogView; }
 	SearchResultsView* GetSearchResultsView() const { return m_pResultsView; }
+	TagViewerView*     GetTagViewerView()     const { return m_pTagViewerView; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
 	   any view-specific payload). Used by ViewManager. No-op for unknown id. */
@@ -67,6 +69,7 @@ private:
 	wxSizer*           m_pContentSizer; /* owned by the parent's sizer tree   */
 	CatalogView*       m_pCatalogView;
 	SearchResultsView* m_pResultsView;
+	TagViewerView*     m_pTagViewerView;
 };
 
 #endif // VIEW_LAYOUT_H

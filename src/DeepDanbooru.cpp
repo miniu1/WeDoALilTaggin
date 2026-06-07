@@ -263,7 +263,7 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 		for (int i = 0; i < nNumTags; i++)
 		{
 			sAllNewTags += rFileTags[i]->getName() +
-				(i < (nNumTags - 1) ? + " " : "");
+				(i < (nNumTags - 1) ? " " : "");
 		}
 
 		if (sqlite3_step(pSelectStatement) == SQLITE_ROW)

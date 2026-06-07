@@ -108,7 +108,11 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile pSelectedFile)
 
 void TagCreationForm::AddSuggestedTagByIdx(int nIdx)
 {
-	if (NULL == m_pFileTagsList)
+	if (NULL == m_pSuggestedTagsList)
+	{
+		wxLogError("Suggested tags list is NULL!");
+	}
+	else if (NULL == m_pFileTagsList)
 	{
 		wxLogError("Tags list is NULL!");
 	}

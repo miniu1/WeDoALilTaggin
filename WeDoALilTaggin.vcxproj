@@ -37,10 +37,13 @@
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\SearchEngine.cpp" />
     <ClCompile Include="src\SearchResultsView.cpp" />
+    <ClCompile Include="src\SearchResultsViewController.cpp" />
     <ClCompile Include="src\Tag.c" />
     <ClCompile Include="src\TagCreationForm.cpp" />
     <ClCompile Include="src\Taggin.cpp" />
     <ClCompile Include="src\TagManager.cpp" />
+    <ClCompile Include="src\TagViewerView.cpp" />
+    <ClCompile Include="src\TagViewerViewController.cpp" />
     <ClCompile Include="src\Ui.cpp" />
     <ClCompile Include="src\ViewFactory.cpp" />
     <ClCompile Include="src\ViewLayout.cpp" />
@@ -70,10 +73,13 @@
     <ClInclude Include="src\SearchEngine.h" />
     <ClInclude Include="src\SearchFilter.h" />
     <ClInclude Include="src\SearchResultsView.h" />
+    <ClInclude Include="src\SearchResultsViewController.h" />
     <ClInclude Include="src\SearchWidgets.h" />
     <ClInclude Include="src\Tag.h" />
     <ClInclude Include="src\TagCreationForm.h" />
     <ClInclude Include="src\TagManager.h" />
+    <ClInclude Include="src\TagViewerView.h" />
+    <ClInclude Include="src\TagViewerViewController.h" />
     <ClInclude Include="src\Top.h" />
     <ClInclude Include="src\Ui.h" />
     <ClInclude Include="src\UiHelpers.h" />

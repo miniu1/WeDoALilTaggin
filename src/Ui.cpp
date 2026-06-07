@@ -1235,7 +1235,7 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 		   cross-view glue: jumping to the picked file in the catalog once the
 		   results view has popped itself off the stack. */
 		SearchResultsViewController* const pResultsController =
-			pResults->GetResultsController();
+			pResults->GetController();
 		if (NULL != pResultsController)
 		{
 			pResultsController->SetOnFileActivated(

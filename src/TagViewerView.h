@@ -10,6 +10,7 @@
 /** Forward Declarations */
 class wxButton;
 class wxStaticText;
+class TagViewerViewController; /* owned controller; GetController() in .cpp */
 
 // TODO: i wonder if there's a better way to pass arugments to views during activation, this way requires the activator to 
 //       include the view's header in the activator, which is not ideal
@@ -39,9 +40,11 @@ struct TagViewerArgs : public ViewArgs
    dismisses the view - by default it hides itself (BaseView::Deactivate), but
    an embedder can override that via SetOnDismiss. */
 /* ========================================================================= */
-class TagViewerView : public BaseView
+class TagViewerView : public TypedView<TagViewerViewController>
 {
 public:
+	using Base = TypedView<TagViewerViewController>;
+
 	using OnModifyRequestedCb = std::function<void(PTag)>;
 	using OnDeleteRequestedCb = std::function<void(PTag)>;
 	using OnDismissCb         = std::function<void()>;

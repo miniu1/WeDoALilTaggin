@@ -39,8 +39,8 @@
 /** Forward Declarations */
 class wxButton;
 class wxListBox;
-class SearchBarPanel;                /* defined in SearchWidgets.h */
-class SearchResultsViewController;   /* owned controller (BaseView) */
+class SearchBarPanel; /* defined in SearchWidgets.h */
+class SearchResultsViewController; /* owned controller; GetController() in .cpp */
 
 /* Activation payload for this view: the committed query string to run. Passed
    through ViewManager::RequestView and consumed in Activate(). */
@@ -49,9 +49,11 @@ struct SearchResultsArgs : public ViewArgs
 	wxString query;
 };
 
-class SearchResultsView : public BaseView
+class SearchResultsView : public TypedView<SearchResultsViewController>
 {
 public:
+	using Base = TypedView<SearchResultsViewController>;
+
 	enum class ResultKind { Tag, Attribute, Entity, File };
 
 	/* Plain-data record for one row in the results list. Exactly one of
@@ -89,11 +91,6 @@ public:
 	/* Direct access to the embedded search bar - useful when the embedder
 	   wants to focus the input or hook additional callbacks. */
 	SearchBarPanel* GetSearchBar() const { return m_pSearchBar; }
-
-	/* Typed access to this view's owned controller (NULL if none). Lets the
-	   embedder wire cross-view callbacks (e.g. SetOnFileActivated) without
-	   down-casting BaseView::GetController itself. */
-	SearchResultsViewController* GetResultsController() const;
 
 	/* Callback fired whenever the user activates a row in the results
 	   list (single click or keyboard selection). The Result reference is

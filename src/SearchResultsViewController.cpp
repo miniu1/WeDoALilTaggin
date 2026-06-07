@@ -6,7 +6,7 @@
 
 SearchResultsViewController::SearchResultsViewController(
 	SearchResultsView* pSearchResultsView)
-	: ViewController(pSearchResultsView)
+	: Base(pSearchResultsView)
 {
 }
 

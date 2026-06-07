@@ -53,7 +53,7 @@ const char* KindLabel(SearchResultsView::ResultKind kind)
 } /* anonymous namespace */
 
 SearchResultsView::SearchResultsView(wxWindow* pParent)
-	: BaseView(pParent, wxID_ANY),
+	: Base(pParent, wxID_ANY),
 	  m_pExitBtn(NULL),
 	  m_pSearchBar(NULL),
 	  m_pResultsList(NULL)
@@ -129,11 +129,6 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 		new SearchResultsViewController(this);
 	SetController(pController);
 	pController->Init();
-}
-
-SearchResultsViewController* SearchResultsView::GetResultsController() const
-{
-	return static_cast<SearchResultsViewController*>(GetController());
 }
 
 void SearchResultsView::Activate(const ViewArgs* pArgs)

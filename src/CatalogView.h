@@ -9,6 +9,7 @@
 #include "File.h"
 #include "ViewManager.h"
 
+class CatalogViewController; /* owned controller; GetController() defined in .cpp */
 class FilesPanel;     /* defined in Ui.cpp; used only by pointer here */
 class FileInfoPanel;  /* defined in Ui.cpp; used only by pointer here */
 class ImageViewer;    /* defined in Ui.cpp; used only by pointer here */
@@ -22,9 +23,11 @@ class ImageViewer;    /* defined in Ui.cpp; used only by pointer here */
    Builds its sub-panels and hands them to a CatalogViewController, which
    mediates selection notifications between the FilesPanel and the
    FileInfoPanel (see ViewController). */
-class CatalogView : public BaseView
+class CatalogView : public TypedView<CatalogViewController>
 {
 public:
+	using Base = TypedView<CatalogViewController>;
+
 	// TODO: ideally views don't signal or notify other views or the frame directly, the view controller should be involved in this.
 	/** Fired by the controller whenever the selected file changes. pFile is
 	    NULL when the selection is cleared. The embedder (e.g. TagginFrame)

@@ -7,19 +7,19 @@
 #include "Tag.h"
 
 FileInfoPanelController::FileInfoPanelController(FileInfoPanel* pPanel)
-	: ViewController(pPanel),
-	  m_pPanel(pPanel)
+	: Base(pPanel)
 {
 }
 
 void FileInfoPanelController::HandleAddTagRequest()
 {
-	if (NULL == m_pPanel)
+	FileInfoPanel* const pPanel = GetView();
+	if (NULL == pPanel)
 	{
 		return;
 	}
 
-	PFile pFile = m_pPanel->GetSelectedFile();
+	PFile pFile = pPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
 		return;
@@ -32,5 +32,5 @@ void FileInfoPanelController::HandleAddTagRequest()
 	}
 
 	pFile->addTag(new Tag(sTagValue.ToStdString()));
-	m_pPanel->DisplayTagsInfoBasedOnFile(pFile);
+	pPanel->DisplayTagsInfoBasedOnFile(pFile);
 }

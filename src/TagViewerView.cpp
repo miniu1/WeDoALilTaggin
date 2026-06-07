@@ -9,7 +9,7 @@
 #include <wx/wx.h>
 
 TagViewerView::TagViewerView(wxWindow* pParent, PTag pTag)
-	: BaseView(pParent, wxID_ANY),
+	: Base(pParent, wxID_ANY),
 	  m_pTag(pTag),
 	  m_pTagLabel(NULL),
 	  m_pModifyBtn(NULL),

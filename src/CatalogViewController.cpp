@@ -9,7 +9,7 @@
 #include "File.h"
 
 CatalogViewController::CatalogViewController(CatalogView* pCatalogView)
-	: ViewController(pCatalogView),
+	: Base(pCatalogView),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
 {

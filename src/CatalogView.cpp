@@ -41,7 +41,7 @@ private:
 } /* anonymous namespace */
 
 CatalogView::CatalogView(wxWindow* pParent)
-	: BaseView(pParent),
+	: Base(pParent),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
 {
@@ -134,8 +134,7 @@ void CatalogView::NotifyFileSelected(PFile pFile)
 
 bool CatalogView::HandleCharHook(wxKeyEvent& rEvent)
 {
-	CatalogViewController* const pController =
-		static_cast<CatalogViewController*>(GetController());
+	CatalogViewController* const pController = GetController();
 	if (NULL != pController)
 	{
 		return pController->HandleCharHook(rEvent);

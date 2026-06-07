@@ -14,18 +14,17 @@ class FileInfoPanel;
    intent here, and the controller decides what to do (prompt, create the tag,
    mutate the file, refresh the panel). */
 /* ========================================================================= */
-class FileInfoPanelController : public ViewController
+class FileInfoPanelController : public TypedController<FileInfoPanel>
 {
 public:
+	using Base = TypedController<FileInfoPanel>;
+
 	explicit FileInfoPanelController(FileInfoPanel* pPanel);
 
 	/* Prompt for a tag name, add it to the currently selected file, and
 	   refresh the panel. No-op when no file is selected or the prompt is
 	   cancelled / empty. */
 	void HandleAddTagRequest();
-
-private:
-	FileInfoPanel* m_pPanel;
 };
 
 #endif

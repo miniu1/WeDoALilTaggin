@@ -21,7 +21,12 @@ class  ViewController;  /* forward decl - owned controller (ViewController.h)   
         its behavioural wiring (mediating notifications between sub-views,
         talking to the data layer, ...). SetController() transfers ownership;
         the view deletes the controller in its destructor. Views that need no
-        behaviour leave the controller NULL. */
+        behaviour leave the controller NULL.
+
+   BaseView deliberately does NOT expose a GetController() accessor. Views that
+   own a controller derive from TypedView<TController> instead, which supplies
+   a typed GetController() without each pair hand-writing the down-cast.
+   m_pController is protected so TypedView can reach it. */
 /* ========================================================================= */
 class BaseView : public wxPanel
 {
@@ -54,11 +59,29 @@ public:
 	   controller is deleted first, and the new one is deleted with the view.
 	   Does NOT call Init() on the controller - the caller drives that once
 	   the view's sub-widgets exist. */
-	void            SetController(ViewController* pController);
-	ViewController* GetController() const { return m_pController; }
+	void SetController(ViewController* pController);
 
-private:
+protected:
 	ViewController* m_pController; /* owned; deleted in the destructor */
+};
+
+/* ========================================================================= */
+/* ============================== TypedView ================================ */
+/* ========================================================================= */
+/* Intermediate base for views that own a controller. Supplies typed
+   GetController() so concrete views need only forward-declare their controller
+   in the header; the static_cast is instantiated in the view's .cpp. */
+/* ========================================================================= */
+template <typename TController>
+class TypedView : public BaseView
+{
+public:
+	using BaseView::BaseView;
+
+	TController* GetController() const
+	{
+		return static_cast<TController*>(m_pController);
+	}
 };
 
 #endif

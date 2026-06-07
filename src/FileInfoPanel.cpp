@@ -34,8 +34,7 @@ void FileInfoPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
 {
 	/* Passive view: forward the user's intent to the controller, which owns
 	   the prompt-and-mutate logic. */
-	FileInfoPanelController* const pController =
-		static_cast<FileInfoPanelController*>(GetController());
+	FileInfoPanelController* const pController = GetController();
 	if (NULL != pController)
 	{
 		pController->HandleAddTagRequest();
@@ -99,7 +98,7 @@ void FileInfoPanel::AddEntity(PEntity entity)
 }
 
 FileInfoPanel::FileInfoPanel(wxWindow* pParent)
-	: BaseView(pParent)
+	: Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 

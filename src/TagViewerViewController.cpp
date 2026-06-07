@@ -4,7 +4,7 @@
 #include "ViewManager.h"
 
 TagViewerViewController::TagViewerViewController(TagViewerView* pTagViewerView)
-	: ViewController(pTagViewerView)
+	: Base(pTagViewerView)
 {
 }
 

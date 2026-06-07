@@ -2,10 +2,10 @@
 #define CATALOG_VIEW_CONTROLLER_H
 
 #include "ViewController.h"
-#include "CatalogView.h" /* complete type required for covariant GetView() */
 
 class wxKeyEvent;
 
+class CatalogView;
 class FilesPanel;
 class FileInfoPanel;
 class ImageViewer;
@@ -20,9 +20,11 @@ class ImageViewer;
    (TagginFrame) reach input handling through CatalogView::HandleCharHook,
    which forwards here. */
 /* ========================================================================= */
-class CatalogViewController : public ViewController
+class CatalogViewController : public TypedController<CatalogView>
 {
 public:
+	using Base = TypedController<CatalogView>;
+
 	explicit CatalogViewController(CatalogView* pCatalogView);
 
 	/* Resolve the sub-panels and install the selection mediation callback,
@@ -34,15 +36,6 @@ public:
 	   Returns true when the key was consumed (caller should not Skip()).
 	   No-op unless focus is within the files column and not in a text field. */
 	bool HandleCharHook(wxKeyEvent& rEvent);
-
-	/* Covariant override of ViewController::GetView(): returns the concrete
-	   view (down-cast of the base's m_pView), so we need no duplicate member.
-	   (The sub-panel pointers below are cached children resolved in Init(),
-	   not duplicates of the view.) */
-	CatalogView* GetView() const override
-	{
-		return static_cast<CatalogView*>(ViewController::GetView());
-	}
 
 private:
 	/* Routes a FilesPanel selection change to the FileInfoPanel. pSelected

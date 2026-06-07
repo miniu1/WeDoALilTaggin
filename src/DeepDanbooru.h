@@ -3,6 +3,10 @@
 
 #include <vector>
 #include <string>
+
+// TODO: remove this dependency on wxWidgets
+#include <wx/arrstr.h>
+
 #include "File.h"
 #include "Tag.h"
 #include "Attribute.h"
@@ -49,5 +53,22 @@ void DeepDanbooruAddTagtoTagsTextFile(PTag pTag);
 void DeepDanbooruAddTagToTagsTextFileIfNotExist(PTag pTag);
 void DeepDanbooruAddAllNewFilesToDatabase(const std::string& rNewFilesListFilePath);
 void DeepDanbooruAddFileToDatabase(PFile pFile);
+
+/* Kicks off DeepDanbooru's `train-project` for the configured project.
+   Returns false if the training process could not be started. */
+bool DeepDanbooruTrain(void);
+
+/* Runs DeepDanbooru `evaluate` against the given file and returns the list of
+   suggested tags parsed from its stdout. */
+wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file);
+
+/* Runs the standalone CLIP interrogator script against the given file and
+   returns the list of suggested tags parsed from its stdout. */
+wxArrayString InterrogateCLIPOnImage(PFile file);
+
+/* Ensures the file's image is present in DeepDanbooru's training images
+   directory (copying it into the two-letter-prefixed subfolder if missing).
+   Returns true on success or if the image was already present. */
+bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile);
 
 #endif

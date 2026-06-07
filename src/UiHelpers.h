@@ -5,8 +5,6 @@
 #include "Attribute.h"
 #include "File.h"
 
-#include <wx/arrstr.h>
-
 #include <string>
 #include <vector>
 
@@ -23,7 +21,5 @@ PTag GetTag(const PTag pTag);
 Tag* CreateTag(std::string sTag);
 
 PAttr CreateAttribute(PAttr pAttr);
-
-wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file);
 
 #endif

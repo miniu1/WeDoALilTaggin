@@ -5,6 +5,7 @@
 #include <wx/sizer.h>
 #include <wx/textctrl.h>
 
+#include "DeepDanbooru.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
 #include "UiIds.h"

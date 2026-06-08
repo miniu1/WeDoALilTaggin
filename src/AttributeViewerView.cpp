@@ -10,7 +10,7 @@
 #include <wx/wx.h>
 
 AttributeViewerView::AttributeViewerView(wxWindow* pParent, PAttr pAttr)
-	: Base(pParent, wxID_ANY),
+	: Base(pParent, AppView::AttributeViewer),
 	  m_pAttr(pAttr),
 	  m_pJsonText(NULL),
 	  m_pOkBtn(NULL)
@@ -75,12 +75,5 @@ void AttributeViewerView::UpdateJson()
 
 void AttributeViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnDismiss)
-	{
-		m_fnOnDismiss();
-	}
-	else
-	{
-		Deactivate();
-	}
+	Dismiss();
 }

@@ -8,9 +8,10 @@ class FileViewerView;
 /* ========================================================================= */
 /* ======================== FileViewerViewController ======================= */
 /* ========================================================================= */
-/* Controller for FileViewerView. Routes the view's dismiss intent (OK button)
-   to ViewManager::DeactivateView so the stack pops back to the previous view
-   without the frame tracking navigation state. Mirrors TagViewerViewController. */
+/* Controller for FileViewerView. The view's dismiss intent (OK button) is
+   handled by the inherited ViewController::Init, which pops the view off the
+   ViewManager stack, so this controller needs no behaviour of its own.
+   Mirrors TagViewerViewController. */
 /* ========================================================================= */
 class FileViewerViewController : public TypedController<FileViewerView>
 {
@@ -18,8 +19,6 @@ public:
 	using Base = TypedController<FileViewerView>;
 
 	explicit FileViewerViewController(FileViewerView* pView);
-
-	void Init() override;
 };
 
 #endif

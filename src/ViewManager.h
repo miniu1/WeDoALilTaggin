@@ -35,7 +35,8 @@ enum class AppView
 	TagViewer,      /* TagViewerView (single-tag detail)                  */
 	AttributeViewer,/* AttributeViewerView (single-attribute detail, JSON)*/
 	EntityViewer,   /* EntityViewerView (single-entity detail, JSON)      */
-	FileViewer      /* FileViewerView (single-file detail, image + JSON)  */
+	FileViewer,     /* FileViewerView (single-file detail, image + JSON)  */
+	None            /* sentinel: a sub-panel/widget not tracked by the stack */
 };
 
 /* Base for per-view activation payloads. A view defines its own derived type

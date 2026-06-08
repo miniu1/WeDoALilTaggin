@@ -43,11 +43,7 @@ class FileViewerView : public TypedView<FileViewerViewController>
 public:
 	using Base = TypedView<FileViewerViewController>;
 
-	using OnDismissCb = std::function<void()>;
-
 	FileViewerView(wxWindow* pParent, PFile pFile = NULL);
-
-	AppView GetAppViewId() const { return AppView::FileViewer; }
 
 	/* Shown via ViewManager. Reads the file from a FileViewerArgs payload (if
 	   supplied) before making the view visible. */
@@ -58,10 +54,6 @@ public:
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
 
-	/* Fired when the user clicks OK. When left unset, OK simply hides the
-	   view via BaseView::Deactivate. */
-	void SetOnDismiss(OnDismissCb fn) { m_fnOnDismiss = std::move(fn); }
-
 private:
 	void UpdateContent();
 	void OnOkClicked(wxCommandEvent& rEvent);
@@ -71,8 +63,6 @@ private:
 	ImageViewer* m_pImage;
 	wxTextCtrl*  m_pJsonText;
 	wxButton*    m_pOkBtn;
-
-	OnDismissCb  m_fnOnDismiss;
 };
 
 #endif

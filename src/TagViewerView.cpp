@@ -9,7 +9,7 @@
 #include <wx/wx.h>
 
 TagViewerView::TagViewerView(wxWindow* pParent, PTag pTag)
-	: Base(pParent, wxID_ANY),
+	: Base(pParent, AppView::TagViewer),
 	  m_pTag(pTag),
 	  m_pTagLabel(NULL),
 	  m_pModifyBtn(NULL),
@@ -111,13 +111,5 @@ void TagViewerView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
 
 void TagViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnDismiss)
-	{
-		m_fnOnDismiss();
-	}
-	else
-	{
-		/* No embedder-supplied behaviour: just hide ourselves. */
-		Deactivate();
-	}
+	Dismiss();
 }

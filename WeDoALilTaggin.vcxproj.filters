@@ -66,6 +66,9 @@
     <ClCompile Include="src\Ui.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ViewController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\ViewFactory.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

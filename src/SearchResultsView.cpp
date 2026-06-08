@@ -53,7 +53,7 @@ const char* KindLabel(SearchResultsView::ResultKind kind)
 } /* anonymous namespace */
 
 SearchResultsView::SearchResultsView(wxWindow* pParent)
-	: Base(pParent, wxID_ANY),
+	: Base(pParent, AppView::SearchResults),
 	  m_pExitBtn(NULL),
 	  m_pSearchBar(NULL),
 	  m_pResultsList(NULL)

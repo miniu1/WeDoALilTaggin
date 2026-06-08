@@ -55,6 +55,7 @@
     <ClCompile Include="src\TagViewerView.cpp" />
     <ClCompile Include="src\TagViewerViewController.cpp" />
     <ClCompile Include="src\Ui.cpp" />
+    <ClCompile Include="src\ViewController.cpp" />
     <ClCompile Include="src\ViewFactory.cpp" />
     <ClCompile Include="src\ViewLayout.cpp" />
     <ClCompile Include="src\ViewManager.cpp" />

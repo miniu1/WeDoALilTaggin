@@ -36,8 +36,6 @@ public:
 
 	explicit CatalogView(wxWindow* pParent);
 
-	AppView GetAppViewId() const { return AppView::Catalog; }
-
 	FilesPanel*    GetFilesPanel()    const { return m_pFilesPanel; }
 	FileInfoPanel* GetFileInfoPanel() const { return m_pFileInfoPanel; }
 

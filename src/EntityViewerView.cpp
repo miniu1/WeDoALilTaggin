@@ -10,7 +10,7 @@
 #include <wx/wx.h>
 
 EntityViewerView::EntityViewerView(wxWindow* pParent, PEntity pEntity)
-	: Base(pParent, wxID_ANY),
+	: Base(pParent, AppView::EntityViewer),
 	  m_pEntity(pEntity),
 	  m_pJsonText(NULL),
 	  m_pOkBtn(NULL)
@@ -75,12 +75,5 @@ void EntityViewerView::UpdateJson()
 
 void EntityViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnDismiss)
-	{
-		m_fnOnDismiss();
-	}
-	else
-	{
-		Deactivate();
-	}
+	Dismiss();
 }

@@ -38,7 +38,7 @@ class SearchChip : public BaseView
 {
 public:
 	SearchChip(wxWindow* pParent, const wxString& sToken)
-		: BaseView(pParent, wxID_ANY), m_sToken(sToken)
+		: BaseView(pParent), m_sToken(sToken)
 	{
 		// TODO: Need to consider very large strings
 		SetBackgroundStyle(wxBG_STYLE_PAINT);
@@ -403,7 +403,7 @@ class SearchBarPanel : public BaseView
 {
 public:
 	explicit SearchBarPanel(wxWindow* pParent, bool bEnableChips = true)
-		: BaseView(pParent, wxID_ANY),
+		: BaseView(pParent),
 		  m_bChipsEnabled(bEnableChips),
 		  m_pChipsPanel(NULL),
 		  m_pChipsSizer(NULL),
@@ -814,7 +814,7 @@ class RainbowDivider : public BaseView
 {
 public:
 	RainbowDivider(wxWindow* pParent, int nThicknessPx = 2)
-		: BaseView(pParent, wxID_ANY, wxDefaultPosition, wxSize(nThicknessPx, -1))
+		: BaseView(pParent, AppView::None, wxID_ANY, wxDefaultPosition, wxSize(nThicknessPx, -1))
 	{
 		SetMinSize(wxSize(nThicknessPx, -1));
 		SetBackgroundStyle(wxBG_STYLE_PAINT);

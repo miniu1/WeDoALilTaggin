@@ -37,8 +37,8 @@ struct TagViewerArgs : public ViewArgs
    The view itself stays passive (consistent with SearchResultsView): the
    Modify and Delete buttons forward the user's intent through callbacks so
    the embedder/controller owns the actual data-layer mutation. The OK button
-   dismisses the view - by default it hides itself (BaseView::Deactivate), but
-   an embedder can override that via SetOnDismiss. */
+   dismisses the view via BaseView::Dismiss (the controller installs what that
+   does - by default popping the view off the ViewManager stack). */
 /* ========================================================================= */
 class TagViewerView : public TypedView<TagViewerViewController>
 {
@@ -47,11 +47,8 @@ public:
 
 	using OnModifyRequestedCb = std::function<void(PTag)>;
 	using OnDeleteRequestedCb = std::function<void(PTag)>;
-	using OnDismissCb         = std::function<void()>;
 
 	TagViewerView(wxWindow* pParent, PTag pTag = NULL);
-
-	AppView GetAppViewId() const { return AppView::TagViewer; }
 
 	/* Shown via ViewManager. Reads the tag from a TagViewerArgs payload (if
 	   supplied) before making the view visible. */
@@ -66,10 +63,6 @@ public:
 	   viewed is passed through so the handler does not need to query it. */
 	void SetOnModifyRequested(OnModifyRequestedCb fn) { m_fnOnModify = std::move(fn); }
 	void SetOnDeleteRequested(OnDeleteRequestedCb fn) { m_fnOnDelete = std::move(fn); }
-
-	/* Fired when the user clicks OK. When left unset, OK simply hides the
-	   view via BaseView::Deactivate. */
-	void SetOnDismiss(OnDismissCb fn) { m_fnOnDismiss = std::move(fn); }
 
 private:
 	void UpdateTagLabel();
@@ -87,7 +80,6 @@ private:
 
 	OnModifyRequestedCb m_fnOnModify;
 	OnDeleteRequestedCb m_fnOnDelete;
-	OnDismissCb         m_fnOnDismiss;
 };
 
 #endif

@@ -41,7 +41,7 @@ private:
 } /* anonymous namespace */
 
 CatalogView::CatalogView(wxWindow* pParent)
-	: Base(pParent),
+	: Base(pParent, AppView::Catalog),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
 {

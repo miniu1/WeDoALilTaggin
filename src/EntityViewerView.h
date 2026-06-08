@@ -32,11 +32,7 @@ class EntityViewerView : public TypedView<EntityViewerViewController>
 public:
 	using Base = TypedView<EntityViewerViewController>;
 
-	using OnDismissCb = std::function<void()>;
-
 	EntityViewerView(wxWindow* pParent, PEntity pEntity = NULL);
-
-	AppView GetAppViewId() const { return AppView::EntityViewer; }
 
 	/* Shown via ViewManager. Reads the entity from an EntityViewerArgs payload
 	   (if supplied) before making the view visible. */
@@ -47,10 +43,6 @@ public:
 	void SetEntity(PEntity pEntity);
 	PEntity GetEntity() const { return m_pEntity; }
 
-	/* Fired when the user clicks OK. When left unset, OK simply hides the
-	   view via BaseView::Deactivate. */
-	void SetOnDismiss(OnDismissCb fn) { m_fnOnDismiss = std::move(fn); }
-
 private:
 	void UpdateJson();
 	void OnOkClicked(wxCommandEvent& rEvent);
@@ -59,8 +51,6 @@ private:
 
 	wxTextCtrl* m_pJsonText;
 	wxButton*   m_pOkBtn;
-
-	OnDismissCb m_fnOnDismiss;
 };
 
 #endif

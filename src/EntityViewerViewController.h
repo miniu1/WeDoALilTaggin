@@ -8,10 +8,10 @@ class EntityViewerView;
 /* ========================================================================= */
 /* ======================= EntityViewerViewController ====================== */
 /* ========================================================================= */
-/* Controller for EntityViewerView. Routes the view's dismiss intent (OK
-   button) to ViewManager::DeactivateView so the stack pops back to the
-   previous view without the frame tracking navigation state. Mirrors
-   TagViewerViewController. */
+/* Controller for EntityViewerView. The view's dismiss intent (OK button) is
+   handled by the inherited ViewController::Init, which pops the view off the
+   ViewManager stack, so this controller needs no behaviour of its own.
+   Mirrors TagViewerViewController. */
 /* ========================================================================= */
 class EntityViewerViewController : public TypedController<EntityViewerView>
 {
@@ -19,8 +19,6 @@ public:
 	using Base = TypedController<EntityViewerView>;
 
 	explicit EntityViewerViewController(EntityViewerView* pView);
-
-	void Init() override;
 };
 
 #endif

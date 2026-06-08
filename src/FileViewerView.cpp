@@ -11,7 +11,7 @@
 #include <wx/wx.h>
 
 FileViewerView::FileViewerView(wxWindow* pParent, PFile pFile)
-	: Base(pParent, wxID_ANY),
+	: Base(pParent, AppView::FileViewer),
 	  m_pFile(pFile),
 	  m_pImage(NULL),
 	  m_pJsonText(NULL),
@@ -99,12 +99,5 @@ void FileViewerView::UpdateContent()
 
 void FileViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnDismiss)
-	{
-		m_fnOnDismiss();
-	}
-	else
-	{
-		Deactivate();
-	}
+	Dismiss();
 }

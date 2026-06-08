@@ -8,9 +8,9 @@ class TagViewerView;
 /* ========================================================================= */
 /* ======================== TagViewerViewController ======================== */
 /* ========================================================================= */
-/* Controller for TagViewerView. Routes the view's dismiss intent (OK button)
-   to ViewManager::DeactivateView so the stack pops back to the previous
-   view without the frame tracking navigation state. */
+/* Controller for TagViewerView. The view's dismiss intent (OK button) is
+   handled by the inherited ViewController::Init, which pops the view off the
+   ViewManager stack, so this controller needs no behaviour of its own. */
 /* ========================================================================= */
 class TagViewerViewController : public TypedController<TagViewerView>
 {
@@ -18,8 +18,6 @@ public:
 	using Base = TypedController<TagViewerView>;
 
 	explicit TagViewerViewController(TagViewerView* pTagViewerView);
-
-	void Init() override;
 };
 
 #endif

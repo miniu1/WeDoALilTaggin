@@ -73,8 +73,6 @@ public:
 
 	explicit SearchResultsView(wxWindow* pParent);
 
-	AppView GetAppViewId() const { return AppView::SearchResults; }
-
 	/* Shown via ViewManager. Reads the query from a SearchResultsArgs payload
 	   (if supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;

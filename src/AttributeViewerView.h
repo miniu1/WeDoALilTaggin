@@ -32,11 +32,7 @@ class AttributeViewerView : public TypedView<AttributeViewerViewController>
 public:
 	using Base = TypedView<AttributeViewerViewController>;
 
-	using OnDismissCb = std::function<void()>;
-
 	AttributeViewerView(wxWindow* pParent, PAttr pAttr = NULL);
-
-	AppView GetAppViewId() const { return AppView::AttributeViewer; }
 
 	/* Shown via ViewManager. Reads the attribute from an AttributeViewerArgs
 	   payload (if supplied) before making the view visible. */
@@ -47,10 +43,6 @@ public:
 	void SetAttribute(PAttr pAttr);
 	PAttr GetAttribute() const { return m_pAttr; }
 
-	/* Fired when the user clicks OK. When left unset, OK simply hides the
-	   view via BaseView::Deactivate. */
-	void SetOnDismiss(OnDismissCb fn) { m_fnOnDismiss = std::move(fn); }
-
 private:
 	void UpdateJson();
 	void OnOkClicked(wxCommandEvent& rEvent);
@@ -59,8 +51,6 @@ private:
 
 	wxTextCtrl* m_pJsonText;
 	wxButton*   m_pOkBtn;
-
-	OnDismissCb m_fnOnDismiss;
 };
 
 #endif

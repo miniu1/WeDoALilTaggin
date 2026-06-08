@@ -1,34 +1,47 @@
 #include "FileAttributesPanel.h"
 
 #include <wx/wx.h>
+#include <wx/statline.h>
 
 #include <vector>
 
 #include "Attribute.h"
-#include "AttributeCreationForm.h"
-#include "UiHelpers.h"
+#include "FileAttributesPanelController.h"
 #include "UiIds.h"
 
 BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
 	EVT_SIZE(FileAttributesPanel::OnSize)
-	EVT_BUTTON(GUI_ADD_ATTR_BUTTON_ID, FileAttributesPanel::OnAddAttrBtnClick)
+	EVT_TEXT_ENTER(GUI_ID_FILE_ATTRS_QUICK_INPUT, FileAttributesPanel::OnAttrQuickInputEnter)
 END_EVENT_TABLE()
 
-FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : BaseView(pParent)
+FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 {
-	m_pAttrForm = NULL;
-
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY, "Attributes");
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
 	m_pAttrsList = new wxListBox(this, wxID_ANY);
-	m_pAddAttrBtn = new wxButton(this, GUI_ADD_ATTR_BUTTON_ID, "Add Attribute");
+	m_pAttrInput = new wxTextCtrl(
+		this,
+		GUI_ID_FILE_ATTRS_QUICK_INPUT,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxTE_PROCESS_ENTER);
 	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
 	m_pSizer->Add(m_pAttrsList, 1, wxGROW);
-	m_pSizer->Add(m_pAddAttrBtn);
+	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
+	m_pSizer->Add(m_pAttrInput, 0, wxGROW | wxLEFT | wxRIGHT | wxBOTTOM);
 	SetSizer(m_pSizer);
+
+	/* Delete key on the list removes the highlighted attribute from the file. */
+	m_pAttrsList->Bind(wxEVT_KEY_DOWN, &FileAttributesPanel::OnAttrListKeyDown, this);
+
+	/* Controller owns this panel's behaviour; install it before refreshing
+	   autocomplete, whose options are sourced from the controller. */
+	SetController(new FileAttributesPanelController(this));
+	RefreshAttrInputAutocomplete();
 
 	Layout();
 	Refresh();
@@ -40,33 +53,50 @@ void FileAttributesPanel::SetSelectedFile(PFile file)
 	m_pSelectedFile = file;
 }
 
-void FileAttributesPanel::OnAddAttrBtnClick(wxCommandEvent& rEvent)
+void FileAttributesPanel::ClearQuickInput()
 {
-	if (NULL != m_pSelectedFile)
+	if (NULL != m_pAttrInput)
 	{
-		m_pAttrForm = new AttributeCreationForm(this);
-
-		if (m_pAttrForm->ShowModal() == wxID_OK)
-		{
-			PTag pAttrName = CreateTag(m_pAttrForm->GetInputAttrName().ToStdString());
-			std::vector<PTag> attrValues;
-
-			for (int i = 0; i < m_pAttrForm->GetNumInputAttrValues(); i++)
-			{
-				attrValues.push_back(
-					CreateTag(m_pAttrForm->GetInputAttrValueAtIndex(i).ToStdString())
-				);
-			}
-
-			PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
-			m_pSelectedFile->addAttribute(pNewAttribute);
-			PopulateAttributes(m_pSelectedFile);
-		}
-
-		m_pAttrForm->Destroy();
-		m_pAttrForm = NULL;
+		m_pAttrInput->Clear();
 	}
+}
 
+void FileAttributesPanel::RefreshAttrInputAutocomplete()
+{
+	if (NULL == m_pAttrInput)
+	{
+		return;
+	}
+	FileAttributesPanelController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+	m_pAttrInput->AutoComplete(pController->BuildAttrAutocompleteOptions());
+}
+
+void FileAttributesPanel::OnAttrQuickInputEnter(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	FileAttributesPanelController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->HandleQuickInputSubmit(m_pAttrInput->GetValue());
+	}
+}
+
+void FileAttributesPanel::OnAttrListKeyDown(wxKeyEvent& rEvent)
+{
+	// TODO: should the view be checking the key code? should it just simply pass to controller and let it check?
+	if (WXK_DELETE == rEvent.GetKeyCode())
+	{
+		FileAttributesPanelController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleDeleteAttribute(m_pAttrsList->GetSelection());
+		}
+		return;
+	}
 	rEvent.Skip();
 }
 
@@ -75,6 +105,11 @@ void FileAttributesPanel::PopulateAttributes(PFile pFile)
 	m_pAttrsList->Clear();
 	if (NULL == pFile)
 	{
+		if (NULL != m_pAttrInput)
+		{
+			m_pAttrInput->Clear();
+		}
+		RefreshAttrInputAutocomplete();
 		return;
 	}
 
@@ -101,6 +136,11 @@ void FileAttributesPanel::PopulateAttributes(PFile pFile)
 	{
 		m_pAttrsList->InsertItems(attrsArray, 0);
 	}
+	if (NULL != m_pAttrInput)
+	{
+		m_pAttrInput->Clear();
+	}
+	RefreshAttrInputAutocomplete();
 }
 
 void FileAttributesPanel::OnSize(wxSizeEvent& rEvent)

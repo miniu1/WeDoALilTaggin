@@ -20,6 +20,10 @@ public:
 	wxString GetInputAttrValueAtIndex(int nIndex);
 	int      GetNumInputAttrValues(void);
 
+	/* Prefill the attribute-name field (e.g. with a name the user already
+	   typed into a quick-input box before this form popped up). */
+	void     SetInputAttrName(const wxString& sName);
+
 private:
 	wxTextCtrl* m_pAttrNameInput;
 	wxStyledTextCtrl* m_pAttrValuesInput;

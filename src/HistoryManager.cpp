@@ -6,6 +6,31 @@
 #include "Entity.h"
 #include "TagManager.h"
 
+namespace {
+
+/* Locate a file by its snapshot/link id, falling back to a path scan for
+   files re-created by an earlier undo (whose recorded id is stale because
+   SaveFileToDatabase assigned a fresh row). Shared by the link apply paths. */
+PFile ResolveFile(ENTITY_ID_T id, const std::string& sFilePath)
+{
+	PFile pFile = TagManager::instance().getFileById(id);
+	if (NULL != pFile)
+	{
+		return pFile;
+	}
+	const std::vector<PFile>& all = TagManager::instance().files();
+	for (size_t i = 0; i < all.size(); ++i)
+	{
+		if (NULL != all[i] && all[i]->GetFilePath() == sFilePath)
+		{
+			return all[i];
+		}
+	}
+	return NULL;
+}
+
+} /* anonymous namespace */
+
 HistoryManager& HistoryManager::instance()
 {
 	static HistoryManager s;
@@ -99,6 +124,56 @@ void HistoryManager::RecordFileDeleted(const FileSnapshot& snapshot)
 	rec.kind = ChangeKind::FileDeleted;
 	rec.file = snapshot;
 	PushUserRecord(rec);
+}
+
+void HistoryManager::RecordFileLink(ChangeKind kind, const File* pFile, ENTITY_ID_T linkId)
+{
+	if (NULL == pFile)
+	{
+		return;
+	}
+	ChangeRecord rec;
+	rec.kind          = kind;
+	rec.link.fileId   = pFile->GetId();
+	rec.link.filePath = pFile->GetFilePath();
+	rec.link.linkId   = linkId;
+	PushUserRecord(rec);
+}
+
+void HistoryManager::RecordTagAddedToFile(const File* pFile, const Tag* pTag)
+{
+	if (NULL == pTag) { return; }
+	RecordFileLink(ChangeKind::TagAddedToFile, pFile, pTag->GetId());
+}
+
+void HistoryManager::RecordTagRemovedFromFile(const File* pFile, const Tag* pTag)
+{
+	if (NULL == pTag) { return; }
+	RecordFileLink(ChangeKind::TagRemovedFromFile, pFile, pTag->GetId());
+}
+
+void HistoryManager::RecordAttributeAddedToFile(const File* pFile, const Attribute* pAttr)
+{
+	if (NULL == pAttr) { return; }
+	RecordFileLink(ChangeKind::AttributeAddedToFile, pFile, pAttr->GetId());
+}
+
+void HistoryManager::RecordAttributeRemovedFromFile(const File* pFile, const Attribute* pAttr)
+{
+	if (NULL == pAttr) { return; }
+	RecordFileLink(ChangeKind::AttributeRemovedFromFile, pFile, pAttr->GetId());
+}
+
+void HistoryManager::RecordEntityAddedToFile(const File* pFile, const Entity* pEntity)
+{
+	if (NULL == pEntity) { return; }
+	RecordFileLink(ChangeKind::EntityAddedToFile, pFile, pEntity->GetId());
+}
+
+void HistoryManager::RecordEntityRemovedFromFile(const File* pFile, const Entity* pEntity)
+{
+	if (NULL == pEntity) { return; }
+	RecordFileLink(ChangeKind::EntityRemovedFromFile, pFile, pEntity->GetId());
 }
 
 bool HistoryManager::CanUndo() const { return !m_records.empty(); }
@@ -199,6 +274,84 @@ bool HistoryManager::ApplyDelete(const FileSnapshot& snapshot)
 	return true;
 }
 
+bool HistoryManager::ApplyLinkAdd(const ChangeRecord& rec)
+{
+	PFile pFile = ResolveFile(rec.link.fileId, rec.link.filePath);
+	if (NULL == pFile)
+	{
+		return false;
+	}
+
+	switch (rec.kind)
+	{
+	case ChangeKind::TagAddedToFile:
+	case ChangeKind::TagRemovedFromFile:
+	{
+		Tag* const pTag = TagManager::instance().getTagById(rec.link.linkId);
+		if (NULL == pTag) { return false; }
+		pFile->addTag(pTag);
+		return TagManager::instance().SaveFileTagsToDatabase(pFile);
+	}
+	case ChangeKind::AttributeAddedToFile:
+	case ChangeKind::AttributeRemovedFromFile:
+	{
+		Attr* const pAttr = TagManager::instance().getAttributeById(rec.link.linkId);
+		if (NULL == pAttr) { return false; }
+		pFile->addAttribute(pAttr);
+		return TagManager::instance().SaveFileAttributesToDatabase(pFile);
+	}
+	case ChangeKind::EntityAddedToFile:
+	case ChangeKind::EntityRemovedFromFile:
+	{
+		Entity* const pEntity = TagManager::instance().getEntityById(rec.link.linkId);
+		if (NULL == pEntity) { return false; }
+		pFile->addEntity(pEntity);
+		return TagManager::instance().SaveFileEntitiesToDatabase(pFile);
+	}
+	default:
+		return false;
+	}
+}
+
+bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
+{
+	PFile pFile = ResolveFile(rec.link.fileId, rec.link.filePath);
+	if (NULL == pFile)
+	{
+		return false;
+	}
+
+	switch (rec.kind)
+	{
+	case ChangeKind::TagAddedToFile:
+	case ChangeKind::TagRemovedFromFile:
+	{
+		Tag* const pTag = TagManager::instance().getTagById(rec.link.linkId);
+		if (NULL == pTag) { return false; }
+		pFile->removeTag(pTag);
+		return TagManager::instance().RemoveFileTagFromDatabase(pFile, pTag);
+	}
+	case ChangeKind::AttributeAddedToFile:
+	case ChangeKind::AttributeRemovedFromFile:
+	{
+		Attr* const pAttr = TagManager::instance().getAttributeById(rec.link.linkId);
+		if (NULL == pAttr) { return false; }
+		pFile->removeAttribute(pAttr);
+		return TagManager::instance().RemoveFileAttributeFromDatabase(pFile, pAttr);
+	}
+	case ChangeKind::EntityAddedToFile:
+	case ChangeKind::EntityRemovedFromFile:
+	{
+		Entity* const pEntity = TagManager::instance().getEntityById(rec.link.linkId);
+		if (NULL == pEntity) { return false; }
+		pFile->removeEntity(pEntity);
+		return TagManager::instance().RemoveFileEntityFromDatabase(pFile, pEntity);
+	}
+	default:
+		return false;
+	}
+}
+
 bool HistoryManager::Undo()
 {
 	if (m_records.empty())
@@ -214,6 +367,18 @@ bool HistoryManager::Undo()
 	{
 	case ChangeKind::FileAdded:   bOk = ApplyDelete(rec.file); break;
 	case ChangeKind::FileDeleted: bOk = ApplyAdd   (rec.file); break;
+
+	/* Undo of an add is a remove; undo of a remove is an add. */
+	case ChangeKind::TagAddedToFile:
+	case ChangeKind::AttributeAddedToFile:
+	case ChangeKind::EntityAddedToFile:
+		bOk = ApplyLinkRemove(rec); 
+		break;
+	case ChangeKind::TagRemovedFromFile:
+	case ChangeKind::AttributeRemovedFromFile:
+	case ChangeKind::EntityRemovedFromFile:
+		bOk = ApplyLinkAdd(rec); 
+		break;
 	}
 
 	if (bOk)
@@ -240,6 +405,18 @@ bool HistoryManager::Redo()
 	{
 	case ChangeKind::FileAdded:   bOk = ApplyAdd   (rec.file); break;
 	case ChangeKind::FileDeleted: bOk = ApplyDelete(rec.file); break;
+
+	/* Redo replays the action in its original direction. */
+	case ChangeKind::TagAddedToFile:
+	case ChangeKind::AttributeAddedToFile:
+	case ChangeKind::EntityAddedToFile:
+		bOk = ApplyLinkAdd(rec); 
+		break;
+	case ChangeKind::TagRemovedFromFile:
+	case ChangeKind::AttributeRemovedFromFile:
+	case ChangeKind::EntityRemovedFromFile:
+		bOk = ApplyLinkRemove(rec); 
+		break;
 	}
 
 	if (bOk)

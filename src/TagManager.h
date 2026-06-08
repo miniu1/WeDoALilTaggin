@@ -75,6 +75,12 @@ public:
 	/* Removes one (file_id, tag_id) row from `file_tags` only. */
 	bool RemoveFileTagFromDatabase(PFile pFile, PTag pTag);
 
+	/* Removes one (file_id, attribute_id) row from `file_attributes` only. */
+	bool RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr);
+
+	/* Removes one (file_id, entity_id) row from `file_entities` only. */
+	bool RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity);
+
 	/* Deletes the `files` row plus all junctions for that file (transactional). */
 	bool DeleteFileFromDatabase(PFile pFile);
 

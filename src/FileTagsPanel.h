@@ -6,34 +6,44 @@
 #include "BaseView.h"
 #include "File.h"
 
+class FileTagsPanelController; /* owned controller; GetController() in BaseView */
+
 /* ========================================================================= */
 /* ============================== FileTagsPanel ============================ */
 /* ========================================================================= */
 /* The tag stripe of the FileInfoPanel: a list of the selected file's tags
-   plus a quick-input field with autocomplete. */
-class FileTagsPanel : public BaseView
+   plus a quick-input field with autocomplete. Passive view - all application
+   logic (creating/registering tags, persistence, duplicate handling) lives in
+   FileTagsPanelController; the event handlers here just forward intent. */
+class FileTagsPanel : public TypedView<FileTagsPanelController>
 {
 	DECLARE_DYNAMIC_CLASS(FileTagsPanel);
 
 public:
+	using Base = TypedView<FileTagsPanelController>;
+
 	FileTagsPanel();
 	FileTagsPanel(wxWindow* pParent);
 
 	void OnSize(wxSizeEvent& rEvent);
 
-	void OnAddTagBtnClick(wxCommandEvent& rEvent);
-	void OnRemoveTagBtnClick(wxCommandEvent& rEvent);
 	void OnTagQuickInputEnter(wxCommandEvent& rEvent);
 
+	/* Delete key on the tag list removes the highlighted tag from the file. */
+	void OnTagListKeyDown(wxKeyEvent& rEvent);
+
 	void SetSelectedFile(PFile pFile);
+	PFile GetSelectedFile() const { return m_pSelectedFile; }
 	void PopulateTags(PFile pFile);
+
+	/* Clear the quick-input text field (used by the controller after it has
+	   consumed or rejected the typed value). */
+	void ClearQuickInput();
 
 private:
 	void RefreshTagInputAutocomplete();
 
 	PFile m_pSelectedFile;
-	wxButton* m_pAddTagBtn;
-	wxButton* m_pRemoveTagBtn;
 	wxSizer* m_pSizer;
 	wxListBox* m_pTagsList;
 	wxTextCtrl* m_pTagInput;

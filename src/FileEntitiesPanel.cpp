@@ -1,26 +1,53 @@
 #include "FileEntitiesPanel.h"
 
 #include <wx/wx.h>
+#include <wx/statline.h>
 
 #include <vector>
 
 #include "Attribute.h"
 #include "Entity.h"
+#include "FileEntitiesPanelController.h"
 #include "Tag.h"
 #include "UiIds.h"
+
+namespace {
+
+/* Safely extract an entity's display name (its "name" attribute's first
+   value). Returns an empty string when any link in the chain is missing. */
+static wxString EntityDisplayName(PEntity pEntity)
+{
+	if (NULL == pEntity)
+	{
+		return wxEmptyString;
+	}
+	PAttr pNameAttr = pEntity->getAttribute("name");
+	if (NULL == pNameAttr || pNameAttr->getVals().empty())
+	{
+		return wxEmptyString;
+	}
+	const PTag pNameTag = pNameAttr->getVals().front();
+	if (NULL == pNameTag)
+	{
+		return wxEmptyString;
+	}
+	return wxString(pNameTag->getName());
+}
+
+} /* anonymous namespace */
 
 IMPLEMENT_DYNAMIC_CLASS(FileEntitiesPanel, wxPanel);
 
 BEGIN_EVENT_TABLE(FileEntitiesPanel, wxPanel)
 	EVT_SIZE(FileEntitiesPanel::OnSize)
-	EVT_BUTTON(GUI_ADD_ENTITY_BUTTON_ID, FileEntitiesPanel::OnAddEntityBtnClick)
+	EVT_TEXT_ENTER(GUI_ID_FILE_ENTITIES_QUICK_INPUT, FileEntitiesPanel::OnEntityQuickInputEnter)
 END_EVENT_TABLE()
 
 FileEntitiesPanel::FileEntitiesPanel() : FileEntitiesPanel(NULL)
 {
 }
 
-FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : BaseView(pParent)
+FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY, "Entities");
@@ -28,15 +55,64 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : BaseView(pParent)
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
 	m_pEntitiesList = new wxListBox(this, wxID_ANY);
-	m_pAddEntityBtn = new wxButton(this, GUI_ADD_ENTITY_BUTTON_ID, "Add Entity");
+	m_pEntityInput = new wxTextCtrl(
+		this,
+		GUI_ID_FILE_ENTITIES_QUICK_INPUT,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxTE_PROCESS_ENTER);
 	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
 	m_pSizer->Add(m_pEntitiesList, 1, wxGROW);
-	m_pSizer->Add(m_pAddEntityBtn);
+	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
+	m_pSizer->Add(m_pEntityInput, 0, wxGROW | wxLEFT | wxRIGHT | wxBOTTOM);
 	SetSizer(m_pSizer);
+
+	/* Delete key on the list removes the highlighted entity from the file. */
+	m_pEntitiesList->Bind(wxEVT_KEY_DOWN, &FileEntitiesPanel::OnEntityListKeyDown, this);
+
+	/* Controller owns this panel's behaviour; install it before refreshing
+	   autocomplete, whose options are sourced from the controller. */
+	SetController(new FileEntitiesPanelController(this));
+	RefreshEntityInputAutocomplete();
 
 	Layout();
 	Refresh();
 	Update();
+}
+
+void FileEntitiesPanel::RefreshEntityInputAutocomplete()
+{
+	if (NULL == m_pEntityInput)
+	{
+		return;
+	}
+	FileEntitiesPanelController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+	/* The controller owns the catalog lookup; the view turns those entities
+	   into display strings for its own autocomplete list. */
+	wxArrayString options;
+	const std::vector<PEntity>& rEntities = pController->GetAllEntities();
+	for (size_t i = 0; i < rEntities.size(); i++)
+	{
+		const wxString sName = EntityDisplayName(rEntities.at(i));
+		if (!sName.IsEmpty())
+		{
+			options.Add(sName);
+		}
+	}
+	m_pEntityInput->AutoComplete(options);
+}
+
+void FileEntitiesPanel::ClearQuickInput()
+{
+	if (NULL != m_pEntityInput)
+	{
+		m_pEntityInput->Clear();
+	}
 }
 
 PFile FileEntitiesPanel::GetSelectedFile(void)
@@ -49,118 +125,149 @@ void FileEntitiesPanel::SetSelectedFile(PFile file)
 	m_pSelectedFile = file;
 }
 
-void FileEntitiesPanel::OnAddEntityBtnClick(wxCommandEvent& rEvent)
+void FileEntitiesPanel::OnEntityQuickInputEnter(wxCommandEvent& rEvent)
 {
-	if (NULL != m_pSelectedFile)
+	(void)rEvent;
+	FileEntitiesPanelController* const pController = GetController();
+	if (NULL != pController)
 	{
-		wxSizer* pDiagSizer = new wxBoxSizer(wxVERTICAL);
-		wxDialog* pEntityFormDiag = new wxDialog(
-			this,
-			wxID_ANY,
-			"Create Entity",
-			wxDefaultPosition,
-			wxDefaultSize,
-			wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER
-		);
+		pController->HandleQuickInputSubmit(m_pEntityInput->GetValue());
+	}
+}
 
-		wxSizer* pAttrNameSizer = new wxBoxSizer(wxHORIZONTAL);
-		wxStaticText* pEntityNameText = new wxStaticText(pEntityFormDiag, wxID_ANY, "Enter Entity Name:");
-		wxTextCtrl* pEntityNameInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY);
-		wxArrayString options;
-		const std::vector<PEntity> pFileEntities = m_pSelectedFile->getEntities();
-		PEntity pCurrentEntity = NULL;
-		options.Add("test1");
-		options.Add("test2");
-		options.Add("test3");
-		for (int i = 0; i < (int)pFileEntities.size(); i++)
+void FileEntitiesPanel::OnEntityListKeyDown(wxKeyEvent& rEvent)
+{
+	if (WXK_DELETE == rEvent.GetKeyCode())
+	{
+		FileEntitiesPanelController* const pController = GetController();
+		if (NULL != pController)
 		{
-			pCurrentEntity = pFileEntities.at(i);
-			options.Add(pCurrentEntity->getAttribute("name")->getVals().front()->getName());
+			pController->HandleDeleteEntity(m_pEntitiesList->GetSelection());
 		}
-		pEntityNameInput->AutoComplete(options);
-		pAttrNameSizer->Add(pEntityNameText, 0, wxLEFT | wxTOP | wxBOTTOM, 10);
-		pAttrNameSizer->Add(pEntityNameInput, 1, wxGROW | wxALL, 10);
-
-		wxSizer* pTagsInputSizer = new wxBoxSizer(wxVERTICAL);
-		wxStaticText* pTagsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY, "Tags");
-		wxFont font = pTagsLabel->GetFont();
-		font.SetPointSize(12);
-		pTagsLabel->SetFont(font);
-		wxTextCtrl* pEntityTagsInput = new wxTextCtrl(
-			pEntityFormDiag,
-			wxID_ANY,
-			"Enter Tags here",
-			wxDefaultPosition,
-			wxDefaultSize,
-			wxTE_MULTILINE
-		);
-		pTagsInputSizer->Add(pTagsLabel, 0, wxBOTTOM, 5);
-		pTagsInputSizer->Add(pEntityTagsInput, 1, wxGROW);
-
-		wxSizer* pAttrInputSizer = new wxBoxSizer(wxVERTICAL);
-		wxStaticText* pAttrsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY, "Attributes");
-		font = pAttrsLabel->GetFont();
-		font.SetPointSize(12);
-		pAttrsLabel->SetFont(font);
-		wxTextCtrl* pAttrNames = new wxTextCtrl(
-			pEntityFormDiag,
-			wxID_ANY,
-			wxEmptyString,
-			wxDefaultPosition,
-			wxDefaultSize,
-			wxTE_MULTILINE
-		);
-		pAttrNames->SetEditable(false);
-		wxButton* pAttrCreateBtn = new wxButton(pEntityFormDiag, GUI_ID_ENTITY_ADD_ATTR, "Create Attribute");
-
-		pAttrInputSizer->Add(pAttrsLabel, 0, wxLEFT, 5);
-		pAttrInputSizer->Add(pAttrNames, 1, wxGROW);
-		pAttrInputSizer->Add(pAttrCreateBtn, 0, wxRIGHT | wxTOP | wxBOTTOM, 10);
-
-		wxSizer* pButtonSizer2 = pEntityFormDiag->CreateButtonSizer(wxOK | wxCANCEL);
-
-		pDiagSizer->Add(pAttrNameSizer, 0, wxGROW);
-		pDiagSizer->Add(pTagsInputSizer, 0, wxGROW);
-		pDiagSizer->Add(pAttrInputSizer, 0, wxGROW);
-		pDiagSizer->Add(pButtonSizer2, 0, wxALIGN_RIGHT);
-		pEntityFormDiag->SetSizer(pDiagSizer);
-		Layout();
-		pDiagSizer->Fit(pEntityFormDiag);
-
-		bool bExitDialog = false;
-		while (!bExitDialog)
-		{
-			const int nCommand = pEntityFormDiag->ShowModal();
-			if (nCommand == wxID_OK)
-			{
-				PEntity pNewEntity = new Entity();
-
-				for (int i = 0; i < pEntityTagsInput->GetNumberOfLines(); i++)
-				{
-					pNewEntity->addTag(new Tag(pEntityTagsInput->GetLineText(i).ToStdString()));
-				}
-
-				pNewEntity->addAttribute(
-					new Attribute("name", pEntityNameInput->GetValue().ToStdString())
-				);
-
-				m_pSelectedFile->addEntity(pNewEntity);
-				PopulateEntities(m_pSelectedFile);
-				pEntityFormDiag->Destroy();
-				bExitDialog = true;
-			}
-			else if (nCommand == GUI_ID_ENTITY_ADD_ATTR)
-			{
-				/* Attribute creation from within the entity dialog is not wired yet. */
-			}
-			else
-			{
-				pEntityFormDiag->Destroy();
-				bExitDialog = true;
-			}
-		}
+		return;
 	}
 	rEvent.Skip();
+}
+
+void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
+{
+	if (NULL == m_pSelectedFile)
+	{
+		return;
+	}
+
+	wxSizer* pDiagSizer = new wxBoxSizer(wxVERTICAL);
+	wxDialog* pEntityFormDiag = new wxDialog(
+		this,
+		wxID_ANY,
+		"Create Entity",
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER
+	);
+
+	wxSizer* pAttrNameSizer = new wxBoxSizer(wxHORIZONTAL);
+	wxStaticText* pEntityNameText = new wxStaticText(pEntityFormDiag, wxID_ANY, "Enter Entity Name:");
+	wxTextCtrl* pEntityNameInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY);
+	wxArrayString options;
+	const std::vector<PEntity> pFileEntities = m_pSelectedFile->getEntities();
+	options.Add("test1");
+	options.Add("test2");
+	options.Add("test3");
+	for (int i = 0; i < (int)pFileEntities.size(); i++)
+	{
+		const wxString sName = EntityDisplayName(pFileEntities.at(i));
+		if (!sName.IsEmpty())
+		{
+			options.Add(sName);
+		}
+	}
+	pEntityNameInput->AutoComplete(options);
+	if (!sPrefillName.IsEmpty())
+	{
+		pEntityNameInput->SetValue(sPrefillName);
+	}
+	pAttrNameSizer->Add(pEntityNameText, 0, wxLEFT | wxTOP | wxBOTTOM, 10);
+	pAttrNameSizer->Add(pEntityNameInput, 1, wxGROW | wxALL, 10);
+
+	wxSizer* pTagsInputSizer = new wxBoxSizer(wxVERTICAL);
+	wxStaticText* pTagsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY, "Tags");
+	wxFont font = pTagsLabel->GetFont();
+	font.SetPointSize(12);
+	pTagsLabel->SetFont(font);
+	wxTextCtrl* pEntityTagsInput = new wxTextCtrl(
+		pEntityFormDiag,
+		wxID_ANY,
+		"Enter Tags here",
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxTE_MULTILINE
+	);
+	pTagsInputSizer->Add(pTagsLabel, 0, wxBOTTOM, 5);
+	pTagsInputSizer->Add(pEntityTagsInput, 1, wxGROW);
+
+	wxSizer* pAttrInputSizer = new wxBoxSizer(wxVERTICAL);
+	wxStaticText* pAttrsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY, "Attributes");
+	font = pAttrsLabel->GetFont();
+	font.SetPointSize(12);
+	pAttrsLabel->SetFont(font);
+	wxTextCtrl* pAttrNames = new wxTextCtrl(
+		pEntityFormDiag,
+		wxID_ANY,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxTE_MULTILINE
+	);
+	pAttrNames->SetEditable(false);
+	wxButton* pAttrCreateBtn = new wxButton(pEntityFormDiag, GUI_ID_ENTITY_ADD_ATTR, "Create Attribute");
+
+	pAttrInputSizer->Add(pAttrsLabel, 0, wxLEFT, 5);
+	pAttrInputSizer->Add(pAttrNames, 1, wxGROW);
+	pAttrInputSizer->Add(pAttrCreateBtn, 0, wxRIGHT | wxTOP | wxBOTTOM, 10);
+
+	wxSizer* pButtonSizer2 = pEntityFormDiag->CreateButtonSizer(wxOK | wxCANCEL);
+
+	pDiagSizer->Add(pAttrNameSizer, 0, wxGROW);
+	pDiagSizer->Add(pTagsInputSizer, 0, wxGROW);
+	pDiagSizer->Add(pAttrInputSizer, 0, wxGROW);
+	pDiagSizer->Add(pButtonSizer2, 0, wxALIGN_RIGHT);
+	pEntityFormDiag->SetSizer(pDiagSizer);
+	pEntityFormDiag->Layout();
+	pDiagSizer->Fit(pEntityFormDiag);
+
+	bool bExitDialog = false;
+	while (!bExitDialog)
+	{
+		const int nCommand = pEntityFormDiag->ShowModal();
+		if (nCommand == wxID_OK)
+		{
+			/* Gather the raw input and hand model creation + persistence to
+			   the controller, keeping TagManager out of the view. */
+			std::vector<wxString> tagLines;
+			for (int i = 0; i < pEntityTagsInput->GetNumberOfLines(); i++)
+			{
+				tagLines.push_back(pEntityTagsInput->GetLineText(i));
+			}
+
+			FileEntitiesPanelController* const pController = GetController();
+			if (NULL != pController)
+			{
+				pController->CreateEntityForFile(pEntityNameInput->GetValue(), tagLines);
+			}
+			pEntityFormDiag->Destroy();
+			bExitDialog = true;
+		}
+		else if (nCommand == GUI_ID_ENTITY_ADD_ATTR)
+		{
+			/* Attribute creation from within the entity dialog is not wired yet. */
+		}
+		else
+		{
+			pEntityFormDiag->Destroy();
+			bExitDialog = true;
+		}
+	}
 }
 
 void FileEntitiesPanel::PopulateEntities(PFile file)
@@ -168,6 +275,11 @@ void FileEntitiesPanel::PopulateEntities(PFile file)
 	m_pEntitiesList->Clear();
 	if (NULL == file)
 	{
+		if (NULL != m_pEntityInput)
+		{
+			m_pEntityInput->Clear();
+		}
+		RefreshEntityInputAutocomplete();
 		return;
 	}
 
@@ -175,13 +287,22 @@ void FileEntitiesPanel::PopulateEntities(PFile file)
 	const std::vector<PEntity> entities = file->getEntities();
 	for (int i = 0; i < (int)entities.size(); i++)
 	{
-		EntityNamesArray.Add(entities.at(i)->getAttribute("name")->getVals().front()->getName());
+		const wxString sName = EntityDisplayName(entities.at(i));
+		if (!sName.IsEmpty())
+		{
+			EntityNamesArray.Add(sName);
+		}
 	}
 
 	if (EntityNamesArray.size() > 0)
 	{
 		m_pEntitiesList->InsertItems(EntityNamesArray, 0);
 	}
+	if (NULL != m_pEntityInput)
+	{
+		m_pEntityInput->Clear();
+	}
+	RefreshEntityInputAutocomplete();
 }
 
 void FileEntitiesPanel::OnSize(wxSizeEvent& event)

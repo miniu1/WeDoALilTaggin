@@ -6,36 +6,49 @@
 #include "BaseView.h"
 #include "File.h"
 
-class AttributeCreationForm;
+class FileAttributesPanelController; /* owned controller; GetController() in BaseView */
 
 /* ========================================================================= */
 /* ========================== FileAttributesPanel ========================== */
 /* ========================================================================= */
-/* The attribute stripe of the FileInfoPanel. */
-   // TODO: should it really be a BaseView? or should it be a wxPanel?
-class FileAttributesPanel : public BaseView
+/* The attribute stripe of the FileInfoPanel. Passive view - the existence
+   check, creation-form flow and persistence live in
+   FileAttributesPanelController; handlers here just forward intent. */
+class FileAttributesPanel : public TypedView<FileAttributesPanelController>
 {
 public:
+	using Base = TypedView<FileAttributesPanelController>;
+
 	FileAttributesPanel(wxWindow* pParent);
 
 	void OnSize(wxSizeEvent& rEvent);
 
-	void OnAddAttrBtnClick(wxCommandEvent& rEvent);
+	/* Enter in the quick-input field: add the named attribute if it already
+	   exists in the system, otherwise pop the AttributeCreationForm. */
+	void OnAttrQuickInputEnter(wxCommandEvent& rEvent);
+
+	/* Delete key on the attribute list removes the highlighted attribute from
+	   the file. */
+	void OnAttrListKeyDown(wxKeyEvent& rEvent);
 
 	void SetSelectedFile(PFile pFile);
+	PFile GetSelectedFile() const { return m_pSelectedFile; }
 	void PopulateAttributes(PFile pFile);
 
+	/* Clear the quick-input text field (used by the controller after it has
+	   consumed the typed value). */
+	void ClearQuickInput();
+
 private:
+	/* Rebuild the quick-input autocomplete list (options sourced from the
+	   controller, which owns the catalog lookup). */
+	void RefreshAttrInputAutocomplete();
+
 	PFile m_pSelectedFile;
-	wxButton* m_pAddAttrBtn;
 	wxSizer* m_pSizer;
 	wxListBox* m_pAttrsList;
+	wxTextCtrl* m_pAttrInput;
 	wxStaticText* m_pText;
-
-	AttributeCreationForm* m_pAttrForm;
-
-	void OnSaveNewAttrBtnClick(wxCommandEvent& rEvent);
-	void OnCancelNewAttrBtnClick(wxCommandEvent& rEvent);
 
 	DECLARE_EVENT_TABLE();
 };

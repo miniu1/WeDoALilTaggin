@@ -33,7 +33,10 @@
     <ClCompile Include="src\EntityViewerViewController.cpp" />
     <ClCompile Include="src\File.c" />
     <ClCompile Include="src\FileAttributesPanel.cpp" />
+    <ClCompile Include="src\FileAttributesPanelController.cpp" />
     <ClCompile Include="src\FileEntitiesPanel.cpp" />
+    <ClCompile Include="src\FileEntitiesPanelController.cpp" />
+    <ClCompile Include="src\FileTagsPanelController.cpp" />
     <ClCompile Include="src\FileInfoPanel.cpp" />
     <ClCompile Include="src\FileInfoPanelController.cpp" />
     <ClCompile Include="src\FilesPanel.cpp" />
@@ -73,7 +76,10 @@
     <ClInclude Include="src\EntityViewerViewController.h" />
     <ClInclude Include="src\File.h" />
     <ClInclude Include="src\FileAttributesPanel.h" />
+    <ClInclude Include="src\FileAttributesPanelController.h" />
     <ClInclude Include="src\FileEntitiesPanel.h" />
+    <ClInclude Include="src\FileEntitiesPanelController.h" />
+    <ClInclude Include="src\FileTagsPanelController.h" />
     <ClInclude Include="src\FileInfoPanel.h" />
     <ClInclude Include="src\FileInfoPanelController.h" />
     <ClInclude Include="src\FilesPanel.h" />

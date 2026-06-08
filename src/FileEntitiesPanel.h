@@ -6,38 +6,58 @@
 #include "BaseView.h"
 #include "File.h"
 
-class AttributeCreationForm;
+class FileEntitiesPanelController; /* owned controller; GetController() in BaseView */
 
 /* ========================================================================= */
 /* =========================== FileEntitiesPanel =========================== */
 /* ========================================================================= */
-/* The entity stripe of the FileInfoPanel. */
-class FileEntitiesPanel : public BaseView
+/* The entity stripe of the FileInfoPanel. Passive view - the existence check,
+   creation-dialog flow and persistence live in FileEntitiesPanelController;
+   handlers here just forward intent. */
+class FileEntitiesPanel : public TypedView<FileEntitiesPanelController>
 {
 	DECLARE_DYNAMIC_CLASS(FileEntitiesPanel);
 
 public:
+	using Base = TypedView<FileEntitiesPanelController>;
+
 	FileEntitiesPanel(wxWindow* pParent);
 	FileEntitiesPanel();
 
 	void OnSize(wxSizeEvent& rEvent);
 
-	void OnAddEntityBtnClick(wxCommandEvent& rEvent);
+	/* Enter in the quick-input field: add the named entity if it already
+	   exists in the system, otherwise pop the entity creation dialog. */
+	void OnEntityQuickInputEnter(wxCommandEvent& rEvent);
+
+	/* Delete key on the entity list removes the highlighted entity from the
+	   file. */
+	void OnEntityListKeyDown(wxKeyEvent& rEvent);
 
 	PFile GetSelectedFile(void);
 	void SetSelectedFile(PFile pFile);
 	void PopulateEntities(PFile pFile);
 
-	//void OnEntityCreateAttr(wxCommandEvent& rEvent);
+	/* Build and run the entity creation modal (optionally prefilling the
+	   name). On OK the collected input is handed to the controller, which
+	   owns the model creation and TagManager persistence. The controller
+	   calls this when it decides a new entity must be created. */
+	void ShowEntityCreationDialog(const wxString& sPrefillName);
+
+	/* Clear the quick-input text field (used by the controller after it has
+	   consumed the typed value). */
+	void ClearQuickInput();
 
 private:
+	/* Rebuild the quick-input autocomplete list (options sourced from the
+	   controller, which owns the catalog lookup). */
+	void RefreshEntityInputAutocomplete();
+
 	PFile m_pSelectedFile;
-	wxButton* m_pAddEntityBtn;
 	wxSizer* m_pSizer;
 	wxListBox* m_pEntitiesList;
+	wxTextCtrl* m_pEntityInput;
 	wxStaticText* m_pText;
-
-	AttributeCreationForm* m_pAttrForm;
 
 	DECLARE_EVENT_TABLE();
 };

@@ -1336,14 +1336,26 @@ bool TagManager::SaveFileEntitiesToDatabase(PFile pFile)
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 
-					if (nSqlRet != SQLITE_DONE)
+					if (SQLITE_DONE == nSqlRet)
 					{
-						wxLogError("Failed to add file's entity to database, error code = %d", nSqlRet);
-						bRet = false;
+						wxLogInfo("Successfully added file's entity to database");
+					}
+					else if (SQLITE_CONSTRAINT == nSqlRet)
+					{
+						/* The (file_id, entity_id) row already exists (composite
+						   primary key on file_entities). The link is already in
+						   the desired state, so treat this as success rather than
+						   an error. */
+						wxLogInfo(
+							"file_entities link (file_id=%d, entity_id=%d) already exists; skipping",
+							nFileId,
+							nCurrentEntityId
+						);
 					}
 					else
 					{
-						wxLogInfo("Successfully added file's entity to database");
+						wxLogError("Failed to add file's entity to database, error code = %d", nSqlRet);
+						bRet = false;
 					}
 				}
 			}
@@ -1525,14 +1537,26 @@ bool TagManager::SaveFileAttributesToDatabase(PFile pFile)
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 
-					if (nSqlRet != SQLITE_DONE)
+					if (SQLITE_DONE == nSqlRet)
 					{
-						wxLogError("Failed to add file's attribute to database, error code = %d", nSqlRet);
-						bRet = false;
+						wxLogInfo("Successfully added file's attribute to database");
+					}
+					else if (SQLITE_CONSTRAINT == nSqlRet)
+					{
+						/* The (file_id, attribute_id) row already exists
+						   (composite primary key on file_attributes). The link
+						   is already in the desired state, so treat this as
+						   success rather than an error. */
+						wxLogInfo(
+							"file_attributes link (file_id=%d, attribute_id=%d) already exists; skipping",
+							nFileId,
+							nCurrentAttrId
+						);
 					}
 					else
 					{
-						wxLogInfo("Successfully added file's attribute to database");
+						wxLogError("Failed to add file's attribute to database, error code = %d", nSqlRet);
+						bRet = false;
 					}
 				}
 			}
@@ -1766,6 +1790,164 @@ bool TagManager::RemoveFileTagFromDatabase(PFile pFile, PTag pTag)
 	return bRet;
 }
 
+bool TagManager::RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
+	bool          bRet               = false;
+
+	if (NULL == pFile)
+	{
+		wxLogError("Incoming file is NULL!");
+	}
+	else if (NULL == pAttr)
+	{
+		wxLogError("Incoming attribute is NULL!");
+	}
+	else
+	{
+		const int nFileId = static_cast<int>(pFile->GetId());
+		const int nAttrId = static_cast<int>(pAttr->GetId());
+		if (nFileId <= INVALID_ID || nAttrId <= INVALID_ID)
+		{
+			/* No persisted ids — no junction row to delete. */
+			return true;
+		}
+
+		static const char szDeleteFileAttr[] =
+			"DELETE FROM file_attributes WHERE file_id = ? AND attribute_id = ?;";
+
+		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+		{
+			wxLogError(
+				"Failed to open main database file (%s), error code = %d",
+				szDatabaseFilePath,
+				nSqlRet
+			);
+		}
+		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileAttr, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+		{
+			wxLogError("Failed to prepare file_attributes delete: %d", nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
+		{
+			wxLogError("Failed to bind file_id: %d", nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nAttrId)) != SQLITE_OK)
+		{
+			wxLogError("Failed to bind attribute_id: %d", nSqlRet);
+		}
+		else
+		{
+			nSqlRet = sqlite3_step(pSqlStmt);
+			if (nSqlRet != SQLITE_DONE)
+			{
+				wxLogError("file_attributes delete failed, error code = %d", nSqlRet);
+			}
+			else
+			{
+				wxLogInfo("Removed file_attributes link (file_id=%d, attribute_id=%d)", nFileId, nAttrId);
+				bRet = true;
+			}
+		}
+
+		if (NULL != pSqlStmt)
+		{
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+		}
+
+		if (NULL != pTagsDatabase)
+		{
+			sqlite3_close(pTagsDatabase);
+			pTagsDatabase = NULL;
+		}
+	}
+
+	return bRet;
+}
+
+bool TagManager::RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
+	bool          bRet               = false;
+
+	if (NULL == pFile)
+	{
+		wxLogError("Incoming file is NULL!");
+	}
+	else if (NULL == pEntity)
+	{
+		wxLogError("Incoming entity is NULL!");
+	}
+	else
+	{
+		const int nFileId   = static_cast<int>(pFile->GetId());
+		const int nEntityId = static_cast<int>(pEntity->GetId());
+		if (nFileId <= INVALID_ID || nEntityId <= INVALID_ID)
+		{
+			/* No persisted ids — no junction row to delete. */
+			return true;
+		}
+
+		static const char szDeleteFileEntity[] =
+			"DELETE FROM file_entities WHERE file_id = ? AND entity_id = ?;";
+
+		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+		{
+			wxLogError(
+				"Failed to open main database file (%s), error code = %d",
+				szDatabaseFilePath,
+				nSqlRet
+			);
+		}
+		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+		{
+			wxLogError("Failed to prepare file_entities delete: %d", nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
+		{
+			wxLogError("Failed to bind file_id: %d", nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nEntityId)) != SQLITE_OK)
+		{
+			wxLogError("Failed to bind entity_id: %d", nSqlRet);
+		}
+		else
+		{
+			nSqlRet = sqlite3_step(pSqlStmt);
+			if (nSqlRet != SQLITE_DONE)
+			{
+				wxLogError("file_entities delete failed, error code = %d", nSqlRet);
+			}
+			else
+			{
+				wxLogInfo("Removed file_entities link (file_id=%d, entity_id=%d)", nFileId, nEntityId);
+				bRet = true;
+			}
+		}
+
+		if (NULL != pSqlStmt)
+		{
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+		}
+
+		if (NULL != pTagsDatabase)
+		{
+			sqlite3_close(pTagsDatabase);
+			pTagsDatabase = NULL;
+		}
+	}
+
+	return bRet;
+}
+
 bool TagManager::SaveFileTagsToDatabase(PFile pFile)
 {
 	bool          bRet                 = false;
@@ -1914,14 +2096,26 @@ bool TagManager::SaveFileTagsToDatabase(PFile pFile)
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 
-					if (nSqlRet != SQLITE_DONE)
+					if (SQLITE_DONE == nSqlRet)
 					{
-						wxLogError("Failed to add file's tag to database, error code = %d", nSqlRet);
-						bRet = false;
+						wxLogInfo("Successfully added file's tag to database");
+					}
+					else if (SQLITE_CONSTRAINT == nSqlRet)
+					{
+						/* The (file_id, tag_id) row already exists (composite
+						   primary key on file_tags). The link is already in the
+						   desired state, so treat this as success rather than an
+						   error. */
+						wxLogInfo(
+							"file_tags link (file_id=%d, tag_id=%d) already exists; skipping",
+							nFileId,
+							nCurrentTagId
+						);
 					}
 					else
 					{
-						wxLogInfo("Successfully added file's tag to database");
+						wxLogError("Failed to add file's tag to database, error code = %d", nSqlRet);
+						bRet = false;
 					}
 				}
 			}

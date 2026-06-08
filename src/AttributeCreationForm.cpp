@@ -77,3 +77,11 @@ int AttributeCreationForm::GetNumInputAttrValues(void)
 
 	return nNumAttrsRet;
 }
+
+void AttributeCreationForm::SetInputAttrName(const wxString& sName)
+{
+	if (NULL != m_pAttrNameInput)
+	{
+		m_pAttrNameInput->SetValue(sName);
+	}
+}

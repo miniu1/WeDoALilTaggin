@@ -3,6 +3,7 @@
 
 #include "Tag.h"
 #include "Attribute.h"
+#include "Entity.h"
 #include "File.h"
 
 #include <string>
@@ -21,5 +22,10 @@ PTag GetTag(const PTag pTag);
 Tag* CreateTag(std::string sTag);
 
 PAttr CreateAttribute(PAttr pAttr);
+// TODO: these should be part of the tagmanager interface
+/* Look up an existing attribute/entity by name in the global catalog
+   (TagManager). Return NULL when nothing matches. Definitions live in Ui.cpp. */
+PAttr   GetAttribute(const std::string& rAttrName);
+PEntity GetEntity(const std::string rEntityName);
 
 #endif

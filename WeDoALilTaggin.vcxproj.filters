@@ -123,6 +123,15 @@
     <ClCompile Include="src\FileEntitiesPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\FileTagsPanelController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\FileAttributesPanelController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\FileEntitiesPanelController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\DeepDanbooru.h">
@@ -161,7 +170,16 @@
     <ClInclude Include="src\FileTagsPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\FileTagsPanelController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\FileAttributesPanel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\FileAttributesPanelController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\FileEntitiesPanelController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\FileEntitiesPanel.h">

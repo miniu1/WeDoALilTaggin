@@ -388,6 +388,22 @@ void FilesPanel::NotifySelectionChanged()
 	}
 }
 
+void FilesPanel::OnThumbnailDoubleClick(wxMouseEvent& rEvent)
+{
+	ImageViewer* const pViewer = wxDynamicCast(rEvent.GetEventObject(), ImageViewer);
+	if (NULL == pViewer)
+	{
+		rEvent.Skip();
+		return;
+	}
+	SetSelectedImageViewer(pViewer);
+	PFile pFile = pViewer->GetFile();
+	if (NULL != pFile && m_onFileActivated)
+	{
+		m_onFileActivated(pFile);
+	}
+}
+
 bool FilesPanel::IsImageViewerSelectable(ImageViewer* pViewer) const
 {
 	bool bSelectable = false;
@@ -621,6 +637,7 @@ ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
 	   so the navigation code stays inside FilesPanel where it has full
 	   access to grid layout, paging, and selection state. */
 	imageView->Bind(wxEVT_KEY_DOWN, &FilesPanel::OnNavKey, this);
+	imageView->Bind(wxEVT_LEFT_DCLICK, &FilesPanel::OnThumbnailDoubleClick, this);
 	m_Images.push_back(imageView);
 	return imageView;
 }

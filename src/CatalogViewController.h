@@ -3,6 +3,8 @@
 
 #include "ViewController.h"
 
+#include "File.h"
+
 class wxKeyEvent;
 
 class CatalogView;
@@ -41,6 +43,9 @@ private:
 	/* Routes a FilesPanel selection change to the FileInfoPanel. pSelected
 	   is NULL when the selection was cleared. */
 	void OnFileSelectionChanged(ImageViewer* pSelected);
+
+	/* Routes a FilesPanel double-click to FileViewerView via ViewManager. */
+	void OnFileActivated(PFile pFile);
 
 	FilesPanel*    m_pFilesPanel;
 	FileInfoPanel* m_pFileInfoPanel;

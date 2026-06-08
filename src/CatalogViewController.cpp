@@ -5,8 +5,10 @@
 #include "CatalogView.h"
 #include "FilesPanel.h"
 #include "FileInfoPanel.h"
+#include "FileViewerView.h"
 #include "ImageViewer.h"
 #include "File.h"
+#include "ViewManager.h"
 
 CatalogViewController::CatalogViewController(CatalogView* pCatalogView)
 	: Base(pCatalogView),
@@ -37,6 +39,12 @@ void CatalogViewController::Init()
 			}
 		);
 
+		m_pFilesPanel->SetOnFileActivated(
+			[this](PFile pFile) {
+				OnFileActivated(pFile);
+			}
+		);
+
 		/* Sync the info panel to whatever is selected right now, mirroring the
 		   immediate notification the old observer registration performed. */
 		OnFileSelectionChanged(m_pFilesPanel->GetSelectedImageViewer());
@@ -58,6 +66,17 @@ void CatalogViewController::OnFileSelectionChanged(ImageViewer* pSelected)
 	{
 		pCatalog->NotifyFileSelected(pFile);
 	}
+}
+
+void CatalogViewController::OnFileActivated(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return;
+	}
+	FileViewerArgs args;
+	args.pFile = pFile;
+	ViewManager::instance().RequestView(AppView::FileViewer, &args);
 }
 
 bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)

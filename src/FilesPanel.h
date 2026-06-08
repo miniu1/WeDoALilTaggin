@@ -80,6 +80,13 @@ public:
 	typedef std::function<void(ImageViewer*)> SelectionChangedCb;
 	void SetOnSelectionChanged(const SelectionChangedCb& cb) { m_onSelectionChanged = cb; }
 
+	/** Mediation hook fired when the user double-clicks a thumbnail to open
+	    its detail view. The owning view's controller installs this to route
+	    navigation (e.g. FileViewerView); the FilesPanel itself stays unaware
+	    of ViewManager. */
+	typedef std::function<void(PFile)> FileActivatedCb;
+	void SetOnFileActivated(const FileActivatedCb& cb) { m_onFileActivated = cb; }
+
 	/** Confirmation + DB unlink + TagManager/UI update. Uses dialogParent for the modal dialog. */
 	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 
@@ -98,6 +105,8 @@ private:
 	void BuildInlineSearchBar();
 	/** wxEVT_KEY_DOWN entry point; delegates to HandleThumbnailNavKey. */
 	void OnNavKey(wxKeyEvent& rEvent);
+	/** wxEVT_LEFT_DCLICK on a thumbnail; selects it and fires m_onFileActivated. */
+	void OnThumbnailDoubleClick(wxMouseEvent& rEvent);
 	/** Thumbnail count that fits in the thumb area at its current size (at least 1). */
 	unsigned GetThumbnailGridPageCapacity() const;
 	/** @return true if pViewer is one of our thumbnails and falls on the current grid page. */
@@ -116,6 +125,7 @@ private:
 	wxPanel*          m_pThumbArea;
 	std::vector<ImageViewer*> m_Images;
 	SelectionChangedCb        m_onSelectionChanged;
+	FileActivatedCb           m_onFileActivated;
 	wxBoxSizer*   m_pRootSizer;
 	ImageViewer*  m_pSelectedImageViewer;
 	SearchFilter  m_SearchFilter;

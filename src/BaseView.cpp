@@ -27,3 +27,16 @@ void BaseView::SetController(ViewController* pController)
 	delete m_pController;
 	m_pController = pController;
 }
+
+void BaseView::Dismiss()
+{
+	if (m_fnOnDismiss)
+	{
+		m_fnOnDismiss();
+	}
+	else
+	{
+		/* No handler installed: just hide ourselves. */
+		Deactivate();
+	}
+}

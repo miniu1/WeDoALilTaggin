@@ -15,8 +15,8 @@ void ViewController::Init()
 	   views that only need this behaviour can rely on the base controller and
 	   skip writing an Init() of their own. */
 	pView->SetOnDismiss(
-		[]() {
-			ViewManager::instance().DeactivateView(pView->GetAppViewId());
+		[this]() {
+			ViewManager::instance().DeactivateView(GetView()->GetAppViewId());
 		}
 	);
 }

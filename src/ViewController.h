@@ -27,8 +27,12 @@ public:
 	ViewController& operator=(const ViewController&) = delete;
 
 	/* Called once, after the view's widgets are built, so the controller can
-	   resolve its sub-views and install its mediation wiring. Default no-op. */
-	virtual void Init() {}
+	   resolve its sub-views and install its mediation wiring. The default
+	   installs the standard dismiss handler on the view (Dismiss() pops the
+	   view off the ViewManager stack), so simple read-only/detail views need
+	   no controller of their own beyond this base. Controllers that override
+	   Init() replace this behaviour; call ViewController::Init() to keep it. */
+	virtual void Init();
 
 	/* The canonical view pointer. Controllers that need a concrete view type
 	   derive from TypedController<TView> instead, which supplies typed

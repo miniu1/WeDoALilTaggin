@@ -3,8 +3,11 @@
 
 #include <wx/wx.h>
 
-struct ViewArgs;       /* forward decl - opaque activation payload (ViewManager.h) */
-class  ViewController;  /* forward decl - owned controller (ViewController.h)        */
+#include <functional>
+
+#include "ViewManager.h" /* AppView, ViewArgs */
+
+class ViewController;  /* forward decl - owned controller (ViewController.h) */
 
 /* ========================================================================= */
 /* ================================ BaseView =============================== */
@@ -31,19 +34,31 @@ class  ViewController;  /* forward decl - owned controller (ViewController.h)   
 class BaseView : public wxPanel
 {
 public:
-	BaseView() : wxPanel(), m_pController(NULL) {}
+	/* Fired when the view dismisses itself (e.g. an OK button). Installed by
+	   the controller (see ViewController::Init), which by default routes it
+	   through the ViewManager to pop the view off the stack. */
+	using OnDismissCb = std::function<void()>;
+
+	BaseView() : wxPanel(), m_pController(NULL), m_appView(AppView::None) {}
 
 	BaseView(wxWindow*      pParent,
-	         wxWindowID     id    = wxID_ANY,
-	         const wxPoint& pos   = wxDefaultPosition,
-	         const wxSize&  size  = wxDefaultSize,
-	         long           nStyle = wxTAB_TRAVERSAL)
+	         AppView        appView = AppView::None,
+	         wxWindowID     id      = wxID_ANY,
+	         const wxPoint& pos     = wxDefaultPosition,
+	         const wxSize&  size    = wxDefaultSize,
+	         long           nStyle  = wxTAB_TRAVERSAL)
 		: wxPanel(pParent, id, pos, size, nStyle),
-		  m_pController(NULL)
+		  m_pController(NULL),
+		  m_appView(appView)
 	{
 	}
 
 	virtual ~BaseView();
+
+	/* This view's identity in the ViewManager's stack (supplied at
+	   construction), or AppView::None for sub-panels/widgets that the manager
+	   does not track. */
+	AppView GetAppViewId() const { return m_appView; }
 
 	/* Make this view visible. Called by ViewManager when the view is
 	   requested; pArgs carries optional view-specific data (may be NULL) that
@@ -61,8 +76,19 @@ public:
 	   the view's sub-widgets exist. */
 	void SetController(ViewController* pController);
 
+	/* Register the handler invoked by Dismiss(). The controller installs this
+	   in its Init(); a derived view's "close" action (e.g. an OK button) just
+	   calls Dismiss() and stays agnostic about what dismissal actually does. */
+	void SetOnDismiss(OnDismissCb fn) { m_fnOnDismiss = std::move(fn); }
+
+	/* Invoke the dismiss handler. When none was installed, falls back to
+	   hiding this view so a standalone view still behaves sensibly. */
+	void Dismiss();
+
 protected:
 	ViewController* m_pController; /* owned; deleted in the destructor */
+	OnDismissCb     m_fnOnDismiss; /* installed by the controller        */
+	AppView         m_appView;     /* stack identity, or AppView::None    */
 };
 
 /* ========================================================================= */

@@ -18,22 +18,20 @@
 
    "##" is the rainbow divider. The sidebar uses a chips-enabled
    SearchBarPanel so committed terms are visible as bubbles. Whenever the
-   committed query changes, the results pane is recomputed via
-   SearchEngine::ParseQuery and SearchEngine::MatchesFile.
+   committed query changes, the controller runs the model and calls
+   ShowResults to refresh the list pane.
 
    Each row in the flat list is clickable: SetOnResultActivated() lets the
-   embedder hook arbitrary behavior (navigate to the file, drill down on a
-   tag, etc.). */
+   controller hook navigation (drill into tag, file, etc.). */
 
 #include "BaseView.h"
+#include "SearchResultsModel.h"
 #include "ViewManager.h" /* ViewArgs (base of SearchResultsArgs) */
-#include "File.h"        /* PTag, PAttr, PEntity, PFile */
 
 #include <wx/panel.h>
 #include <wx/string.h>
 
 #include <functional>
-#include <string>
 #include <vector>
 
 /** Forward Declarations */
@@ -54,22 +52,10 @@ class SearchResultsView : public TypedView<SearchResultsViewController>
 public:
 	using Base = TypedView<SearchResultsViewController>;
 
-	enum class ResultKind { Tag, Attribute, Entity, File };
-
-	/* Plain-data record for one row in the results list. Exactly one of
-	   the four pointers is non-NULL; the others stay NULL. */
-	struct Result
-	{
-		ResultKind  kind;
-		std::string sLabel;
-		PTag        pTag;
-		PAttr       pAttr;
-		PEntity     pEntity;
-		PFile       pFile;
-	};
-
+	using Result            = SearchResultsModel::Result;
 	using OnResultActivatedCb = std::function<void(const Result&)>;
 	using OnExitRequestedCb   = std::function<void()>;
+	using OnQueryChangedCb    = std::function<void(const wxString&)>;
 
 	explicit SearchResultsView(wxWindow* pParent);
 
@@ -78,13 +64,15 @@ public:
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
 	/* Programmatically set the search query (chips-mode, so each whitespace-
-	   separated token becomes its own chip) and recompute the results. */
+	   separated token becomes its own chip) and notify the controller. */
 	void SetQuery(const wxString& sQuery);
 
-	/* Re-run the current query against the TagManager catalog. Call this
-	   after the catalog changes externally (e.g. a file was added or
-	   removed) so the displayed results stay in sync. */
+	/* Re-notify the controller with the current query (e.g. after the catalog
+	   changed externally). */
 	void RefreshResults();
+
+	/* Render the supplied result rows into the list pane. */
+	void ShowResults(const std::vector<Result>& rResults);
 
 	/* Direct access to the embedded search bar - useful when the embedder
 	   wants to focus the input or hook additional callbacks. */
@@ -101,10 +89,15 @@ public:
 	   search bar and hide this view. */
 	void SetOnExitRequested(OnExitRequestedCb fn) { m_fnOnExit = std::move(fn); }
 
-private:
-	void OnQueryCommitted(const wxString& sFullQuery);
-	void Recompute(const wxString& sFullQuery);
+	/* Fired when the query string changes (commit, live typing, SetQuery,
+	   RefreshResults). The controller runs the model and calls ShowResults. */
+	void SetOnQueryChanged(OnQueryChangedCb fn) { m_fnOnQueryChanged = std::move(fn); }
 
+private:
+	void NotifyQueryChanged(const wxString& sFullQuery);
+	void ApplyQueryToSearchBar(const wxString& sQuery);
+
+	void OnQueryCommitted(const wxString& sFullQuery);
 	void OnResultSelected(wxCommandEvent& rEvent);
 	void OnExitClicked(wxCommandEvent& rEvent);
 
@@ -116,6 +109,7 @@ private:
 
 	OnResultActivatedCb   m_fnOnActivated;
 	OnExitRequestedCb     m_fnOnExit;
+	OnQueryChangedCb      m_fnOnQueryChanged;
 };
 
 #endif

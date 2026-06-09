@@ -25,6 +25,7 @@
     <ClCompile Include="src\AttributeViewerViewController.cpp" />
     <ClCompile Include="src\BaseView.cpp" />
     <ClCompile Include="src\CatalogView.cpp" />
+    <ClCompile Include="src\CatalogModel.cpp" />
     <ClCompile Include="src\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
     <ClCompile Include="src\Entity.c" />
@@ -45,8 +46,10 @@
     <ClCompile Include="src\FileViewerViewController.cpp" />
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
+    <ClCompile Include="src\ImageViewer.cpp" />
     <ClCompile Include="src\SearchEngine.cpp" />
     <ClCompile Include="src\SearchResultsView.cpp" />
+    <ClCompile Include="src\SearchResultsModel.cpp" />
     <ClCompile Include="src\SearchResultsViewController.cpp" />
     <ClCompile Include="src\Tag.c" />
     <ClCompile Include="src\TagCreationForm.cpp" />
@@ -69,6 +72,7 @@
     <ClInclude Include="src\AttributeViewerViewController.h" />
     <ClInclude Include="src\BaseView.h" />
     <ClInclude Include="src\CatalogView.h" />
+    <ClInclude Include="src\CatalogModel.h" />
     <ClInclude Include="src\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
     <ClInclude Include="src\Entity.h" />
@@ -94,6 +98,7 @@
     <ClInclude Include="src\SearchEngine.h" />
     <ClInclude Include="src\SearchFilter.h" />
     <ClInclude Include="src\SearchResultsView.h" />
+    <ClInclude Include="src\SearchResultsModel.h" />
     <ClInclude Include="src\SearchResultsViewController.h" />
     <ClInclude Include="src\SearchWidgets.h" />
     <ClInclude Include="src\Tag.h" />

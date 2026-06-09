@@ -4,16 +4,12 @@
 #include <wx/wx.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <vector>
 
 #include "ImageViewer.h"
 #include "FilterIconButton.h"
 #include "SearchWidgets.h"
 #include "SearchEngine.h"
-#include "TagManager.h"
-#include "HistoryManager.h"
-#include "DeepDanbooru.h"
 #include "UiIds.h"
 
 /* ========================================================================= */
@@ -74,23 +70,6 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	pPageNavSizer->Add(m_pNextPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, 5);
 	m_pRootSizer->Add(pPageNavSizer, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 	SetSizer(m_pRootSizer);
-
-	/* Startup: build thumbnails for every catalog file WITHOUT going through
-	   AddFile. AddFile is the user-driven add path - it re-saves to the DB,
-	   logs to NEW_FILES_FILEPATH, registers the file with the DeepDanbooru
-	   manager, and records a HistoryManager entry. None of those side
-	   effects belong here, where we are simply mirroring rows that the DB
-	   already contains. (Going through AddFile was why Undo was clickable
-	   on launch - every loaded file ended up on the history stack.) */
-	const std::vector<PFile>& catalog = TagManager::instance().files();
-	for (size_t i = 0; i < catalog.size(); ++i)
-	{
-		if (NULL != catalog[i])
-		{
-			CreateThumbnailFor(catalog[i]);
-		}
-	}
-	LayoutThumbnailGrid();
 
 	BuildInlineSearchBar();
 }
@@ -642,7 +621,7 @@ ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
 	return imageView;
 }
 
-void FilesPanel::RefreshThumbnailsFromCatalog()
+void FilesPanel::RefreshFromFiles(const std::vector<PFile>& rFiles)
 {
 	/* Selection is dropped first because the previously-selected File*
 	   may have been deleted by the catalog mutation that triggered this
@@ -659,12 +638,11 @@ void FilesPanel::RefreshThumbnailsFromCatalog()
 	}
 	m_Images.clear();
 
-	const std::vector<PFile>& catalog = TagManager::instance().files();
-	for (size_t i = 0; i < catalog.size(); ++i)
+	for (size_t i = 0; i < rFiles.size(); ++i)
 	{
-		if (NULL != catalog[i])
+		if (NULL != rFiles[i])
 		{
-			CreateThumbnailFor(catalog[i]);
+			CreateThumbnailFor(rFiles[i]);
 		}
 	}
 
@@ -713,38 +691,19 @@ bool FilesPanel::AddFile(PFile pFile)
 
 		SetSelectedImageViewer(imageView);
 
-		if (TagManager::instance().SaveFileToDatabase(pFile))
-		{
-			/* Record the addition only after the DB row exists (so the
-			   snapshot captures a valid file id, which Undo uses to look
-			   the file back up via TagManager::getFileById). */
-			HistoryManager::instance().RecordFileAdded(pFile);
-
-			// TODO: ideally a callback is used to notify the deepdanbooru manager that a new file was added.
-			// When a new file is added, want to remember it to a file so 
-			// that when a user wishes to train their deepdanbooru model 
-			// with their new files, it can be done so easily by reading 
-			// the file
-			FILE* pNewFilesTextFile = fopen(NEW_FILES_FILEPATH, "a");
-			if (NULL == pNewFilesTextFile)
-			{
-				wxLogError("Failed to open file: %s", NEW_FILES_FILEPATH);
-			}
-			else
-			{
-				fprintf(pNewFilesTextFile, "%s\n", pFile->GetFilePath().c_str());
-				fclose(pNewFilesTextFile);
-			}
-
-			// Also want to simply add this to a list in memory so that 
-			// we don't have to read from a file when training is to be done
-			CDeepDanbooruManager::instance().AddNewFile(pFile);
-		}
-
 		bAdded = true;
 	}
 
 	return bAdded;
+}
+
+PFile FilesPanel::GetSelectedFile() const
+{
+	if (NULL == m_pSelectedImageViewer)
+	{
+		return NULL;
+	}
+	return m_pSelectedImageViewer->GetFile();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -792,77 +751,6 @@ void FilesPanel::OnFilterIconClicked(wxCommandEvent& /*rEvent*/)
 	{
 		m_pInlineSearchBar->GetSearchCtrl()->SetFocus();
 	}
-}
-
-bool FilesPanel::RequestDeleteSelectedFile(wxWindow* dialogParent)
-{
-	bool bRemoved = false;
-
-	if (NULL != m_pSelectedImageViewer)
-	{
-		PFile pFile = m_pSelectedImageViewer->GetFile();
-		if (NULL == pFile)
-		{
-			wxLogWarning("Selected thumbnail has no file.");
-		}
-		else
-		{
-			const wxString pathMsg = wxString::FromUTF8(pFile->GetFilePath());
-			const wxString msg =
-				"Remove this file from the catalog?\n\n" + pathMsg +
-				"\n\nThe file row and all tag, attribute, and entity links for this file will be "
-				"removed from the database. Existing tags, attributes, and entities are not deleted.";
-			wxMessageDialog dlg(
-				dialogParent,
-				msg,
-				"Confirm remove file",
-				wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
-			);
-
-			if (dlg.ShowModal() == wxID_YES)
-			{
-				/* Snapshot up-front: by the time removeFile() runs, pFile
-				   has been deleted, so we can no longer read its links.
-				   The snapshot is only committed to history if both the
-				   DB delete and the in-memory unregister succeed. */
-				const FileSnapshot snap = HistoryManager::CaptureFile(pFile);
-
-				if (!TagManager::instance().DeleteFileFromDatabase(pFile))
-				{
-					wxLogError("Could not remove the file from the database.");
-				}
-				else
-				{
-					ImageViewer* pView = m_pSelectedImageViewer;
-					RemoveImageViewer(pView);
-
-					if (!TagManager::instance().removeFile(pFile))
-					{
-						wxLogError("Removed from database but failed to unregister the file in memory.");
-					}
-					else
-					{
-						HistoryManager::instance().RecordFileDeleted(snap);
-
-						if (m_Images.empty())
-						{
-							NotifySelectionChanged();
-						}
-						else
-						{
-							m_nCurrentPage = 0;
-							LayoutThumbnailGrid();
-							SetSelectedImageViewer(m_Images[0]);
-						}
-
-						bRemoved = true;
-					}
-				}
-			}
-		}
-	}
-
-	return bRemoved;
 }
 
 BEGIN_EVENT_TABLE(FilesPanel, wxPanel)

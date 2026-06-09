@@ -2,6 +2,7 @@
 
 #include <wx/wx.h>
 
+#include "CatalogModel.h"
 #include "CatalogView.h"
 #include "FilesPanel.h"
 #include "FileInfoPanel.h"
@@ -28,6 +29,12 @@ void CatalogViewController::Init()
 	m_pFilesPanel    = pCatalog->GetFilesPanel();
 	m_pFileInfoPanel = pCatalog->GetFileInfoPanel();
 
+	m_model.SetOnChanged(
+		[this]() {
+			RefreshFromModel();
+		}
+	);
+
 	if (NULL != m_pFilesPanel)
 	{
 		/* The FilesPanel fires this whenever its selection changes; the
@@ -44,11 +51,34 @@ void CatalogViewController::Init()
 				OnFileActivated(pFile);
 			}
 		);
+	}
 
-		/* Sync the info panel to whatever is selected right now, mirroring the
-		   immediate notification the old observer registration performed. */
+	RefreshFromModel();
+
+	if (NULL != m_pFilesPanel)
+	{
+		/* Sync the info panel to whatever is selected after the initial
+		   population (RefreshFromModel clears selection). */
 		OnFileSelectionChanged(m_pFilesPanel->GetSelectedImageViewer());
 	}
+}
+
+void CatalogViewController::RefreshFromModel()
+{
+	if (NULL != m_pFilesPanel)
+	{
+		m_pFilesPanel->RefreshFromFiles(m_model.Files());
+	}
+}
+
+PFile CatalogViewController::AddFile(const wxString& sPath)
+{
+	PFile pFile = m_model.AddFromPath(sPath);
+	if (NULL != pFile && NULL != m_pFilesPanel)
+	{
+		m_pFilesPanel->SelectFile(pFile);
+	}
+	return pFile;
 }
 
 void CatalogViewController::OnFileSelectionChanged(ImageViewer* pSelected)
@@ -79,6 +109,40 @@ void CatalogViewController::OnFileActivated(PFile pFile)
 	ViewManager::instance().RequestView(AppView::FileViewer, &args);
 }
 
+bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
+{
+	if (NULL == m_pFilesPanel)
+	{
+		return false;
+	}
+
+	PFile pFile = m_pFilesPanel->GetSelectedFile();
+	if (NULL == pFile)
+	{
+		wxLogWarning("No file selected for deletion.");
+		return false;
+	}
+
+	const wxString pathMsg = wxString::FromUTF8(pFile->GetFilePath());
+	const wxString msg =
+		"Remove this file from the catalog?\n\n" + pathMsg +
+		"\n\nThe file row and all tag, attribute, and entity links for this file will be "
+		"removed from the database. Existing tags, attributes, and entities are not deleted.";
+	wxMessageDialog dlg(
+		dialogParent,
+		msg,
+		"Confirm remove file",
+		wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
+	);
+
+	if (dlg.ShowModal() != wxID_YES)
+	{
+		return false;
+	}
+
+	return m_model.Remove(pFile);
+}
+
 bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)
 {
 	CatalogView* const pCatalog = GetView();
@@ -106,7 +170,7 @@ bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)
 	{
 		/* Top-level frame parents the confirmation dialog so it centers
 		   on the window rather than on this panel. */
-		return m_pFilesPanel->RequestDeleteSelectedFile(
+		return RequestDeleteSelectedFile(
 			wxGetTopLevelParent(pCatalog)
 		);
 	}

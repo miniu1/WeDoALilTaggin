@@ -17,6 +17,11 @@ class ImageViewer : public BaseView
 	DECLARE_DYNAMIC_CLASS(ImageViewer);
 
 private:
+	/* The File this thumbnail represents. Not used by ImageViewer's own
+	   rendering (which draws m_image); it exists so external code can map a
+	   thumbnail back to its File via GetFile() - e.g. FilesPanel (selection,
+	   double-click activation, search-filter matching, deletion) and
+	   CatalogViewController (driving the info panel). Non-owning. */
 	PFile    m_pFile;
 	wxImage  m_image;
 	wxBitmap bitmapImg;

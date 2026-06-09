@@ -9,7 +9,6 @@
 #include "FileInfoPanel.h"
 #include "CatalogViewController.h"
 #include "SearchWidgets.h" /* RainbowDivider */
-#include "TagManager.h"
 #include "File.h"
 
 namespace {
@@ -75,26 +74,19 @@ CatalogView::CatalogView(wxWindow* pParent)
 
 void CatalogView::AddFileFromPath(const wxString& sPath)
 {
-	if (sPath.empty())
+	CatalogViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		return;
-	}
-
-	File* pFile = new File();
-	pFile->SetFilePath(sPath.ToStdString());
-	// TODO: don't touch the global list here, ideally a callback is used to notify that a file was added.
-	TagManager::instance().addFile(pFile);
-	if (NULL != m_pFilesPanel)
-	{
-		m_pFilesPanel->AddFile(pFile);
+		pController->AddFile(sPath);
 	}
 }
 
 void CatalogView::RefreshThumbnails()
 {
-	if (NULL != m_pFilesPanel)
+	CatalogViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_pFilesPanel->RefreshThumbnailsFromCatalog();
+		pController->NotifyCatalogChanged();
 	}
 }
 

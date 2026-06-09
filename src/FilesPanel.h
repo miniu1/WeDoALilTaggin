@@ -50,17 +50,19 @@ public:
 	bool AddFile(PFile pFile);
 	bool DoesFileExist(const File* pFile);
 
-	/** Rebuilds the thumbnail grid from TagManager::files(). Used after
-	    Undo / Redo and any other catalog mutation that bypasses AddFile.
-	    Selection is dropped (the previously-selected File may have been
-	    deleted), and observers are notified so the file info panel
-	    reflects "no selection". */
-	void RefreshThumbnailsFromCatalog();
+	/** Rebuilds the thumbnail grid from the supplied file list. Used when the
+	    catalog changes (model refresh, Undo / Redo). Selection is dropped
+	    (the previously-selected File may have been deleted), and observers
+	    are notified so the file info panel reflects "no selection". */
+	void RefreshFromFiles(const std::vector<PFile>& rFiles);
 
 	/** At most one image viewer in this panel is selected; used for the highlight border. */
 	void SetSelectedImageViewer(ImageViewer* pViewer);
 
 	ImageViewer* GetSelectedImageViewer() const { return m_pSelectedImageViewer; }
+
+	/** The File backing the currently selected thumbnail, or NULL. */
+	PFile GetSelectedFile() const;
 
 	/** Select the thumbnail backing pFile, if it is currently on the
 	    visible (filtered + paginated) page. No-op when pFile is NULL or
@@ -86,9 +88,6 @@ public:
 	    of ViewManager. */
 	typedef std::function<void(PFile)> FileActivatedCb;
 	void SetOnFileActivated(const FileActivatedCb& cb) { m_onFileActivated = cb; }
-
-	/** Confirmation + DB unlink + TagManager/UI update. Uses dialogParent for the modal dialog. */
-	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 
 private:
 	/** Builds an ImageViewer for pFile, registers it with m_Images, and

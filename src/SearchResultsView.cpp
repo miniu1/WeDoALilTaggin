@@ -1,15 +1,7 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include "SearchResultsView.h"
 
-#include "Attribute.h"
-#include "Entity.h"
-#include "File.h"
-#include "Tag.h"
-
-#include "SearchEngine.h"
 #include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
-#include "TagManager.h"
 
 #include <wx/button.h>
 #include <wx/listbox.h>
@@ -17,35 +9,17 @@
 #include <wx/sizer.h>
 #include <wx/wx.h>
 
-#include <string>
-#include <vector>
-
 namespace {
 
-/* Match SearchEngine.cpp's logic: an Entity has no name field of its own,
-   so we treat the first contained tag's name as its display name. */
-std::string EntityDisplayName(PEntity pEntity)
-{
-	if (NULL == pEntity)
-	{
-		return std::string();
-	}
-	const std::vector<PTag>& rT = pEntity->getTags();
-	if (!rT.empty() && NULL != rT[0])
-	{
-		return rT[0]->getName();
-	}
-	return std::string();
-}
-
-const char* KindLabel(SearchResultsView::ResultKind kind)
+const char* KindLabel(SearchResultsModel::ResultKind kind)
 {
 	switch (kind)
 	{
-	case SearchResultsView::ResultKind::Tag:       return "Tag";
-	case SearchResultsView::ResultKind::Attribute: return "Attribute";
-	case SearchResultsView::ResultKind::Entity:    return "Entity";
-	case SearchResultsView::ResultKind::File:      return "File";
+	// TODO: ideally the view isn't including or using anything directly from the model.
+	case SearchResultsModel::ResultKind::Tag:        return "Tag";
+	case SearchResultsModel::ResultKind::Attribute:  return "Attribute";
+	case SearchResultsModel::ResultKind::Entity:     return "Entity";
+	case SearchResultsModel::ResultKind::File:       return "File";
 	}
 	return "";
 }
@@ -102,7 +76,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 	m_pSearchBar->GetSearchCtrl()->Bind(wxEVT_TEXT,
 		[this](wxCommandEvent& rEvent) {
 			rEvent.Skip();
-			OnQueryCommitted(m_pSearchBar->GetFullQuery());
+			NotifyQueryChanged(m_pSearchBar->GetFullQuery());
 		}
 	);
 
@@ -121,9 +95,6 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 	pOuter->Add(m_pExitBtn, 0, wxALIGN_LEFT | wxALL, 4);
 	pOuter->Add(pBody,      1, wxEXPAND);
 	SetSizer(pOuter);
-
-	/* Initial paint with empty results. */
-	Recompute(wxString());
 
 	SearchResultsViewController* const pController =
 		new SearchResultsViewController(this);
@@ -150,6 +121,45 @@ void SearchResultsView::SetQuery(const wxString& sQuery)
 		return;
 	}
 
+	ApplyQueryToSearchBar(sQuery);
+	NotifyQueryChanged(m_pSearchBar->GetFullQuery());
+}
+
+void SearchResultsView::RefreshResults()
+{
+	if (NULL == m_pSearchBar)
+	{
+		return;
+	}
+	NotifyQueryChanged(m_pSearchBar->GetFullQuery());
+}
+
+void SearchResultsView::ShowResults(const std::vector<Result>& rResults)
+{
+	m_pResultsList->Clear();
+	m_results = rResults;
+
+	for (size_t i = 0; i < m_results.size(); ++i)
+	{
+		const Result& r = m_results[i];
+		const wxString sLabel = wxString::Format(wxT("%s: %s"),
+			KindLabel(r.kind),
+			wxString::FromUTF8(r.sLabel.c_str())
+		);
+		m_pResultsList->Append(sLabel);
+	}
+}
+
+void SearchResultsView::NotifyQueryChanged(const wxString& sFullQuery)
+{
+	if (m_fnOnQueryChanged)
+	{
+		m_fnOnQueryChanged(sFullQuery);
+	}
+}
+
+void SearchResultsView::ApplyQueryToSearchBar(const wxString& sQuery)
+{
 	/* Reset the bar then push each whitespace-separated token in as a
 	   chip so the user can edit individual terms afterwards. Quoted
 	   substrings are preserved as a single chip via the same tokenizer
@@ -182,22 +192,11 @@ void SearchResultsView::SetQuery(const wxString& sQuery)
 	{
 		m_pSearchBar->AddChipFromToken(sCur);
 	}
-
-	Recompute(m_pSearchBar->GetFullQuery());
-}
-
-void SearchResultsView::RefreshResults()
-{
-	if (NULL == m_pSearchBar)
-	{
-		return;
-	}
-	Recompute(m_pSearchBar->GetFullQuery());
 }
 
 void SearchResultsView::OnQueryCommitted(const wxString& sFullQuery)
 {
-	Recompute(sFullQuery);
+	NotifyQueryChanged(sFullQuery);
 }
 
 void SearchResultsView::OnResultSelected(wxCommandEvent& rEvent)
@@ -219,78 +218,5 @@ void SearchResultsView::OnExitClicked(wxCommandEvent& rEvent)
 	if (m_fnOnExit)
 	{
 		m_fnOnExit();
-	}
-}
-
-void SearchResultsView::Recompute(const wxString& sFullQuery)
-{
-	m_pResultsList->Clear();
-	m_results.clear();
-
-	if (sFullQuery.IsEmpty())
-	{
-		return;
-	}
-
-	/* FindAll, not ParseQuery: ParseQuery resolves each auto-namespaced
-	   token into one bucket and stops, which makes it unsuitable for a
-	   "show me everything related to this query" view. FindAll instead
-	   surfaces every catalog item whose name matches any token, plus
-	   every file that matches by name or association. */
-	const SearchEngine::FindAllResult all = SearchEngine::FindAll(sFullQuery);
-
-	/* Append one row + its underlying record. The visible label is
-	   "<Kind>: <name>" so a single flat list still tells the user what
-	   kind of thing each result is. */
-	auto Push = [this](ResultKind kind, const std::string& sName,
-		PTag pTag, PAttr pAttr, PEntity pEntity, PFile pFile)
-	{
-		if (sName.empty()) return;
-
-		Result r;
-		r.kind    = kind;
-		r.sLabel  = sName;
-		r.pTag    = pTag;
-		r.pAttr   = pAttr;
-		r.pEntity = pEntity;
-		r.pFile   = pFile;
-		m_results.push_back(r);
-
-		const wxString sLabel = wxString::Format(wxT("%s: %s"),
-			KindLabel(kind),
-			wxString::FromUTF8(sName.c_str())
-		);
-		m_pResultsList->Append(sLabel);
-	};
-
-	for (size_t i = 0; i < all.tags.size(); ++i)
-	{
-		if (NULL == all.tags[i]) continue;
-		Push(ResultKind::Tag, all.tags[i]->getName(),
-			all.tags[i], NULL, NULL, NULL);
-	}
-
-	for (size_t i = 0; i < all.attrs.size(); ++i)
-	{
-		if (NULL == all.attrs[i]) continue;
-		PTag pName = all.attrs[i]->getName();
-		if (NULL == pName) continue;
-		Push(ResultKind::Attribute, pName->getName(),
-			NULL, all.attrs[i], NULL, NULL);
-	}
-
-	for (size_t i = 0; i < all.entities.size(); ++i)
-	{
-		Push(ResultKind::Entity, EntityDisplayName(all.entities[i]),
-			NULL, NULL, all.entities[i], NULL);
-	}
-
-	for (size_t i = 0; i < all.files.size(); ++i)
-	{
-		if (NULL == all.files[i]) continue;
-		/* Display the basename (with extension) so the user can tell
-		   apart files that share a stem ("cat.png" vs "cat.jpg"). */
-		Push(ResultKind::File, all.files[i]->GetBaseName(),
-			NULL, NULL, NULL, all.files[i]);
 	}
 }

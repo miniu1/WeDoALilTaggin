@@ -27,14 +27,20 @@ void SearchResultsViewController::Init()
 		}
 	);
 
+	pResultsView->SetOnQueryChanged(
+		[this](const wxString& sQuery) {
+			RunQuery(sQuery);
+		}
+	);
+
 	pResultsView->SetOnResultActivated(
-		[this](const SearchResultsView::Result& r) {
+		[this](const SearchResultsModel::Result& r) {
 			/* Every row kind drills into its own read-only detail view, pushed
 			   on top of these results. OK in the detail view pops back here.
 			   Exactly one pointer on the Result is non-NULL for a given kind. */
 			switch (r.kind)
 			{
-			case SearchResultsView::ResultKind::Tag:
+			case SearchResultsModel::ResultKind::Tag:
 				if (NULL != r.pTag)
 				{
 					TagViewerArgs args;
@@ -43,7 +49,7 @@ void SearchResultsViewController::Init()
 				}
 				break;
 
-			case SearchResultsView::ResultKind::Attribute:
+			case SearchResultsModel::ResultKind::Attribute:
 				if (NULL != r.pAttr)
 				{
 					AttributeViewerArgs args;
@@ -52,7 +58,7 @@ void SearchResultsViewController::Init()
 				}
 				break;
 
-			case SearchResultsView::ResultKind::Entity:
+			case SearchResultsModel::ResultKind::Entity:
 				if (NULL != r.pEntity)
 				{
 					EntityViewerArgs args;
@@ -61,7 +67,7 @@ void SearchResultsViewController::Init()
 				}
 				break;
 
-			case SearchResultsView::ResultKind::File:
+			case SearchResultsModel::ResultKind::File:
 				if (NULL != r.pFile)
 				{
 					FileViewerArgs args;
@@ -72,4 +78,19 @@ void SearchResultsViewController::Init()
 			}
 		}
 	);
+
+	RunQuery(wxString());
+}
+
+void SearchResultsViewController::RunQuery(const wxString& sQuery)
+{
+	SearchResultsView* const pResultsView = GetView();
+	if (NULL == pResultsView)
+	{
+		return;
+	}
+
+	m_model.SetQuery(sQuery);
+	m_model.Run();
+	pResultsView->ShowResults(m_model.Results());
 }

@@ -3,9 +3,12 @@
 
 #include "ViewController.h"
 
+#include "CatalogModel.h"
 #include "File.h"
 
 class wxKeyEvent;
+class wxString;
+class wxWindow;
 
 class CatalogView;
 class FilesPanel;
@@ -33,6 +36,15 @@ public:
 	   then sync the info panel to the current selection. */
 	void Init() override;
 
+	/* Rebuild the files panel from the model's current file list. */
+	void RefreshFromModel();
+
+	/* Add a file from disk path via the model, then select it in the panel. */
+	PFile AddFile(const wxString& sPath);
+
+	/* Notify the model that the catalog changed externally (e.g. Undo/Redo). */
+	void NotifyCatalogChanged() { m_model.NotifyChanged(); }
+
 	/* Catalog-specific keyboard handling (Delete + arrow navigation).
 	   Invoked from CatalogView::HandleCharHook (frame wxEVT_CHAR_HOOK).
 	   Returns true when the key was consumed (caller should not Skip()).
@@ -47,7 +59,11 @@ private:
 	/* Routes a FilesPanel double-click to FileViewerView via ViewManager. */
 	void OnFileActivated(PFile pFile);
 
-	FilesPanel*    m_pFilesPanel;
+	/* Confirmation dialog + model removal for the selected file. */
+	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
+
+	CatalogModel     m_model;
+	FilesPanel*      m_pFilesPanel;
 	FileInfoPanel* m_pFileInfoPanel;
 };
 

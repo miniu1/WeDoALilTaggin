@@ -1161,8 +1161,11 @@ bool TagManager::DoesEntityExistInDatabase(PEntity pEntity)
 	}
 	else
 	{
-		const std::string sSelectEntity = "SELECT * FROM entities "
-			"WHERE id = '" + std::to_string(pEntity->GetId()) + "';";
+		/* The entity id is bound rather than concatenated so the query text
+		   stays constant regardless of the id value (parameterized like the
+		   other lookups in this file). */
+		static const char szSelectEntity[] = "SELECT id FROM entities WHERE id = ?;";
+		const int nEntityId = static_cast<int>(pEntity->GetId());
 		sqlite3_stmt* pSelectStatement = NULL;
 		int nSqlRet = SQLITE_ERROR;
 		if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pDatabase) != SQLITE_OK)
@@ -1173,9 +1176,13 @@ bool TagManager::DoesEntityExistInDatabase(PEntity pEntity)
 			);
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pDatabase,
-			sSelectEntity.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+			szSelectEntity, -1, &pSelectStatement, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare sql statement: [%s] | Error code = %d", sSelectEntity, nSqlRet);
+			wxLogError("Failed to prepare sql statement: [%s] | Error code = %d", szSelectEntity, nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_bind_int(pSelectStatement, 1, nEntityId)) != SQLITE_OK)
+		{
+			wxLogError("Failed to bind entity id: %d", nSqlRet);
 		}
 		else if (((nSqlRet = sqlite3_step(pSelectStatement)) != SQLITE_DONE) && (nSqlRet != SQLITE_ROW))
 		{

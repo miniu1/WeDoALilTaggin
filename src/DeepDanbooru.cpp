@@ -247,7 +247,11 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 	   INSERT branch below splits it again to populate `file_ext`. */
 	const string sFileName     = pFile->GetBaseName();
 	const string sFileNameOnly = pFile->GetFileName();
-	const string sSqlStatement = "SELECT * FROM posts WHERE md5 = '" + sFileNameOnly + "';";
+	/* All user-controlled values (file name, extension, tag names) are bound
+	   via sqlite3_bind_*() rather than concatenated into the SQL text, so a
+	   name/tag containing a quote cannot break out of a literal or inject
+	   additional statements. */
+	const char* const pszSelectSql = "SELECT * FROM posts WHERE md5 = ?;";
 	struct sqlite3_stmt* pSelectStatement = NULL;
 	int nRet = RET_OK;
 	if (sqlite3_open(DEEPDANBOORU_DATABASE_FILEPATH, &pDeepDanbooruDb) != SQLITE_OK)
@@ -258,12 +262,14 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 			DEEPDANBOORU_DATABASE_FILEPATH
 		);
 	}
-	else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, sSqlStatement.c_str(), -1, &pSelectStatement, NULL)) != SQLITE_OK)
+	else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, pszSelectSql, -1, &pSelectStatement, NULL)) != SQLITE_OK)
 	{
 		fprintf(stderr, "DeepDanbooru: Failed to prepare sql statement: %d\n", nRet);
 	}
 	else
 	{
+		sqlite3_bind_text(pSelectStatement, 1, sFileNameOnly.c_str(), -1, SQLITE_TRANSIENT);
+
 		// Concatenate all tags into a single string
 		// This is needed because the deepdanbooru database
 		// requires all tags to be entered as a single string,
@@ -279,17 +285,24 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 
 		if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
 		{
-			const string sUpdateStatement = "UPDATE posts "
-				"SET tag_string = tag_string + ' " + sAllNewTags
-				 + "' WHERE md5 = '" + sFileNameOnly + "';";
-			fprintf(stderr, "DeepDanbooru: Record found\n");
-			sqlite3_exec(
-				pDeepDanbooruDb,
-				sUpdateStatement.c_str(),
-				NULL,
-				NULL,
-				NULL
-			);
+			/* Preserves the original tag_string + <value> expression; only
+			   the appended value and the md5 filter are bound. */
+			const char* const pszUpdateSql =
+				"UPDATE posts SET tag_string = tag_string + ? WHERE md5 = ?;";
+			struct sqlite3_stmt* pUpdateStatement = NULL;
+			if (sqlite3_prepare_v2(pDeepDanbooruDb, pszUpdateSql, -1, &pUpdateStatement, NULL) == SQLITE_OK)
+			{
+				const string sTagValue = " " + sAllNewTags;
+				sqlite3_bind_text(pUpdateStatement, 1, sTagValue.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_bind_text(pUpdateStatement, 2, sFileNameOnly.c_str(), -1, SQLITE_TRANSIENT);
+				fprintf(stderr, "DeepDanbooru: Record found\n");
+				sqlite3_step(pUpdateStatement);
+			}
+			else
+			{
+				fprintf(stderr, "DeepDanbooru: Failed to prepare update statement\n");
+			}
+			sqlite3_finalize(pUpdateStatement);
 		}
 		else
 		{
@@ -299,17 +312,23 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 			const string sFileExtOnly = sFileName.substr(
 				sFileName.rfind(".") + 1
 			);
-			const string sInsertStatement = "INSERT INTO posts "
+			const char* const pszInsertSql =
+				"INSERT INTO posts "
 				"(md5, file_ext, tag_string, tag_count_general) VALUES "
-				"('" + sFileNameOnly + "', '" + sFileExtOnly + "', '" +
-				sAllNewTags + "', '1');";
-			sqlite3_exec(
-				pDeepDanbooruDb,
-				sInsertStatement.c_str(),
-				NULL,
-				NULL,
-				NULL
-			);
+				"(?, ?, ?, '1');";
+			struct sqlite3_stmt* pInsertStatement = NULL;
+			if (sqlite3_prepare_v2(pDeepDanbooruDb, pszInsertSql, -1, &pInsertStatement, NULL) == SQLITE_OK)
+			{
+				sqlite3_bind_text(pInsertStatement, 1, sFileNameOnly.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_bind_text(pInsertStatement, 2, sFileExtOnly.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_bind_text(pInsertStatement, 3, sAllNewTags.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_step(pInsertStatement);
+			}
+			else
+			{
+				fprintf(stderr, "DeepDanbooru: Failed to prepare insert statement\n");
+			}
+			sqlite3_finalize(pInsertStatement);
 		}
 	}
 

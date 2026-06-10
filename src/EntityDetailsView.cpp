@@ -1,6 +1,6 @@
-#include "EntityViewerView.h"
+#include "EntityDetailsView.h"
 
-#include "EntityViewerViewController.h"
+#include "EntityDetailsViewController.h"
 #include "EntityJson.h"
 
 #include <wx/button.h>
@@ -9,8 +9,8 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-EntityViewerView::EntityViewerView(wxWindow* pParent, PEntity pEntity)
-	: Base(pParent, AppView::EntityViewer),
+EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
+	: Base(pParent, AppView::EntityDetails),
 	  m_pEntity(pEntity),
 	  m_pJsonText(NULL),
 	  m_pOkBtn(NULL)
@@ -36,20 +36,20 @@ EntityViewerView::EntityViewerView(wxWindow* pParent, PEntity pEntity)
 	SetSizer(pRootSizer);
 	Layout();
 
-	m_pOkBtn->Bind(wxEVT_BUTTON, &EntityViewerView::OnOkClicked, this);
+	m_pOkBtn->Bind(wxEVT_BUTTON, &EntityDetailsView::OnOkClicked, this);
 
 	UpdateJson();
 
-	EntityViewerViewController* const pController =
-		new EntityViewerViewController(this);
+	EntityDetailsViewController* const pController =
+		new EntityDetailsViewController(this);
 	SetController(pController);
 	pController->Init();
 }
 
-void EntityViewerView::Activate(const ViewArgs* pArgs)
+void EntityDetailsView::Activate(const ViewArgs* pArgs)
 {
-	const EntityViewerArgs* const pEntityArgs =
-		dynamic_cast<const EntityViewerArgs*>(pArgs);
+	const EntityDetailsArgs* const pEntityArgs =
+		dynamic_cast<const EntityDetailsArgs*>(pArgs);
 	if (NULL != pEntityArgs)
 	{
 		SetEntity(pEntityArgs->pEntity);
@@ -57,13 +57,13 @@ void EntityViewerView::Activate(const ViewArgs* pArgs)
 	BaseView::Activate(pArgs);
 }
 
-void EntityViewerView::SetEntity(PEntity pEntity)
+void EntityDetailsView::SetEntity(PEntity pEntity)
 {
 	m_pEntity = pEntity;
 	UpdateJson();
 }
 
-void EntityViewerView::UpdateJson()
+void EntityDetailsView::UpdateJson()
 {
 	if (NULL == m_pJsonText)
 	{
@@ -73,7 +73,7 @@ void EntityViewerView::UpdateJson()
 	m_pJsonText->SetValue(wxString::FromUTF8(sJson.c_str()));
 }
 
-void EntityViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
+void EntityDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
 	Dismiss();
 }

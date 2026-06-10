@@ -1,6 +1,6 @@
-#include "FileViewerView.h"
+#include "FileDetailsView.h"
 
-#include "FileViewerViewController.h"
+#include "FileDetailsViewController.h"
 #include "EntityJson.h"
 #include "ImageViewer.h"
 
@@ -10,8 +10,8 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-FileViewerView::FileViewerView(wxWindow* pParent, PFile pFile)
-	: Base(pParent, AppView::FileViewer),
+FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
+	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
 	  m_pImage(NULL),
 	  m_pJsonText(NULL),
@@ -45,20 +45,20 @@ FileViewerView::FileViewerView(wxWindow* pParent, PFile pFile)
 	SetSizer(pRootSizer);
 	Layout();
 
-	m_pOkBtn->Bind(wxEVT_BUTTON, &FileViewerView::OnOkClicked, this);
+	m_pOkBtn->Bind(wxEVT_BUTTON, &FileDetailsView::OnOkClicked, this);
 
 	UpdateContent();
 
-	FileViewerViewController* const pController =
-		new FileViewerViewController(this);
+	FileDetailsViewController* const pController =
+		new FileDetailsViewController(this);
 	SetController(pController);
 	pController->Init();
 }
 
-void FileViewerView::Activate(const ViewArgs* pArgs)
+void FileDetailsView::Activate(const ViewArgs* pArgs)
 {
-	const FileViewerArgs* const pFileArgs =
-		dynamic_cast<const FileViewerArgs*>(pArgs);
+	const FileDetailsArgs* const pFileArgs =
+		dynamic_cast<const FileDetailsArgs*>(pArgs);
 	if (NULL != pFileArgs)
 	{
 		SetFile(pFileArgs->pFile);
@@ -66,13 +66,13 @@ void FileViewerView::Activate(const ViewArgs* pArgs)
 	BaseView::Activate(pArgs);
 }
 
-void FileViewerView::SetFile(PFile pFile)
+void FileDetailsView::SetFile(PFile pFile)
 {
 	m_pFile = pFile;
 	UpdateContent();
 }
 
-void FileViewerView::UpdateContent()
+void FileDetailsView::UpdateContent()
 {
 	/* JSON column. */
 	if (NULL != m_pJsonText)
@@ -97,7 +97,7 @@ void FileViewerView::UpdateContent()
 	}
 }
 
-void FileViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
+void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
 	Dismiss();
 }

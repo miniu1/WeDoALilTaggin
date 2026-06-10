@@ -1,15 +1,15 @@
-#include "TagViewerView.h"
+#include "TagDetailsView.h"
 
 #include "Tag.h"
-#include "TagViewerViewController.h"
+#include "TagDetailsViewController.h"
 
 #include <wx/button.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 #include <wx/wx.h>
 
-TagViewerView::TagViewerView(wxWindow* pParent, PTag pTag)
-	: Base(pParent, AppView::TagViewer),
+TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
+	: Base(pParent, AppView::TagDetails),
 	  m_pTag(pTag),
 	  m_pTagLabel(NULL),
 	  m_pModifyBtn(NULL),
@@ -44,24 +44,24 @@ TagViewerView::TagViewerView(wxWindow* pParent, PTag pTag)
 	SetSizer(pRootSizer);
 	Layout();
 
-	m_pModifyBtn->Bind(wxEVT_BUTTON, &TagViewerView::OnModifyClicked, this);
-	m_pDeleteBtn->Bind(wxEVT_BUTTON, &TagViewerView::OnDeleteClicked, this);
-	m_pOkBtn->Bind(wxEVT_BUTTON, &TagViewerView::OnOkClicked, this);
+	m_pModifyBtn->Bind(wxEVT_BUTTON, &TagDetailsView::OnModifyClicked, this);
+	m_pDeleteBtn->Bind(wxEVT_BUTTON, &TagDetailsView::OnDeleteClicked, this);
+	m_pOkBtn->Bind(wxEVT_BUTTON, &TagDetailsView::OnOkClicked, this);
 
 	UpdateTagLabel();
 
-	TagViewerViewController* const pController = new TagViewerViewController(this);
+	TagDetailsViewController* const pController = new TagDetailsViewController(this);
 	SetController(pController);
 	pController->Init();
 }
 
-void TagViewerView::Activate(const ViewArgs* pArgs)
+void TagDetailsView::Activate(const ViewArgs* pArgs)
 {
 	/* Pick up the tag to display from the activation payload (when supplied).
 	   A NULL payload re-shows the view with whatever tag it already holds,
 	   so returning to this view without re-specifying the tag is harmless. */
-	const TagViewerArgs* const pTagArgs =
-		dynamic_cast<const TagViewerArgs*>(pArgs);
+	const TagDetailsArgs* const pTagArgs =
+		dynamic_cast<const TagDetailsArgs*>(pArgs);
 	if (NULL != pTagArgs)
 	{
 		SetTag(pTagArgs->pTag);
@@ -69,13 +69,13 @@ void TagViewerView::Activate(const ViewArgs* pArgs)
 	BaseView::Activate(pArgs);
 }
 
-void TagViewerView::SetTag(PTag pTag)
+void TagDetailsView::SetTag(PTag pTag)
 {
 	m_pTag = pTag;
 	UpdateTagLabel();
 }
 
-void TagViewerView::UpdateTagLabel()
+void TagDetailsView::UpdateTagLabel()
 {
 	if (NULL == m_pTagLabel)
 	{
@@ -93,7 +93,7 @@ void TagViewerView::UpdateTagLabel()
 	Layout();
 }
 
-void TagViewerView::OnModifyClicked(wxCommandEvent& /*rEvent*/)
+void TagDetailsView::OnModifyClicked(wxCommandEvent& /*rEvent*/)
 {
 	if (m_fnOnModify)
 	{
@@ -101,7 +101,7 @@ void TagViewerView::OnModifyClicked(wxCommandEvent& /*rEvent*/)
 	}
 }
 
-void TagViewerView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
+void TagDetailsView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
 {
 	if (m_fnOnDelete)
 	{
@@ -109,7 +109,7 @@ void TagViewerView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
 	}
 }
 
-void TagViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
+void TagDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
 	Dismiss();
 }

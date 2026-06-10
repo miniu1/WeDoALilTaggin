@@ -12,10 +12,10 @@ class BaseView;
 class CatalogView;
 class LibraryView;
 class SearchResultsView;
-class TagViewerView;
-class AttributeViewerView;
-class EntityViewerView;
-class FileViewerView;
+class TagDetailsView;
+class AttributeDetailsView;
+class EntityDetailsView;
+class FileDetailsView;
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */
@@ -56,13 +56,13 @@ public:
 
 	/* Typed accessors for frame code that needs concrete view behaviour
 	   (drop target, file selection, thumbnail refresh, ...). */
-	CatalogView*         GetCatalogView()         const { return m_pCatalogView; }
-	LibraryView*         GetLibraryView()         const { return m_pLibraryView; }
-	SearchResultsView*   GetSearchResultsView()   const { return m_pResultsView; }
-	TagViewerView*       GetTagViewerView()       const { return m_pTagViewerView; }
-	AttributeViewerView* GetAttributeViewerView() const { return m_pAttrViewerView; }
-	EntityViewerView*    GetEntityViewerView()    const { return m_pEntityViewerView; }
-	FileViewerView*      GetFileViewerView()      const { return m_pFileViewerView; }
+	CatalogView*          GetCatalogView()         const { return m_pCatalogView; }
+	LibraryView*          GetLibraryView()         const { return m_pLibraryView; }
+	SearchResultsView*    GetSearchResultsView()   const { return m_pResultsView; }
+	TagDetailsView*       GetTagDetailsView()       const { return m_pTagDetailsView; }
+	AttributeDetailsView* GetAttributeDetailsView() const { return m_pAttrDetailsView; }
+	EntityDetailsView*    GetEntityDetailsView()    const { return m_pEntityDetailsView; }
+	FileDetailsView*      GetFileDetailsView()      const { return m_pFileDetailsView; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
 	   any view-specific payload). Used by ViewManager. No-op for unknown id. */
@@ -73,15 +73,15 @@ public:
 	void HideView(AppView view);
 
 private:
-	wxWindow*            m_pParent;       /* non-owning; parent of every view  */
-	wxSizer*             m_pContentSizer; /* owned by the parent's sizer tree   */
-	CatalogView*         m_pCatalogView;
-	LibraryView*         m_pLibraryView;
-	SearchResultsView*   m_pResultsView;
-	TagViewerView*       m_pTagViewerView;
-	AttributeViewerView* m_pAttrViewerView;
-	EntityViewerView*    m_pEntityViewerView;
-	FileViewerView*      m_pFileViewerView;
+	wxWindow*             m_pParent;       /* non-owning; parent of every view  */
+	wxSizer*              m_pContentSizer; /* owned by the parent's sizer tree   */
+	CatalogView*          m_pCatalogView;
+	LibraryView*          m_pLibraryView;
+	SearchResultsView*    m_pResultsView;
+	TagDetailsView*       m_pTagDetailsView;
+	AttributeDetailsView* m_pAttrDetailsView;
+	EntityDetailsView*    m_pEntityDetailsView;
+	FileDetailsView*      m_pFileDetailsView;
 };
 
 #endif // VIEW_LAYOUT_H

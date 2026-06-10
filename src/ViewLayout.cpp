@@ -6,10 +6,10 @@
 #include "CatalogView.h"
 #include "LibraryView.h"
 #include "SearchResultsView.h"
-#include "TagViewerView.h"
-#include "AttributeViewerView.h"
-#include "EntityViewerView.h"
-#include "FileViewerView.h"
+#include "TagDetailsView.h"
+#include "AttributeDetailsView.h"
+#include "EntityDetailsView.h"
+#include "FileDetailsView.h"
 #include "ViewFactory.h"
 
 ViewLayout::ViewLayout(wxWindow* pParent)
@@ -18,10 +18,10 @@ ViewLayout::ViewLayout(wxWindow* pParent)
 	  m_pCatalogView(NULL),
 	  m_pLibraryView(NULL),
 	  m_pResultsView(NULL),
-	  m_pTagViewerView(NULL),
-	  m_pAttrViewerView(NULL),
-	  m_pEntityViewerView(NULL),
-	  m_pFileViewerView(NULL)
+	  m_pTagDetailsView(NULL),
+	  m_pAttrDetailsView(NULL),
+	  m_pEntityDetailsView(NULL),
+	  m_pFileDetailsView(NULL)
 {
 }
 
@@ -42,14 +42,14 @@ void ViewLayout::Init()
 		static_cast<LibraryView*>(ViewFactory::Create(AppView::Library, m_pParent));
 	m_pResultsView =
 		static_cast<SearchResultsView*>(ViewFactory::Create(AppView::SearchResults, m_pParent));
-	m_pTagViewerView =
-		static_cast<TagViewerView*>(ViewFactory::Create(AppView::TagViewer, m_pParent));
-	m_pAttrViewerView =
-		static_cast<AttributeViewerView*>(ViewFactory::Create(AppView::AttributeViewer, m_pParent));
-	m_pEntityViewerView =
-		static_cast<EntityViewerView*>(ViewFactory::Create(AppView::EntityViewer, m_pParent));
-	m_pFileViewerView =
-		static_cast<FileViewerView*>(ViewFactory::Create(AppView::FileViewer, m_pParent));
+	m_pTagDetailsView =
+		static_cast<TagDetailsView*>(ViewFactory::Create(AppView::TagDetails, m_pParent));
+	m_pAttrDetailsView =
+		static_cast<AttributeDetailsView*>(ViewFactory::Create(AppView::AttributeDetails, m_pParent));
+	m_pEntityDetailsView =
+		static_cast<EntityDetailsView*>(ViewFactory::Create(AppView::EntityDetails, m_pParent));
+	m_pFileDetailsView =
+		static_cast<FileDetailsView*>(ViewFactory::Create(AppView::FileDetails, m_pParent));
 
 	/* All views share a single sizer slot; only one is shown at a time. */
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
@@ -65,21 +65,21 @@ void ViewLayout::Init()
 	{
 		m_pContentSizer->Add(m_pResultsView, 1, wxEXPAND);
 	}
-	if (NULL != m_pTagViewerView)
+	if (NULL != m_pTagDetailsView)
 	{
-		m_pContentSizer->Add(m_pTagViewerView, 1, wxEXPAND);
+		m_pContentSizer->Add(m_pTagDetailsView, 1, wxEXPAND);
 	}
-	if (NULL != m_pAttrViewerView)
+	if (NULL != m_pAttrDetailsView)
 	{
-		m_pContentSizer->Add(m_pAttrViewerView, 1, wxEXPAND);
+		m_pContentSizer->Add(m_pAttrDetailsView, 1, wxEXPAND);
 	}
-	if (NULL != m_pEntityViewerView)
+	if (NULL != m_pEntityDetailsView)
 	{
-		m_pContentSizer->Add(m_pEntityViewerView, 1, wxEXPAND);
+		m_pContentSizer->Add(m_pEntityDetailsView, 1, wxEXPAND);
 	}
-	if (NULL != m_pFileViewerView)
+	if (NULL != m_pFileDetailsView)
 	{
-		m_pContentSizer->Add(m_pFileViewerView, 1, wxEXPAND);
+		m_pContentSizer->Add(m_pFileDetailsView, 1, wxEXPAND);
 	}
 
 	/* Start everything hidden; the ViewManager shows the default view
@@ -96,21 +96,21 @@ void ViewLayout::Init()
 	{
 		m_pResultsView->Hide();
 	}
-	if (NULL != m_pTagViewerView)
+	if (NULL != m_pTagDetailsView)
 	{
-		m_pTagViewerView->Hide();
+		m_pTagDetailsView->Hide();
 	}
-	if (NULL != m_pAttrViewerView)
+	if (NULL != m_pAttrDetailsView)
 	{
-		m_pAttrViewerView->Hide();
+		m_pAttrDetailsView->Hide();
 	}
-	if (NULL != m_pEntityViewerView)
+	if (NULL != m_pEntityDetailsView)
 	{
-		m_pEntityViewerView->Hide();
+		m_pEntityDetailsView->Hide();
 	}
-	if (NULL != m_pFileViewerView)
+	if (NULL != m_pFileDetailsView)
 	{
-		m_pFileViewerView->Hide();
+		m_pFileDetailsView->Hide();
 	}
 }
 
@@ -121,10 +121,10 @@ BaseView* ViewLayout::GetView(AppView view) const
 	case AppView::Catalog:         return m_pCatalogView;
 	case AppView::Library:         return m_pLibraryView;
 	case AppView::SearchResults:   return m_pResultsView;
-	case AppView::TagViewer:       return m_pTagViewerView;
-	case AppView::AttributeViewer: return m_pAttrViewerView;
-	case AppView::EntityViewer:    return m_pEntityViewerView;
-	case AppView::FileViewer:      return m_pFileViewerView;
+	case AppView::TagDetails:       return m_pTagDetailsView;
+	case AppView::AttributeDetails: return m_pAttrDetailsView;
+	case AppView::EntityDetails:    return m_pEntityDetailsView;
+	case AppView::FileDetails:      return m_pFileDetailsView;
 	}
 	return NULL;
 }

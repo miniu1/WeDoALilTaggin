@@ -4,10 +4,10 @@
 #include "CatalogView.h"
 #include "LibraryView.h"
 #include "SearchResultsView.h"
-#include "TagViewerView.h"
-#include "AttributeViewerView.h"
-#include "EntityViewerView.h"
-#include "FileViewerView.h"
+#include "TagDetailsView.h"
+#include "AttributeDetailsView.h"
+#include "EntityDetailsView.h"
+#include "FileDetailsView.h"
 
 BaseView* ViewFactory::Create(AppView view, wxWindow* pParent)
 {
@@ -16,10 +16,10 @@ BaseView* ViewFactory::Create(AppView view, wxWindow* pParent)
 	case AppView::Catalog:         return new CatalogView(pParent);
 	case AppView::Library:         return new LibraryView(pParent);
 	case AppView::SearchResults:   return new SearchResultsView(pParent);
-	case AppView::TagViewer:       return new TagViewerView(pParent);
-	case AppView::AttributeViewer: return new AttributeViewerView(pParent);
-	case AppView::EntityViewer:    return new EntityViewerView(pParent);
-	case AppView::FileViewer:      return new FileViewerView(pParent);
+	case AppView::TagDetails:        return new TagDetailsView(pParent);
+	case AppView::AttributeDetails:  return new AttributeDetailsView(pParent);
+	case AppView::EntityDetails:     return new EntityDetailsView(pParent);
+	case AppView::FileDetails:       return new FileDetailsView(pParent);
 	}
 	return NULL;
 }

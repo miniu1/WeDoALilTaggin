@@ -56,7 +56,7 @@ private:
 	   is NULL when the selection was cleared. */
 	void OnFileSelectionChanged(ImageViewer* pSelected);
 
-	/* Routes a FilesPanel double-click to FileViewerView via ViewManager. */
+	/* Routes a FilesPanel double-click to FileDetailsView via ViewManager. */
 	void OnFileActivated(PFile pFile);
 
 	/* Confirmation dialog + model removal for the selected file. */

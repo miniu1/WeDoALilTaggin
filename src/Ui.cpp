@@ -52,7 +52,7 @@
 #include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
 #include "TagManager.h"
-#include "TagViewerView.h"
+#include "TagDetailsView.h"
 #include "ViewManager.h"
 #include "ViewLayout.h"
 
@@ -430,10 +430,10 @@ private:
 	void OnUpdateUndo        (wxUpdateUIEvent& rEvent);
 	void OnUpdateRedo        (wxUpdateUIEvent& rEvent);
 
-	/* Switch to the single-tag detail view (TagViewerView) for pTag. No-op for
+	/* Switch to the single-tag detail view (TagDetailsView) for pTag. No-op for
 	   a NULL tag. Used by both the global search bar's suggestion popup and
 	   the SearchResultsView tag rows. */
-	void ShowTagViewer(PTag pTag);
+	void ShowTagDetails(PTag pTag);
 
 	// TODO: ideally the frame doesn't own any views. if it needs to modify or update a view, a message should be sent instead.
 	/* Frame owns only frame-level chrome now: the menu bar (+ handlers), the
@@ -828,7 +828,7 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	   view rather than filtering by it. */
 	m_pSearchBarPanel->SetOnTagActivated(
 		[this](PTag pTag) {
-			ShowTagViewer(pTag);
+			ShowTagDetails(pTag);
 		}
 	);
 
@@ -845,16 +845,16 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	SetDropTarget(new TagginFileDropTarget(Catalog()));
 }
 
-void TagginFrame::ShowTagViewer(PTag pTag)
+void TagginFrame::ShowTagDetails(PTag pTag)
 {
 	if (NULL == pTag)
 	{
 		return;
 	}
 
-	TagViewerArgs args;
+	TagDetailsArgs args;
 	args.pTag = pTag;
-	ViewManager::instance().RequestView(AppView::TagViewer, &args);
+	ViewManager::instance().RequestView(AppView::TagDetails, &args);
 }
 
 void TagginFrame::OnUndo(wxCommandEvent& rEvent)

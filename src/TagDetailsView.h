@@ -1,8 +1,8 @@
-#ifndef TAG_VIEWER_VIEW_H
-#define TAG_VIEWER_VIEW_H
+#ifndef TAG_DETAILS_VIEW_H
+#define TAG_DETAILS_VIEW_H
 
 #include "BaseView.h"
-#include "ViewManager.h" /* ViewArgs (base of TagViewerArgs) */
+#include "ViewManager.h" /* ViewArgs (base of TagDetailsArgs) */
 #include "Tag.h"         /* PTag */
 
 #include <functional>
@@ -10,19 +10,19 @@
 /** Forward Declarations */
 class wxButton;
 class wxStaticText;
-class TagViewerViewController; /* owned controller; GetController() in .cpp */
+class TagDetailsViewController; /* owned controller; GetController() in .cpp */
 
 // TODO: i wonder if there's a better way to pass arugments to views during activation, this way requires the activator to 
 //       include the view's header in the activator, which is not ideal
 /* Activation payload for this view: the tag to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
-struct TagViewerArgs : public ViewArgs
+struct TagDetailsArgs : public ViewArgs
 {
 	PTag pTag = NULL;
 };
 
 /* ========================================================================= */
-/* ============================= TagViewerView ============================= */
+/* ============================= TagDetailsView ============================= */
 /* ========================================================================= */
 /* Small read-only view onto a single Tag. Shows the tag's value and offers
    three actions:
@@ -40,17 +40,17 @@ struct TagViewerArgs : public ViewArgs
    dismisses the view via BaseView::Dismiss (the controller installs what that
    does - by default popping the view off the ViewManager stack). */
 /* ========================================================================= */
-class TagViewerView : public TypedView<TagViewerViewController>
+class TagDetailsView : public TypedView<TagDetailsViewController>
 {
 public:
-	using Base = TypedView<TagViewerViewController>;
+	using Base = TypedView<TagDetailsViewController>;
 
 	using OnModifyRequestedCb = std::function<void(PTag)>;
 	using OnDeleteRequestedCb = std::function<void(PTag)>;
 
-	TagViewerView(wxWindow* pParent, PTag pTag = NULL);
+	TagDetailsView(wxWindow* pParent, PTag pTag = NULL);
 
-	/* Shown via ViewManager. Reads the tag from a TagViewerArgs payload (if
+	/* Shown via ViewManager. Reads the tag from a TagDetailsArgs payload (if
 	   supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 

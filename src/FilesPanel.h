@@ -84,7 +84,7 @@ public:
 
 	/** Mediation hook fired when the user double-clicks a thumbnail to open
 	    its detail view. The owning view's controller installs this to route
-	    navigation (e.g. FileViewerView); the FilesPanel itself stays unaware
+	    navigation (e.g. FileDetailsView); the FilesPanel itself stays unaware
 	    of ViewManager. */
 	typedef std::function<void(PFile)> FileActivatedCb;
 	void SetOnFileActivated(const FileActivatedCb& cb) { m_onFileActivated = cb; }

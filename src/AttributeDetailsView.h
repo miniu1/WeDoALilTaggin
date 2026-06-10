@@ -1,8 +1,8 @@
-#ifndef ATTRIBUTE_VIEWER_VIEW_H
-#define ATTRIBUTE_VIEWER_VIEW_H
+#ifndef ATTRIBUTE_DETAILS_VIEW_H
+#define ATTRIBUTE_DETAILS_VIEW_H
 
 #include "BaseView.h"
-#include "ViewManager.h" /* ViewArgs (base of AttributeViewerArgs) */
+#include "ViewManager.h" /* ViewArgs (base of AttributeDetailsArgs) */
 #include "Attribute.h"   /* PAttr */
 
 #include <functional>
@@ -10,31 +10,31 @@
 /** Forward Declarations */
 class wxButton;
 class wxTextCtrl;
-class AttributeViewerViewController; /* owned controller; GetController() in .cpp */
+class AttributeDetailsViewController; /* owned controller; GetController() in .cpp */
 
 /* Activation payload for this view: the attribute to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
-struct AttributeViewerArgs : public ViewArgs
+struct AttributeDetailsArgs : public ViewArgs
 {
 	PAttr pAttr = NULL;
 };
 
 /* ========================================================================= */
-/* ========================== AttributeViewerView ========================== */
+/* ========================== AttributeDetailsView ========================== */
 /* ========================================================================= */
 /* Read-only detail view onto a single Attribute. Renders the attribute as
    pretty-printed JSON (see EntityJson) inside a read-only multiline text
    control, with an OK button that dismisses the view (pops the view stack via
-   the controller). Mirrors TagViewerView's passive-view convention. */
+   the controller). Mirrors TagDetailsView's passive-view convention. */
 /* ========================================================================= */
-class AttributeViewerView : public TypedView<AttributeViewerViewController>
+class AttributeDetailsView : public TypedView<AttributeDetailsViewController>
 {
 public:
-	using Base = TypedView<AttributeViewerViewController>;
+	using Base = TypedView<AttributeDetailsViewController>;
 
-	AttributeViewerView(wxWindow* pParent, PAttr pAttr = NULL);
+	AttributeDetailsView(wxWindow* pParent, PAttr pAttr = NULL);
 
-	/* Shown via ViewManager. Reads the attribute from an AttributeViewerArgs
+	/* Shown via ViewManager. Reads the attribute from an AttributeDetailsArgs
 	   payload (if supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 

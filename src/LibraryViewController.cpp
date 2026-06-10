@@ -4,10 +4,10 @@
 #include "LibraryEditDialog.h"
 #include "EntityJson.h"
 
-#include "TagViewerView.h"       /* TagViewerArgs       */
-#include "AttributeViewerView.h" /* AttributeViewerArgs */
-#include "EntityViewerView.h"    /* EntityViewerArgs    */
-#include "FileViewerView.h"      /* FileViewerArgs      */
+#include "TagDetailsView.h"       /* TagDetailsArgs       */
+#include "AttributeDetailsView.h" /* AttributeDetailsArgs */
+#include "EntityDetailsView.h"    /* EntityDetailsArgs    */
+#include "FileDetailsView.h"      /* FileDetailsArgs      */
 #include "ViewManager.h"
 
 #include <wx/msgdlg.h>
@@ -153,36 +153,36 @@ void LibraryViewController::OnViewDetails(int nRow)
 	case LibraryModel::ItemKind::Tag:
 		if (NULL != it.pTag)
 		{
-			TagViewerArgs args;
+			TagDetailsArgs args;
 			args.pTag = it.pTag;
-			ViewManager::instance().RequestView(AppView::TagViewer, &args);
+			ViewManager::instance().RequestView(AppView::TagDetails, &args);
 		}
 		break;
 
 	case LibraryModel::ItemKind::Attribute:
 		if (NULL != it.pAttr)
 		{
-			AttributeViewerArgs args;
+			AttributeDetailsArgs args;
 			args.pAttr = it.pAttr;
-			ViewManager::instance().RequestView(AppView::AttributeViewer, &args);
+			ViewManager::instance().RequestView(AppView::AttributeDetails, &args);
 		}
 		break;
 
 	case LibraryModel::ItemKind::Entity:
 		if (NULL != it.pEntity)
 		{
-			EntityViewerArgs args;
+			EntityDetailsArgs args;
 			args.pEntity = it.pEntity;
-			ViewManager::instance().RequestView(AppView::EntityViewer, &args);
+			ViewManager::instance().RequestView(AppView::EntityDetails, &args);
 		}
 		break;
 
 	case LibraryModel::ItemKind::File:
 		if (NULL != it.pFile)
 		{
-			FileViewerArgs args;
+			FileDetailsArgs args;
 			args.pFile = it.pFile;
-			ViewManager::instance().RequestView(AppView::FileViewer, &args);
+			ViewManager::instance().RequestView(AppView::FileDetails, &args);
 		}
 		break;
 	}

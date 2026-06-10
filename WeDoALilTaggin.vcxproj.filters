@@ -111,34 +111,34 @@
     <ClCompile Include="src\AttributeCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\AttributeViewerView.cpp">
+    <ClCompile Include="src\AttributeDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\AttributeViewerViewController.cpp">
+    <ClCompile Include="src\AttributeDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\EntityJson.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\EntityViewerView.cpp">
+    <ClCompile Include="src\EntityDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\EntityViewerViewController.cpp">
+    <ClCompile Include="src\EntityDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileViewerView.cpp">
+    <ClCompile Include="src\FileDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileViewerViewController.cpp">
+    <ClCompile Include="src\FileDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\TagCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\TagViewerView.cpp">
+    <ClCompile Include="src\TagDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\TagViewerViewController.cpp">
+    <ClCompile Include="src\TagDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\FileAttributesPanel.cpp">
@@ -251,10 +251,10 @@
     <ClInclude Include="src\TagCreationForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\TagViewerView.h">
+    <ClInclude Include="src\TagDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\TagViewerViewController.h">
+    <ClInclude Include="src\TagDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Top.h">
@@ -290,25 +290,25 @@
     <ClInclude Include="src\AttributeCreationForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\AttributeViewerView.h">
+    <ClInclude Include="src\AttributeDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\AttributeViewerViewController.h">
+    <ClInclude Include="src\AttributeDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\EntityJson.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\EntityViewerView.h">
+    <ClInclude Include="src\EntityDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\EntityViewerViewController.h">
+    <ClInclude Include="src\EntityDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileViewerView.h">
+    <ClInclude Include="src\FileDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileViewerViewController.h">
+    <ClInclude Include="src\FileDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

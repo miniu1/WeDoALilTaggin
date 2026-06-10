@@ -1,8 +1,8 @@
-#ifndef ENTITY_VIEWER_VIEW_H
-#define ENTITY_VIEWER_VIEW_H
+#ifndef ENTITY_DETAILS_VIEW_H
+#define ENTITY_DETAILS_VIEW_H
 
 #include "BaseView.h"
-#include "ViewManager.h" /* ViewArgs (base of EntityViewerArgs) */
+#include "ViewManager.h" /* ViewArgs (base of EntityDetailsArgs) */
 #include "Entity.h"      /* PEntity */
 
 #include <functional>
@@ -10,31 +10,31 @@
 /** Forward Declarations */
 class wxButton;
 class wxTextCtrl;
-class EntityViewerViewController; /* owned controller; GetController() in .cpp */
+class EntityDetailsViewController; /* owned controller; GetController() in .cpp */
 
 /* Activation payload for this view: the entity to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
-struct EntityViewerArgs : public ViewArgs
+struct EntityDetailsArgs : public ViewArgs
 {
 	PEntity pEntity = NULL;
 };
 
 /* ========================================================================= */
-/* =========================== EntityViewerView ============================ */
+/* =========================== EntityDetailsView ============================ */
 /* ========================================================================= */
 /* Read-only detail view onto a single Entity. Renders the entity (its tags,
    attributes and sub-entities) as pretty-printed JSON (see EntityJson) inside
    a read-only multiline text control, with an OK button that dismisses the
    view (pops the view stack via the controller). */
 /* ========================================================================= */
-class EntityViewerView : public TypedView<EntityViewerViewController>
+class EntityDetailsView : public TypedView<EntityDetailsViewController>
 {
 public:
-	using Base = TypedView<EntityViewerViewController>;
+	using Base = TypedView<EntityDetailsViewController>;
 
-	EntityViewerView(wxWindow* pParent, PEntity pEntity = NULL);
+	EntityDetailsView(wxWindow* pParent, PEntity pEntity = NULL);
 
-	/* Shown via ViewManager. Reads the entity from an EntityViewerArgs payload
+	/* Shown via ViewManager. Reads the entity from an EntityDetailsArgs payload
 	   (if supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 

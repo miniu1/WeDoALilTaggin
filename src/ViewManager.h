@@ -33,10 +33,10 @@ enum class AppView
 	Catalog,        /* FilesPanel + FileInfoPanel (the default view)      */
 	Library,        /* LibraryView (browse-everything list, paged)        */
 	SearchResults,  /* SearchResultsView                                  */
-	TagViewer,      /* TagViewerView (single-tag detail)                  */
-	AttributeViewer,/* AttributeViewerView (single-attribute detail, JSON)*/
-	EntityViewer,   /* EntityViewerView (single-entity detail, JSON)      */
-	FileViewer,     /* FileViewerView (single-file detail, image + JSON)  */
+	TagDetails,     /* TagDetailsView (single-tag detail)                 */
+	AttributeDetails,/* AttributeDetailsView (single-attribute detail, JSON)*/
+	EntityDetails,  /* EntityDetailsView (single-entity detail, JSON)     */
+	FileDetails,    /* FileDetailsView (single-file detail, image + JSON) */
 	None            /* sentinel: a sub-panel/widget not tracked by the stack */
 };
 

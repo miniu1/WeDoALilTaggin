@@ -12,8 +12,8 @@
 /* =============================== EntityJson ============================== */
 /* ========================================================================= */
 /* Pretty-printed JSON serialization for the core data records. Centralized
-   here so the viewer views (AttributeViewerView, EntityViewerView,
-   FileViewerView) share one consistent representation instead of each
+   here so the details views (AttributeDetailsView, EntityDetailsView,
+   FileDetailsView) share one consistent representation instead of each
    hand-rolling its own. The output is human-readable (two-space indent) and
    intended for read-only display, not round-trip persistence.
 

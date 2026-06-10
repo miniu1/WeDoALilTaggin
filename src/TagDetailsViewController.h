@@ -1,23 +1,23 @@
-#ifndef TAG_VIEWER_VIEW_CONTROLLER_H
-#define TAG_VIEWER_VIEW_CONTROLLER_H
+#ifndef TAG_DETAILS_VIEW_CONTROLLER_H
+#define TAG_DETAILS_VIEW_CONTROLLER_H
 
 #include "ViewController.h"
 
-class TagViewerView;
+class TagDetailsView;
 
 /* ========================================================================= */
-/* ======================== TagViewerViewController ======================== */
+/* ======================== TagDetailsViewController ======================== */
 /* ========================================================================= */
-/* Controller for TagViewerView. The view's dismiss intent (OK button) is
+/* Controller for TagDetailsView. The view's dismiss intent (OK button) is
    handled by the inherited ViewController::Init, which pops the view off the
    ViewManager stack, so this controller needs no behaviour of its own. */
 /* ========================================================================= */
-class TagViewerViewController : public TypedController<TagViewerView>
+class TagDetailsViewController : public TypedController<TagDetailsView>
 {
 public:
-	using Base = TypedController<TagViewerView>;
+	using Base = TypedController<TagDetailsView>;
 
-	explicit TagViewerViewController(TagViewerView* pTagViewerView);
+	explicit TagDetailsViewController(TagDetailsView* pTagDetailsView);
 };
 
 #endif

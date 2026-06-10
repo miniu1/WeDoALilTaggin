@@ -1,6 +1,6 @@
-#include "AttributeViewerView.h"
+#include "AttributeDetailsView.h"
 
-#include "AttributeViewerViewController.h"
+#include "AttributeDetailsViewController.h"
 #include "EntityJson.h"
 
 #include <wx/button.h>
@@ -9,8 +9,8 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-AttributeViewerView::AttributeViewerView(wxWindow* pParent, PAttr pAttr)
-	: Base(pParent, AppView::AttributeViewer),
+AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
+	: Base(pParent, AppView::AttributeDetails),
 	  m_pAttr(pAttr),
 	  m_pJsonText(NULL),
 	  m_pOkBtn(NULL)
@@ -36,20 +36,20 @@ AttributeViewerView::AttributeViewerView(wxWindow* pParent, PAttr pAttr)
 	SetSizer(pRootSizer);
 	Layout();
 
-	m_pOkBtn->Bind(wxEVT_BUTTON, &AttributeViewerView::OnOkClicked, this);
+	m_pOkBtn->Bind(wxEVT_BUTTON, &AttributeDetailsView::OnOkClicked, this);
 
 	UpdateJson();
 
-	AttributeViewerViewController* const pController =
-		new AttributeViewerViewController(this);
+	AttributeDetailsViewController* const pController =
+		new AttributeDetailsViewController(this);
 	SetController(pController);
 	pController->Init();
 }
 
-void AttributeViewerView::Activate(const ViewArgs* pArgs)
+void AttributeDetailsView::Activate(const ViewArgs* pArgs)
 {
-	const AttributeViewerArgs* const pAttrArgs =
-		dynamic_cast<const AttributeViewerArgs*>(pArgs);
+	const AttributeDetailsArgs* const pAttrArgs =
+		dynamic_cast<const AttributeDetailsArgs*>(pArgs);
 	if (NULL != pAttrArgs)
 	{
 		SetAttribute(pAttrArgs->pAttr);
@@ -57,13 +57,13 @@ void AttributeViewerView::Activate(const ViewArgs* pArgs)
 	BaseView::Activate(pArgs);
 }
 
-void AttributeViewerView::SetAttribute(PAttr pAttr)
+void AttributeDetailsView::SetAttribute(PAttr pAttr)
 {
 	m_pAttr = pAttr;
 	UpdateJson();
 }
 
-void AttributeViewerView::UpdateJson()
+void AttributeDetailsView::UpdateJson()
 {
 	if (NULL == m_pJsonText)
 	{
@@ -73,7 +73,7 @@ void AttributeViewerView::UpdateJson()
 	m_pJsonText->SetValue(wxString::FromUTF8(sJson.c_str()));
 }
 
-void AttributeViewerView::OnOkClicked(wxCommandEvent& /*rEvent*/)
+void AttributeDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
 	Dismiss();
 }

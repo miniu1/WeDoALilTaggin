@@ -1,10 +1,10 @@
 #include "SearchResultsViewController.h"
 
 #include "SearchResultsView.h"
-#include "TagViewerView.h"       /* TagViewerArgs       */
-#include "AttributeViewerView.h" /* AttributeViewerArgs */
-#include "EntityViewerView.h"    /* EntityViewerArgs    */
-#include "FileViewerView.h"      /* FileViewerArgs      */
+#include "TagDetailsView.h"       /* TagDetailsArgs       */
+#include "AttributeDetailsView.h" /* AttributeDetailsArgs */
+#include "EntityDetailsView.h"    /* EntityDetailsArgs    */
+#include "FileDetailsView.h"      /* FileDetailsArgs      */
 #include "ViewManager.h"
 
 SearchResultsViewController::SearchResultsViewController(
@@ -43,36 +43,36 @@ void SearchResultsViewController::Init()
 			case SearchResultsModel::ResultKind::Tag:
 				if (NULL != r.pTag)
 				{
-					TagViewerArgs args;
+					TagDetailsArgs args;
 					args.pTag = r.pTag;
-					ViewManager::instance().RequestView(AppView::TagViewer, &args);
+					ViewManager::instance().RequestView(AppView::TagDetails, &args);
 				}
 				break;
 
 			case SearchResultsModel::ResultKind::Attribute:
 				if (NULL != r.pAttr)
 				{
-					AttributeViewerArgs args;
+					AttributeDetailsArgs args;
 					args.pAttr = r.pAttr;
-					ViewManager::instance().RequestView(AppView::AttributeViewer, &args);
+					ViewManager::instance().RequestView(AppView::AttributeDetails, &args);
 				}
 				break;
 
 			case SearchResultsModel::ResultKind::Entity:
 				if (NULL != r.pEntity)
 				{
-					EntityViewerArgs args;
+					EntityDetailsArgs args;
 					args.pEntity = r.pEntity;
-					ViewManager::instance().RequestView(AppView::EntityViewer, &args);
+					ViewManager::instance().RequestView(AppView::EntityDetails, &args);
 				}
 				break;
 
 			case SearchResultsModel::ResultKind::File:
 				if (NULL != r.pFile)
 				{
-					FileViewerArgs args;
+					FileDetailsArgs args;
 					args.pFile = r.pFile;
-					ViewManager::instance().RequestView(AppView::FileViewer, &args);
+					ViewManager::instance().RequestView(AppView::FileDetails, &args);
 				}
 				break;
 			}

@@ -6,7 +6,7 @@
 #include "CatalogView.h"
 #include "FilesPanel.h"
 #include "FileInfoPanel.h"
-#include "FileViewerView.h"
+#include "FileDetailsView.h"
 #include "ImageViewer.h"
 #include "File.h"
 #include "ViewManager.h"
@@ -104,9 +104,9 @@ void CatalogViewController::OnFileActivated(PFile pFile)
 	{
 		return;
 	}
-	FileViewerArgs args;
+	FileDetailsArgs args;
 	args.pFile = pFile;
-	ViewManager::instance().RequestView(AppView::FileViewer, &args);
+	ViewManager::instance().RequestView(AppView::FileDetails, &args);
 }
 
 bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)

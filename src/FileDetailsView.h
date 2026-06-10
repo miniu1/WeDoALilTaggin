@@ -1,8 +1,8 @@
-#ifndef FILE_VIEWER_VIEW_H
-#define FILE_VIEWER_VIEW_H
+#ifndef FILE_DETAILS_VIEW_H
+#define FILE_DETAILS_VIEW_H
 
 #include "BaseView.h"
-#include "ViewManager.h" /* ViewArgs (base of FileViewerArgs) */
+#include "ViewManager.h" /* ViewArgs (base of FileDetailsArgs) */
 #include "File.h"        /* PFile */
 
 #include <functional>
@@ -11,17 +11,17 @@
 class wxButton;
 class wxTextCtrl;
 class ImageViewer;
-class FileViewerViewController; /* owned controller; GetController() in .cpp */
+class FileDetailsViewController; /* owned controller; GetController() in .cpp */
 
 /* Activation payload for this view: the file to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
-struct FileViewerArgs : public ViewArgs
+struct FileDetailsArgs : public ViewArgs
 {
 	PFile pFile = NULL;
 };
 
 /* ========================================================================= */
-/* ============================ FileViewerView ============================= */
+/* ============================ FileDetailsView ============================= */
 /* ========================================================================= */
 /* Read-only detail view onto a single File. Two columns:
 
@@ -38,14 +38,14 @@ struct FileViewerArgs : public ViewArgs
    right column shows the file as pretty-printed JSON (see EntityJson). OK
    dismisses the view (pops the view stack via the controller). */
 /* ========================================================================= */
-class FileViewerView : public TypedView<FileViewerViewController>
+class FileDetailsView : public TypedView<FileDetailsViewController>
 {
 public:
-	using Base = TypedView<FileViewerViewController>;
+	using Base = TypedView<FileDetailsViewController>;
 
-	FileViewerView(wxWindow* pParent, PFile pFile = NULL);
+	FileDetailsView(wxWindow* pParent, PFile pFile = NULL);
 
-	/* Shown via ViewManager. Reads the file from a FileViewerArgs payload (if
+	/* Shown via ViewManager. Reads the file from a FileDetailsArgs payload (if
 	   supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 

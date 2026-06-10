@@ -113,9 +113,9 @@ std::string ToJson(const Entity* pEntity, int nIndent)
 	const std::string pad   = Indent(nIndent);
 	const std::string padIn = Indent(nIndent + 1);
 
-	const std::vector<PTag>&    tags  = pEntity->getTags();
-	const std::vector<PAttr>&   attrs = pEntity->getAttributes();
-	const std::vector<Entity*>& subs  = pEntity->getSubEntities();
+	const std::vector<PTag>&    tags  = pEntity->GetTags();
+	const std::vector<PAttr>&   attrs = pEntity->GetAttributes();
+	const std::vector<Entity*>& subs  = pEntity->GetSubEntities();
 
 	std::ostringstream os;
 	os << "{\n";

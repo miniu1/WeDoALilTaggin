@@ -21,48 +21,48 @@
   <ItemGroup>
     <ClCompile Include="src\Attribute.c" />
     <ClCompile Include="src\AttributeCreationForm.cpp" />
-    <ClCompile Include="src\AttributeDetailsView.cpp" />
-    <ClCompile Include="src\AttributeDetailsViewController.cpp" />
-    <ClCompile Include="src\BaseView.cpp" />
-    <ClCompile Include="src\CatalogView.cpp" />
-    <ClCompile Include="src\CatalogModel.cpp" />
-    <ClCompile Include="src\CatalogViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\AttributeDetailsView.cpp" />
+    <ClCompile Include="src\ViewControllers\AttributeDetailsViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\BaseView.cpp" />
+    <ClCompile Include="src\ViewControllers\CatalogView.cpp" />
+    <ClCompile Include="src\Models\CatalogModel.cpp" />
+    <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
     <ClCompile Include="src\Entity.c" />
     <ClCompile Include="src\EntityJson.cpp" />
-    <ClCompile Include="src\EntityDetailsView.cpp" />
-    <ClCompile Include="src\EntityDetailsViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\EntityDetailsView.cpp" />
+    <ClCompile Include="src\ViewControllers\EntityDetailsViewController.cpp" />
     <ClCompile Include="src\File.c" />
-    <ClCompile Include="src\FileAttributesPanel.cpp" />
-    <ClCompile Include="src\FileAttributesPanelController.cpp" />
-    <ClCompile Include="src\FileEntitiesPanel.cpp" />
-    <ClCompile Include="src\FileEntitiesPanelController.cpp" />
-    <ClCompile Include="src\FileTagsPanelController.cpp" />
-    <ClCompile Include="src\FileInfoPanel.cpp" />
-    <ClCompile Include="src\FileInfoPanelController.cpp" />
-    <ClCompile Include="src\FilesPanel.cpp" />
-    <ClCompile Include="src\FileTagsPanel.cpp" />
-    <ClCompile Include="src\FileDetailsView.cpp" />
-    <ClCompile Include="src\FileDetailsViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\FileAttributesPanel.cpp" />
+    <ClCompile Include="src\ViewControllers\FileAttributesPanelController.cpp" />
+    <ClCompile Include="src\ViewControllers\FileEntitiesPanel.cpp" />
+    <ClCompile Include="src\ViewControllers\FileEntitiesPanelController.cpp" />
+    <ClCompile Include="src\ViewControllers\FileTagsPanelController.cpp" />
+    <ClCompile Include="src\ViewControllers\FileInfoPanel.cpp" />
+    <ClCompile Include="src\ViewControllers\FileInfoPanelController.cpp" />
+    <ClCompile Include="src\ViewControllers\FilesPanel.cpp" />
+    <ClCompile Include="src\ViewControllers\FileTagsPanel.cpp" />
+    <ClCompile Include="src\ViewControllers\FileDetailsView.cpp" />
+    <ClCompile Include="src\ViewControllers\FileDetailsViewController.cpp" />
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\ImageViewer.cpp" />
-    <ClCompile Include="src\LibraryModel.cpp" />
-    <ClCompile Include="src\LibraryView.cpp" />
-    <ClCompile Include="src\LibraryViewController.cpp" />
+    <ClCompile Include="src\Models\LibraryModel.cpp" />
+    <ClCompile Include="src\ViewControllers\LibraryView.cpp" />
+    <ClCompile Include="src\ViewControllers\LibraryViewController.cpp" />
     <ClCompile Include="src\LibraryEditDialog.cpp" />
     <ClCompile Include="src\SearchEngine.cpp" />
-    <ClCompile Include="src\SearchResultsView.cpp" />
-    <ClCompile Include="src\SearchResultsModel.cpp" />
-    <ClCompile Include="src\SearchResultsViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\SearchResultsView.cpp" />
+    <ClCompile Include="src\Models\SearchResultsModel.cpp" />
+    <ClCompile Include="src\ViewControllers\SearchResultsViewController.cpp" />
     <ClCompile Include="src\Tag.c" />
     <ClCompile Include="src\TagCreationForm.cpp" />
     <ClCompile Include="src\Taggin.cpp" />
     <ClCompile Include="src\TagManager.cpp" />
-    <ClCompile Include="src\TagDetailsView.cpp" />
-    <ClCompile Include="src\TagDetailsViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\TagDetailsView.cpp" />
+    <ClCompile Include="src\ViewControllers\TagDetailsViewController.cpp" />
     <ClCompile Include="src\Ui.cpp" />
-    <ClCompile Include="src\ViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\ViewController.cpp" />
     <ClCompile Include="src\ViewFactory.cpp" />
     <ClCompile Include="src\ViewLayout.cpp" />
     <ClCompile Include="src\ViewManager.cpp" />
@@ -72,53 +72,53 @@
   <ItemGroup>
     <ClInclude Include="src\Attribute.h" />
     <ClInclude Include="src\AttributeCreationForm.h" />
-    <ClInclude Include="src\AttributeDetailsView.h" />
-    <ClInclude Include="src\AttributeDetailsViewController.h" />
-    <ClInclude Include="src\BaseView.h" />
-    <ClInclude Include="src\CatalogView.h" />
-    <ClInclude Include="src\CatalogModel.h" />
-    <ClInclude Include="src\CatalogViewController.h" />
+    <ClInclude Include="src\ViewControllers\AttributeDetailsView.h" />
+    <ClInclude Include="src\ViewControllers\AttributeDetailsViewController.h" />
+    <ClInclude Include="src\ViewControllers\BaseView.h" />
+    <ClInclude Include="src\ViewControllers\CatalogView.h" />
+    <ClInclude Include="src\Models\CatalogModel.h" />
+    <ClInclude Include="src\ViewControllers\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
     <ClInclude Include="src\Entity.h" />
     <ClInclude Include="src\EntityJson.h" />
-    <ClInclude Include="src\EntityDetailsView.h" />
-    <ClInclude Include="src\EntityDetailsViewController.h" />
+    <ClInclude Include="src\ViewControllers\EntityDetailsView.h" />
+    <ClInclude Include="src\ViewControllers\EntityDetailsViewController.h" />
     <ClInclude Include="src\File.h" />
-    <ClInclude Include="src\FileAttributesPanel.h" />
-    <ClInclude Include="src\FileAttributesPanelController.h" />
-    <ClInclude Include="src\FileEntitiesPanel.h" />
-    <ClInclude Include="src\FileEntitiesPanelController.h" />
-    <ClInclude Include="src\FileTagsPanelController.h" />
-    <ClInclude Include="src\FileInfoPanel.h" />
-    <ClInclude Include="src\FileInfoPanelController.h" />
-    <ClInclude Include="src\FilesPanel.h" />
-    <ClInclude Include="src\FileTagsPanel.h" />
-    <ClInclude Include="src\FileDetailsView.h" />
-    <ClInclude Include="src\FileDetailsViewController.h" />
+    <ClInclude Include="src\ViewControllers\FileAttributesPanel.h" />
+    <ClInclude Include="src\ViewControllers\FileAttributesPanelController.h" />
+    <ClInclude Include="src\ViewControllers\FileEntitiesPanel.h" />
+    <ClInclude Include="src\ViewControllers\FileEntitiesPanelController.h" />
+    <ClInclude Include="src\ViewControllers\FileTagsPanelController.h" />
+    <ClInclude Include="src\ViewControllers\FileInfoPanel.h" />
+    <ClInclude Include="src\ViewControllers\FileInfoPanelController.h" />
+    <ClInclude Include="src\ViewControllers\FilesPanel.h" />
+    <ClInclude Include="src\ViewControllers\FileTagsPanel.h" />
+    <ClInclude Include="src\ViewControllers\FileDetailsView.h" />
+    <ClInclude Include="src\ViewControllers\FileDetailsViewController.h" />
     <ClInclude Include="src\FilterIconButton.h" />
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
     <ClInclude Include="src\ImageViewer.h" />
-    <ClInclude Include="src\LibraryModel.h" />
-    <ClInclude Include="src\LibraryView.h" />
-    <ClInclude Include="src\LibraryViewController.h" />
+    <ClInclude Include="src\Models\LibraryModel.h" />
+    <ClInclude Include="src\ViewControllers\LibraryView.h" />
+    <ClInclude Include="src\ViewControllers\LibraryViewController.h" />
     <ClInclude Include="src\LibraryEditDialog.h" />
     <ClInclude Include="src\SearchEngine.h" />
     <ClInclude Include="src\SearchFilter.h" />
-    <ClInclude Include="src\SearchResultsView.h" />
-    <ClInclude Include="src\SearchResultsModel.h" />
-    <ClInclude Include="src\SearchResultsViewController.h" />
+    <ClInclude Include="src\ViewControllers\SearchResultsView.h" />
+    <ClInclude Include="src\Models\SearchResultsModel.h" />
+    <ClInclude Include="src\ViewControllers\SearchResultsViewController.h" />
     <ClInclude Include="src\SearchWidgets.h" />
     <ClInclude Include="src\Tag.h" />
     <ClInclude Include="src\TagCreationForm.h" />
     <ClInclude Include="src\TagManager.h" />
-    <ClInclude Include="src\TagDetailsView.h" />
-    <ClInclude Include="src\TagDetailsViewController.h" />
+    <ClInclude Include="src\ViewControllers\TagDetailsView.h" />
+    <ClInclude Include="src\ViewControllers\TagDetailsViewController.h" />
     <ClInclude Include="src\Top.h" />
     <ClInclude Include="src\Ui.h" />
     <ClInclude Include="src\UiHelpers.h" />
     <ClInclude Include="src\UiIds.h" />
-    <ClInclude Include="src\ViewController.h" />
+    <ClInclude Include="src\ViewControllers\ViewController.h" />
     <ClInclude Include="src\ViewFactory.h" />
     <ClInclude Include="src\ViewLayout.h" />
     <ClInclude Include="src\ViewManager.h" />
@@ -205,7 +205,7 @@
       <DisableLanguageExtensions>false</DisableLanguageExtensions>
       <CompileAs>CompileAsCpp</CompileAs>
       <CallingConvention>Cdecl</CallingConvention>
-      <AdditionalIncludeDirectories>$(ProjectDir)\sqlite-amalgamation-3420000\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)src\ViewControllers;$(ProjectDir)src\Models;$(ProjectDir)\sqlite-amalgamation-3420000\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -221,6 +221,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)src\ViewControllers;$(ProjectDir)src\Models;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -235,7 +236,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)\sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)src\ViewControllers;$(ProjectDir)src\Models;$(ProjectDir)\sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -250,6 +251,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)src\ViewControllers;$(ProjectDir)src\Models;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>

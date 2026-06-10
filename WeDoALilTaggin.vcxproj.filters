@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -33,49 +33,49 @@
     <ClCompile Include="src\ImageViewer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\LibraryModel.cpp">
+    <ClCompile Include="src\Models\LibraryModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\LibraryView.cpp">
+    <ClCompile Include="src\ViewControllers\LibraryView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\LibraryViewController.cpp">
+    <ClCompile Include="src\ViewControllers\LibraryViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\LibraryEditDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\BaseView.cpp">
+    <ClCompile Include="src\ViewControllers\BaseView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\CatalogView.cpp">
+    <ClCompile Include="src\ViewControllers\CatalogView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\CatalogModel.cpp">
+    <ClCompile Include="src\Models\CatalogModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\CatalogViewController.cpp">
+    <ClCompile Include="src\ViewControllers\CatalogViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FilesPanel.cpp">
+    <ClCompile Include="src\ViewControllers\FilesPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileTagsPanel.cpp">
+    <ClCompile Include="src\ViewControllers\FileTagsPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileInfoPanel.cpp">
+    <ClCompile Include="src\ViewControllers\FileInfoPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileInfoPanelController.cpp">
+    <ClCompile Include="src\ViewControllers\FileInfoPanelController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\SearchResultsView.cpp">
+    <ClCompile Include="src\ViewControllers\SearchResultsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\SearchResultsModel.cpp">
+    <ClCompile Include="src\Models\SearchResultsModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\SearchResultsViewController.cpp">
+    <ClCompile Include="src\ViewControllers\SearchResultsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Tag.c">
@@ -87,7 +87,7 @@
     <ClCompile Include="src\Ui.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\ViewController.cpp">
+    <ClCompile Include="src\ViewControllers\ViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\ViewFactory.cpp">
@@ -111,49 +111,49 @@
     <ClCompile Include="src\AttributeCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\AttributeDetailsView.cpp">
+    <ClCompile Include="src\ViewControllers\AttributeDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\AttributeDetailsViewController.cpp">
+    <ClCompile Include="src\ViewControllers\AttributeDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\EntityJson.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\EntityDetailsView.cpp">
+    <ClCompile Include="src\ViewControllers\EntityDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\EntityDetailsViewController.cpp">
+    <ClCompile Include="src\ViewControllers\EntityDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileDetailsView.cpp">
+    <ClCompile Include="src\ViewControllers\FileDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileDetailsViewController.cpp">
+    <ClCompile Include="src\ViewControllers\FileDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\TagCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\TagDetailsView.cpp">
+    <ClCompile Include="src\ViewControllers\TagDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\TagDetailsViewController.cpp">
+    <ClCompile Include="src\ViewControllers\TagDetailsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileAttributesPanel.cpp">
+    <ClCompile Include="src\ViewControllers\FileAttributesPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileEntitiesPanel.cpp">
+    <ClCompile Include="src\ViewControllers\FileEntitiesPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileTagsPanelController.cpp">
+    <ClCompile Include="src\ViewControllers\FileTagsPanelController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileAttributesPanelController.cpp">
+    <ClCompile Include="src\ViewControllers\FileAttributesPanelController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FileEntitiesPanelController.cpp">
+    <ClCompile Include="src\ViewControllers\FileEntitiesPanelController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -173,55 +173,55 @@
     <ClInclude Include="src\HistoryManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\BaseView.h">
+    <ClInclude Include="src\ViewControllers\BaseView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\CatalogView.h">
+    <ClInclude Include="src\ViewControllers\CatalogView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\CatalogModel.h">
+    <ClInclude Include="src\Models\CatalogModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\CatalogViewController.h">
+    <ClInclude Include="src\ViewControllers\CatalogViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FilesPanel.h">
+    <ClInclude Include="src\ViewControllers\FilesPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileInfoPanel.h">
+    <ClInclude Include="src\ViewControllers\FileInfoPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileInfoPanelController.h">
+    <ClInclude Include="src\ViewControllers\FileInfoPanelController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileTagsPanel.h">
+    <ClInclude Include="src\ViewControllers\FileTagsPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileTagsPanelController.h">
+    <ClInclude Include="src\ViewControllers\FileTagsPanelController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileAttributesPanel.h">
+    <ClInclude Include="src\ViewControllers\FileAttributesPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileAttributesPanelController.h">
+    <ClInclude Include="src\ViewControllers\FileAttributesPanelController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileEntitiesPanelController.h">
+    <ClInclude Include="src\ViewControllers\FileEntitiesPanelController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileEntitiesPanel.h">
+    <ClInclude Include="src\ViewControllers\FileEntitiesPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ImageViewer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\LibraryModel.h">
+    <ClInclude Include="src\Models\LibraryModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\LibraryView.h">
+    <ClInclude Include="src\ViewControllers\LibraryView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\LibraryViewController.h">
+    <ClInclude Include="src\ViewControllers\LibraryViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\LibraryEditDialog.h">
@@ -233,13 +233,13 @@
     <ClInclude Include="src\UiIds.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\SearchResultsView.h">
+    <ClInclude Include="src\ViewControllers\SearchResultsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\SearchResultsModel.h">
+    <ClInclude Include="src\Models\SearchResultsModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\SearchResultsViewController.h">
+    <ClInclude Include="src\ViewControllers\SearchResultsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\SearchWidgets.h">
@@ -251,10 +251,10 @@
     <ClInclude Include="src\TagCreationForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\TagDetailsView.h">
+    <ClInclude Include="src\ViewControllers\TagDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\TagDetailsViewController.h">
+    <ClInclude Include="src\ViewControllers\TagDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Top.h">
@@ -266,7 +266,7 @@
     <ClInclude Include="src\UiHelpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\ViewController.h">
+    <ClInclude Include="src\ViewControllers\ViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewFactory.h">
@@ -290,25 +290,25 @@
     <ClInclude Include="src\AttributeCreationForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\AttributeDetailsView.h">
+    <ClInclude Include="src\ViewControllers\AttributeDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\AttributeDetailsViewController.h">
+    <ClInclude Include="src\ViewControllers\AttributeDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\EntityJson.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\EntityDetailsView.h">
+    <ClInclude Include="src\ViewControllers\EntityDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\EntityDetailsViewController.h">
+    <ClInclude Include="src\ViewControllers\EntityDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileDetailsView.h">
+    <ClInclude Include="src\ViewControllers\FileDetailsView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\FileDetailsViewController.h">
+    <ClInclude Include="src\ViewControllers\FileDetailsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

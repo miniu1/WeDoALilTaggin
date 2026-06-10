@@ -45,20 +45,38 @@ public:
 	                            Entity();
 	virtual                     ~Entity();
 
-	int                         addSubEntity(Entity* subEntity);
-	const std::vector<Entity*>& getSubEntities(void) const;
-	int                         removeSubEntity(const Entity& subEntityToRemove);
+	int                         AddSubEntity(Entity* subEntity);
+	const std::vector<Entity*>& GetSubEntities(void) const;
+	int                         RemoveSubEntity(const Entity& subEntityToRemove);
 
-	int                         addAttribute(const PAttr attribute);
-	const std::vector<PAttr>&   getAttributes(void) const;
-	PAttr                       getAttribute(const std::string attrName);
-	int                         removeAttribute(const PAttr attributeToRemove);
+	int                         AddAttribute(const PAttr attribute);
+	const std::vector<PAttr>&   GetAttributes(void) const;
+	PAttr                       GetAttribute(const std::string attrName);
+	int                         RemoveAttribute(const PAttr attributeToRemove);
 
-	int                         addTag(const PTag tag);
-	const std::vector<PTag>&    getTags(void) const;
-	int                         removeTag(const PTag tagToRemove);
+	int                         AddTag(const PTag tag);
+	const std::vector<PTag>&    GetTags(void) const;
+	int                         RemoveTag(const PTag tagToRemove);
 
-	std::ostream&               print(std::ostream& out) const;
+
+	const PAttr                 GetNameAttribute(void) const;
+	/* The entity's human-readable name, taken from a special attribute named
+	   "name" (i.e. an attribute of the form { "name": <name> }): returns the
+	   first value of that attribute, or an empty string when the entity has no
+	   such attribute. Centralizes entity naming so search / display code does
+	   not have to guess (it previously fell back to the first contained tag). */
+	std::string                 GetName(void) const;
+
+	/* The tag to show for this entity in lists / search results: the first
+	   value of its "name" attribute (see GetName) when present, otherwise its
+	   first contained tag (for entities created before the name attribute
+	   existed), otherwise NULL. Returns a PTag (rather than its text) to stay
+	   consistent with the other name accessors (e.g. Attribute::getName).
+	   Centralizes the display-name fallback that was previously duplicated
+	   across the search / library code. */
+	PTag                        GetDisplayName(void) const;
+
+	std::ostream&               Print(std::ostream& out) const;
 };
 
 typedef Entity* PEntity;

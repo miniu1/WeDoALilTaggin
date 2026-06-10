@@ -117,7 +117,7 @@ Entity::~Entity() {
 
 }
 
-int Entity::addTag(PTag tag) {
+int Entity::AddTag(PTag tag) {
 	int ret { RET_OK };
 
 	if (nullptr == tag) {
@@ -130,17 +130,81 @@ int Entity::addTag(PTag tag) {
 	return ret;
 }
 
-const std::vector<PTag>& Entity::getTags(void) const {
+const std::vector<PTag>& Entity::GetTags(void) const {
 	return tags;
 }
 
-int Entity::removeTag(const PTag tagToRemove) {
+int Entity::RemoveTag(const PTag tagToRemove) {
 	int ret = RET_OK;
 
 	return ret;
 }
 
-int Entity::addAttribute(PAttr attribute) {
+const PAttr Entity::GetNameAttribute(void) const
+{
+	/* Look for the special "name" attribute ({ "name": <name> }) and return
+	   its first value's text. Iterates getAttributes() directly (rather than
+	   getAttribute(), which is non-const) so this accessor can stay const. */
+	static const std::string sNameAttr{ "name" };
+
+	const std::vector<PAttr>& rAttributes = GetAttributes();
+	for (auto it = rAttributes.cbegin(); it != rAttributes.cend(); it++)
+	{
+		const PAttr pAttr = *it;
+		if (NULL == pAttr || NULL == pAttr->getName())
+		{
+			continue;
+		}
+		if ((*(pAttr->getName())) == sNameAttr)
+		{
+			return pAttr;
+		}
+	}
+
+	return NULL;
+}
+
+std::string Entity::GetName(void) const
+{
+	const PAttr pNameAttr = GetNameAttribute();
+	if (NULL != pNameAttr)
+	{
+		const std::vector<PTag>& rVals = pNameAttr->getVals();
+		if (!rVals.empty() && NULL != rVals.front())
+		{
+			return rVals.front()->getName();
+		}
+	}
+
+	return std::string();
+}
+
+PTag Entity::GetDisplayName(void) const
+{
+	/* Prefer the first value of the special "name" attribute
+	   ({ "name": <name> }); fall back to the first contained tag for entities
+	   created before the name attribute existed. Returns NULL when neither is
+	   available. Mirrors GetName's iteration but yields the PTag itself. */
+	const PAttr pNameAttr = GetNameAttribute();
+	if (NULL != pNameAttr)
+	{
+		const std::vector<PTag>& rVals = pNameAttr->getVals();
+		if (!rVals.empty() && NULL != rVals.front())
+		{
+			return rVals.front();
+		}
+	}
+
+	const std::vector<PTag>& rTags = GetTags();
+	if (!rTags.empty() && NULL != rTags.front())
+	{
+		return rTags.front();
+	}
+
+	return NULL;
+}
+
+int Entity::AddAttribute(PAttr attribute) {
 	int ret = RET_OK;
 
 	if (NULL == attribute) {
@@ -153,15 +217,15 @@ int Entity::addAttribute(PAttr attribute) {
 	return ret;
 }
 
-const vector<PAttr>& Entity::getAttributes(void) const {
+const vector<PAttr>& Entity::GetAttributes(void) const {
 	return attributes;
 }
 
-PAttr Entity::getAttribute(const std::string attrName)
+PAttr Entity::GetAttribute(const std::string attrName)
 {
 	PAttr attrRet = NULL;
 
-	const vector<PAttr>& fileAttributes = getAttributes();
+	const vector<PAttr>& fileAttributes = GetAttributes();
 	for (auto it = fileAttributes.cbegin(); it != fileAttributes.cend(); it++)
 	{
 		if ((*(*it)->getName()) == attrName)
@@ -174,13 +238,13 @@ PAttr Entity::getAttribute(const std::string attrName)
 	return attrRet;
 }
 
-int Entity::removeAttribute(const PAttr attributeToRemove) {
+int Entity::RemoveAttribute(const PAttr attributeToRemove) {
 	int ret = RET_OK;
 
 	return ret;
 }
 
-int Entity::addSubEntity(Entity* subEntity) {
+int Entity::AddSubEntity(Entity* subEntity) {
 	int ret = RET_OK;
 
 	subEntities.push_back(subEntity);
@@ -188,17 +252,17 @@ int Entity::addSubEntity(Entity* subEntity) {
 	return ret;
 }
 
-const vector<PEntity>& Entity::getSubEntities(void) const {
+const vector<PEntity>& Entity::GetSubEntities(void) const {
 	return subEntities;
 }
 
-int Entity::removeSubEntity(const Entity& subEntityToRemove) {
+int Entity::RemoveSubEntity(const Entity& subEntityToRemove) {
 	int ret = RET_OK;
 
 	return ret;
 }
 
-ostream& Entity::print(ostream& out) const 
+ostream& Entity::Print(ostream& out) const 
 {
 	out << "{\n";
 	// Tags
@@ -225,54 +289,54 @@ ostream& Entity::print(ostream& out) const
 
 ostream& operator<<(ostream& out, REntity entity)
 {
-	return entity.print(out);
+	return entity.Print(out);
 }
 
 ostream& operator<<(ostream& out, PEntity entity)
 {
-	return entity->print(out);
+	return entity->Print(out);
 }
 
 bool operator==(const REntity entity, const REntity other)
 {
 	bool is_equal = true;
 
-	if (entity.getTags().size() != other.getTags().size())
+	if (entity.GetTags().size() != other.GetTags().size())
 	{
 		is_equal = false;
 	}
-	else if (entity.getAttributes().size() != other.getAttributes().size())
+	else if (entity.GetAttributes().size() != other.GetAttributes().size())
 	{
 		is_equal = false;
 	}
-	else if (entity.getSubEntities().size() != other.getSubEntities().size())
+	else if (entity.GetSubEntities().size() != other.GetSubEntities().size())
 	{
 		is_equal = false;
 	}
 	else
 	{
 		// Compare tags
-		for (int i = 0; i < entity.getTags().size(); i++)
+		for (int i = 0; i < entity.GetTags().size(); i++)
 		{
-			if (entity.getTags().at(i) != other.getTags().at(i))
+			if (entity.GetTags().at(i) != other.GetTags().at(i))
 			{
 				is_equal = false;
 			}
 		}
 
 		// Compare attributes
-		for (int i = 0; i < entity.getAttributes().size(); i++)
+		for (int i = 0; i < entity.GetAttributes().size(); i++)
 		{
-			if (entity.getAttributes().at(i) != other.getAttributes().at(i))
+			if (entity.GetAttributes().at(i) != other.GetAttributes().at(i))
 			{
 				is_equal = false;
 			}
 		}
 
 		// Compare sub entities
-		for (int i = 0; i < entity.getSubEntities().size(); i++)
+		for (int i = 0; i < entity.GetSubEntities().size(); i++)
 		{
-			if (entity.getSubEntities().at(i) != other.getSubEntities().at(i))
+			if (entity.GetSubEntities().at(i) != other.GetSubEntities().at(i))
 			{
 				is_equal = false;
 			}

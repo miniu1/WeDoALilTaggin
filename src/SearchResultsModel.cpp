@@ -5,24 +5,6 @@
 #include "SearchEngine.h"
 #include "Tag.h"
 
-namespace {
-
-std::string EntityDisplayName(PEntity pEntity)
-{
-	if (NULL == pEntity)
-	{
-		return std::string();
-	}
-	const std::vector<PTag>& rT = pEntity->getTags();
-	if (!rT.empty() && NULL != rT[0])
-	{
-		return rT[0]->getName();
-	}
-	return std::string();
-}
-
-} /* anonymous namespace */
-
 void SearchResultsModel::Run()
 {
 	m_results.clear();
@@ -79,7 +61,12 @@ void SearchResultsModel::Run()
 
 	for (size_t i = 0; i < all.entities.size(); ++i)
 	{
-		Push(ResultKind::Entity, EntityDisplayName(all.entities[i]),
+		const PTag pDisp = (NULL != all.entities[i])
+			? all.entities[i]->GetDisplayName()
+			: NULL;
+		const std::string sDisp = (NULL != pDisp) ? pDisp->getName()
+		                                          : std::string();
+		Push(ResultKind::Entity, sDisp,
 			NULL, NULL, all.entities[i], NULL);
 	}
 

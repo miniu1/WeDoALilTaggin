@@ -1,0 +1,290 @@
+#include "LibraryView.h"
+
+#include "FilterIconButton.h"
+#include "LibraryViewController.h"
+#include "SearchWidgets.h" /* SearchBarPanel */
+#include "UiIds.h"
+
+#include <wx/button.h>
+#include <wx/choice.h>
+#include <wx/listbox.h>
+#include <wx/settings.h>
+#include <wx/sizer.h>
+#include <wx/stattext.h>
+#include <wx/wx.h>
+
+LibraryView::LibraryView(wxWindow* pParent)
+	: Base(pParent, AppView::Library),
+	  m_pKindChoice(NULL),
+	  m_pSortChoice(NULL),
+	  m_pSortDirBtn(NULL),
+	  m_bAscending(true),
+	  m_pFilterIcon(NULL),
+	  m_pInlineSearch(NULL),
+	  m_bInlineSearchVisible(false),
+	  m_pItemsList(NULL),
+	  m_pPrevBtn(NULL),
+	  m_pPageCounter(NULL),
+	  m_pNextBtn(NULL),
+	  m_pViewDetailsBtn(NULL),
+	  m_pEditBtn(NULL),
+	  m_pDeleteBtn(NULL)
+{
+	SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
+
+	BuildToolbar(pRoot);
+
+	/* ---------------- Item list ---------------- */
+	m_pItemsList = new wxListBox(this, wxID_ANY,
+		wxDefaultPosition, wxDefaultSize, 0, NULL, wxLB_SINGLE);
+	pRoot->Add(m_pItemsList, 1, wxEXPAND | wxALL, 4);
+	m_pItemsList->Bind(wxEVT_LISTBOX_DCLICK, &LibraryView::OnItemActivated, this);
+
+	/* ---------------- Paging footer ---------------- */
+	wxBoxSizer* const pPaging = new wxBoxSizer(wxHORIZONTAL);
+	m_pPrevBtn     = new wxButton(this, wxID_ANY, wxT("\u25C0 Prev"));
+	m_pPageCounter = new wxStaticText(this, wxID_ANY, wxT("Page 1 / 1"));
+	m_pNextBtn     = new wxButton(this, wxID_ANY, wxT("Next \u25B6"));
+	m_pPrevBtn->Bind(wxEVT_BUTTON, &LibraryView::OnPrevClicked, this);
+	m_pNextBtn->Bind(wxEVT_BUTTON, &LibraryView::OnNextClicked, this);
+	pPaging->Add(m_pPrevBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	pPaging->AddStretchSpacer(1);
+	pPaging->Add(m_pPageCounter, 0, wxALIGN_CENTER_VERTICAL);
+	pPaging->AddStretchSpacer(1);
+	pPaging->Add(m_pNextBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
+	pRoot->Add(pPaging, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 4);
+
+	/* ---------------- Action row ---------------- */
+	wxBoxSizer* const pActions = new wxBoxSizer(wxHORIZONTAL);
+	m_pViewDetailsBtn = new wxButton(this, wxID_ANY, wxT("View Details"));
+	m_pEditBtn        = new wxButton(this, wxID_ANY, wxT("Edit..."));
+	m_pDeleteBtn      = new wxButton(this, wxID_ANY, wxT("Delete..."));
+	m_pViewDetailsBtn->Bind(wxEVT_BUTTON, &LibraryView::OnViewDetailsClicked, this);
+	m_pEditBtn->Bind(wxEVT_BUTTON, &LibraryView::OnEditClicked, this);
+	m_pDeleteBtn->Bind(wxEVT_BUTTON, &LibraryView::OnDeleteClicked, this);
+	pActions->Add(m_pViewDetailsBtn, 0, wxRIGHT, 6);
+	pActions->Add(m_pEditBtn,        0, wxRIGHT, 6);
+	pActions->Add(m_pDeleteBtn,      0);
+	pRoot->Add(pActions, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, 6);
+
+	SetSizer(pRoot);
+	Layout();
+
+	LibraryViewController* const pController = new LibraryViewController(this);
+	SetController(pController);
+	pController->Init();
+}
+
+void LibraryView::BuildToolbar(wxSizer* pRoot)
+{
+	wxBoxSizer* const pToolbar = new wxBoxSizer(wxHORIZONTAL);
+
+	pToolbar->Add(new wxStaticText(this, wxID_ANY, wxT("Kind:")),
+		0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+	m_pKindChoice = new wxChoice(this, wxID_ANY);
+	m_pKindChoice->Append(wxT("All"));        /* KIND_INDEX_ALL        */
+	m_pKindChoice->Append(wxT("Tags"));       /* KIND_INDEX_TAGS       */
+	m_pKindChoice->Append(wxT("Attributes")); /* KIND_INDEX_ATTRIBUTES */
+	m_pKindChoice->Append(wxT("Entities"));   /* KIND_INDEX_ENTITIES   */
+	m_pKindChoice->Append(wxT("Files"));      /* KIND_INDEX_FILES      */
+	m_pKindChoice->SetSelection(KIND_INDEX_ALL);
+	m_pKindChoice->Bind(wxEVT_CHOICE, &LibraryView::OnKindChoice, this);
+	pToolbar->Add(m_pKindChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+
+	pToolbar->Add(new wxStaticText(this, wxID_ANY, wxT("Sort:")),
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+	m_pSortChoice = new wxChoice(this, wxID_ANY);
+	m_pSortChoice->Append(wxT("Name"));       /* SORT_INDEX_NAME       */
+	m_pSortChoice->Append(wxT("Date Added")); /* SORT_INDEX_DATE_ADDED */
+	m_pSortChoice->SetSelection(SORT_INDEX_NAME);
+	m_pSortChoice->Bind(wxEVT_CHOICE, &LibraryView::OnSortChoice, this);
+	pToolbar->Add(m_pSortChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+
+	m_pSortDirBtn = new wxButton(this, wxID_ANY, wxT("Asc \u25B2"),
+		wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+	m_pSortDirBtn->Bind(wxEVT_BUTTON, &LibraryView::OnSortDirClicked, this);
+	pToolbar->Add(m_pSortDirBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+
+	pToolbar->AddStretchSpacer(1);
+
+	m_pFilterIcon = new FilterIconButton(this, GUI_ID_LIBRARY_FILTER);
+	m_pFilterIcon->SetToolTip(wxT("Filter the list"));
+	m_pFilterIcon->Bind(wxEVT_BUTTON, &LibraryView::OnFilterIconClicked, this);
+	pToolbar->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+
+	pRoot->Add(pToolbar, 0, wxEXPAND | wxTOP | wxLEFT | wxRIGHT, 4);
+
+	/* Inline filter bar - hidden until the filter icon reveals it (mirrors
+	   the FilesPanel filter affordance). Plain input, no chips. */
+	m_pInlineSearch = new SearchBarPanel(this, /*bEnableChips=*/false);
+	m_pInlineSearch->SetOnQueryCommitted(
+		[this](const wxString& sQuery) {
+			if (m_fnOnFilter)
+			{
+				m_fnOnFilter(sQuery);
+			}
+		}
+	);
+	/* Live filtering as the user types (the search bar re-emits wxEVT_TEXT on
+	   the inner control for every change). */
+	m_pInlineSearch->GetSearchCtrl()->Bind(wxEVT_TEXT,
+		[this](wxCommandEvent& rEvent) {
+			rEvent.Skip();
+			if (m_fnOnFilter)
+			{
+				m_fnOnFilter(m_pInlineSearch->GetFullQuery());
+			}
+		}
+	);
+	pRoot->Add(m_pInlineSearch, 0, wxEXPAND | wxLEFT | wxRIGHT, 4);
+	m_pInlineSearch->Hide();
+}
+
+void LibraryView::Activate(const ViewArgs* pArgs)
+{
+	/* Pull a fresh page from the model in case the catalog changed while we
+	   were hidden. The controller owns the model; ask it to repopulate. */
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->RefreshView();
+	}
+	BaseView::Activate(pArgs);
+}
+
+void LibraryView::ShowItems(const std::vector<wxString>& rLabels)
+{
+	if (NULL == m_pItemsList)
+	{
+		return;
+	}
+	m_pItemsList->Clear();
+	for (size_t i = 0; i < rLabels.size(); ++i)
+	{
+		m_pItemsList->Append(rLabels[i]);
+	}
+}
+
+void LibraryView::SetPageStatus(const wxString& sStatus, bool bHasPrev, bool bHasNext)
+{
+	if (NULL != m_pPageCounter)
+	{
+		m_pPageCounter->SetLabel(sStatus);
+	}
+	if (NULL != m_pPrevBtn)
+	{
+		m_pPrevBtn->Enable(bHasPrev);
+	}
+	if (NULL != m_pNextBtn)
+	{
+		m_pNextBtn->Enable(bHasNext);
+	}
+	Layout();
+}
+
+int LibraryView::GetSelectedIndex() const
+{
+	return (NULL != m_pItemsList) ? m_pItemsList->GetSelection() : wxNOT_FOUND;
+}
+
+void LibraryView::ToggleInlineSearch()
+{
+	if (NULL == m_pInlineSearch)
+	{
+		return;
+	}
+	m_bInlineSearchVisible = !m_bInlineSearchVisible;
+	m_pInlineSearch->Show(m_bInlineSearchVisible);
+	if (m_bInlineSearchVisible)
+	{
+		m_pInlineSearch->GetSearchCtrl()->SetFocus();
+	}
+	Layout();
+}
+
+void LibraryView::FireRowAction(const RowCb& fn)
+{
+	const int nSel = GetSelectedIndex();
+	if (nSel == wxNOT_FOUND)
+	{
+		wxLogStatus("Select an item first.");
+		return;
+	}
+	if (fn)
+	{
+		fn(nSel);
+	}
+}
+
+void LibraryView::OnKindChoice(wxCommandEvent& rEvent)
+{
+	if (m_fnOnKindChanged)
+	{
+		m_fnOnKindChanged(rEvent.GetSelection());
+	}
+}
+
+void LibraryView::OnSortChoice(wxCommandEvent& rEvent)
+{
+	if (m_fnOnSortChanged)
+	{
+		m_fnOnSortChanged(rEvent.GetSelection());
+	}
+}
+
+void LibraryView::OnSortDirClicked(wxCommandEvent& /*rEvent*/)
+{
+	m_bAscending = !m_bAscending;
+	if (NULL != m_pSortDirBtn)
+	{
+		m_pSortDirBtn->SetLabel(m_bAscending ? wxT("Asc \u25B2") : wxT("Desc \u25BC"));
+	}
+	if (m_fnOnSortDir)
+	{
+		m_fnOnSortDir(m_bAscending);
+	}
+}
+
+void LibraryView::OnFilterIconClicked(wxCommandEvent& /*rEvent*/)
+{
+	ToggleInlineSearch();
+}
+
+void LibraryView::OnPrevClicked(wxCommandEvent& /*rEvent*/)
+{
+	if (m_fnOnPrevPage)
+	{
+		m_fnOnPrevPage();
+	}
+}
+
+void LibraryView::OnNextClicked(wxCommandEvent& /*rEvent*/)
+{
+	if (m_fnOnNextPage)
+	{
+		m_fnOnNextPage();
+	}
+}
+
+void LibraryView::OnViewDetailsClicked(wxCommandEvent& /*rEvent*/)
+{
+	FireRowAction(m_fnOnViewDetails);
+}
+
+void LibraryView::OnEditClicked(wxCommandEvent& /*rEvent*/)
+{
+	FireRowAction(m_fnOnEdit);
+}
+
+void LibraryView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
+{
+	FireRowAction(m_fnOnDelete);
+}
+
+void LibraryView::OnItemActivated(wxCommandEvent& /*rEvent*/)
+{
+	/* Double-click is the discoverable shortcut for "View Details". */
+	FireRowAction(m_fnOnViewDetails);
+}

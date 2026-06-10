@@ -4,6 +4,7 @@
 
 #include "BaseView.h"
 #include "CatalogView.h"
+#include "LibraryView.h"
 #include "SearchResultsView.h"
 #include "TagViewerView.h"
 #include "AttributeViewerView.h"
@@ -15,6 +16,7 @@ ViewLayout::ViewLayout(wxWindow* pParent)
 	: m_pParent(pParent),
 	  m_pContentSizer(NULL),
 	  m_pCatalogView(NULL),
+	  m_pLibraryView(NULL),
 	  m_pResultsView(NULL),
 	  m_pTagViewerView(NULL),
 	  m_pAttrViewerView(NULL),
@@ -36,6 +38,8 @@ void ViewLayout::Init()
 	   can still reach view-specific behaviour via the typed getters. */
 	m_pCatalogView =
 		static_cast<CatalogView*>(ViewFactory::Create(AppView::Catalog, m_pParent));
+	m_pLibraryView =
+		static_cast<LibraryView*>(ViewFactory::Create(AppView::Library, m_pParent));
 	m_pResultsView =
 		static_cast<SearchResultsView*>(ViewFactory::Create(AppView::SearchResults, m_pParent));
 	m_pTagViewerView =
@@ -52,6 +56,10 @@ void ViewLayout::Init()
 	if (NULL != m_pCatalogView)
 	{
 		m_pContentSizer->Add(m_pCatalogView, 1, wxEXPAND);
+	}
+	if (NULL != m_pLibraryView)
+	{
+		m_pContentSizer->Add(m_pLibraryView, 1, wxEXPAND);
 	}
 	if (NULL != m_pResultsView)
 	{
@@ -80,6 +88,10 @@ void ViewLayout::Init()
 	{
 		m_pCatalogView->Hide();
 	}
+	if (NULL != m_pLibraryView)
+	{
+		m_pLibraryView->Hide();
+	}
 	if (NULL != m_pResultsView)
 	{
 		m_pResultsView->Hide();
@@ -107,6 +119,7 @@ BaseView* ViewLayout::GetView(AppView view) const
 	switch (view)
 	{
 	case AppView::Catalog:         return m_pCatalogView;
+	case AppView::Library:         return m_pLibraryView;
 	case AppView::SearchResults:   return m_pResultsView;
 	case AppView::TagViewer:       return m_pTagViewerView;
 	case AppView::AttributeViewer: return m_pAttrViewerView;

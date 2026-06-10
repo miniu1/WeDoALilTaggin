@@ -148,9 +148,9 @@ PAttr FindAttrByName(const std::string& sName)
 
 PEntity FindEntityByName(const std::string& sName)
 {
-	/* Entities do not have a direct name on the class itself; we treat the
-	   first contained tag's name as the entity's display name (matches what
-	   the UI shows in FileEntitiesPanel). */
+	/* Match against the entity's display name (its "name" attribute, falling
+	   back to the first contained tag) so a `entity:foo` term resolves the
+	   same name the UI shows. */
 	const std::vector<PEntity>& rEnts = TagManager::instance().entities();
 	for (size_t i = 0; i < rEnts.size(); ++i)
 	{
@@ -158,28 +158,13 @@ PEntity FindEntityByName(const std::string& sName)
 		{
 			continue;
 		}
-		const std::vector<PTag>& rT = rEnts[i]->getTags();
-		if (!rT.empty() && NULL != rT[0] && rT[0]->getName() == sName)
+		const PTag pDisp = rEnts[i]->GetDisplayName();
+		if (NULL != pDisp && pDisp->getName() == sName)
 		{
 			return rEnts[i];
 		}
 	}
 	return NULL;
-}
-
-/* Returns the display name we use for an entity (its first tag or empty). */
-std::string EntityDisplayName(PEntity pEntity)
-{
-	if (NULL == pEntity)
-	{
-		return std::string();
-	}
-	const std::vector<PTag>& rT = pEntity->getTags();
-	if (!rT.empty() && NULL != rT[0])
-	{
-		return rT[0]->getName();
-	}
-	return std::string();
 }
 
 bool FileHasTag(PFile pFile, PTag pTag)
@@ -467,7 +452,10 @@ std::vector<Suggestion> Suggest(const wxString& sPrefix, size_t nMaxPerGroup)
 		size_t nAdded = 0;
 		for (size_t i = 0; i < rEnts.size() && nAdded < nMaxPerGroup; ++i)
 		{
-			const std::string sDisp = EntityDisplayName(rEnts[i]);
+			if (NULL == rEnts[i]) continue;
+			const PTag pDisp = rEnts[i]->GetDisplayName();
+			if (NULL == pDisp) continue;
+			const std::string sDisp = pDisp->getName();
 			if (sDisp.empty()) continue;
 			if (ContainsCI(sDisp, sNeedle))
 			{
@@ -585,7 +573,10 @@ FindAllResult FindAll(const wxString& sRaw)
 		const std::vector<PEntity>& rEnts = TagManager::instance().entities();
 		for (size_t i = 0; i < rEnts.size(); ++i)
 		{
-			const std::string sDisp = EntityDisplayName(rEnts[i]);
+			if (NULL == rEnts[i]) continue;
+			const PTag pDisp = rEnts[i]->GetDisplayName();
+			if (NULL == pDisp) continue;
+			const std::string sDisp = pDisp->getName();
 			if (!sDisp.empty() && MatchesAnyNeedle(sDisp))
 			{
 				out.entities.push_back(rEnts[i]);

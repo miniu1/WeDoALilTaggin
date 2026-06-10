@@ -10,6 +10,7 @@ class wxWindow;
 class wxSizer;
 class BaseView;
 class CatalogView;
+class LibraryView;
 class SearchResultsView;
 class TagViewerView;
 class AttributeViewerView;
@@ -56,6 +57,7 @@ public:
 	/* Typed accessors for frame code that needs concrete view behaviour
 	   (drop target, file selection, thumbnail refresh, ...). */
 	CatalogView*         GetCatalogView()         const { return m_pCatalogView; }
+	LibraryView*         GetLibraryView()         const { return m_pLibraryView; }
 	SearchResultsView*   GetSearchResultsView()   const { return m_pResultsView; }
 	TagViewerView*       GetTagViewerView()       const { return m_pTagViewerView; }
 	AttributeViewerView* GetAttributeViewerView() const { return m_pAttrViewerView; }
@@ -74,6 +76,7 @@ private:
 	wxWindow*            m_pParent;       /* non-owning; parent of every view  */
 	wxSizer*             m_pContentSizer; /* owned by the parent's sizer tree   */
 	CatalogView*         m_pCatalogView;
+	LibraryView*         m_pLibraryView;
 	SearchResultsView*   m_pResultsView;
 	TagViewerView*       m_pTagViewerView;
 	AttributeViewerView* m_pAttrViewerView;

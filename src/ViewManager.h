@@ -31,6 +31,7 @@ class ViewLayout;
 enum class AppView
 {
 	Catalog,        /* FilesPanel + FileInfoPanel (the default view)      */
+	Library,        /* LibraryView (browse-everything list, paged)        */
 	SearchResults,  /* SearchResultsView                                  */
 	TagViewer,      /* TagViewerView (single-tag detail)                  */
 	AttributeViewer,/* AttributeViewerView (single-attribute detail, JSON)*/

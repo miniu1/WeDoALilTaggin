@@ -1,0 +1,242 @@
+#include "LibraryViewController.h"
+
+#include "LibraryView.h"
+#include "LibraryEditDialog.h"
+#include "EntityJson.h"
+
+#include "TagViewerView.h"       /* TagViewerArgs       */
+#include "AttributeViewerView.h" /* AttributeViewerArgs */
+#include "EntityViewerView.h"    /* EntityViewerArgs    */
+#include "FileViewerView.h"      /* FileViewerArgs      */
+#include "ViewManager.h"
+
+#include <wx/msgdlg.h>
+#include <wx/string.h>
+#include <wx/wx.h>
+
+namespace {
+
+const char* KindLabel(LibraryModel::ItemKind kind)
+{
+	switch (kind)
+	{
+	case LibraryModel::ItemKind::Tag:       return "Tag";
+	case LibraryModel::ItemKind::Attribute: return "Attribute";
+	case LibraryModel::ItemKind::Entity:    return "Entity";
+	case LibraryModel::ItemKind::File:      return "File";
+	}
+	return "";
+}
+
+std::string ItemDetailsJson(const LibraryModel::Item& it)
+{
+	switch (it.kind)
+	{
+	case LibraryModel::ItemKind::Tag:       return EntityJson::ToJson(it.pTag);
+	case LibraryModel::ItemKind::Attribute: return EntityJson::ToJson(it.pAttr);
+	case LibraryModel::ItemKind::Entity:    return EntityJson::ToJson(it.pEntity);
+	case LibraryModel::ItemKind::File:      return EntityJson::ToJson(it.pFile);
+	}
+	return std::string();
+}
+
+} /* anonymous namespace */
+
+LibraryViewController::LibraryViewController(LibraryView* pView)
+	: Base(pView)
+{
+}
+
+void LibraryViewController::Init()
+{
+	LibraryView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	pView->SetOnKindChanged([this](int n) { OnKindChanged(n); });
+	pView->SetOnSortChanged([this](int n) { OnSortChanged(n); });
+	pView->SetOnSortDirToggled([this](bool b) { OnSortDirToggled(b); });
+	pView->SetOnFilterChanged([this](const wxString& s) { OnFilterChanged(s); });
+	pView->SetOnPrevPage([this]() { m_model.PrevPage(); RefreshView(); });
+	pView->SetOnNextPage([this]() { m_model.NextPage(); RefreshView(); });
+	pView->SetOnViewDetails([this](int n) { OnViewDetails(n); });
+	pView->SetOnEdit([this](int n) { OnEdit(n); });
+	pView->SetOnDelete([this](int n) { OnDelete(n); });
+
+	RefreshView();
+}
+
+void LibraryViewController::RefreshView()
+{
+	LibraryView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	m_model.Recompute();
+	m_pageItems = m_model.ItemsOnPage();
+
+	// Creating labels for the items on the current page
+	std::vector<wxString> labels;
+	labels.reserve(m_pageItems.size());
+	for (size_t i = 0; i < m_pageItems.size(); ++i)
+	{
+		const LibraryModel::Item& it = m_pageItems[i];
+		labels.push_back(wxString::Format(wxT("%s: %s"),
+			KindLabel(it.kind),
+			wxString::FromUTF8(it.sLabel.c_str())));
+	}
+	pView->ShowItems(labels);
+
+	const wxString sStatus = wxString::Format(wxT("Page %u / %u  (%u items)"),
+		static_cast<unsigned>(m_model.CurrentPage() + 1u),
+		static_cast<unsigned>(m_model.PageCount()),
+		static_cast<unsigned>(m_model.TotalCount()));
+	pView->SetPageStatus(sStatus, m_model.HasPrevPage(), m_model.HasNextPage());
+}
+
+void LibraryViewController::OnKindChanged(int nKindOrdinal)
+{
+	LibraryModel::KindFilter kind = LibraryModel::KindFilter::All;
+	switch (nKindOrdinal)
+	{
+	case LibraryView::KIND_INDEX_ALL:        kind = LibraryModel::KindFilter::All;        break;
+	case LibraryView::KIND_INDEX_TAGS:       kind = LibraryModel::KindFilter::Tags;       break;
+	case LibraryView::KIND_INDEX_ATTRIBUTES: kind = LibraryModel::KindFilter::Attributes; break;
+	case LibraryView::KIND_INDEX_ENTITIES:   kind = LibraryModel::KindFilter::Entities;   break;
+	case LibraryView::KIND_INDEX_FILES:      kind = LibraryModel::KindFilter::Files;      break;
+	default: break;
+	}
+	m_model.SetKindFilter(kind);
+	m_model.SetCurrentPage(0u);
+	RefreshView();
+}
+
+void LibraryViewController::OnSortChanged(int nSortOrdinal)
+{
+	const LibraryModel::SortMode mode =
+		(nSortOrdinal == LibraryView::SORT_INDEX_DATE_ADDED)
+			? LibraryModel::SortMode::DateAdded
+			: LibraryModel::SortMode::Name;
+	m_model.SetSortMode(mode);
+	m_model.SetCurrentPage(0u);
+	RefreshView();
+}
+
+void LibraryViewController::OnSortDirToggled(bool bAscending)
+{
+	m_model.SetAscending(bAscending);
+	m_model.SetCurrentPage(0u);
+	RefreshView();
+}
+
+void LibraryViewController::OnFilterChanged(const wxString& sQuery)
+{
+	m_model.SetFilterText(sQuery);
+	m_model.SetCurrentPage(0u);
+	RefreshView();
+}
+
+void LibraryViewController::OnViewDetails(int nRow)
+{
+	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
+	{
+		return;
+	}
+	const LibraryModel::Item& it = m_pageItems[nRow];
+
+	switch (it.kind)
+	{
+	case LibraryModel::ItemKind::Tag:
+		if (NULL != it.pTag)
+		{
+			TagViewerArgs args;
+			args.pTag = it.pTag;
+			ViewManager::instance().RequestView(AppView::TagViewer, &args);
+		}
+		break;
+
+	case LibraryModel::ItemKind::Attribute:
+		if (NULL != it.pAttr)
+		{
+			AttributeViewerArgs args;
+			args.pAttr = it.pAttr;
+			ViewManager::instance().RequestView(AppView::AttributeViewer, &args);
+		}
+		break;
+
+	case LibraryModel::ItemKind::Entity:
+		if (NULL != it.pEntity)
+		{
+			EntityViewerArgs args;
+			args.pEntity = it.pEntity;
+			ViewManager::instance().RequestView(AppView::EntityViewer, &args);
+		}
+		break;
+
+	case LibraryModel::ItemKind::File:
+		if (NULL != it.pFile)
+		{
+			FileViewerArgs args;
+			args.pFile = it.pFile;
+			ViewManager::instance().RequestView(AppView::FileViewer, &args);
+		}
+		break;
+	}
+}
+
+void LibraryViewController::OnEdit(int nRow)
+{
+	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
+	{
+		return;
+	}
+	const LibraryModel::Item& it = m_pageItems[nRow];
+
+	LibraryView* const pView = GetView();
+	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;
+
+	/* Stub edit experience: show the modal prefilled with the current values
+	   so the user sees the modify panel. Persistence is not wired yet. */
+	LibraryEditDialog dlg(
+		pParent,
+		wxString::FromUTF8(KindLabel(it.kind)),
+		wxString::FromUTF8(it.sLabel.c_str()),
+		wxString::FromUTF8(ItemDetailsJson(it).c_str()));
+
+	if (dlg.ShowModal() == wxID_OK)
+	{
+		/* Intentionally no model mutation yet (edit is a stub). */
+		wxLogStatus("Edit is not yet implemented - no changes were saved.");
+	}
+}
+
+void LibraryViewController::OnDelete(int nRow)
+{
+	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
+	{
+		return;
+	}
+	const LibraryModel::Item& it = m_pageItems[nRow];
+
+	LibraryView* const pView = GetView();
+	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;
+
+	const wxString msg = wxString::Format(
+		wxT("Delete this %s?\n\n%s\n\nDeletion is not yet implemented - nothing "
+		    "will actually be removed."),
+		wxString::FromUTF8(KindLabel(it.kind)),
+		wxString::FromUTF8(it.sLabel.c_str()));
+
+	wxMessageDialog confirm(pParent, msg, wxT("Confirm delete"),
+		wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
+
+	if (confirm.ShowModal() == wxID_YES)
+	{
+		/* Stub: real removal (DB + in-memory + history) is future work. */
+		wxLogStatus("Delete is not yet implemented - nothing was removed.");
+	}
+}

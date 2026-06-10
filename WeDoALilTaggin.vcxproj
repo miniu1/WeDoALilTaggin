@@ -47,6 +47,10 @@
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\ImageViewer.cpp" />
+    <ClCompile Include="src\LibraryModel.cpp" />
+    <ClCompile Include="src\LibraryView.cpp" />
+    <ClCompile Include="src\LibraryViewController.cpp" />
+    <ClCompile Include="src\LibraryEditDialog.cpp" />
     <ClCompile Include="src\SearchEngine.cpp" />
     <ClCompile Include="src\SearchResultsView.cpp" />
     <ClCompile Include="src\SearchResultsModel.cpp" />
@@ -95,6 +99,10 @@
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
     <ClInclude Include="src\ImageViewer.h" />
+    <ClInclude Include="src\LibraryModel.h" />
+    <ClInclude Include="src\LibraryView.h" />
+    <ClInclude Include="src\LibraryViewController.h" />
+    <ClInclude Include="src\LibraryEditDialog.h" />
     <ClInclude Include="src\SearchEngine.h" />
     <ClInclude Include="src\SearchFilter.h" />
     <ClInclude Include="src\SearchResultsView.h" />

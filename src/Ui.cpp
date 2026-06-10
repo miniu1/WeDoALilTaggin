@@ -25,6 +25,8 @@
 #include <wx/listbox.h>
 #include <wx/wrapsizer.h>
 #include <wx/dcbuffer.h>
+#include <wx/artprov.h>
+#include <wx/bmpbuttn.h>
 
 #include <algorithm>
 #include <vector>
@@ -175,7 +177,7 @@ PEntity GetEntity(const std::string rEntityName)
 	const std::vector<PEntity>& entities = TagManager::instance().entities();
 	for (auto it = entities.cbegin(); it != entities.cend(); it++)
 	{
-		if (*(*it)->getAttribute("name")->getName() == rEntityName)
+		if (*(*it)->GetAttribute("name")->getName() == rEntityName)
 		{
 			pEntityRet = (*it);
 			break;
@@ -419,6 +421,11 @@ private:
 	void OnCharHook          (wxKeyEvent&     rEvent);
 	void OnUndo              (wxCommandEvent& rEvent);
 	void OnRedo              (wxCommandEvent& rEvent);
+	/* View menu: switch the top-level browse view via the ViewManager. */
+	void OnViewCatalog       (wxCommandEvent& rEvent);
+	void OnViewLibrary       (wxCommandEvent& rEvent);
+	/* Toolbar search icon: reveal / collapse the global search bar. */
+	void OnToggleSearchBar   (wxCommandEvent& rEvent);
 	/* Drives the enabled state of the Edit > Undo / Redo menu items. */
 	void OnUpdateUndo        (wxUpdateUIEvent& rEvent);
 	void OnUpdateRedo        (wxUpdateUIEvent& rEvent);
@@ -443,6 +450,7 @@ private:
 		return (NULL != m_pLayout) ? m_pLayout->GetSearchResultsView() : NULL;
 	}
 
+	wxBitmapButton*    m_pSearchToggleBtn;
 	SearchBarPanel*    m_pSearchBarPanel;
 	ViewLayout*        m_pLayout;
 };
@@ -670,6 +678,11 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	pMenuEdit->Append(wxID_UNDO, "&Undo\tCtrl+Z");
 	pMenuEdit->Append(wxID_REDO, "&Redo\tCtrl+Y");
 
+	/* View menu - switches between the top-level browse views. */
+	wxMenu* pMenuView = new wxMenu();
+	pMenuView->Append(GUI_ID_VIEW_CATALOG, "&Catalog");
+	pMenuView->Append(GUI_ID_VIEW_LIBRARY, "&Library\tCtrl+L");
+
 	wxMenu* pMenuTrain = new wxMenu();
 	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, "&Train DeepDanbooru");
 	
@@ -679,6 +692,7 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	wxMenuBar* pMenuBar = new wxMenuBar();
 	pMenuBar->Append(pMenuFile, "&File");
 	pMenuBar->Append(pMenuEdit, "&Edit");
+	pMenuBar->Append(pMenuView, "&View");
 	pMenuBar->Append(pMenuTrain, "&Train");
 	pMenuBar->Append(pMenuHelp, "&Help");
 
@@ -688,6 +702,8 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	SetStatusText("We do a lil' Taggin");
 
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
+	Bind(wxEVT_MENU, &TagginFrame::OnViewCatalog, this, GUI_ID_VIEW_CATALOG);
+	Bind(wxEVT_MENU, &TagginFrame::OnViewLibrary, this, GUI_ID_VIEW_LIBRARY);
 	Bind(wxEVT_MENU, &TagginFrame::OnTrainDeepDanbooru, this, GUI_ID_TRAIN_DEEPDANBOORU);
 	Bind(wxEVT_MENU, &TagginFrame::OnAbout, this, wxID_ABOUT);
 	Bind(wxEVT_MENU, &TagginFrame::OnExit,  this, wxID_EXIT);
@@ -701,9 +717,20 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	   not filter the FilesPanel, so it does not need chips either. The bar
 	   owns its own submit/cancel handling (and popup dismissal); we wire its
 	   OnSubmit / OnCancel messages to the ViewManager once that exists, just
-	   after the outer sizer is built below. */
+	   after the outer sizer is built below.
+
+	   The bar is collapsed by default and revealed by a small search icon in
+	   the top toolbar (mirrors the FilesPanel filter-icon affordance), so it
+	   no longer occupies a permanent row. */
 	// TODO: create a toolbar and put this inside it.
+	m_pSearchToggleBtn = new wxBitmapButton(
+		this, GUI_ID_SEARCH_TOGGLE,
+		wxArtProvider::GetBitmap(wxART_FIND, wxART_BUTTON));
+	m_pSearchToggleBtn->SetToolTip(wxT("Search"));
+	m_pSearchToggleBtn->Bind(wxEVT_BUTTON, &TagginFrame::OnToggleSearchBar, this);
+
 	m_pSearchBarPanel = new SearchBarPanel(this, /*bEnableChips=*/false);
+	m_pSearchBarPanel->Hide();
 
 	/* The content views (catalog, search results) and their shared sizer slot
 	   are owned by ViewLayout. It builds every view (through ViewFactory)
@@ -738,9 +765,14 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 		);
 	}
 
-	/* Outer column: global search bar on top, then the layout's content slot
-	   (which holds the mutually exclusive content views). */
+	/* Outer column: a thin top toolbar holding the search icon, then the
+	   (collapsed) global search bar it reveals, then the layout's content
+	   slot (which holds the mutually exclusive content views). */
+	wxBoxSizer* pTopBar = new wxBoxSizer(wxHORIZONTAL);
+	pTopBar->Add(m_pSearchToggleBtn, 0, wxALL, 2);
+
 	wxBoxSizer* pSizer = new wxBoxSizer(wxVERTICAL);
+	pSizer->Add(pTopBar,                      0, wxEXPAND);
 	pSizer->Add(m_pSearchBarPanel,            0, wxEXPAND);
 	pSizer->Add(m_pLayout->GetContentSizer(), 1, wxEXPAND);
 
@@ -754,17 +786,15 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	ViewManager::instance().Init(
 		m_pLayout,
 		[this](AppView view) {
-			/* The global search bar belongs to the frame: visible with the
-			   catalog, hidden while other views own the screen. Returning to
-			   the catalog also clears the bar (e.g. after closing search). */
+			(void)view;
+			/* The global search bar belongs to the frame and is reveal-on-
+			   demand via the toolbar's search icon. Any view switch collapses
+			   and clears it so a switch never leaves a stray, populated bar;
+			   the user re-opens it with the icon when needed. */
 			if (NULL != m_pSearchBarPanel)
 			{
-				const bool bCatalog = (view == AppView::Catalog);
-				m_pSearchBarPanel->Show(bCatalog);
-				if (bCatalog)
-				{
-					m_pSearchBarPanel->ClearAll();
-				}
+				m_pSearchBarPanel->ClearAll();
+				m_pSearchBarPanel->Hide();
 			}
 			Layout();
 		}
@@ -802,7 +832,8 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 		}
 	);
 
-	m_pSearchBarPanel->Show();
+	/* Search bar stays collapsed until the user clicks the toolbar's search
+	   icon; only the icon is shown by default. */
 
 	/* Show the default view through the mediator so visibility + chrome have
 	   a single owner (this also fires OnViewChanged for the initial state). */
@@ -853,6 +884,34 @@ void TagginFrame::OnRedo(wxCommandEvent& rEvent)
 		}
 		SetStatusText("Redo");
 	}
+}
+
+void TagginFrame::OnViewCatalog(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	ViewManager::instance().RequestView(AppView::Catalog);
+}
+
+void TagginFrame::OnViewLibrary(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	ViewManager::instance().RequestView(AppView::Library);
+}
+
+void TagginFrame::OnToggleSearchBar(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	if (NULL == m_pSearchBarPanel)
+	{
+		return;
+	}
+	const bool bShow = !m_pSearchBarPanel->IsShown();
+	m_pSearchBarPanel->Show(bShow);
+	if (bShow && NULL != m_pSearchBarPanel->GetSearchCtrl())
+	{
+		m_pSearchBarPanel->GetSearchCtrl()->SetFocus();
+	}
+	Layout();
 }
 
 void TagginFrame::OnUpdateUndo(wxUpdateUIEvent& rEvent)

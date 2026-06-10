@@ -8,8 +8,8 @@
 
 #include "ImageViewer.h"
 #include "FilterIconButton.h"
+#include "Localization.h"
 #include "SearchWidgets.h"
-#include "SearchEngine.h"
 #include "UiIds.h"
 
 /* ========================================================================= */
@@ -24,7 +24,10 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pThumbArea(NULL),
 	m_pSelectedImageViewer(NULL), m_nCurrentPage(0)
 {
-	m_pText = new wxStaticText(this, wxID_ANY, "Files");
+	m_pText = new wxStaticText(
+		this,
+		wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_TITLE));
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
@@ -39,9 +42,18 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	pToolbarSizer->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
 	m_pToolbar->SetSizer(pToolbarSizer);
 
-	m_pPrevPageBtn = new wxButton(this, GUI_ID_FILES_PANEL_PAGE_PREV, "Prev");
-	m_pPageCounter = new wxStaticText(this, wxID_ANY, wxT("-"));
-	m_pNextPageBtn = new wxButton(this, GUI_ID_FILES_PANEL_PAGE_NEXT, "Next");
+	m_pPrevPageBtn = new wxButton(
+		this,
+		GUI_ID_FILES_PANEL_PAGE_PREV,
+		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_PREV));
+	m_pPageCounter = new wxStaticText(
+		this,
+		wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER));
+	m_pNextPageBtn = new wxButton(
+		this,
+		GUI_ID_FILES_PANEL_PAGE_NEXT,
+		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_NEXT));
 	m_pThumbArea = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
 		wxTAB_TRAVERSAL);
 	/* Make the thumb area focusable so it can receive arrow-key events
@@ -108,7 +120,7 @@ std::vector<ImageViewer*> FilesPanel::GetVisibleImageViewers() const
 {
 	std::vector<ImageViewer*> out;
 	out.reserve(m_Images.size());
-	if (m_SearchFilter.IsEmpty())
+	if (!m_fileFilter)
 	{
 		out = m_Images;
 		return out;
@@ -120,7 +132,7 @@ std::vector<ImageViewer*> FilesPanel::GetVisibleImageViewers() const
 		{
 			continue;
 		}
-		if (SearchEngine::MatchesFile(pV->GetFile(), m_SearchFilter))
+		if (m_fileFilter(pV->GetFile()))
 		{
 			out.push_back(pV);
 		}
@@ -128,9 +140,9 @@ std::vector<ImageViewer*> FilesPanel::GetVisibleImageViewers() const
 	return out;
 }
 
-void FilesPanel::SetSearchFilter(const SearchFilter& rFilter)
+void FilesPanel::SetFileFilter(const FileFilterPredicate& pred)
 {
-	m_SearchFilter = rFilter;
+	m_fileFilter = pred;
 	m_nCurrentPage = 0u;
 	LayoutThumbnailGrid();
 	Refresh();
@@ -245,7 +257,8 @@ void FilesPanel::UpdateFilesPanelPageNavControls()
 		wxString pageLabel;
 		if (nNumImages == 0u || nPages == 0u)
 		{
-			pageLabel = wxT("-");
+			pageLabel = Localization::instance().GetString(
+				STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER);
 		}
 		else
 		{
@@ -316,6 +329,7 @@ void FilesPanel::OnMouse(wxMouseEvent& rEvent)
 
 void FilesPanel::OnClick(wxMouseEvent& rEvent)
 {
+	// TODO: remove
 	wxLogMessage("Clicked!");
 	wxObject* object = rEvent.GetEventObject();
 	wxClassInfo* classInfo = object->GetClassInfo();
@@ -723,12 +737,17 @@ void FilesPanel::BuildInlineSearchBar()
 	m_pToolbar->GetSizer()->Add(m_pInlineSearchBar, 1, wxEXPAND | wxLEFT, 4);
 
 	/* Only react to chip-driven commits (Enter / chip-X / ClearAll), not to
-	   raw keystrokes - per spec the filter is applied on Enter, not live. */
+	   raw keystrokes - per spec the filter is applied on Enter, not live.
+	   The panel does not parse or match the query itself; it forwards the raw
+	   committed string to the controller, which installs a file-filter
+	   predicate via SetFileFilter. */
 	m_pInlineSearchBar->SetOnQueryCommitted(
 		[this](const wxString& sFullQuery)
 		{
-			SearchFilter f = SearchEngine::ParseQuery(sFullQuery);
-			SetSearchFilter(f);
+			if (m_onFilterQueryChanged)
+			{
+				m_onFilterQueryChanged(sFullQuery);
+			}
 		}
 	);
 }

@@ -46,6 +46,7 @@
 #include "DeepDanbooru.h"
 
 #include "HistoryManager.h"
+#include "Localization.h"
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "SearchResultsView.h"
@@ -971,6 +972,7 @@ bool TagginApp::OnInit()
 	wxInitAllImageHandlers();
 
 	TagManager::instance().LoadAllFromDatabase();
+	Localization::instance().Init();
 
 	m_pFrame = new TagginFrame(this->GetTopWindow());
 

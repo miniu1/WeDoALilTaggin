@@ -47,6 +47,7 @@
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\ImageViewer.cpp" />
+    <ClCompile Include="src\Localization.cpp" />
     <ClCompile Include="src\Models\LibraryModel.cpp" />
     <ClCompile Include="src\ViewControllers\LibraryView.cpp" />
     <ClCompile Include="src\ViewControllers\LibraryViewController.cpp" />
@@ -99,6 +100,7 @@
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
     <ClInclude Include="src\ImageViewer.h" />
+    <ClInclude Include="src\Localization.h" />
     <ClInclude Include="src\Models\LibraryModel.h" />
     <ClInclude Include="src\ViewControllers\LibraryView.h" />
     <ClInclude Include="src\ViewControllers\LibraryViewController.h" />

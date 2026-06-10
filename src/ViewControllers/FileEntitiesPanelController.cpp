@@ -9,6 +9,7 @@
 #include "FileEntitiesPanel.h"
 #include "File.h"
 #include "HistoryManager.h"
+#include "Localization.h"
 #include "Tag.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
@@ -100,9 +101,9 @@ void FileEntitiesPanelController::CreateEntityForFile(
 	PEntity pNewEntity = new Entity();
 	for (size_t i = 0; i < rTagLines.size(); i++)
 	{
-		pNewEntity->addTag(new Tag(rTagLines.at(i).ToStdString()));
+		pNewEntity->AddTag(new Tag(rTagLines.at(i).ToStdString()));
 	}
-	pNewEntity->addAttribute(
+	pNewEntity->AddAttribute(
 		new Attribute("name", sEntityName.ToStdString())
 	);
 
@@ -127,7 +128,7 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("Select an entity in the list to remove it.");
+		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_ENTITY_TO_REMOVE));
 		return;
 	}
 

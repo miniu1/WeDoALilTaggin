@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "BaseView.h"
+#include "Localization.h"
 #include "SearchEngine.h"
 
 /* ========================================================================= */
@@ -107,10 +108,10 @@ public:
 
 		m_pSizer = new wxBoxSizer(wxVERTICAL);
 
-		BuildGroup("Tags",       m_pTagsHeader,       m_pTagsList);
-		BuildGroup("Attributes", m_pAttrsHeader,      m_pAttrsList);
-		BuildGroup("Entities",   m_pEntitiesHeader,   m_pEntitiesList);
-		BuildGroup("Files",      m_pFilesHeader,      m_pFilesList);
+		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_TAGS),       m_pTagsHeader,       m_pTagsList);
+		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_ATTRIBUTES), m_pAttrsHeader,      m_pAttrsList);
+		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_ENTITIES),   m_pEntitiesHeader,   m_pEntitiesList);
+		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_FILES),      m_pFilesHeader,      m_pFilesList);
 
 		SetSizer(m_pSizer);
 	}
@@ -426,7 +427,8 @@ public:
 		);
 		m_pSearchCtrl->ShowSearchButton(true);
 		m_pSearchCtrl->ShowCancelButton(true);
-		m_pSearchCtrl->SetDescriptiveText("Search files, tags, attributes...");
+		m_pSearchCtrl->SetDescriptiveText(
+			Localization::instance().GetString(STRING_ID::STR_SEARCH_DESCRIPTIVE));
 
 		wxBoxSizer* pOuter = new wxBoxSizer(wxVERTICAL);
 		const wxSize equalPanelMinSize(-1, -1);

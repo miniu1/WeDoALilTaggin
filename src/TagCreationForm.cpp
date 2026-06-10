@@ -6,6 +6,7 @@
 #include <wx/textctrl.h>
 
 #include "DeepDanbooru.h"
+#include "Localization.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
 #include "UiIds.h"
@@ -23,14 +24,16 @@ TagCreationForm::TagCreationForm() : TagCreationForm(NULL, NULL)
 }
 
 TagCreationForm::TagCreationForm(wxWindow* pParent, PFile pSelectedFile)
-	: wxDialog(pParent, wxID_ANY, "Create Tag")
+	: wxDialog(pParent, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_TITLE))
 {
 	m_pSelectedFile = pSelectedFile;
 	m_bInterrogationInProgress = false;
 
 	/* ==================== Tag Input ====================*/
 	m_pTagInputSizer = new wxBoxSizer(wxHORIZONTAL);
-	m_pTagInputLabel = new wxStaticText(this, wxID_ANY, "Enter new tag:");
+	m_pTagInputLabel = new wxStaticText(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG));
 	m_pTagInput = new wxTextCtrl(
 		this,
 		GUI_ID_TAG_ENTER,
@@ -51,9 +54,11 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile pSelectedFile)
 
 	/* ==================== Suggested Tags ====================*/
 	m_pSuggestedTagsListSizer = new wxBoxSizer(wxVERTICAL);
-	m_pSuggestedTagsListLabel = new wxStaticText(this, wxID_ANY, "Suggested Tags");
+	m_pSuggestedTagsListLabel = new wxStaticText(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_SUGGESTED_TAGS));
 	m_pSuggestedTagsList = new wxListBox(this, wxID_ANY);
-	m_pInterrogateBtn = new wxButton(this, GUI_ID_INTERROGATE_BTN_PRESS, "Interrogate");
+	m_pInterrogateBtn = new wxButton(this, GUI_ID_INTERROGATE_BTN_PRESS,
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_INTERROGATE));
 
 	m_pSuggestedTagsListSizer->Add(m_pSuggestedTagsListLabel, 0, wxBOTTOM | wxALIGN_CENTER, 2);
 	m_pSuggestedTagsListSizer->Add(m_pSuggestedTagsList, 1, wxGROW);
@@ -64,16 +69,17 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile pSelectedFile)
 	m_pAddSuggestedTagBtn = new wxButton(
 		this,
 		GUI_ID_TAG_CREATION_FORM_ADD_SUGGESTED_TAG,
-		"Add Tag [->]");
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_ADD_TAG));
 	m_pRemoveTagBtn = new wxButton(
 		this,
 		GUI_ID_TAG_CREATION_FORM_REMOVE_TAG,
-		"Remove Tag [X]");
-	m_pEditTagBtn = new wxButton(this, GUI_ID_TAG_CREATION_FORM_EDIT_TAG, "Edit Tag");
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_REMOVE_TAG));
+	m_pEditTagBtn = new wxButton(this, GUI_ID_TAG_CREATION_FORM_EDIT_TAG,
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_EDIT_TAG));
 	m_pAddAllSuggestedTagsBtn = new wxButton(
 		this,
 		GUI_ID_TAG_CREATION_FORM_ADD_ALL_SUGGESTED_TAGS,
-		"Add All");
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_ADD_ALL));
 
 	m_pTagsManipulatorBtnSizer->Add(m_pAddSuggestedTagBtn, 0, wxGROW);
 	m_pTagsManipulatorBtnSizer->Add(m_pRemoveTagBtn, 0, wxGROW);
@@ -82,7 +88,8 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile pSelectedFile)
 
 	/* ==================== File Tags ====================*/
 	m_pFileTagsListSizer = new wxBoxSizer(wxVERTICAL);
-	m_pFileTagsListLabel = new wxStaticText(this, wxID_ANY, "File tags");
+	m_pFileTagsListLabel = new wxStaticText(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_FILE_TAGS));
 	m_pFileTagsList = new wxListBox(this, wxID_ANY);
 
 	m_pFileTagsListSizer->Add(m_pFileTagsListLabel, 0, wxBOTTOM | wxALIGN_CENTER, 2);

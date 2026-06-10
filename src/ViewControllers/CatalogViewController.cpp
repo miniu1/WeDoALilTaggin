@@ -9,6 +9,9 @@
 #include "FileDetailsView.h"
 #include "ImageViewer.h"
 #include "File.h"
+#include "Localization.h"
+#include "SearchEngine.h"
+#include "SearchFilter.h"
 #include "ViewManager.h"
 
 CatalogViewController::CatalogViewController(CatalogView* pCatalogView)
@@ -49,6 +52,14 @@ void CatalogViewController::Init()
 		m_pFilesPanel->SetOnFileActivated(
 			[this](PFile pFile) {
 				OnFileActivated(pFile);
+			}
+		);
+
+		/* The panel forwards committed filter queries here; the controller
+		   owns the SearchEngine parsing/matching and installs a predicate. */
+		m_pFilesPanel->SetOnFilterQueryChanged(
+			[this](const wxString& sQuery) {
+				OnFilterQueryChanged(sQuery);
 			}
 		);
 	}
@@ -109,6 +120,30 @@ void CatalogViewController::OnFileActivated(PFile pFile)
 	ViewManager::instance().RequestView(AppView::FileDetails, &args);
 }
 
+void CatalogViewController::OnFilterQueryChanged(const wxString& sQuery)
+{
+	if (NULL == m_pFilesPanel)
+	{
+		return;
+	}
+
+	const SearchFilter filter = SearchEngine::ParseQuery(sQuery);
+	if (filter.IsEmpty())
+	{
+		/* Empty/unparseable query: clear the filter so all files show. */
+		m_pFilesPanel->SetFileFilter(FilesPanel::FileFilterPredicate());
+		return;
+	}
+
+	/* Capture the parsed filter by value so the predicate remains valid for
+	   the panel's lifetime; matching policy stays here in the controller. */
+	m_pFilesPanel->SetFileFilter(
+		[filter](PFile pFile)
+		{
+			return SearchEngine::MatchesFile(pFile, filter);
+		});
+}
+
 bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 {
 	if (NULL == m_pFilesPanel)
@@ -119,19 +154,18 @@ bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 	PFile pFile = m_pFilesPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
-		wxLogWarning("No file selected for deletion.");
+		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_CATALOG_NO_FILE_SELECTED));
 		return false;
 	}
 
 	const wxString pathMsg = wxString::FromUTF8(pFile->GetFilePath());
-	const wxString msg =
-		"Remove this file from the catalog?\n\n" + pathMsg +
-		"\n\nThe file row and all tag, attribute, and entity links for this file will be "
-		"removed from the database. Existing tags, attributes, and entities are not deleted.";
+	const wxString msg = wxString::Format(
+		Localization::instance().GetString(STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT),
+		pathMsg);
 	wxMessageDialog dlg(
 		dialogParent,
 		msg,
-		"Confirm remove file",
+		Localization::instance().GetString(STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE),
 		wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
 	);
 

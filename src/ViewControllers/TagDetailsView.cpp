@@ -1,5 +1,6 @@
 #include "TagDetailsView.h"
 
+#include "Localization.h"
 #include "Tag.h"
 #include "TagDetailsViewController.h"
 
@@ -25,10 +26,12 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 	/* ---------------- Modify / Delete ---------------- */
 	wxBoxSizer* const pActionSizer = new wxBoxSizer(wxHORIZONTAL);
 
-	m_pModifyBtn = new wxButton(this, wxID_ANY, "Modify");
+	m_pModifyBtn = new wxButton(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_DETAILS_MODIFY));
 	pActionSizer->Add(m_pModifyBtn, 0, wxALL, 5);
 
-	m_pDeleteBtn = new wxButton(this, wxID_ANY, "Delete");
+	m_pDeleteBtn = new wxButton(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_DETAILS_DELETE));
 	pActionSizer->Add(m_pDeleteBtn, 0, wxALL, 5);
 
 	pRootSizer->Add(pActionSizer, 1, wxEXPAND, 5);
@@ -88,7 +91,9 @@ void TagDetailsView::UpdateTagLabel()
 	}
 	else
 	{
-		m_pTagLabel->SetLabel("Tag: " + m_pTag->getName());
+		m_pTagLabel->SetLabel(
+			Localization::instance().GetString(STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX)
+			+ m_pTag->getName());
 	}
 	Layout();
 }

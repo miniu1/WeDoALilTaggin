@@ -3,6 +3,7 @@
 #include <wx/sizer.h>
 #include <wx/stc/stc.h>
 
+#include "Localization.h"
 #include "TagManager.h"
 #include "UiIds.h"
 
@@ -11,9 +12,11 @@ AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL)
 }
 
 AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
-	: wxDialog(pParent, wxID_ANY, "Create Attribute")
+	: wxDialog(pParent, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_ATTR_CREATION_TITLE))
 {
-	m_pAttrNameInput = new wxTextCtrl(this, GUI_ID_ATTR_NAME_INPUT, "Enter Attribute Name...");
+	m_pAttrNameInput = new wxTextCtrl(this, GUI_ID_ATTR_NAME_INPUT,
+		Localization::instance().GetString(STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER));
 	m_pAttrValuesInput = new wxStyledTextCtrl(
 		this,
 		GUI_ID_ATTR_VALUES_INPUT,

@@ -10,6 +10,7 @@
 #include "FileTagsPanel.h"
 #include "File.h"
 #include "HistoryManager.h"
+#include "Localization.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
 #include "TagManager.h"
@@ -124,7 +125,7 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 		const PTag pExisting = rFileTags[i];
 		if (NULL != pExisting && pExisting->getName() == sNew)
 		{
-			wxLogWarning("That tag is already on this file.");
+			wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_TAG_ALREADY_ON_FILE));
 			pPanel->ClearQuickInput();
 			return;
 		}
@@ -154,7 +155,7 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("Select a tag in the list to remove it.");
+		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_TAG_TO_REMOVE));
 		return;
 	}
 

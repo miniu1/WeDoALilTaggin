@@ -7,6 +7,7 @@
 
 #include "Attribute.h"
 #include "FileAttributesPanelController.h"
+#include "Localization.h"
 #include "UiIds.h"
 
 BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
@@ -17,7 +18,8 @@ END_EVENT_TABLE()
 FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
-	m_pText = new wxStaticText(this, wxID_ANY, "Attributes");
+	m_pText = new wxStaticText(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_FILE_ATTRS_PANEL_TITLE));
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);

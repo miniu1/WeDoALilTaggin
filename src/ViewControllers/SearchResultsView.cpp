@@ -2,6 +2,7 @@
 
 #include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
+#include "Localization.h"
 
 #include <wx/button.h>
 #include <wx/listbox.h>
@@ -11,17 +12,17 @@
 
 namespace {
 
-const char* KindLabel(SearchResultsModel::ResultKind kind)
+wxString KindLabel(SearchResultsModel::ResultKind kind)
 {
 	switch (kind)
 	{
 	// TODO: ideally the view isn't including or using anything directly from the model.
-	case SearchResultsModel::ResultKind::Tag:        return "Tag";
-	case SearchResultsModel::ResultKind::Attribute:  return "Attribute";
-	case SearchResultsModel::ResultKind::Entity:     return "Entity";
-	case SearchResultsModel::ResultKind::File:       return "File";
+	case SearchResultsModel::ResultKind::Tag:        return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
+	case SearchResultsModel::ResultKind::Attribute:  return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
+	case SearchResultsModel::ResultKind::Entity:     return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
+	case SearchResultsModel::ResultKind::File:       return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
 	}
-	return "";
+	return wxEmptyString;
 }
 
 } /* anonymous namespace */
@@ -80,7 +81,8 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 		}
 	);
 
-	m_pExitBtn = new wxButton(this, wxID_ANY, wxT("\u2715 Close Search"));
+	m_pExitBtn = new wxButton(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_SEARCH_CLOSE));
 	m_pExitBtn->Bind(wxEVT_BUTTON, &SearchResultsView::OnExitClicked, this);
 
 	/* ---------------- Body: results | divider | sidebar ---------------- */

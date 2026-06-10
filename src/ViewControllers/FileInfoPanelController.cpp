@@ -4,6 +4,7 @@
 
 #include "FileInfoPanel.h"
 #include "File.h"
+#include "Localization.h"
 #include "Tag.h"
 
 FileInfoPanelController::FileInfoPanelController(FileInfoPanel* pPanel)
@@ -25,7 +26,8 @@ void FileInfoPanelController::HandleAddTagRequest()
 		return;
 	}
 
-	const wxString sTagValue = wxGetTextFromUser("Enter tag");
+	const wxString sTagValue = wxGetTextFromUser(
+		Localization::instance().GetString(STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT));
 	if (sTagValue.IsEmpty())
 	{
 		return;

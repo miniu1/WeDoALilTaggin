@@ -3,6 +3,7 @@
 #include "LibraryView.h"
 #include "LibraryEditDialog.h"
 #include "EntityJson.h"
+#include "Localization.h"
 
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
@@ -16,16 +17,16 @@
 
 namespace {
 
-const char* KindLabel(LibraryModel::ItemKind kind)
+wxString KindLabel(LibraryModel::ItemKind kind)
 {
 	switch (kind)
 	{
-	case LibraryModel::ItemKind::Tag:       return "Tag";
-	case LibraryModel::ItemKind::Attribute: return "Attribute";
-	case LibraryModel::ItemKind::Entity:    return "Entity";
-	case LibraryModel::ItemKind::File:      return "File";
+	case LibraryModel::ItemKind::Tag:       return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
+	case LibraryModel::ItemKind::Attribute: return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
+	case LibraryModel::ItemKind::Entity:    return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
+	case LibraryModel::ItemKind::File:      return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
 	}
-	return "";
+	return wxEmptyString;
 }
 
 std::string ItemDetailsJson(const LibraryModel::Item& it)
@@ -91,7 +92,8 @@ void LibraryViewController::RefreshView()
 	}
 	pView->ShowItems(labels);
 
-	const wxString sStatus = wxString::Format(wxT("Page %u / %u  (%u items)"),
+	const wxString sStatus = wxString::Format(
+		Localization::instance().GetString(STRING_ID::STR_LIBRARY_PAGE_STATUS_FMT),
 		static_cast<unsigned>(m_model.CurrentPage() + 1u),
 		static_cast<unsigned>(m_model.PageCount()),
 		static_cast<unsigned>(m_model.TotalCount()));
@@ -203,14 +205,15 @@ void LibraryViewController::OnEdit(int nRow)
 	   so the user sees the modify panel. Persistence is not wired yet. */
 	LibraryEditDialog dlg(
 		pParent,
-		wxString::FromUTF8(KindLabel(it.kind)),
+		KindLabel(it.kind),
 		wxString::FromUTF8(it.sLabel.c_str()),
 		wxString::FromUTF8(ItemDetailsJson(it).c_str()));
 
 	if (dlg.ShowModal() == wxID_OK)
 	{
 		/* Intentionally no model mutation yet (edit is a stub). */
-		wxLogStatus("Edit is not yet implemented - no changes were saved.");
+		wxLogStatus("%s",
+			Localization::instance().GetString(STRING_ID::STR_LIBRARY_EDIT_NOT_IMPLEMENTED));
 	}
 }
 
@@ -226,17 +229,18 @@ void LibraryViewController::OnDelete(int nRow)
 	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;
 
 	const wxString msg = wxString::Format(
-		wxT("Delete this %s?\n\n%s\n\nDeletion is not yet implemented - nothing "
-		    "will actually be removed."),
-		wxString::FromUTF8(KindLabel(it.kind)),
+		Localization::instance().GetString(STRING_ID::STR_LIBRARY_DELETE_CONFIRM_FMT),
+		KindLabel(it.kind),
 		wxString::FromUTF8(it.sLabel.c_str()));
 
-	wxMessageDialog confirm(pParent, msg, wxT("Confirm delete"),
+	wxMessageDialog confirm(pParent, msg,
+		Localization::instance().GetString(STRING_ID::STR_LIBRARY_DELETE_CONFIRM_TITLE),
 		wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
 
 	if (confirm.ShowModal() == wxID_YES)
 	{
 		/* Stub: real removal (DB + in-memory + history) is future work. */
-		wxLogStatus("Delete is not yet implemented - nothing was removed.");
+		wxLogStatus("%s",
+			Localization::instance().GetString(STRING_ID::STR_LIBRARY_DELETE_NOT_IMPLEMENTED));
 	}
 }

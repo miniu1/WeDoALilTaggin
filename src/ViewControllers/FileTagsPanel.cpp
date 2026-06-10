@@ -4,6 +4,7 @@
 #include <wx/statline.h>
 
 #include "FileTagsPanelController.h"
+#include "Localization.h"
 #include "UiIds.h"
 
 IMPLEMENT_DYNAMIC_CLASS(FileTagsPanel, wxPanel);
@@ -20,7 +21,8 @@ FileTagsPanel::FileTagsPanel() : FileTagsPanel(NULL)
 FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
-	m_pText = new wxStaticText(this, wxID_ANY, "Tags");
+	m_pText = new wxStaticText(this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_FILE_TAGS_PANEL_TITLE));
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);

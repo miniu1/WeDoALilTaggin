@@ -25,10 +25,132 @@ std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& 
 	   dictionary. When a format is chosen, parse sFilePath here. */
 	std::map<STRING_ID, wxString> translations;
 
+	/* ----- Shared kind labels ----- */
+	translations[STRING_ID::STR_KIND_TAG]        = wxT("Tag");
+	translations[STRING_ID::STR_KIND_ATTRIBUTE]  = wxT("Attribute");
+	translations[STRING_ID::STR_KIND_ENTITY]     = wxT("Entity");
+	translations[STRING_ID::STR_KIND_FILE]       = wxT("File");
+
+	/* ----- App frame / menus ----- */
+	translations[STRING_ID::STR_APP_TITLE]               = wxT("Taggin");
+	translations[STRING_ID::STR_STATUS_DEFAULT]          = wxT("We do a lil' Taggin");
+	translations[STRING_ID::STR_STATUS_UNDO]             = wxT("Undo");
+	translations[STRING_ID::STR_STATUS_REDO]             = wxT("Redo");
+	translations[STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP]   = wxT("Search");
+	translations[STRING_ID::STR_ABOUT_MESSAGE]           = wxT("We do a lil' Taggin here");
+	translations[STRING_ID::STR_ABOUT_TITLE]             = wxT("About Taggin");
+	translations[STRING_ID::STR_ADD_FILE_DIALOG_TITLE]   = wxT("Add a file");
+	translations[STRING_ID::STR_MENU_FILE]               = wxT("&File");
+	translations[STRING_ID::STR_MENU_EDIT]               = wxT("&Edit");
+	translations[STRING_ID::STR_MENU_VIEW]               = wxT("&View");
+	translations[STRING_ID::STR_MENU_TRAIN]              = wxT("&Train");
+	translations[STRING_ID::STR_MENU_HELP]               = wxT("&Help");
+	translations[STRING_ID::STR_MENU_ADD_FILE]           = wxT("&Add File");
+	translations[STRING_ID::STR_MENU_UNDO]               = wxT("&Undo\tCtrl+Z");
+	translations[STRING_ID::STR_MENU_REDO]               = wxT("&Redo\tCtrl+Y");
+	translations[STRING_ID::STR_MENU_CATALOG]            = wxT("&Catalog");
+	translations[STRING_ID::STR_MENU_LIBRARY]            = wxT("&Library\tCtrl+L");
+	translations[STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU] = wxT("&Train DeepDanbooru");
+
+	/* ----- FilesPanel ----- */
 	translations[STRING_ID::STR_FILES_PANEL_TITLE]             = wxT("Files");
 	translations[STRING_ID::STR_FILES_PANEL_PREV]              = wxT("Prev");
 	translations[STRING_ID::STR_FILES_PANEL_NEXT]              = wxT("Next");
 	translations[STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER]  = wxT("-");
+	translations[STRING_ID::STR_FILTER_ICON_TOOLTIP]           = wxT("Filter");
+
+	/* ----- File info sub-panels ----- */
+	translations[STRING_ID::STR_FILE_TAGS_PANEL_TITLE]      = wxT("Tags");
+	translations[STRING_ID::STR_FILE_ATTRS_PANEL_TITLE]     = wxT("Attributes");
+	translations[STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE]  = wxT("Entities");
+	translations[STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT] = wxT("Enter tag");
+
+	/* ----- Entity creation dialog ----- */
+	translations[STRING_ID::STR_ENTITY_CREATION_TITLE]             = wxT("Create Entity");
+	translations[STRING_ID::STR_ENTITY_CREATION_NAME_LABEL]        = wxT("Enter Entity Name:");
+	translations[STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL]        = wxT("Tags");
+	translations[STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER]  = wxT("Enter Tags here");
+	translations[STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL]       = wxT("Attributes");
+	translations[STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR]       = wxT("Create Attribute");
+
+	/* ----- TagCreationForm ----- */
+	translations[STRING_ID::STR_TAG_CREATION_TITLE]          = wxT("Create Tag");
+	translations[STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG]  = wxT("Enter new tag:");
+	translations[STRING_ID::STR_TAG_CREATION_SUGGESTED_TAGS] = wxT("Suggested Tags");
+	translations[STRING_ID::STR_TAG_CREATION_INTERROGATE]    = wxT("Interrogate");
+	translations[STRING_ID::STR_TAG_CREATION_ADD_TAG]        = wxT("Add Tag [->]");
+	translations[STRING_ID::STR_TAG_CREATION_REMOVE_TAG]     = wxT("Remove Tag [X]");
+	translations[STRING_ID::STR_TAG_CREATION_EDIT_TAG]       = wxT("Edit Tag");
+	translations[STRING_ID::STR_TAG_CREATION_ADD_ALL]        = wxT("Add All");
+	translations[STRING_ID::STR_TAG_CREATION_FILE_TAGS]      = wxT("File tags");
+
+	/* ----- AttributeCreationForm ----- */
+	translations[STRING_ID::STR_ATTR_CREATION_TITLE]            = wxT("Create Attribute");
+	translations[STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER] = wxT("Enter Attribute Name...");
+
+	/* ----- Details views ----- */
+	translations[STRING_ID::STR_DETAILS_MODIFY]           = wxT("Modify");
+	translations[STRING_ID::STR_DETAILS_DELETE]           = wxT("Delete");
+	translations[STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX] = wxT("Tag: ");
+
+	/* ----- Search results view / search widgets ----- */
+	translations[STRING_ID::STR_SEARCH_CLOSE]       = wxT("\u2715 Close Search");
+	translations[STRING_ID::STR_SEARCH_DESCRIPTIVE] = wxT("Search files, tags, attributes...");
+	translations[STRING_ID::STR_SUGGEST_TAGS]       = wxT("Tags");
+	translations[STRING_ID::STR_SUGGEST_ATTRIBUTES] = wxT("Attributes");
+	translations[STRING_ID::STR_SUGGEST_ENTITIES]   = wxT("Entities");
+	translations[STRING_ID::STR_SUGGEST_FILES]      = wxT("Files");
+
+	/* ----- Library view ----- */
+	translations[STRING_ID::STR_LIBRARY_KIND_LABEL]           = wxT("Kind:");
+	translations[STRING_ID::STR_LIBRARY_KIND_ALL]             = wxT("All");
+	translations[STRING_ID::STR_LIBRARY_KIND_TAGS]            = wxT("Tags");
+	translations[STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES]      = wxT("Attributes");
+	translations[STRING_ID::STR_LIBRARY_KIND_ENTITIES]        = wxT("Entities");
+	translations[STRING_ID::STR_LIBRARY_KIND_FILES]           = wxT("Files");
+	translations[STRING_ID::STR_LIBRARY_SORT_LABEL]           = wxT("Sort:");
+	translations[STRING_ID::STR_LIBRARY_SORT_NAME]            = wxT("Name");
+	translations[STRING_ID::STR_LIBRARY_SORT_DATE_ADDED]      = wxT("Date Added");
+	translations[STRING_ID::STR_LIBRARY_SORT_ASC]             = wxT("Asc \u25B2");
+	translations[STRING_ID::STR_LIBRARY_SORT_DESC]            = wxT("Desc \u25BC");
+	translations[STRING_ID::STR_LIBRARY_FILTER_TOOLTIP]       = wxT("Filter the list");
+	translations[STRING_ID::STR_LIBRARY_PREV]                 = wxT("\u25C0 Prev");
+	translations[STRING_ID::STR_LIBRARY_NEXT]                 = wxT("Next \u25B6");
+	translations[STRING_ID::STR_LIBRARY_PAGE_DEFAULT]         = wxT("Page 1 / 1");
+	translations[STRING_ID::STR_LIBRARY_VIEW_DETAILS]         = wxT("View Details");
+	translations[STRING_ID::STR_LIBRARY_EDIT]                 = wxT("Edit...");
+	translations[STRING_ID::STR_LIBRARY_DELETE]               = wxT("Delete...");
+	translations[STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST]    = wxT("Select an item first.");
+	translations[STRING_ID::STR_LIBRARY_PAGE_STATUS_FMT]      = wxT("Page %u / %u  (%u items)");
+	translations[STRING_ID::STR_LIBRARY_EDIT_NOT_IMPLEMENTED] =
+		wxT("Edit is not yet implemented - no changes were saved.");
+	translations[STRING_ID::STR_LIBRARY_DELETE_CONFIRM_FMT] =
+		wxT("Delete this %s?\n\n%s\n\nDeletion is not yet implemented - nothing "
+		    "will actually be removed.");
+	translations[STRING_ID::STR_LIBRARY_DELETE_CONFIRM_TITLE] = wxT("Confirm delete");
+	translations[STRING_ID::STR_LIBRARY_DELETE_NOT_IMPLEMENTED] =
+		wxT("Delete is not yet implemented - nothing was removed.");
+
+	/* ----- Library edit dialog ----- */
+	translations[STRING_ID::STR_LIBRARY_EDIT_TITLE_FMT] = wxT("Edit %s");
+	translations[STRING_ID::STR_LIBRARY_EDIT_NAME]      = wxT("Name:");
+	translations[STRING_ID::STR_LIBRARY_EDIT_DETAILS]   = wxT("Details:");
+	translations[STRING_ID::STR_LIBRARY_EDIT_NOTE] =
+		wxT("Note: saving is not yet implemented - changes will not be persisted.");
+
+	/* ----- Catalog view controller ----- */
+	translations[STRING_ID::STR_CATALOG_NO_FILE_SELECTED] = wxT("No file selected for deletion.");
+	translations[STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT] =
+		wxT("Remove this file from the catalog?\n\n%s\n\nThe file row and all tag, "
+		    "attribute, and entity links for this file will be removed from the "
+		    "database. Existing tags, attributes, and entities are not deleted.");
+	translations[STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE] = wxT("Confirm remove file");
+
+	/* ----- File info sub-panel user warnings ----- */
+	translations[STRING_ID::STR_TAG_ALREADY_ON_FILE]     = wxT("That tag is already on this file.");
+	translations[STRING_ID::STR_SELECT_TAG_TO_REMOVE]    = wxT("Select a tag in the list to remove it.");
+	translations[STRING_ID::STR_SELECT_ATTR_TO_REMOVE]   = wxT("Select an attribute in the list to remove it.");
+	translations[STRING_ID::STR_SELECT_ENTITY_TO_REMOVE] = wxT("Select an entity in the list to remove it.");
 
 	return translations;
 }

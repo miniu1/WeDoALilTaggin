@@ -513,8 +513,8 @@ void TagginFrame::OnExit(wxCommandEvent& rEvent)
 void TagginFrame::OnAbout(wxCommandEvent& rEvent)
 {
 	wxMessageBox(
-		"We do a lil' Taggin here", 
-		"About Taggin", 
+		Localization::instance().GetString(STRING_ID::STR_ABOUT_MESSAGE),
+		Localization::instance().GetString(STRING_ID::STR_ABOUT_TITLE),
 		(wxOK | wxICON_INFORMATION)
 	);
 }
@@ -535,7 +535,7 @@ void TagginFrame::OnAddFile(wxCommandEvent& rEvent)
 {
 	wxFileDialog addFileDialog(
 		this, 
-		_("Add a file"), 
+		Localization::instance().GetString(STRING_ID::STR_ADD_FILE_DIALOG_TITLE),
 		DEFAULT_DIR, 
 		DEFAULT_FILE, 
 		DEFAULT_WILDCARD, 
@@ -655,7 +655,9 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 }
 
 // This is the actual main window frame
-TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_TITLE)
+TagginFrame::TagginFrame(wxWindow* parent)
+	: wxFrame(parent, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_APP_TITLE))
 {
 	const wxSize defaultFrame(TAGGIN_FRAME_MIN_SIZE_DIM_PX, TAGGIN_FRAME_MIN_SIZE_DIM_PX);
 	SetMinSize(defaultFrame);
@@ -667,8 +669,10 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 
 	m_pLayout = NULL;
 
+	Localization& rLoc = Localization::instance();
+
 	wxMenu* pMenuFile = new wxMenu();
-	pMenuFile->Append(GUI_ID_ADD_FILE, "&Add File");
+	pMenuFile->Append(GUI_ID_ADD_FILE, rLoc.GetString(STRING_ID::STR_MENU_ADD_FILE));
 	pMenuFile->AppendSeparator();
 	pMenuFile->Append(wxID_EXIT);
 
@@ -676,31 +680,31 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	   up the platform's default labels and keyboard shortcuts (Ctrl+Z /
 	   Ctrl+Y on Windows). */
 	wxMenu* pMenuEdit = new wxMenu();
-	pMenuEdit->Append(wxID_UNDO, "&Undo\tCtrl+Z");
-	pMenuEdit->Append(wxID_REDO, "&Redo\tCtrl+Y");
+	pMenuEdit->Append(wxID_UNDO, rLoc.GetString(STRING_ID::STR_MENU_UNDO));
+	pMenuEdit->Append(wxID_REDO, rLoc.GetString(STRING_ID::STR_MENU_REDO));
 
 	/* View menu - switches between the top-level browse views. */
 	wxMenu* pMenuView = new wxMenu();
-	pMenuView->Append(GUI_ID_VIEW_CATALOG, "&Catalog");
-	pMenuView->Append(GUI_ID_VIEW_LIBRARY, "&Library\tCtrl+L");
+	pMenuView->Append(GUI_ID_VIEW_CATALOG, rLoc.GetString(STRING_ID::STR_MENU_CATALOG));
+	pMenuView->Append(GUI_ID_VIEW_LIBRARY, rLoc.GetString(STRING_ID::STR_MENU_LIBRARY));
 
 	wxMenu* pMenuTrain = new wxMenu();
-	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, "&Train DeepDanbooru");
+	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, rLoc.GetString(STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU));
 	
 	wxMenu* pMenuHelp = new wxMenu();
 	pMenuHelp->Append(wxID_ABOUT);
 
 	wxMenuBar* pMenuBar = new wxMenuBar();
-	pMenuBar->Append(pMenuFile, "&File");
-	pMenuBar->Append(pMenuEdit, "&Edit");
-	pMenuBar->Append(pMenuView, "&View");
-	pMenuBar->Append(pMenuTrain, "&Train");
-	pMenuBar->Append(pMenuHelp, "&Help");
+	pMenuBar->Append(pMenuFile, rLoc.GetString(STRING_ID::STR_MENU_FILE));
+	pMenuBar->Append(pMenuEdit, rLoc.GetString(STRING_ID::STR_MENU_EDIT));
+	pMenuBar->Append(pMenuView, rLoc.GetString(STRING_ID::STR_MENU_VIEW));
+	pMenuBar->Append(pMenuTrain, rLoc.GetString(STRING_ID::STR_MENU_TRAIN));
+	pMenuBar->Append(pMenuHelp, rLoc.GetString(STRING_ID::STR_MENU_HELP));
 
 	SetMenuBar(pMenuBar);
 
 	CreateStatusBar();
-	SetStatusText("We do a lil' Taggin");
+	SetStatusText(rLoc.GetString(STRING_ID::STR_STATUS_DEFAULT));
 
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewCatalog, this, GUI_ID_VIEW_CATALOG);
@@ -727,7 +731,8 @@ TagginFrame::TagginFrame(wxWindow* parent) : wxFrame(parent, wxID_ANY, GUI_APP_T
 	m_pSearchToggleBtn = new wxBitmapButton(
 		this, GUI_ID_SEARCH_TOGGLE,
 		wxArtProvider::GetBitmap(wxART_FIND, wxART_BUTTON));
-	m_pSearchToggleBtn->SetToolTip(wxT("Search"));
+	m_pSearchToggleBtn->SetToolTip(
+		Localization::instance().GetString(STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP));
 	m_pSearchToggleBtn->Bind(wxEVT_BUTTON, &TagginFrame::OnToggleSearchBar, this);
 
 	m_pSearchBarPanel = new SearchBarPanel(this, /*bEnableChips=*/false);
@@ -868,7 +873,7 @@ void TagginFrame::OnUndo(wxCommandEvent& rEvent)
 		{
 			pCatalog->RefreshThumbnails();
 		}
-		SetStatusText("Undo");
+		SetStatusText(Localization::instance().GetString(STRING_ID::STR_STATUS_UNDO));
 	}
 }
 
@@ -883,7 +888,7 @@ void TagginFrame::OnRedo(wxCommandEvent& rEvent)
 		{
 			pCatalog->RefreshThumbnails();
 		}
-		SetStatusText("Redo");
+		SetStatusText(Localization::instance().GetString(STRING_ID::STR_STATUS_REDO));
 	}
 }
 

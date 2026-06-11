@@ -2,7 +2,7 @@
 
 #include "EntityDetailsView.h"
 
-EntityDetailsViewController::EntityDetailsViewController(EntityDetailsView* pView)
-	: Base(pView)
+EntityDetailsViewController::EntityDetailsViewController(EntityDetailsView* pView, IModelProvider* pModels)
+	: Base(pView, pModels)
 {
 }

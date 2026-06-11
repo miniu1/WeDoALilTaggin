@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 class AttributeDetailsView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ===================== AttributeDetailsViewController ===================== */
@@ -18,7 +19,7 @@ class AttributeDetailsViewController : public TypedController<AttributeDetailsVi
 public:
 	using Base = TypedController<AttributeDetailsView>;
 
-	explicit AttributeDetailsViewController(AttributeDetailsView* pView);
+	explicit AttributeDetailsViewController(AttributeDetailsView* pView, IModelProvider* pModels);
 };
 
 #endif

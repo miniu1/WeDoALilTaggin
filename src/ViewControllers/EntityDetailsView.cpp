@@ -9,7 +9,7 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
+EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels, PEntity pEntity)
 	: Base(pParent, AppView::EntityDetails),
 	  m_pEntity(pEntity),
 	  m_pJsonText(NULL),
@@ -41,7 +41,7 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	UpdateJson();
 
 	EntityDetailsViewController* const pController =
-		new EntityDetailsViewController(this);
+		new EntityDetailsViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

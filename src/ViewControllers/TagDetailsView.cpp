@@ -9,7 +9,7 @@
 #include <wx/stattext.h>
 #include <wx/wx.h>
 
-TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
+TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag pTag)
 	: Base(pParent, AppView::TagDetails),
 	  m_pTag(pTag),
 	  m_pTagLabel(NULL),
@@ -53,7 +53,7 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 
 	UpdateTagLabel();
 
-	TagDetailsViewController* const pController = new TagDetailsViewController(this);
+	TagDetailsViewController* const pController = new TagDetailsViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

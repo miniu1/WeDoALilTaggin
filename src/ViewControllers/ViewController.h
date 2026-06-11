@@ -46,8 +46,8 @@ public:
 
 protected:
 	/* Non-owning pointer to the application model mediator, injected from
-	   TagginFrame through the view/controller tree. NULL for controllers
-	   that do not touch models (detail views, default base controller). */
+	   TagginFrame through the view/controller tree. NULL only for the
+	   default base controller installed on views built without a provider. */
 	IModelProvider* Models() const { return m_pModels; }
 
 	BaseView*       m_pView;    /* non-owning; the view owns this controller */

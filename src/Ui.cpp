@@ -57,6 +57,8 @@
 #include "TagDetailsView.h"
 #include "ViewManager.h"
 #include "ViewLayout.h"
+#include "IModelProvider.h"
+#include "ModelProvider.h"
 
 /* Panel declarations extracted into their own headers. FilesPanel,
    FileInfoPanel, FileTagsPanel, FileAttributesPanel, FileEntitiesPanel, and
@@ -403,6 +405,7 @@ class TagginFrame : public wxFrame
 {
 public:
 	TagginFrame(wxWindow* parent);
+	~TagginFrame();
 
 	/** Highlight the given thumbnail. Forwards into the catalog view; kept
 	    on the frame because TagginApp's global click handler talks to the
@@ -456,6 +459,7 @@ private:
 	wxBitmapButton*    m_pSearchToggleBtn;
 	SearchBarPanel*    m_pSearchBarPanel;
 	ViewLayout*        m_pLayout;
+	IModelProvider*    m_pModels;
 };
 
 /* CatalogView is declared in CatalogView.h (included above) and implemented
@@ -670,6 +674,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	m_pLayout = NULL;
+	m_pModels = NULL;
 
 	Localization& rLoc = Localization::instance();
 
@@ -750,7 +755,8 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	   are owned by ViewLayout. It builds every view (through ViewFactory)
 	   parented to this frame; the frame reaches them only through the layout
 	   (via Catalog() / Results()) rather than caching its own pointers. */
-	m_pLayout = new ViewLayout(this);
+	m_pModels = new ModelProvider();
+	m_pLayout = new ViewLayout(this, m_pModels);
 	m_pLayout->Init();
 
 	/* Result-row behaviour (drilling each row kind into its own read-only
@@ -859,6 +865,14 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	SetDropTarget(new TagginFileDropTarget(Catalog()));
 
 	Theme::instance().Apply(this);
+}
+
+TagginFrame::~TagginFrame()
+{
+	delete m_pLayout;
+	m_pLayout = NULL;
+	delete m_pModels;
+	m_pModels = NULL;
 }
 
 void TagginFrame::ShowTagDetails(PTag pTag)

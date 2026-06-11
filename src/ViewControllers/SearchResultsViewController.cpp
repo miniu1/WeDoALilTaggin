@@ -1,5 +1,7 @@
 #include "SearchResultsViewController.h"
 
+#include "IModelProvider.h"
+#include "SearchResultsModel.h"
 #include "SearchResultsView.h"
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
@@ -8,8 +10,9 @@
 #include "ViewManager.h"
 
 SearchResultsViewController::SearchResultsViewController(
-	SearchResultsView* pSearchResultsView)
-	: Base(pSearchResultsView)
+	SearchResultsView* pSearchResultsView,
+	IModelProvider*    pModels)
+	: Base(pSearchResultsView, pModels)
 {
 }
 
@@ -90,7 +93,7 @@ void SearchResultsViewController::RunQuery(const wxString& sQuery)
 		return;
 	}
 
-	m_model.SetQuery(sQuery);
-	m_model.Run();
-	pResultsView->ShowResults(m_model.Results());
+	Models()->SearchResults().SetQuery(sQuery);
+	Models()->SearchResults().Run();
+	pResultsView->ShowResults(Models()->SearchResults().Results());
 }

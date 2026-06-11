@@ -16,6 +16,7 @@ class FileTagsPanel;        /* defined in Ui.cpp; used only by pointer */
 class FileAttributesPanel;  /* defined in Ui.cpp; used only by pointer */
 class FileEntitiesPanel;    /* defined in Ui.cpp; used only by pointer */
 class FileInfoPanelController; /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 /* ========================================================================= */
 /* ============================= FileInfoPanel ============================= */
@@ -25,7 +26,7 @@ class FileInfoPanel : public TypedView<FileInfoPanelController>
 public:
 	using Base = TypedView<FileInfoPanelController>;
 
-	FileInfoPanel(wxWindow* pParent);
+	FileInfoPanel(wxWindow* pParent, IModelProvider* pModels);
 	virtual ~FileInfoPanel();
 
 	void PaintEvent(wxPaintEvent& event);

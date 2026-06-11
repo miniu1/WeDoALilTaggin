@@ -7,6 +7,7 @@
 #include "File.h"
 
 class FileAttributesPanelController; /* owned controller; GetController() in BaseView */
+class IModelProvider;
 
 /* ========================================================================= */
 /* ========================== FileAttributesPanel ========================== */
@@ -19,7 +20,7 @@ class FileAttributesPanel : public TypedView<FileAttributesPanelController>
 public:
 	using Base = TypedView<FileAttributesPanelController>;
 
-	FileAttributesPanel(wxWindow* pParent);
+	FileAttributesPanel(wxWindow* pParent, IModelProvider* pModels);
 
 	void OnSize(wxSizeEvent& rEvent);
 

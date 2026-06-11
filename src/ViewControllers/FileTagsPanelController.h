@@ -8,6 +8,7 @@
 
 class FileTagsPanel;
 class Tag;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ======================== FileTagsPanelController ======================== */
@@ -24,7 +25,7 @@ class FileTagsPanelController : public TypedController<FileTagsPanel>
 public:
 	using Base = TypedController<FileTagsPanel>;
 
-	explicit FileTagsPanelController(FileTagsPanel* pPanel);
+	explicit FileTagsPanelController(FileTagsPanel* pPanel, IModelProvider* pModels);
 
 	/* "Add Tag" button: pop the TagCreationForm and attach the resulting
 	   tag(s) to the selected file. */

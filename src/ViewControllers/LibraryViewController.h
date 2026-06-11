@@ -8,11 +8,12 @@
 #include <vector>
 
 class LibraryView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ========================= LibraryViewController ========================= */
 /* ========================================================================= */
-/* Controller for LibraryView. Owns the LibraryModel and translates the view's
+/* Controller for LibraryView. Translates the view's
    passive gestures into model state changes and navigation:
 
      - kind / sort / direction / filter changes -> reconfigure the model, reset
@@ -32,7 +33,7 @@ class LibraryViewController : public TypedController<LibraryView>
 public:
 	using Base = TypedController<LibraryView>;
 
-	explicit LibraryViewController(LibraryView* pView);
+	explicit LibraryViewController(LibraryView* pView, IModelProvider* pModels);
 
 	void Init() override;
 
@@ -48,7 +49,6 @@ private:
 	void OnEdit(int nRow);
 	void OnDelete(int nRow);
 
-	LibraryModel                    m_model;
 	std::vector<LibraryModel::Item> m_pageItems; /* parallel to list rows */
 };
 

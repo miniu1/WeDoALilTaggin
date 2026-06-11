@@ -2,6 +2,7 @@
 #define VIEW_CONTROLLER_H
 
 class BaseView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ============================= ViewController ============================ */
@@ -20,7 +21,11 @@ class BaseView;
 class ViewController
 {
 public:
-	explicit ViewController(BaseView* pView) : m_pView(pView) {}
+	explicit ViewController(BaseView* pView, IModelProvider* pModels = nullptr)
+		: m_pView(pView),
+		  m_pModels(pModels)
+	{
+	}
 	virtual ~ViewController() {}
 
 	ViewController(const ViewController&)            = delete;
@@ -40,7 +45,13 @@ public:
 	BaseView* GetView() const { return m_pView; }
 
 protected:
-	BaseView* m_pView; /* non-owning; the view owns this controller */
+	/* Non-owning pointer to the application model mediator, injected from
+	   TagginFrame through the view/controller tree. NULL for controllers
+	   that do not touch models (detail views, default base controller). */
+	IModelProvider* Models() const { return m_pModels; }
+
+	BaseView*       m_pView;    /* non-owning; the view owns this controller */
+	IModelProvider* m_pModels;  /* non-owning; owned by TagginFrame         */
 };
 
 /* ========================================================================= */
@@ -55,7 +66,10 @@ template <typename TView>
 class TypedController : public ViewController
 {
 public:
-	explicit TypedController(TView* pView) : ViewController(pView) {}
+	explicit TypedController(TView* pView, IModelProvider* pModels = nullptr)
+		: ViewController(pView, pModels)
+	{
+	}
 
 	TView* GetView() const
 	{

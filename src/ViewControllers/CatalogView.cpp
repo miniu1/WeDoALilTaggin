@@ -40,7 +40,7 @@ private:
 
 } /* anonymous namespace */
 
-CatalogView::CatalogView(wxWindow* pParent)
+CatalogView::CatalogView(wxWindow* pParent, IModelProvider* pModels)
 	: Base(pParent, AppView::Catalog),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
@@ -51,8 +51,8 @@ CatalogView::CatalogView(wxWindow* pParent)
 
 	/* Build the sub-panels. They no longer know about one another; the
 	   controller (installed below) mediates selection between them. */
-	m_pFilesPanel    = new FilesPanel(this);
-	m_pFileInfoPanel = new FileInfoPanel(this);
+	m_pFilesPanel    = new FilesPanel(this, pModels);
+	m_pFileInfoPanel = new FileInfoPanel(this, pModels);
 
 	/* Content row: files panel, rainbow divider, file info panel. */
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
@@ -68,7 +68,7 @@ CatalogView::CatalogView(wxWindow* pParent)
 
 	/* Controller mediates FilesPanel -> FileInfoPanel selection updates.
 	   BaseView takes ownership; Init() runs now that the sub-panels exist. */
-	CatalogViewController* const pController = new CatalogViewController(this);
+	CatalogViewController* const pController = new CatalogViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

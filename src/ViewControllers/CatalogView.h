@@ -13,6 +13,7 @@ class CatalogViewController; /* owned controller; GetController() defined in .cp
 class FilesPanel;     /* defined in Ui.cpp; used only by pointer here */
 class FileInfoPanel;  /* defined in Ui.cpp; used only by pointer here */
 class ImageViewer;    /* defined in Ui.cpp; used only by pointer here */
+class IModelProvider;
 
 /* ========================================================================= */
 /* =============================== CatalogView ============================= */
@@ -34,7 +35,7 @@ public:
 	    uses this for chrome that lives outside the view, like the status bar. */
 	using OnFileSelectedCb = std::function<void(PFile)>;
 
-	explicit CatalogView(wxWindow* pParent);
+	explicit CatalogView(wxWindow* pParent, IModelProvider* pModels);
 
 	FilesPanel*    GetFilesPanel()    const { return m_pFilesPanel; }
 	FileInfoPanel* GetFileInfoPanel() const { return m_pFileInfoPanel; }

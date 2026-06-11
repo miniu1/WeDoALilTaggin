@@ -28,7 +28,7 @@ wxString KindLabel(SearchResultsModel::ResultKind kind)
 
 } /* anonymous namespace */
 
-SearchResultsView::SearchResultsView(wxWindow* pParent)
+SearchResultsView::SearchResultsView(wxWindow* pParent, IModelProvider* pModels)
 	: Base(pParent, AppView::SearchResults),
 	  m_pExitBtn(NULL),
 	  m_pSearchBar(NULL),
@@ -100,7 +100,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 	SetSizer(pOuter);
 
 	SearchResultsViewController* const pController =
-		new SearchResultsViewController(this);
+		new SearchResultsViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

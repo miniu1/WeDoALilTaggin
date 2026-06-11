@@ -14,8 +14,10 @@
 #include "TagManager.h"
 #include "UiHelpers.h"
 
-FileEntitiesPanelController::FileEntitiesPanelController(FileEntitiesPanel* pPanel)
-	: Base(pPanel)
+FileEntitiesPanelController::FileEntitiesPanelController(
+	FileEntitiesPanel* pPanel,
+	IModelProvider*    pModels)
+	: Base(pPanel, pModels)
 {
 }
 
@@ -78,7 +80,7 @@ void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 		return;
 	}
 	pFile->addEntity(pEntity);
-	TagManager::instance().SaveFileEntitiesToDatabase(pFile);
+	Models()->Files().SaveFileEntities(pFile);
 	HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
 	pPanel->PopulateEntities(pFile);
 }
@@ -108,7 +110,7 @@ void FileEntitiesPanelController::CreateEntityForFile(
 	);
 
 	pFile->addEntity(pNewEntity);
-	TagManager::instance().SaveFileEntitiesToDatabase(pFile);
+	Models()->Files().SaveFileEntities(pFile);
 	HistoryManager::instance().RecordEntityAddedToFile(pFile, pNewEntity);
 	pPanel->PopulateEntities(pFile);
 }
@@ -147,7 +149,7 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 	}
 
 	pFile->removeEntity(pEntity);
-	if (!TagManager::instance().RemoveFileEntityFromDatabase(pFile, pEntity))
+	if (!Models()->Files().RemoveFileEntity(pFile, pEntity))
 	{
 		wxLogError(
 			"Entity was removed from the file in memory, but removing it from the database failed."
@@ -159,5 +161,5 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 
 const std::vector<PEntity>& FileEntitiesPanelController::GetAllEntities() const
 {
-	return TagManager::instance().entities();
+	return Models()->Files().AllEntities();
 }

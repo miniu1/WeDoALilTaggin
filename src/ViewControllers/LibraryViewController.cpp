@@ -1,5 +1,6 @@
 #include "LibraryViewController.h"
 
+#include "IModelProvider.h"
 #include "LibraryView.h"
 #include "LibraryEditDialog.h"
 #include "EntityJson.h"
@@ -43,8 +44,8 @@ std::string ItemDetailsJson(const LibraryModel::Item& it)
 
 } /* anonymous namespace */
 
-LibraryViewController::LibraryViewController(LibraryView* pView)
-	: Base(pView)
+LibraryViewController::LibraryViewController(LibraryView* pView, IModelProvider* pModels)
+	: Base(pView, pModels)
 {
 }
 
@@ -60,8 +61,8 @@ void LibraryViewController::Init()
 	pView->SetOnSortChanged([this](int n) { OnSortChanged(n); });
 	pView->SetOnSortDirToggled([this](bool b) { OnSortDirToggled(b); });
 	pView->SetOnFilterChanged([this](const wxString& s) { OnFilterChanged(s); });
-	pView->SetOnPrevPage([this]() { m_model.PrevPage(); RefreshView(); });
-	pView->SetOnNextPage([this]() { m_model.NextPage(); RefreshView(); });
+	pView->SetOnPrevPage([this]() { Models()->Library().PrevPage(); RefreshView(); });
+	pView->SetOnNextPage([this]() { Models()->Library().NextPage(); RefreshView(); });
 	pView->SetOnViewDetails([this](int n) { OnViewDetails(n); });
 	pView->SetOnEdit([this](int n) { OnEdit(n); });
 	pView->SetOnDelete([this](int n) { OnDelete(n); });
@@ -77,8 +78,8 @@ void LibraryViewController::RefreshView()
 		return;
 	}
 
-	m_model.Recompute();
-	m_pageItems = m_model.ItemsOnPage();
+	Models()->Library().Recompute();
+	m_pageItems = Models()->Library().ItemsOnPage();
 
 	// Creating labels for the items on the current page
 	std::vector<wxString> labels;
@@ -94,10 +95,10 @@ void LibraryViewController::RefreshView()
 
 	const wxString sStatus = wxString::Format(
 		Localization::instance().GetString(STRING_ID::STR_LIBRARY_PAGE_STATUS_FMT),
-		static_cast<unsigned>(m_model.CurrentPage() + 1u),
-		static_cast<unsigned>(m_model.PageCount()),
-		static_cast<unsigned>(m_model.TotalCount()));
-	pView->SetPageStatus(sStatus, m_model.HasPrevPage(), m_model.HasNextPage());
+		static_cast<unsigned>(Models()->Library().CurrentPage() + 1u),
+		static_cast<unsigned>(Models()->Library().PageCount()),
+		static_cast<unsigned>(Models()->Library().TotalCount()));
+	pView->SetPageStatus(sStatus, Models()->Library().HasPrevPage(), Models()->Library().HasNextPage());
 }
 
 void LibraryViewController::OnKindChanged(int nKindOrdinal)
@@ -112,8 +113,8 @@ void LibraryViewController::OnKindChanged(int nKindOrdinal)
 	case LibraryView::KIND_INDEX_FILES:      kind = LibraryModel::KindFilter::Files;      break;
 	default: break;
 	}
-	m_model.SetKindFilter(kind);
-	m_model.SetCurrentPage(0u);
+	Models()->Library().SetKindFilter(kind);
+	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
 }
 
@@ -123,22 +124,22 @@ void LibraryViewController::OnSortChanged(int nSortOrdinal)
 		(nSortOrdinal == LibraryView::SORT_INDEX_DATE_ADDED)
 			? LibraryModel::SortMode::DateAdded
 			: LibraryModel::SortMode::Name;
-	m_model.SetSortMode(mode);
-	m_model.SetCurrentPage(0u);
+	Models()->Library().SetSortMode(mode);
+	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
 }
 
 void LibraryViewController::OnSortDirToggled(bool bAscending)
 {
-	m_model.SetAscending(bAscending);
-	m_model.SetCurrentPage(0u);
+	Models()->Library().SetAscending(bAscending);
+	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
 }
 
 void LibraryViewController::OnFilterChanged(const wxString& sQuery)
 {
-	m_model.SetFilterText(sQuery);
-	m_model.SetCurrentPage(0u);
+	Models()->Library().SetFilterText(sQuery);
+	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
 }
 

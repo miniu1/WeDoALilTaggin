@@ -14,11 +14,13 @@ BEGIN_EVENT_TABLE(FileTagsPanel, wxPanel)
 	EVT_TEXT_ENTER(GUI_ID_FILE_TAGS_QUICK_INPUT, FileTagsPanel::OnTagQuickInputEnter)
 END_EVENT_TABLE()
 
-FileTagsPanel::FileTagsPanel() : FileTagsPanel(NULL)
+FileTagsPanel::FileTagsPanel() : Base(NULL)
 {
+	/* wxWidgets dynamic-class default only; real instances use
+	   FileTagsPanel(parent, pModels). */
 }
 
-FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
+FileTagsPanel::FileTagsPanel(wxWindow* pParent, IModelProvider* pModels) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY,
@@ -46,7 +48,7 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 	/* Controller owns this panel's behaviour; BaseView deletes it with the
 	   panel. Install it before refreshing autocomplete, which sources its
 	   options from the controller. */
-	SetController(new FileTagsPanelController(this));
+	SetController(new FileTagsPanelController(this, pModels));
 	RefreshTagInputAutocomplete();
 
 	Layout();

@@ -39,6 +39,7 @@ class wxButton;
 class wxListBox;
 class SearchBarPanel; /* defined in SearchWidgets.h */
 class SearchResultsViewController; /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 /* Activation payload for this view: the committed query string to run. Passed
    through ViewManager::RequestView and consumed in Activate(). */
@@ -57,7 +58,7 @@ public:
 	using OnExitRequestedCb   = std::function<void()>;
 	using OnQueryChangedCb    = std::function<void(const wxString&)>;
 
-	explicit SearchResultsView(wxWindow* pParent);
+	explicit SearchResultsView(wxWindow* pParent, IModelProvider* pModels);
 
 	/* Shown via ViewManager. Reads the query from a SearchResultsArgs payload
 	   (if supplied) before making the view visible. */

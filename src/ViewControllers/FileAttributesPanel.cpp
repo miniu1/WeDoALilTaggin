@@ -15,7 +15,7 @@ BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
 	EVT_TEXT_ENTER(GUI_ID_FILE_ATTRS_QUICK_INPUT, FileAttributesPanel::OnAttrQuickInputEnter)
 END_EVENT_TABLE()
 
-FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
+FileAttributesPanel::FileAttributesPanel(wxWindow* pParent, IModelProvider* pModels) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY,
@@ -42,7 +42,7 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 
 	/* Controller owns this panel's behaviour; install it before refreshing
 	   autocomplete, whose options are sourced from the controller. */
-	SetController(new FileAttributesPanelController(this));
+	SetController(new FileAttributesPanelController(this, pModels));
 	RefreshAttrInputAutocomplete();
 
 	Layout();

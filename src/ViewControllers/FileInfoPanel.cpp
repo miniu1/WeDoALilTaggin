@@ -97,14 +97,14 @@ void FileInfoPanel::AddEntity(PEntity entity)
 
 }
 
-FileInfoPanel::FileInfoPanel(wxWindow* pParent)
+FileInfoPanel::FileInfoPanel(wxWindow* pParent, IModelProvider* pModels)
 	: Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 
-	m_pTagsPanel = new FileTagsPanel(this);
-	m_pAttrsPanel = new FileAttributesPanel(this);
-	m_pEntitiesPanel = new FileEntitiesPanel(this);
+	m_pTagsPanel = new FileTagsPanel(this, pModels);
+	m_pAttrsPanel = new FileAttributesPanel(this, pModels);
+	m_pEntitiesPanel = new FileEntitiesPanel(this, pModels);
 
 	/* Proportion 1:1:1 splits only the space left after each child's minimum height.
 	   FileTagsPanel has more fixed chrome (input, buttons, divider), so without this

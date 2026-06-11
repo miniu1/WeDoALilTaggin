@@ -8,6 +8,7 @@
 #include <wx/string.h>
 
 class FileAttributesPanel;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ===================== FileAttributesPanelController ===================== */
@@ -22,7 +23,9 @@ class FileAttributesPanelController : public TypedController<FileAttributesPanel
 public:
 	using Base = TypedController<FileAttributesPanel>;
 
-	explicit FileAttributesPanelController(FileAttributesPanel* pPanel);
+	explicit FileAttributesPanelController(
+		FileAttributesPanel* pPanel,
+		IModelProvider*      pModels);
 
 	/* "Add Attribute" button: pop the creation form (no prefill). */
 	void HandleAddAttrViaForm();

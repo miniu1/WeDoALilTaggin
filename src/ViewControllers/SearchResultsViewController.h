@@ -3,11 +3,10 @@
 
 #include "ViewController.h"
 
-#include "SearchResultsModel.h"
-
 #include <wx/string.h>
 
 class SearchResultsView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ===================== SearchResultsViewController ======================= */
@@ -25,14 +24,14 @@ class SearchResultsViewController : public TypedController<SearchResultsView>
 public:
 	using Base = TypedController<SearchResultsView>;
 
-	explicit SearchResultsViewController(SearchResultsView* pSearchResultsView);
+	explicit SearchResultsViewController(
+		SearchResultsView* pSearchResultsView,
+		IModelProvider*    pModels);
 
 	void Init() override;
 
 private:
 	void RunQuery(const wxString& sQuery);
-
-	SearchResultsModel m_model;
 };
 
 #endif

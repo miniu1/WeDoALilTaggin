@@ -18,8 +18,10 @@
 
 #define NEW_TAGS_FILEPATH "new_tags.txt"
 
-FileTagsPanelController::FileTagsPanelController(FileTagsPanel* pPanel)
-	: Base(pPanel)
+FileTagsPanelController::FileTagsPanelController(
+	FileTagsPanel*  pPanel,
+	IModelProvider* pModels)
+	: Base(pPanel, pModels)
 {
 }
 
@@ -87,7 +89,7 @@ void FileTagsPanelController::HandleAddTagViaForm()
 				}
 			}
 		}
-		TagManager::instance().SaveFileTagsToDatabase(pFile);
+		Models()->Files().SaveFileTags(pFile);
 		pPanel->PopulateTags(pFile);
 	}
 
@@ -134,7 +136,7 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 	Tag* const pAdded = AddTagValueToFile(sTrimmed);
 	if (NULL != pAdded)
 	{
-		TagManager::instance().SaveFileTagsToDatabase(pFile);
+		Models()->Files().SaveFileTags(pFile);
 		HistoryManager::instance().RecordTagAddedToFile(pFile, pAdded);
 		pPanel->PopulateTags(pFile);
 	}
@@ -174,7 +176,7 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 	}
 
 	pFile->removeTag(pTag);
-	if (!TagManager::instance().RemoveFileTagFromDatabase(pFile, pTag))
+	if (!Models()->Files().RemoveFileTag(pFile, pTag))
 	{
 		wxLogError(
 			"Tag was removed from the file in memory, but removing it from the database failed."
@@ -187,7 +189,7 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 wxArrayString FileTagsPanelController::BuildTagAutocompleteOptions() const
 {
 	wxArrayString options;
-	const std::vector<PTag>& rTags = TagManager::instance().tags();
+	const std::vector<PTag>& rTags = Models()->Files().AllTags();
 	for (size_t i = 0; i < rTags.size(); i++)
 	{
 		if (NULL != rTags.at(i))

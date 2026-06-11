@@ -7,6 +7,7 @@
 #include "File.h"
 
 class FileEntitiesPanelController; /* owned controller; GetController() in BaseView */
+class IModelProvider;
 
 /* ========================================================================= */
 /* =========================== FileEntitiesPanel =========================== */
@@ -21,7 +22,7 @@ class FileEntitiesPanel : public TypedView<FileEntitiesPanelController>
 public:
 	using Base = TypedView<FileEntitiesPanelController>;
 
-	FileEntitiesPanel(wxWindow* pParent);
+	FileEntitiesPanel(wxWindow* pParent, IModelProvider* pModels);
 	FileEntitiesPanel();
 
 	void OnSize(wxSizeEvent& rEvent);

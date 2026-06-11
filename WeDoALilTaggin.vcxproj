@@ -28,6 +28,7 @@
     <ClCompile Include="src\Models\CatalogModel.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
+    <ClCompile Include="src\DependencyMapper.cpp" />
     <ClCompile Include="src\Entity.c" />
     <ClCompile Include="src\EntityJson.cpp" />
     <ClCompile Include="src\ViewControllers\EntityDetailsView.cpp" />
@@ -80,6 +81,7 @@
     <ClInclude Include="src\Models\CatalogModel.h" />
     <ClInclude Include="src\ViewControllers\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
+    <ClInclude Include="src\DependencyMapper.h" />
     <ClInclude Include="src\Entity.h" />
     <ClInclude Include="src\EntityJson.h" />
     <ClInclude Include="src\ViewControllers\EntityDetailsView.h" />

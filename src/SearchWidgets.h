@@ -483,7 +483,7 @@ public:
 			}
 			m_chips.clear();
 			m_pChipsPanel->Hide();
-			Layout();
+			LayoutChipRow();
 		}
 		m_pSearchCtrl->ChangeValue(wxEmptyString);
 		NotifyQueryChanged();
@@ -547,7 +547,7 @@ public:
 		m_chips.push_back(pChip);
 		m_pChipsSizer->Add(pChip, 0, wxALL, 2);
 		m_pChipsPanel->Show();
-		Layout();
+		LayoutChipRow();
 		NotifyQueryChanged();
 	}
 
@@ -591,8 +591,20 @@ private:
 		{
 			m_pChipsPanel->Hide();
 		}
-		Layout();
+		LayoutChipRow();
 		NotifyQueryChanged();
+	}
+
+	/* Re-flow this bar and every ancestor sizer when the chip row appears,
+	   grows, or shrinks - otherwise parents keep the pre-chip height until a
+	   window resize (e.g. FilesPanel toolbar stuck at search-ctrl-only). */
+	void LayoutChipRow()
+	{
+		Layout();
+		for (wxWindow* p = GetParent(); p != NULL; p = p->GetParent())
+		{
+			p->Layout();
+		}
 	}
 
 	void OnChipCloseClicked(wxCommandEvent& rEvent)

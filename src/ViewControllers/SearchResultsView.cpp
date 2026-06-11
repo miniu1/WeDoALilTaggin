@@ -3,6 +3,7 @@
 #include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
 #include "Localization.h"
+#include "Theme.h"
 
 #include <wx/button.h>
 #include <wx/listbox.h>
@@ -35,7 +36,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 {
 	/* Match the surrounding window background so the divider's padding
 	   does not show a contrasting strip. */
-	SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	/* ---------------- Left column: results pane ---------------- */
 	wxPanel* const pResultsPane = new wxPanel(this, wxID_ANY);

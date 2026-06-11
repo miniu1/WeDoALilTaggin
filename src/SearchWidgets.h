@@ -26,6 +26,7 @@
 
 #include "BaseView.h"
 #include "Localization.h"
+#include "Theme.h"
 #include "SearchEngine.h"
 
 /* ========================================================================= */
@@ -45,6 +46,7 @@ public:
 		SetBackgroundStyle(wxBG_STYLE_PAINT);
 
 		m_pLabel = new wxStaticText(this, wxID_ANY, sToken);
+		m_pLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 		m_pClose = new wxButton(this, wxID_ANY, wxT("x"), wxDefaultPosition,
 			wxSize(18, 18), wxBU_EXACTFIT | wxBORDER_NONE);
 		wxFont f = m_pClose->GetFont();
@@ -66,13 +68,14 @@ private:
 	void OnPaint(wxPaintEvent&)
 	{
 		wxAutoBufferedPaintDC dc(this);
-		const wxColour bgWindow = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+		const Theme& theme = Theme::instance();
+		const wxColour bgWindow = theme.Get(ColorRole::WindowBg);
 		dc.SetBackground(wxBrush(bgWindow));
 		dc.Clear();
 
 		const wxRect r = GetClientRect();
-		const wxColour fill(220, 235, 252); /* soft blue chip */
-		const wxColour border(120, 170, 220);
+		const wxColour fill = theme.Get(ColorRole::ChipFill);
+		const wxColour border = theme.Get(ColorRole::ChipBorder);
 		dc.SetBrush(wxBrush(fill));
 		dc.SetPen(wxPen(border));
 		dc.DrawRoundedRectangle(r, 9);
@@ -104,7 +107,7 @@ public:
 		: wxPopupTransientWindow(pParent, wxBORDER_SIMPLE),
 		  m_fnCommit(std::move(fnCommit))
 	{
-		SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+		SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 		m_pSizer = new wxBoxSizer(wxVERTICAL);
 
@@ -259,6 +262,7 @@ private:
 	void BuildGroup(const wxString& sTitle, wxStaticText*& pHeader, wxListBox*& pList)
 	{
 		pHeader = new wxStaticText(this, wxID_ANY, sTitle + wxT(":"));
+		pHeader->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 		wxFont hf = pHeader->GetFont();
 		hf.MakeBold();
 		pHeader->SetFont(hf);
@@ -442,6 +446,8 @@ public:
 		}
 
 		SetSizer(pOuter);
+
+		SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 		m_pSearchCtrl->Bind(wxEVT_TEXT,          &SearchBarPanel::OnSearchText,         this);
 		m_pSearchCtrl->Bind(wxEVT_TEXT_ENTER,    &SearchBarPanel::OnSearchEnter,        this);

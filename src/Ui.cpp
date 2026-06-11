@@ -47,6 +47,7 @@
 
 #include "HistoryManager.h"
 #include "Localization.h"
+#include "Theme.h"
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "SearchResultsView.h"
@@ -425,6 +426,7 @@ private:
 	/* View menu: switch the top-level browse view via the ViewManager. */
 	void OnViewCatalog       (wxCommandEvent& rEvent);
 	void OnViewLibrary       (wxCommandEvent& rEvent);
+	void OnToggleDarkMode    (wxCommandEvent& rEvent);
 	/* Toolbar search icon: reveal / collapse the global search bar. */
 	void OnToggleSearchBar   (wxCommandEvent& rEvent);
 	/* Drives the enabled state of the Edit > Undo / Redo menu items. */
@@ -665,7 +667,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 
 	/* Match the child panels' background so the padding around the divider
 	   line does not show the default (gray) frame background as a band. */
-	SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	m_pLayout = NULL;
 
@@ -687,6 +689,11 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	wxMenu* pMenuView = new wxMenu();
 	pMenuView->Append(GUI_ID_VIEW_CATALOG, rLoc.GetString(STRING_ID::STR_MENU_CATALOG));
 	pMenuView->Append(GUI_ID_VIEW_LIBRARY, rLoc.GetString(STRING_ID::STR_MENU_LIBRARY));
+	pMenuView->AppendSeparator();
+	wxMenuItem* const pDarkModeItem = pMenuView->AppendCheckItem(
+		GUI_ID_VIEW_DARK_MODE,
+		rLoc.GetString(STRING_ID::STR_MENU_DARK_MODE));
+	pDarkModeItem->Check(Theme::instance().IsDark());
 
 	wxMenu* pMenuTrain = new wxMenu();
 	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, rLoc.GetString(STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU));
@@ -709,6 +716,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewCatalog, this, GUI_ID_VIEW_CATALOG);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewLibrary, this, GUI_ID_VIEW_LIBRARY);
+	Bind(wxEVT_MENU, &TagginFrame::OnToggleDarkMode, this, GUI_ID_VIEW_DARK_MODE);
 	Bind(wxEVT_MENU, &TagginFrame::OnTrainDeepDanbooru, this, GUI_ID_TRAIN_DEEPDANBOORU);
 	Bind(wxEVT_MENU, &TagginFrame::OnAbout, this, wxID_ABOUT);
 	Bind(wxEVT_MENU, &TagginFrame::OnExit,  this, wxID_EXIT);
@@ -849,6 +857,8 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	   a fallback for drops that land on chrome outside the catalog (e.g. the
 	   search bar row). */
 	SetDropTarget(new TagginFileDropTarget(Catalog()));
+
+	Theme::instance().Apply(this);
 }
 
 void TagginFrame::ShowTagDetails(PTag pTag)
@@ -902,6 +912,21 @@ void TagginFrame::OnViewLibrary(wxCommandEvent& rEvent)
 {
 	(void)rEvent;
 	ViewManager::instance().RequestView(AppView::Library);
+}
+
+void TagginFrame::OnToggleDarkMode(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	Theme& rTheme = Theme::instance();
+	rTheme.SetMode(rTheme.IsDark() ? ThemeMode::Light : ThemeMode::Dark);
+	rTheme.Save();
+	rTheme.Apply(this);
+
+	if (wxMenuBar* const pMenuBar = GetMenuBar())
+	{
+		pMenuBar->Check(GUI_ID_VIEW_DARK_MODE, rTheme.IsDark());
+	}
+	Refresh();
 }
 
 void TagginFrame::OnToggleSearchBar(wxCommandEvent& rEvent)
@@ -978,6 +1003,7 @@ bool TagginApp::OnInit()
 
 	TagManager::instance().LoadAllFromDatabase();
 	Localization::instance().Init();
+	Theme::instance().Load();
 
 	m_pFrame = new TagginFrame(this->GetTopWindow());
 

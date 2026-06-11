@@ -4,6 +4,7 @@
 #include "Localization.h"
 #include "LibraryViewController.h"
 #include "SearchWidgets.h" /* SearchBarPanel */
+#include "Theme.h"
 #include "UiIds.h"
 
 #include <wx/button.h>
@@ -31,7 +32,7 @@ LibraryView::LibraryView(wxWindow* pParent)
 	  m_pEditBtn(NULL),
 	  m_pDeleteBtn(NULL)
 {
-	SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 

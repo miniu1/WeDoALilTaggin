@@ -7,6 +7,7 @@
 #include <algorithm>
 
 #include "Localization.h"
+#include "Theme.h"
 
 /* ========================================================================= */
 /* ============================ FilterIconButton =========================== */
@@ -47,9 +48,10 @@ private:
 		   interacting with the icon. */
 		if (m_bHovered || m_bPressed)
 		{
+			const Theme& theme = Theme::instance();
 			const wxColour cHi = m_bPressed
-				? wxColour(180, 180, 200)
-				: wxColour(220, 220, 235);
+				? theme.Get(ColorRole::Pressed)
+				: theme.Get(ColorRole::Hover);
 			dc.SetBrush(wxBrush(cHi));
 			dc.SetPen(*wxTRANSPARENT_PEN);
 			dc.DrawRoundedRectangle(0, 0, sz.GetWidth(), sz.GetHeight(), 3);
@@ -76,8 +78,9 @@ private:
 		pts[4] = wxPoint(nStemL, nBot);
 		pts[5] = wxPoint(nStemL, nMid);
 
-		dc.SetPen(wxPen(wxColour(60, 60, 60), 1));
-		dc.SetBrush(wxBrush(wxColour(90, 110, 160)));
+		const Theme& theme = Theme::instance();
+		dc.SetPen(wxPen(theme.Get(ColorRole::IconStroke), 1));
+		dc.SetBrush(wxBrush(theme.Get(ColorRole::IconFill)));
 		dc.DrawPolygon(6, pts);
 	}
 

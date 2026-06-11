@@ -9,6 +9,7 @@
 #include "FileInfoPanel.h"
 #include "CatalogViewController.h"
 #include "SearchWidgets.h" /* RainbowDivider */
+#include "Theme.h"
 #include "File.h"
 
 namespace {
@@ -46,7 +47,7 @@ CatalogView::CatalogView(wxWindow* pParent)
 {
 	/* Match the child panels' background so the padding around the divider
 	   line does not show the default (gray) panel background as a band. */
-	SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	/* Build the sub-panels. They no longer know about one another; the
 	   controller (installed below) mediates selection between them. */

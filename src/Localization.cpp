@@ -50,6 +50,7 @@ std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& 
 	translations[STRING_ID::STR_MENU_REDO]               = wxT("&Redo\tCtrl+Y");
 	translations[STRING_ID::STR_MENU_CATALOG]            = wxT("&Catalog");
 	translations[STRING_ID::STR_MENU_LIBRARY]            = wxT("&Library\tCtrl+L");
+	translations[STRING_ID::STR_MENU_DARK_MODE]          = wxT("&Dark Mode");
 	translations[STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU] = wxT("&Train DeepDanbooru");
 
 	/* ----- FilesPanel ----- */

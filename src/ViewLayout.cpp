@@ -10,6 +10,7 @@
 #include "AttributeDetailsView.h"
 #include "EntityDetailsView.h"
 #include "FileDetailsView.h"
+#include "SettingsView.h"
 #include "ViewFactory.h"
 
 ViewLayout::ViewLayout(wxWindow* pParent)
@@ -21,7 +22,8 @@ ViewLayout::ViewLayout(wxWindow* pParent)
 	  m_pTagDetailsView(NULL),
 	  m_pAttrDetailsView(NULL),
 	  m_pEntityDetailsView(NULL),
-	  m_pFileDetailsView(NULL)
+	  m_pFileDetailsView(NULL),
+	  m_pSettingsView(NULL)
 {
 }
 
@@ -50,6 +52,8 @@ void ViewLayout::Init()
 		static_cast<EntityDetailsView*>(ViewFactory::Create(AppView::EntityDetails, m_pParent));
 	m_pFileDetailsView =
 		static_cast<FileDetailsView*>(ViewFactory::Create(AppView::FileDetails, m_pParent));
+	m_pSettingsView =
+		static_cast<SettingsView*>(ViewFactory::Create(AppView::Settings, m_pParent));
 
 	/* All views share a single sizer slot; only one is shown at a time. */
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
@@ -80,6 +84,10 @@ void ViewLayout::Init()
 	if (NULL != m_pFileDetailsView)
 	{
 		m_pContentSizer->Add(m_pFileDetailsView, 1, wxEXPAND);
+	}
+	if (NULL != m_pSettingsView)
+	{
+		m_pContentSizer->Add(m_pSettingsView, 1, wxEXPAND);
 	}
 
 	/* Start everything hidden; the ViewManager shows the default view
@@ -112,6 +120,10 @@ void ViewLayout::Init()
 	{
 		m_pFileDetailsView->Hide();
 	}
+	if (NULL != m_pSettingsView)
+	{
+		m_pSettingsView->Hide();
+	}
 }
 
 BaseView* ViewLayout::GetView(AppView view) const
@@ -125,6 +137,7 @@ BaseView* ViewLayout::GetView(AppView view) const
 	case AppView::AttributeDetails: return m_pAttrDetailsView;
 	case AppView::EntityDetails:    return m_pEntityDetailsView;
 	case AppView::FileDetails:      return m_pFileDetailsView;
+	case AppView::Settings:         return m_pSettingsView;
 	}
 	return NULL;
 }

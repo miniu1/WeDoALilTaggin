@@ -471,7 +471,7 @@ void TagManager::LoadAllFromDatabase()
 							}
 							else
 							{
-								pEntity->addTag(pEntityTag);
+								pEntity->AddTag(pEntityTag);
 							}
 						}
 					}
@@ -517,7 +517,7 @@ void TagManager::LoadAllFromDatabase()
 								}
 								else
 								{
-									pEntity->addAttribute(pEntityAttr);
+									pEntity->AddAttribute(pEntityAttr);
 								}
 							}
 						}
@@ -591,7 +591,7 @@ void TagManager::LoadAllFromDatabase()
 							}
 							else
 							{
-								pEntity->addSubEntity(pSubEntity);
+								pEntity->AddSubEntity(pSubEntity);
 							}
 						}
 

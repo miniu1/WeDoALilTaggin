@@ -7,6 +7,7 @@
 
 #include "Attribute.h"
 #include "FileAttributesPanelController.h"
+// TODO: for all views, ideally they aren't using the localizer directly, but rather through the view controller
 #include "Localization.h"
 #include "UiIds.h"
 

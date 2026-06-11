@@ -2,6 +2,7 @@
 #define LOCALIZATION_H
 
 #include <map>
+#include <vector>
 
 #include <wx/string.h>
 
@@ -45,8 +46,16 @@ enum class STRING_ID
 	STR_MENU_REDO,
 	STR_MENU_CATALOG,
 	STR_MENU_LIBRARY,
+	STR_MENU_SETTINGS,
 	STR_MENU_DARK_MODE,
 	STR_MENU_TRAIN_DEEPDANBOORU,
+
+	/* ----- Settings view ----- */
+	STR_SETTINGS_TITLE,
+	STR_SETTINGS_CATEGORY_LANGUAGE,
+	STR_SETTINGS_LANGUAGE_LABEL,
+	STR_SETTINGS_RESTART_NOTE,
+	STR_LANG_ENGLISH,
 
 	/* ----- FilesPanel ----- */
 	STR_FILES_PANEL_TITLE,
@@ -152,13 +161,25 @@ public:
 	Localization& operator=(Localization&&)      = delete;
 
 	void Init();
+	void Save();
 
 	wxString GetString(STRING_ID kStringId) const;
+
+	Language CurrentLanguage() const;
+	void     SetLanguage(Language lang);
+
+	std::vector<Language> AvailableLanguages() const;
+	wxString              LanguageDisplayName(Language lang) const;
 
 	std::map<STRING_ID, wxString> LoadTranslationFile(const wxString& sFilePath);
 
 private:
 	Localization();
+
+	void Load();
+	static Language LanguageFromConfigString(const wxString& sValue);
+	static wxString LanguageToConfigString(Language lang);
+	void EnsureTranslationsLoaded(Language lang);
 
 	std::map<Language, std::map<STRING_ID, wxString>> m_Translations;
 	Language                                          m_kCurrentLanguage;

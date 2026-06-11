@@ -37,6 +37,7 @@ enum class AppView
 	AttributeDetails,/* AttributeDetailsView (single-attribute detail, JSON)*/
 	EntityDetails,  /* EntityDetailsView (single-entity detail, JSON)     */
 	FileDetails,    /* FileDetailsView (single-file detail, image + JSON) */
+	Settings,       /* SettingsView (application preferences)            */
 	None            /* sentinel: a sub-panel/widget not tracked by the stack */
 };
 

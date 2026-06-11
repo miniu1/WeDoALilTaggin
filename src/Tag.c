@@ -82,7 +82,7 @@ Tag::Tag(const std::string val) {
 	name = val;
 }
 
-Tag::Tag(const Tag& tag) : Tag { tag.id, tag.name } {
+Tag::Tag(const Tag& tag) : Tag { tag.m_unId, tag.name } {
 
 }
 

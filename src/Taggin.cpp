@@ -794,7 +794,7 @@ PTag find_tag_by_id(ENTITY_ID_T tag_id)
 	PTag tag_ret = NULL;
 
 	for (auto it = tags.cbegin(); it != tags.cend(); it++) {
-		if ((*it)->getId() == tag_id) {
+		if ((*it)->GetId() == tag_id) {
 			tag_ret = (*it);
 			break;
 		}
@@ -808,7 +808,7 @@ PAttr find_attr_by_id(ENTITY_ID_T attr_id)
 	PAttr attr_ret = NULL;
 
 	for (auto it = attributes.cbegin(); it != attributes.cend(); it++) {
-		if ((*it)->getId() == attr_id) {
+		if ((*it)->GetId() == attr_id) {
 			attr_ret = (*it);
 			break;
 		}
@@ -822,7 +822,7 @@ PEntity find_entity_by_id(ENTITY_ID_T entity_id)
 	PEntity entity_ret = NULL;
 
 	for (auto it = entities.cbegin(); it != entities.cend(); it++) {
-		if ((*it)->getId() == entity_id) {
+		if ((*it)->GetId() == entity_id) {
 			entity_ret = (*it);
 			break;
 		}
@@ -836,7 +836,7 @@ PFile find_file_by_id(ENTITY_ID_T file_id)
 	PFile file_ret = NULL;
 
 	for (auto it = files.cbegin(); it != files.cend(); it++) {
-		if ((*it)->getId() == file_id) {
+		if ((*it)->GetId() == file_id) {
 			file_ret = (*it);
 			break;
 		}
@@ -939,7 +939,7 @@ vector<PGenEntity>::iterator get_entity_iterator_by_id(ENTITY_ID_T id, ENTITY_TY
 	}
 
 	for (itRet = gen_entities->begin(); itRet != gen_entities->end(); itRet++) {
-		if (id == (*itRet)->getId()) {
+		if (id == (*itRet)->GetId()) {
 			break;
 		}
 	}
@@ -1898,7 +1898,7 @@ PEntity createEntityFromInput(istream& in, ostream& out)
 				}
 
 				// Add attribute to entity
-				if (entity_ret->addAttribute(entity_attr) < RET_OK) 
+				if (entity_ret->AddAttribute(entity_attr) < RET_OK) 
 				{
 					out << "Failed to add attribute to entity" << endl;
 					free_entity = true;
@@ -1934,7 +1934,7 @@ PEntity createEntityFromInput(istream& in, ostream& out)
 						}
 
 						// Add tag to entity
-						if (entity_ret->addTag(entity_tag) < RET_OK) 
+						if (entity_ret->AddTag(entity_tag) < RET_OK) 
 						{
 							out << "Failed to add attribute to entity" << endl;
 							free_entity = true;
@@ -2126,7 +2126,7 @@ PTag createTagFromInput(istream& in, ostream& out)
 template <typename T>
 void delete_tag(PTag tag, vector<PTag>& tags) 
 {
-	typename vector<PTag>::iterator it = get_entity_iterator_by_id<T>(tag->getId(), ENTITY_TYPE_TAG);
+	typename vector<PTag>::iterator it = get_entity_iterator_by_id<T>(tag->GetId(), ENTITY_TYPE_TAG);
 
 	if (it != tags.end()) 
 	{
@@ -2139,7 +2139,7 @@ template <typename T>
 void delete_generic_entity(T entity, ENTITY_TYPE_T entity_type) 
 {
 	vector<T> entities = get_entities<T>(entity_type);
-	typename vector<T>::iterator it = get_entity_iterator_by_id<vector<T>::iterator>(entity->getId(), entity_type);
+	typename vector<T>::iterator it = get_entity_iterator_by_id<vector<T>::iterator>(entity->GetId(), entity_type);
 
 	if (it != entities.end()) 
 	{

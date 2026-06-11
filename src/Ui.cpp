@@ -426,6 +426,7 @@ private:
 	/* View menu: switch the top-level browse view via the ViewManager. */
 	void OnViewCatalog       (wxCommandEvent& rEvent);
 	void OnViewLibrary       (wxCommandEvent& rEvent);
+	void OnViewSettings      (wxCommandEvent& rEvent);
 	void OnToggleDarkMode    (wxCommandEvent& rEvent);
 	/* Toolbar search icon: reveal / collapse the global search bar. */
 	void OnToggleSearchBar   (wxCommandEvent& rEvent);
@@ -689,6 +690,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	wxMenu* pMenuView = new wxMenu();
 	pMenuView->Append(GUI_ID_VIEW_CATALOG, rLoc.GetString(STRING_ID::STR_MENU_CATALOG));
 	pMenuView->Append(GUI_ID_VIEW_LIBRARY, rLoc.GetString(STRING_ID::STR_MENU_LIBRARY));
+	pMenuView->Append(GUI_ID_VIEW_SETTINGS, rLoc.GetString(STRING_ID::STR_MENU_SETTINGS));
 	pMenuView->AppendSeparator();
 	wxMenuItem* const pDarkModeItem = pMenuView->AppendCheckItem(
 		GUI_ID_VIEW_DARK_MODE,
@@ -716,6 +718,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewCatalog, this, GUI_ID_VIEW_CATALOG);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewLibrary, this, GUI_ID_VIEW_LIBRARY);
+	Bind(wxEVT_MENU, &TagginFrame::OnViewSettings, this, GUI_ID_VIEW_SETTINGS);
 	Bind(wxEVT_MENU, &TagginFrame::OnToggleDarkMode, this, GUI_ID_VIEW_DARK_MODE);
 	Bind(wxEVT_MENU, &TagginFrame::OnTrainDeepDanbooru, this, GUI_ID_TRAIN_DEEPDANBOORU);
 	Bind(wxEVT_MENU, &TagginFrame::OnAbout, this, wxID_ABOUT);
@@ -912,6 +915,12 @@ void TagginFrame::OnViewLibrary(wxCommandEvent& rEvent)
 {
 	(void)rEvent;
 	ViewManager::instance().RequestView(AppView::Library);
+}
+
+void TagginFrame::OnViewSettings(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	ViewManager::instance().RequestView(AppView::Settings);
 }
 
 void TagginFrame::OnToggleDarkMode(wxCommandEvent& rEvent)

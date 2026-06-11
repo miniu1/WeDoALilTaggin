@@ -59,6 +59,12 @@ private:
 	/* Routes a FilesPanel double-click to FileDetailsView via ViewManager. */
 	void OnFileActivated(PFile pFile);
 
+	/* Parses a raw inline-filter query committed in the FilesPanel and
+	   installs a matching predicate on it (keeping SearchEngine / SearchFilter
+	   parsing and matching out of the view). An empty query clears the
+	   filter so every file shows again. */
+	void OnFilterQueryChanged(const wxString& sQuery);
+
 	/* Confirmation dialog + model removal for the selected file. */
 	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 

@@ -8,7 +8,6 @@
 
 #include "BaseView.h"
 #include "File.h"
-#include "SearchFilter.h"
 
 /* Method bodies live in Ui.cpp; only the declaration is exposed here so other
    translation units (e.g. CatalogView.cpp) can compose this panel. */
@@ -69,11 +68,14 @@ public:
 	    not in m_Images. Returns true when a selection was made. */
 	bool SelectFile(PFile pFile);
 
-	/** Replace the current search filter. Pass an empty filter (default-constructed)
-	    to clear any active criteria. Triggers a re-layout so the grid reflects
-	    the new visible subset. */
-	void SetSearchFilter(const SearchFilter& rFilter);
-	const SearchFilter& GetSearchFilter() const       { return m_SearchFilter; }
+	/** Replace the predicate that decides which files are visible. An empty
+	    predicate (default-constructed) clears filtering so every file shows.
+	    The panel only applies this predicate while laying out its grid; it
+	    never decides what "matches" means - the controller builds the
+	    predicate (parsing a query, consulting SearchEngine, ...). Triggers a
+	    re-layout so the grid reflects the new visible subset. */
+	typedef std::function<bool(PFile)> FileFilterPredicate;
+	void SetFileFilter(const FileFilterPredicate& pred);
 
 	/** Mediation hook fired whenever the selected thumbnail changes (the
 	    argument is NULL when the selection is cleared). The owning view's
@@ -88,6 +90,14 @@ public:
 	    of ViewManager. */
 	typedef std::function<void(PFile)> FileActivatedCb;
 	void SetOnFileActivated(const FileActivatedCb& cb) { m_onFileActivated = cb; }
+
+	/** Mediation hook fired when the user commits a query in the inline
+	    filter bar (Enter / chip edit / clear-all). The owning view's
+	    controller installs this to parse the raw query and install a matching
+	    predicate via SetFileFilter; the FilesPanel itself performs no query
+	    parsing or matching and stays unaware of SearchEngine. */
+	typedef std::function<void(const wxString&)> FilterQueryCb;
+	void SetOnFilterQueryChanged(const FilterQueryCb& cb) { m_onFilterQueryChanged = cb; }
 
 private:
 	/** Builds an ImageViewer for pFile, registers it with m_Images, and
@@ -110,7 +120,7 @@ private:
 	unsigned GetThumbnailGridPageCapacity() const;
 	/** @return true if pViewer is one of our thumbnails and falls on the current grid page. */
 	bool IsImageViewerSelectable(ImageViewer* pViewer) const;
-	/** Subset of m_Images that match m_SearchFilter (in their original order). */
+	/** Subset of m_Images that pass m_fileFilter (in their original order). */
 	std::vector<ImageViewer*> GetVisibleImageViewers() const;
 
 	wxStaticText*     m_pText;
@@ -125,9 +135,10 @@ private:
 	std::vector<ImageViewer*> m_Images;
 	SelectionChangedCb        m_onSelectionChanged;
 	FileActivatedCb           m_onFileActivated;
+	FilterQueryCb             m_onFilterQueryChanged;
 	wxBoxSizer*   m_pRootSizer;
 	ImageViewer*  m_pSelectedImageViewer;
-	SearchFilter  m_SearchFilter;
+	FileFilterPredicate       m_fileFilter;
 
 	unsigned int m_nCurrentPage;
 

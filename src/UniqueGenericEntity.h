@@ -10,7 +10,7 @@ public:
 	                      UniqueGenericEntity(ENTITY_ID_T);
 	virtual               ~UniqueGenericEntity();
 						  
-	ENTITY_ID_T           getId() const;
+	ENTITY_ID_T           GetId() const;
 	void                  SetId(ENTITY_ID_T unId);
 	virtual std::ostream& print(std::ostream& out) const;
 

@@ -2,7 +2,7 @@
 
 using namespace std;
 
-UniqueGenericEntity::UniqueGenericEntity() : m_unId(0)
+UniqueGenericEntity::UniqueGenericEntity() : m_unId(INVALID_ID)
 {
 
 }
@@ -17,7 +17,7 @@ UniqueGenericEntity::~UniqueGenericEntity()
 
 }
 
-ENTITY_ID_T UniqueGenericEntity::getId() const 
+ENTITY_ID_T UniqueGenericEntity::GetId() const 
 {
 	return m_unId;
 }

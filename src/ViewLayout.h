@@ -16,6 +16,7 @@ class TagDetailsView;
 class AttributeDetailsView;
 class EntityDetailsView;
 class FileDetailsView;
+class SettingsView;
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */
@@ -63,6 +64,7 @@ public:
 	AttributeDetailsView* GetAttributeDetailsView() const { return m_pAttrDetailsView; }
 	EntityDetailsView*    GetEntityDetailsView()    const { return m_pEntityDetailsView; }
 	FileDetailsView*      GetFileDetailsView()      const { return m_pFileDetailsView; }
+	SettingsView*         GetSettingsView()         const { return m_pSettingsView; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
 	   any view-specific payload). Used by ViewManager. No-op for unknown id. */
@@ -82,6 +84,7 @@ private:
 	AttributeDetailsView* m_pAttrDetailsView;
 	EntityDetailsView*    m_pEntityDetailsView;
 	FileDetailsView*      m_pFileDetailsView;
+	SettingsView*         m_pSettingsView;
 };
 
 #endif // VIEW_LAYOUT_H

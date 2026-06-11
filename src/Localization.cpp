@@ -1,5 +1,15 @@
 #include "Localization.h"
 
+#include <wx/fileconf.h>
+
+namespace {
+
+const wxChar* const LOCALIZATION_CONFIG_PATH  = wxT("settings.ini");
+const wxChar* const LOCALIZATION_CONFIG_GROUP = wxT("localization");
+const wxChar* const LOCALIZATION_CONFIG_KEY   = wxT("language");
+
+} /* anonymous namespace */
+
 Localization& Localization::instance()
 {
 	static Localization s;
@@ -13,8 +23,97 @@ Localization::Localization()
 
 void Localization::Init()
 {
-	m_kCurrentLanguage = Language::English;
-	m_Translations[Language::English] = LoadTranslationFile(wxT("English.txt"));
+	EnsureTranslationsLoaded(Language::English);
+	Load();
+}
+
+void Localization::Load()
+{
+	wxFileConfig config(wxEmptyString, wxEmptyString,
+		LOCALIZATION_CONFIG_PATH, wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
+
+	config.SetPath(LOCALIZATION_CONFIG_GROUP);
+	wxString sLanguage;
+	if (config.Read(LOCALIZATION_CONFIG_KEY, &sLanguage, wxT("english")))
+	{
+		m_kCurrentLanguage = LanguageFromConfigString(sLanguage);
+	}
+	else
+	{
+		m_kCurrentLanguage = Language::English;
+	}
+
+	EnsureTranslationsLoaded(m_kCurrentLanguage);
+}
+
+void Localization::Save()
+{
+	wxFileConfig config(wxEmptyString, wxEmptyString,
+		LOCALIZATION_CONFIG_PATH, wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
+
+	config.SetPath(LOCALIZATION_CONFIG_GROUP);
+	config.Write(LOCALIZATION_CONFIG_KEY, LanguageToConfigString(m_kCurrentLanguage));
+	config.Flush();
+}
+
+Language Localization::CurrentLanguage() const
+{
+	return m_kCurrentLanguage;
+}
+
+void Localization::SetLanguage(Language lang)
+{
+	EnsureTranslationsLoaded(lang);
+	m_kCurrentLanguage = lang;
+}
+
+std::vector<Language> Localization::AvailableLanguages() const
+{
+	return std::vector<Language>(1, Language::English);
+}
+
+wxString Localization::LanguageDisplayName(Language lang) const
+{
+	switch (lang)
+	{
+	case Language::English:
+		return GetString(STRING_ID::STR_LANG_ENGLISH);
+	}
+	return wxEmptyString;
+}
+
+Language Localization::LanguageFromConfigString(const wxString& sValue)
+{
+	if (sValue.CmpNoCase(wxT("english")) == 0)
+	{
+		return Language::English;
+	}
+	return Language::English;
+}
+
+wxString Localization::LanguageToConfigString(Language lang)
+{
+	switch (lang)
+	{
+	case Language::English:
+		return wxT("english");
+	}
+	return wxT("english");
+}
+
+void Localization::EnsureTranslationsLoaded(Language lang)
+{
+	if (m_Translations.find(lang) != m_Translations.end())
+	{
+		return;
+	}
+
+	switch (lang)
+	{
+	case Language::English:
+		m_Translations[Language::English] = LoadTranslationFile(wxT("English.txt"));
+		break;
+	}
 }
 
 std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& sFilePath)
@@ -50,8 +149,17 @@ std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& 
 	translations[STRING_ID::STR_MENU_REDO]               = wxT("&Redo\tCtrl+Y");
 	translations[STRING_ID::STR_MENU_CATALOG]            = wxT("&Catalog");
 	translations[STRING_ID::STR_MENU_LIBRARY]            = wxT("&Library\tCtrl+L");
+	translations[STRING_ID::STR_MENU_SETTINGS]           = wxT("&Settings");
 	translations[STRING_ID::STR_MENU_DARK_MODE]          = wxT("&Dark Mode");
 	translations[STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU] = wxT("&Train DeepDanbooru");
+
+	/* ----- Settings view ----- */
+	translations[STRING_ID::STR_SETTINGS_TITLE]             = wxT("Settings");
+	translations[STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE] = wxT("Language");
+	translations[STRING_ID::STR_SETTINGS_LANGUAGE_LABEL]    = wxT("Language:");
+	translations[STRING_ID::STR_SETTINGS_RESTART_NOTE]      =
+		wxT("Language changes take effect after you restart the application.");
+	translations[STRING_ID::STR_LANG_ENGLISH]               = wxT("English");
 
 	/* ----- FilesPanel ----- */
 	translations[STRING_ID::STR_FILES_PANEL_TITLE]             = wxT("Files");

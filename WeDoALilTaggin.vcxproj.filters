@@ -87,6 +87,12 @@
     <ClCompile Include="src\ViewControllers\SearchResultsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ViewControllers\SettingsView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ViewControllers\SettingsViewController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Tag.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -258,6 +264,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\SearchResultsViewController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\SettingsView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\SettingsViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\SearchWidgets.h">

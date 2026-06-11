@@ -3,8 +3,8 @@
 #include "Localization.h"
 #include "SettingsView.h"
 
-SettingsViewController::SettingsViewController(SettingsView* pView)
-	: Base(pView)
+SettingsViewController::SettingsViewController(SettingsView* pView, IModelProvider* pModels)
+	: Base(pView, pModels)
 {
 }
 

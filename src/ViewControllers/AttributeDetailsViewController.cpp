@@ -3,7 +3,7 @@
 #include "AttributeDetailsView.h"
 
 AttributeDetailsViewController::AttributeDetailsViewController(
-	AttributeDetailsView* pView)
-	: Base(pView)
+	AttributeDetailsView* pView, IModelProvider* pModels)
+	: Base(pView, pModels)
 {
 }

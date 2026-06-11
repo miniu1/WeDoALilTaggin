@@ -12,6 +12,7 @@ class wxButton;
 class wxTextCtrl;
 class ImageViewer;
 class FileDetailsViewController; /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 /* Activation payload for this view: the file to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
@@ -43,7 +44,7 @@ class FileDetailsView : public TypedView<FileDetailsViewController>
 public:
 	using Base = TypedView<FileDetailsViewController>;
 
-	FileDetailsView(wxWindow* pParent, PFile pFile = NULL);
+	FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFile pFile = NULL);
 
 	/* Shown via ViewManager. Reads the file from a FileDetailsArgs payload (if
 	   supplied) before making the view visible. */

@@ -26,6 +26,8 @@
     <ClCompile Include="src\ViewControllers\BaseView.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogView.cpp" />
     <ClCompile Include="src\Models\CatalogModel.cpp" />
+    <ClCompile Include="src\Models\FileModel.cpp" />
+    <ClCompile Include="src\Models\ModelProvider.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
     <ClCompile Include="src\DependencyMapper.cpp" />
@@ -82,6 +84,9 @@
     <ClInclude Include="src\ViewControllers\BaseView.h" />
     <ClInclude Include="src\ViewControllers\CatalogView.h" />
     <ClInclude Include="src\Models\CatalogModel.h" />
+    <ClInclude Include="src\Models\FileModel.h" />
+    <ClInclude Include="src\Models\IModelProvider.h" />
+    <ClInclude Include="src\Models\ModelProvider.h" />
     <ClInclude Include="src\ViewControllers\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
     <ClInclude Include="src\DependencyMapper.h" />

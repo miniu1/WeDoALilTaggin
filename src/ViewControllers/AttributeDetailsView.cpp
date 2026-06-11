@@ -9,7 +9,7 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
+AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pModels, PAttr pAttr)
 	: Base(pParent, AppView::AttributeDetails),
 	  m_pAttr(pAttr),
 	  m_pJsonText(NULL),
@@ -41,7 +41,7 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 	UpdateJson();
 
 	AttributeDetailsViewController* const pController =
-		new AttributeDetailsViewController(this);
+		new AttributeDetailsViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

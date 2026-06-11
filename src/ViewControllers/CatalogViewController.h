@@ -3,7 +3,6 @@
 
 #include "ViewController.h"
 
-#include "CatalogModel.h"
 #include "File.h"
 
 class wxKeyEvent;
@@ -14,6 +13,7 @@ class CatalogView;
 class FilesPanel;
 class FileInfoPanel;
 class ImageViewer;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ========================= CatalogViewController ========================= */
@@ -30,7 +30,7 @@ class CatalogViewController : public TypedController<CatalogView>
 public:
 	using Base = TypedController<CatalogView>;
 
-	explicit CatalogViewController(CatalogView* pCatalogView);
+	explicit CatalogViewController(CatalogView* pCatalogView, IModelProvider* pModels);
 
 	/* Resolve the sub-panels and install the selection mediation callback,
 	   then sync the info panel to the current selection. */
@@ -43,7 +43,7 @@ public:
 	PFile AddFile(const wxString& sPath);
 
 	/* Notify the model that the catalog changed externally (e.g. Undo/Redo). */
-	void NotifyCatalogChanged() { m_model.NotifyChanged(); }
+	void NotifyCatalogChanged() { Models()->Catalog().NotifyChanged(); }
 
 	/* Catalog-specific keyboard handling (Delete + arrow navigation).
 	   Invoked from CatalogView::HandleCharHook (frame wxEVT_CHAR_HOOK).
@@ -68,7 +68,6 @@ private:
 	/* Confirmation dialog + model removal for the selected file. */
 	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 
-	CatalogModel     m_model;
 	FilesPanel*      m_pFilesPanel;
 	FileInfoPanel* m_pFileInfoPanel;
 };

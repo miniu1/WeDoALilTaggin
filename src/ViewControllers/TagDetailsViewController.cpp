@@ -2,7 +2,7 @@
 
 #include "TagDetailsView.h"
 
-TagDetailsViewController::TagDetailsViewController(TagDetailsView* pTagDetailsView)
-	: Base(pTagDetailsView)
+TagDetailsViewController::TagDetailsViewController(TagDetailsView* pTagDetailsView, IModelProvider* pModels)
+	: Base(pTagDetailsView, pModels)
 {
 }

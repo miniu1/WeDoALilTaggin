@@ -9,6 +9,7 @@
 #include <vector>
 
 class FileEntitiesPanel;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ====================== FileEntitiesPanelController ====================== */
@@ -24,7 +25,9 @@ class FileEntitiesPanelController : public TypedController<FileEntitiesPanel>
 public:
 	using Base = TypedController<FileEntitiesPanel>;
 
-	explicit FileEntitiesPanelController(FileEntitiesPanel* pPanel);
+	explicit FileEntitiesPanelController(
+		FileEntitiesPanel* pPanel,
+		IModelProvider*    pModels);
 
 	/* "Add Entity" button: pop the creation dialog (no prefill). */
 	void HandleAddEntityViaDialog();

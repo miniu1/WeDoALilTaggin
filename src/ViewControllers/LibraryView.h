@@ -17,6 +17,7 @@ class wxStaticText;
 class FilterIconButton;        /* defined in FilterIconButton.h */
 class SearchBarPanel;          /* defined in SearchWidgets.h    */
 class LibraryViewController;   /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 /* ========================================================================= */
 /* =============================== LibraryView ============================= */
@@ -70,7 +71,7 @@ public:
 	using BoolCb   = std::function<void(bool /*ascending*/)>;
 	using RowCb    = std::function<void(int /*rowIndex*/)>;
 
-	explicit LibraryView(wxWindow* pParent);
+	explicit LibraryView(wxWindow* pParent, IModelProvider* pModels);
 
 	/* Shown via ViewManager. Asks the controller to refresh from the model so
 	   the list reflects any catalog changes made while the view was hidden. */

@@ -8,6 +8,7 @@
 /* Forward declarations - the factory only needs pointers here. */
 class wxWindow;
 class BaseView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* =============================== ViewFactory ============================= */
@@ -24,7 +25,7 @@ class BaseView;
 class ViewFactory
 {
 public:
-	static BaseView* Create(AppView view, wxWindow* pParent);
+	static BaseView* Create(AppView view, wxWindow* pParent, IModelProvider* pModels);
 };
 
 #endif // VIEW_FACTORY_H

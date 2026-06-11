@@ -9,6 +9,7 @@
 class wxWindow;
 class wxSizer;
 class BaseView;
+class IModelProvider;
 class CatalogView;
 class LibraryView;
 class SearchResultsView;
@@ -41,7 +42,7 @@ class SettingsView;
 class ViewLayout
 {
 public:
-	explicit ViewLayout(wxWindow* pParent);
+	explicit ViewLayout(wxWindow* pParent, IModelProvider* pModels);
 
 	/* Construct every view and add them (hidden) to the content sizer. Call
 	   exactly once, after construction and before the first ShowView. */
@@ -76,6 +77,7 @@ public:
 
 private:
 	wxWindow*             m_pParent;       /* non-owning; parent of every view  */
+	IModelProvider*       m_pModels;       /* non-owning; owned by TagginFrame  */
 	wxSizer*              m_pContentSizer; /* owned by the parent's sizer tree   */
 	CatalogView*          m_pCatalogView;
 	LibraryView*          m_pLibraryView;

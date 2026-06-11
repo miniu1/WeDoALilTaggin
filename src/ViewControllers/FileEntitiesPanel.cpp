@@ -44,11 +44,13 @@ BEGIN_EVENT_TABLE(FileEntitiesPanel, wxPanel)
 	EVT_TEXT_ENTER(GUI_ID_FILE_ENTITIES_QUICK_INPUT, FileEntitiesPanel::OnEntityQuickInputEnter)
 END_EVENT_TABLE()
 
-FileEntitiesPanel::FileEntitiesPanel() : FileEntitiesPanel(NULL)
+FileEntitiesPanel::FileEntitiesPanel() : Base(NULL)
 {
+	/* wxWidgets dynamic-class default only; real instances use
+	   FileEntitiesPanel(parent, pModels). */
 }
 
-FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
+FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent, IModelProvider* pModels) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY,
@@ -75,7 +77,7 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 
 	/* Controller owns this panel's behaviour; install it before refreshing
 	   autocomplete, whose options are sourced from the controller. */
-	SetController(new FileEntitiesPanelController(this));
+	SetController(new FileEntitiesPanelController(this, pModels));
 	RefreshEntityInputAutocomplete();
 
 	Layout();

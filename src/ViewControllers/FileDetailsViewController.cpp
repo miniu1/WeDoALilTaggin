@@ -2,7 +2,7 @@
 
 #include "FileDetailsView.h"
 
-FileDetailsViewController::FileDetailsViewController(FileDetailsView* pView)
-	: Base(pView)
+FileDetailsViewController::FileDetailsViewController(FileDetailsView* pView, IModelProvider* pModels)
+	: Base(pView, pModels)
 {
 }

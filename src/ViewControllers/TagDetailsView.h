@@ -11,6 +11,7 @@
 class wxButton;
 class wxStaticText;
 class TagDetailsViewController; /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 // TODO: i wonder if there's a better way to pass arugments to views during activation, this way requires the activator to 
 //       include the view's header in the activator, which is not ideal
@@ -48,7 +49,7 @@ public:
 	using OnModifyRequestedCb = std::function<void(PTag)>;
 	using OnDeleteRequestedCb = std::function<void(PTag)>;
 
-	TagDetailsView(wxWindow* pParent, PTag pTag = NULL);
+	TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag pTag = NULL);
 
 	/* Shown via ViewManager. Reads the tag from a TagDetailsArgs payload (if
 	   supplied) before making the view visible. */

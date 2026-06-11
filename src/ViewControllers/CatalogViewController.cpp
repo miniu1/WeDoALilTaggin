@@ -4,6 +4,7 @@
 
 #include "CatalogModel.h"
 #include "CatalogView.h"
+#include "IModelProvider.h"
 #include "FilesPanel.h"
 #include "FileInfoPanel.h"
 #include "FileDetailsView.h"
@@ -14,8 +15,8 @@
 #include "SearchFilter.h"
 #include "ViewManager.h"
 
-CatalogViewController::CatalogViewController(CatalogView* pCatalogView)
-	: Base(pCatalogView),
+CatalogViewController::CatalogViewController(CatalogView* pCatalogView, IModelProvider* pModels)
+	: Base(pCatalogView, pModels),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
 {
@@ -32,7 +33,7 @@ void CatalogViewController::Init()
 	m_pFilesPanel    = pCatalog->GetFilesPanel();
 	m_pFileInfoPanel = pCatalog->GetFileInfoPanel();
 
-	m_model.SetOnChanged(
+	Models()->Catalog().SetOnChanged(
 		[this]() {
 			RefreshFromModel();
 		}
@@ -78,13 +79,13 @@ void CatalogViewController::RefreshFromModel()
 {
 	if (NULL != m_pFilesPanel)
 	{
-		m_pFilesPanel->RefreshFromFiles(m_model.Files());
+		m_pFilesPanel->RefreshFromFiles(Models()->Catalog().Files());
 	}
 }
 
 PFile CatalogViewController::AddFile(const wxString& sPath)
 {
-	PFile pFile = m_model.AddFromPath(sPath);
+	PFile pFile = Models()->Catalog().AddFromPath(sPath);
 	if (NULL != pFile && NULL != m_pFilesPanel)
 	{
 		m_pFilesPanel->SelectFile(pFile);
@@ -174,7 +175,7 @@ bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 		return false;
 	}
 
-	return m_model.Remove(pFile);
+	return Models()->Catalog().Remove(pFile);
 }
 
 bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)

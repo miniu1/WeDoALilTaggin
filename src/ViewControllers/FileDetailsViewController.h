@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 class FileDetailsView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ======================== FileDetailsViewController ======================= */
@@ -18,7 +19,7 @@ class FileDetailsViewController : public TypedController<FileDetailsView>
 public:
 	using Base = TypedController<FileDetailsView>;
 
-	explicit FileDetailsViewController(FileDetailsView* pView);
+	explicit FileDetailsViewController(FileDetailsView* pView, IModelProvider* pModels);
 };
 
 #endif

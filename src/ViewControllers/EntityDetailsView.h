@@ -11,6 +11,7 @@
 class wxButton;
 class wxTextCtrl;
 class EntityDetailsViewController; /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 /* Activation payload for this view: the entity to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
@@ -32,7 +33,7 @@ class EntityDetailsView : public TypedView<EntityDetailsViewController>
 public:
 	using Base = TypedView<EntityDetailsViewController>;
 
-	EntityDetailsView(wxWindow* pParent, PEntity pEntity = NULL);
+	EntityDetailsView(wxWindow* pParent, IModelProvider* pModels, PEntity pEntity = NULL);
 
 	/* Shown via ViewManager. Reads the entity from an EntityDetailsArgs payload
 	   (if supplied) before making the view visible. */

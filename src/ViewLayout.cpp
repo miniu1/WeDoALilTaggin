@@ -12,9 +12,11 @@
 #include "FileDetailsView.h"
 #include "SettingsView.h"
 #include "ViewFactory.h"
+#include "IModelProvider.h"
 
-ViewLayout::ViewLayout(wxWindow* pParent)
+ViewLayout::ViewLayout(wxWindow* pParent, IModelProvider* pModels)
 	: m_pParent(pParent),
+	  m_pModels(pModels),
 	  m_pContentSizer(NULL),
 	  m_pCatalogView(NULL),
 	  m_pLibraryView(NULL),
@@ -39,21 +41,21 @@ void ViewLayout::Init()
 	   is the factory's; the downcasts here mirror that mapping so the frame
 	   can still reach view-specific behaviour via the typed getters. */
 	m_pCatalogView =
-		static_cast<CatalogView*>(ViewFactory::Create(AppView::Catalog, m_pParent));
+		static_cast<CatalogView*>(ViewFactory::Create(AppView::Catalog, m_pParent, m_pModels));
 	m_pLibraryView =
-		static_cast<LibraryView*>(ViewFactory::Create(AppView::Library, m_pParent));
+		static_cast<LibraryView*>(ViewFactory::Create(AppView::Library, m_pParent, m_pModels));
 	m_pResultsView =
-		static_cast<SearchResultsView*>(ViewFactory::Create(AppView::SearchResults, m_pParent));
+		static_cast<SearchResultsView*>(ViewFactory::Create(AppView::SearchResults, m_pParent, m_pModels));
 	m_pTagDetailsView =
-		static_cast<TagDetailsView*>(ViewFactory::Create(AppView::TagDetails, m_pParent));
+		static_cast<TagDetailsView*>(ViewFactory::Create(AppView::TagDetails, m_pParent, m_pModels));
 	m_pAttrDetailsView =
-		static_cast<AttributeDetailsView*>(ViewFactory::Create(AppView::AttributeDetails, m_pParent));
+		static_cast<AttributeDetailsView*>(ViewFactory::Create(AppView::AttributeDetails, m_pParent, m_pModels));
 	m_pEntityDetailsView =
-		static_cast<EntityDetailsView*>(ViewFactory::Create(AppView::EntityDetails, m_pParent));
+		static_cast<EntityDetailsView*>(ViewFactory::Create(AppView::EntityDetails, m_pParent, m_pModels));
 	m_pFileDetailsView =
-		static_cast<FileDetailsView*>(ViewFactory::Create(AppView::FileDetails, m_pParent));
+		static_cast<FileDetailsView*>(ViewFactory::Create(AppView::FileDetails, m_pParent, m_pModels));
 	m_pSettingsView =
-		static_cast<SettingsView*>(ViewFactory::Create(AppView::Settings, m_pParent));
+		static_cast<SettingsView*>(ViewFactory::Create(AppView::Settings, m_pParent, m_pModels));
 
 	/* All views share a single sizer slot; only one is shown at a time. */
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);

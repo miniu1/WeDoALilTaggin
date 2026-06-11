@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 class SettingsView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ========================= SettingsViewController ======================== */
@@ -16,7 +17,7 @@ class SettingsViewController : public TypedController<SettingsView>
 public:
 	using Base = TypedController<SettingsView>;
 
-	explicit SettingsViewController(SettingsView* pView);
+	explicit SettingsViewController(SettingsView* pView, IModelProvider* pModels);
 
 	void Init() override;
 

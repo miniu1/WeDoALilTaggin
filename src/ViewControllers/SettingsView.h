@@ -11,6 +11,7 @@ class wxListBox;
 class wxSimplebook;
 class wxStaticText;
 class SettingsViewController;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ============================== SettingsView ============================= */
@@ -38,7 +39,7 @@ public:
 
 	using IndexCb = std::function<void(int /*choiceOrdinal*/)>;
 
-	explicit SettingsView(wxWindow* pParent);
+	explicit SettingsView(wxWindow* pParent, IModelProvider* pModels);
 
 	void SetOnCategoryChanged(IndexCb fn)    { m_fnOnCategoryChanged = std::move(fn); }
 	void SetOnLanguageChanged(IndexCb fn)    { m_fnOnLanguageChanged = std::move(fn); }

@@ -10,7 +10,7 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
+FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFile pFile)
 	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
 	  m_pImage(NULL),
@@ -50,7 +50,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	UpdateContent();
 
 	FileDetailsViewController* const pController =
-		new FileDetailsViewController(this);
+		new FileDetailsViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 class EntityDetailsView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ======================= EntityDetailsViewController ====================== */
@@ -18,7 +19,7 @@ class EntityDetailsViewController : public TypedController<EntityDetailsView>
 public:
 	using Base = TypedController<EntityDetailsView>;
 
-	explicit EntityDetailsViewController(EntityDetailsView* pView);
+	explicit EntityDetailsViewController(EntityDetailsView* pView, IModelProvider* pModels);
 };
 
 #endif

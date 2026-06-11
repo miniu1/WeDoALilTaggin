@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 class TagDetailsView;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ======================== TagDetailsViewController ======================== */
@@ -17,7 +18,7 @@ class TagDetailsViewController : public TypedController<TagDetailsView>
 public:
 	using Base = TypedController<TagDetailsView>;
 
-	explicit TagDetailsViewController(TagDetailsView* pTagDetailsView);
+	explicit TagDetailsViewController(TagDetailsView* pTagDetailsView, IModelProvider* pModels);
 };
 
 #endif

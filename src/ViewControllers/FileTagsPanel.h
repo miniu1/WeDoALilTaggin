@@ -7,6 +7,7 @@
 #include "File.h"
 
 class FileTagsPanelController; /* owned controller; GetController() in BaseView */
+class IModelProvider;
 
 /* ========================================================================= */
 /* ============================== FileTagsPanel ============================ */
@@ -23,7 +24,7 @@ public:
 	using Base = TypedView<FileTagsPanelController>;
 
 	FileTagsPanel();
-	FileTagsPanel(wxWindow* pParent);
+	FileTagsPanel(wxWindow* pParent, IModelProvider* pModels);
 
 	void OnSize(wxSizeEvent& rEvent);
 

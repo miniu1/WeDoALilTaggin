@@ -11,7 +11,7 @@
 #include <wx/stattext.h>
 #include <wx/wx.h>
 
-SettingsView::SettingsView(wxWindow* pParent)
+SettingsView::SettingsView(wxWindow* pParent, IModelProvider* pModels)
 	: Base(pParent, AppView::Settings),
 	  m_pCategoryList(NULL),
 	  m_pBook(NULL),
@@ -43,7 +43,7 @@ SettingsView::SettingsView(wxWindow* pParent)
 	SetSizer(pRoot);
 	Layout();
 
-	SettingsViewController* const pController = new SettingsViewController(this);
+	SettingsViewController* const pController = new SettingsViewController(this, pModels);
 	SetController(pController);
 	pController->Init();
 }

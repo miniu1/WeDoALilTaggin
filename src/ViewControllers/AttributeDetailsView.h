@@ -11,6 +11,7 @@
 class wxButton;
 class wxTextCtrl;
 class AttributeDetailsViewController; /* owned controller; GetController() in .cpp */
+class IModelProvider;
 
 /* Activation payload for this view: the attribute to display. Passed through
    ViewManager::RequestView and consumed in Activate(). */
@@ -32,7 +33,7 @@ class AttributeDetailsView : public TypedView<AttributeDetailsViewController>
 public:
 	using Base = TypedView<AttributeDetailsViewController>;
 
-	AttributeDetailsView(wxWindow* pParent, PAttr pAttr = NULL);
+	AttributeDetailsView(wxWindow* pParent, IModelProvider* pModels, PAttr pAttr = NULL);
 
 	/* Shown via ViewManager. Reads the attribute from an AttributeDetailsArgs
 	   payload (if supplied) before making the view visible. */

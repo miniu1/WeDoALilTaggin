@@ -2,6 +2,25 @@
 
 #include "ViewController.h"
 
+BaseView::BaseView()
+	: wxPanel(), m_pController(NULL), m_appView(AppView::None)
+{
+	m_pController = new ViewController(this);
+}
+
+BaseView::BaseView(wxWindow*      pParent,
+                   AppView        appView,
+                   wxWindowID     id,
+                   const wxPoint& pos,
+                   const wxSize&  size,
+                   long           nStyle)
+	: wxPanel(pParent, id, pos, size, nStyle),
+	  m_pController(NULL),
+	  m_appView(appView)
+{
+	m_pController = new ViewController(this);
+}
+
 BaseView::~BaseView()
 {
 	delete m_pController;

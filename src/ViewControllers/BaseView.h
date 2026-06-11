@@ -20,15 +20,17 @@ class ViewController;  /* forward decl - owned controller (ViewController.h) */
         The default implementation shows / hides this window; override
         Activate() to add view-specific refresh behaviour (call the base).
 
-     2. Controller ownership (MVC): a view may own a ViewController that holds
-        its behavioural wiring (mediating notifications between sub-views,
-        talking to the data layer, ...). SetController() transfers ownership;
-        the view deletes the controller in its destructor. Views that need no
-        behaviour leave the controller NULL.
+     2. Controller ownership (MVC): every view owns a ViewController from
+        construction onward. BaseView installs a default base controller in its
+        constructor; views with richer behaviour call SetController() to swap in
+        a concrete controller once their sub-widgets exist. The view deletes
+        whichever controller it holds in its destructor.
 
-   BaseView deliberately does NOT expose a GetController() accessor. Views that
-   own a controller derive from TypedView<TController> instead, which supplies
-   a typed GetController() without each pair hand-writing the down-cast.
+   BaseView deliberately does NOT expose a typed GetController() accessor.
+   Views that own a concrete controller derive from TypedView<TController>
+   instead, which supplies a typed GetController() without each pair
+   hand-writing the down-cast. Controller() returns the always-present base
+   interface and is safe during construction before SetController() runs.
    m_pController is protected so TypedView can reach it. */
 /* ========================================================================= */
 class BaseView : public wxPanel
@@ -39,19 +41,14 @@ public:
 	   through the ViewManager to pop the view off the stack. */
 	using OnDismissCb = std::function<void()>;
 
-	BaseView() : wxPanel(), m_pController(NULL), m_appView(AppView::None) {}
+	BaseView();
 
 	BaseView(wxWindow*      pParent,
 	         AppView        appView = AppView::None,
 	         wxWindowID     id      = wxID_ANY,
 	         const wxPoint& pos     = wxDefaultPosition,
 	         const wxSize&  size    = wxDefaultSize,
-	         long           nStyle  = wxTAB_TRAVERSAL)
-		: wxPanel(pParent, id, pos, size, nStyle),
-		  m_pController(NULL),
-		  m_appView(appView)
-	{
-	}
+	         long           nStyle  = wxTAB_TRAVERSAL);
 
 	virtual ~BaseView();
 
@@ -86,6 +83,12 @@ public:
 	void Dismiss();
 
 protected:
+	/* The always-present base controller (never NULL after construction).
+	   Returns the base interface so it is safe even before a concrete
+	   controller is installed; views needing the concrete type use the typed
+	   GetController() supplied by TypedView (valid only after SetController). */
+	ViewController* Controller() const { return m_pController; }
+
 	ViewController* m_pController; /* owned; deleted in the destructor */
 	OnDismissCb     m_fnOnDismiss; /* installed by the controller        */
 	AppView         m_appView;     /* stack identity, or AppView::None    */

@@ -1,6 +1,8 @@
 #ifndef LIBRARY_MODEL_H
 #define LIBRARY_MODEL_H
 
+#include "ILibraryModel.h"
+
 #include "File.h" /* PFile + pulls in Tag / Attribute / Entity */
 
 #include <wx/string.h>
@@ -25,62 +27,46 @@
 
    Note on "date added": the data layer stores no creation timestamp, so the
    auto-increment object id is used as a creation-order proxy (lower id = added
-   earlier). */
+   earlier).
+
+   The browsable data types (ItemKind / KindFilter / SortMode / Item) are
+   inherited from ILibraryModel so callers can reference them without the
+   concrete model. */
 /* ========================================================================= */
-class LibraryModel
+class LibraryModel : public ILibraryModel
 {
 public:
-	enum class ItemKind { Tag, Attribute, Entity, File };
-
-	/* Which object kinds the browser currently lists. */
-	enum class KindFilter { All, Tags, Attributes, Entities, Files };
-
-	/* Name = alphabetical by display label; DateAdded = by id (see header). */
-	enum class SortMode { Name, DateAdded };
-
-	/* One browsable row. Exactly one of the four pointers is non-NULL,
-	   selected by `kind`; all are non-owning (owned by TagManager). */
-	struct Item
-	{
-		ItemKind    kind;
-		std::string sLabel;
-		PTag        pTag    = NULL;
-		PAttr       pAttr   = NULL;
-		PEntity     pEntity = NULL;
-		PFile       pFile   = NULL;
-	};
-
 	LibraryModel();
 
 	/* ---- State (each setter clamps the current page; call Recompute to
 	   rebuild the item list afterwards via the controller). ---- */
-	void SetKindFilter(KindFilter k) { m_kind = k; }
-	void SetFilterText(const wxString& s) { m_filterText = s; }
-	void SetSortMode(SortMode m) { m_sort = m; }
-	void SetAscending(bool b) { m_bAscending = b; }
+	void SetKindFilter(KindFilter k) override { m_kind = k; }
+	void SetFilterText(const wxString& s) override { m_filterText = s; }
+	void SetSortMode(SortMode m) override { m_sort = m; }
+	void SetAscending(bool b) override { m_bAscending = b; }
 
-	KindFilter GetKindFilter() const { return m_kind; }
-	SortMode   GetSortMode()   const { return m_sort; }
-	bool       IsAscending()   const { return m_bAscending; }
+	KindFilter GetKindFilter() const override { return m_kind; }
+	SortMode   GetSortMode()   const override { return m_sort; }
+	bool       IsAscending()   const override { return m_bAscending; }
 
 	/* Rebuild the filtered + sorted item list from TagManager, then clamp the
 	   current page into the new range. */
-	void Recompute();
+	void Recompute() override;
 
 	/* ---- Paging (page indices are 0-based). ---- */
-	size_t PageSize()    const { return m_nPageSize; }
-	size_t TotalCount()  const { return m_items.size(); }
-	size_t PageCount()   const;
-	size_t CurrentPage() const { return m_nCurrentPage; }
-	void   SetCurrentPage(size_t n);
-	void   NextPage();
-	void   PrevPage();
-	bool   HasPrevPage() const { return m_nCurrentPage > 0u; }
-	bool   HasNextPage() const { return (m_nCurrentPage + 1u) < PageCount(); }
+	size_t PageSize()    const override { return m_nPageSize; }
+	size_t TotalCount()  const override { return m_items.size(); }
+	size_t PageCount()   const override;
+	size_t CurrentPage() const override { return m_nCurrentPage; }
+	void   SetCurrentPage(size_t n) override;
+	void   NextPage() override;
+	void   PrevPage() override;
+	bool   HasPrevPage() const override { return m_nCurrentPage > 0u; }
+	bool   HasNextPage() const override { return (m_nCurrentPage + 1u) < PageCount(); }
 
 	/* The slice of items belonging to the current page (a copy; the list is
 	   small and the pointers inside are non-owning). */
-	std::vector<Item> ItemsOnPage() const;
+	std::vector<Item> ItemsOnPage() const override;
 
 private:
 	void ClampPage();

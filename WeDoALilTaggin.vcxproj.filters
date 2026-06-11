@@ -212,6 +212,18 @@
     <ClInclude Include="src\Models\IModelProvider.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Models\ICatalogModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Models\IFileModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Models\ILibraryModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Models\ISearchResultsModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Models\ModelProvider.h">
       <Filter>Header Files</Filter>
     </ClInclude>

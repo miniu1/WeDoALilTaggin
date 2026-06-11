@@ -18,26 +18,26 @@
 
 namespace {
 
-wxString KindLabel(LibraryModel::ItemKind kind)
+wxString KindLabel(ILibraryModel::ItemKind kind)
 {
 	switch (kind)
 	{
-	case LibraryModel::ItemKind::Tag:       return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
-	case LibraryModel::ItemKind::Attribute: return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
-	case LibraryModel::ItemKind::Entity:    return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
-	case LibraryModel::ItemKind::File:      return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
+	case ILibraryModel::ItemKind::Tag:       return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
+	case ILibraryModel::ItemKind::Attribute: return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
+	case ILibraryModel::ItemKind::Entity:    return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
+	case ILibraryModel::ItemKind::File:      return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
 	}
 	return wxEmptyString;
 }
 
-std::string ItemDetailsJson(const LibraryModel::Item& it)
+std::string ItemDetailsJson(const ILibraryModel::Item& it)
 {
 	switch (it.kind)
 	{
-	case LibraryModel::ItemKind::Tag:       return EntityJson::ToJson(it.pTag);
-	case LibraryModel::ItemKind::Attribute: return EntityJson::ToJson(it.pAttr);
-	case LibraryModel::ItemKind::Entity:    return EntityJson::ToJson(it.pEntity);
-	case LibraryModel::ItemKind::File:      return EntityJson::ToJson(it.pFile);
+	case ILibraryModel::ItemKind::Tag:       return EntityJson::ToJson(it.pTag);
+	case ILibraryModel::ItemKind::Attribute: return EntityJson::ToJson(it.pAttr);
+	case ILibraryModel::ItemKind::Entity:    return EntityJson::ToJson(it.pEntity);
+	case ILibraryModel::ItemKind::File:      return EntityJson::ToJson(it.pFile);
 	}
 	return std::string();
 }
@@ -86,7 +86,7 @@ void LibraryViewController::RefreshView()
 	labels.reserve(m_pageItems.size());
 	for (size_t i = 0; i < m_pageItems.size(); ++i)
 	{
-		const LibraryModel::Item& it = m_pageItems[i];
+		const ILibraryModel::Item& it = m_pageItems[i];
 		labels.push_back(wxString::Format(wxT("%s: %s"),
 			KindLabel(it.kind),
 			wxString::FromUTF8(it.sLabel.c_str())));
@@ -103,14 +103,14 @@ void LibraryViewController::RefreshView()
 
 void LibraryViewController::OnKindChanged(int nKindOrdinal)
 {
-	LibraryModel::KindFilter kind = LibraryModel::KindFilter::All;
+	ILibraryModel::KindFilter kind = ILibraryModel::KindFilter::All;
 	switch (nKindOrdinal)
 	{
-	case LibraryView::KIND_INDEX_ALL:        kind = LibraryModel::KindFilter::All;        break;
-	case LibraryView::KIND_INDEX_TAGS:       kind = LibraryModel::KindFilter::Tags;       break;
-	case LibraryView::KIND_INDEX_ATTRIBUTES: kind = LibraryModel::KindFilter::Attributes; break;
-	case LibraryView::KIND_INDEX_ENTITIES:   kind = LibraryModel::KindFilter::Entities;   break;
-	case LibraryView::KIND_INDEX_FILES:      kind = LibraryModel::KindFilter::Files;      break;
+	case LibraryView::KIND_INDEX_ALL:        kind = ILibraryModel::KindFilter::All;        break;
+	case LibraryView::KIND_INDEX_TAGS:       kind = ILibraryModel::KindFilter::Tags;       break;
+	case LibraryView::KIND_INDEX_ATTRIBUTES: kind = ILibraryModel::KindFilter::Attributes; break;
+	case LibraryView::KIND_INDEX_ENTITIES:   kind = ILibraryModel::KindFilter::Entities;   break;
+	case LibraryView::KIND_INDEX_FILES:      kind = ILibraryModel::KindFilter::Files;      break;
 	default: break;
 	}
 	Models()->Library().SetKindFilter(kind);
@@ -120,10 +120,10 @@ void LibraryViewController::OnKindChanged(int nKindOrdinal)
 
 void LibraryViewController::OnSortChanged(int nSortOrdinal)
 {
-	const LibraryModel::SortMode mode =
+	const ILibraryModel::SortMode mode =
 		(nSortOrdinal == LibraryView::SORT_INDEX_DATE_ADDED)
-			? LibraryModel::SortMode::DateAdded
-			: LibraryModel::SortMode::Name;
+			? ILibraryModel::SortMode::DateAdded
+			: ILibraryModel::SortMode::Name;
 	Models()->Library().SetSortMode(mode);
 	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
@@ -149,11 +149,11 @@ void LibraryViewController::OnViewDetails(int nRow)
 	{
 		return;
 	}
-	const LibraryModel::Item& it = m_pageItems[nRow];
+	const ILibraryModel::Item& it = m_pageItems[nRow];
 
 	switch (it.kind)
 	{
-	case LibraryModel::ItemKind::Tag:
+	case ILibraryModel::ItemKind::Tag:
 		if (NULL != it.pTag)
 		{
 			TagDetailsArgs args;
@@ -162,7 +162,7 @@ void LibraryViewController::OnViewDetails(int nRow)
 		}
 		break;
 
-	case LibraryModel::ItemKind::Attribute:
+	case ILibraryModel::ItemKind::Attribute:
 		if (NULL != it.pAttr)
 		{
 			AttributeDetailsArgs args;
@@ -171,7 +171,7 @@ void LibraryViewController::OnViewDetails(int nRow)
 		}
 		break;
 
-	case LibraryModel::ItemKind::Entity:
+	case ILibraryModel::ItemKind::Entity:
 		if (NULL != it.pEntity)
 		{
 			EntityDetailsArgs args;
@@ -180,7 +180,7 @@ void LibraryViewController::OnViewDetails(int nRow)
 		}
 		break;
 
-	case LibraryModel::ItemKind::File:
+	case ILibraryModel::ItemKind::File:
 		if (NULL != it.pFile)
 		{
 			FileDetailsArgs args;
@@ -197,7 +197,7 @@ void LibraryViewController::OnEdit(int nRow)
 	{
 		return;
 	}
-	const LibraryModel::Item& it = m_pageItems[nRow];
+	const ILibraryModel::Item& it = m_pageItems[nRow];
 
 	LibraryView* const pView = GetView();
 	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;
@@ -224,7 +224,7 @@ void LibraryViewController::OnDelete(int nRow)
 	{
 		return;
 	}
-	const LibraryModel::Item& it = m_pageItems[nRow];
+	const ILibraryModel::Item& it = m_pageItems[nRow];
 
 	LibraryView* const pView = GetView();
 	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;

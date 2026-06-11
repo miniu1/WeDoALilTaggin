@@ -1,8 +1,10 @@
 #ifndef VIEW_CONTROLLER_H
 #define VIEW_CONTROLLER_H
 
+#include "IModelProvider.h"
+
 class BaseView;
-class IModelProvider;
+//class IModelProvider;
 
 /* ========================================================================= */
 /* ============================= ViewController ============================ */

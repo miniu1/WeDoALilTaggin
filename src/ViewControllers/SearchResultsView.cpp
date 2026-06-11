@@ -13,15 +13,15 @@
 
 namespace {
 
-wxString KindLabel(SearchResultsModel::ResultKind kind)
+wxString KindLabel(ISearchResultsModel::ResultKind kind)
 {
 	switch (kind)
 	{
 	// TODO: ideally the view isn't including or using anything directly from the model.
-	case SearchResultsModel::ResultKind::Tag:        return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
-	case SearchResultsModel::ResultKind::Attribute:  return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
-	case SearchResultsModel::ResultKind::Entity:     return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
-	case SearchResultsModel::ResultKind::File:       return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
+	case ISearchResultsModel::ResultKind::Tag:        return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
+	case ISearchResultsModel::ResultKind::Attribute:  return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
+	case ISearchResultsModel::ResultKind::Entity:     return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
+	case ISearchResultsModel::ResultKind::File:       return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
 	}
 	return wxEmptyString;
 }

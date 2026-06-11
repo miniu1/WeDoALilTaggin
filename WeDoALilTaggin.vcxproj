@@ -85,7 +85,11 @@
     <ClInclude Include="src\ViewControllers\CatalogView.h" />
     <ClInclude Include="src\Models\CatalogModel.h" />
     <ClInclude Include="src\Models\FileModel.h" />
+    <ClInclude Include="src\Models\ICatalogModel.h" />
+    <ClInclude Include="src\Models\IFileModel.h" />
+    <ClInclude Include="src\Models\ILibraryModel.h" />
     <ClInclude Include="src\Models\IModelProvider.h" />
+    <ClInclude Include="src\Models\ISearchResultsModel.h" />
     <ClInclude Include="src\Models\ModelProvider.h" />
     <ClInclude Include="src\ViewControllers\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />

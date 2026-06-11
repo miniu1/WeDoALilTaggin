@@ -2,7 +2,6 @@
 
 #include <wx/wx.h>
 
-#include "CatalogModel.h"
 #include "CatalogView.h"
 #include "IModelProvider.h"
 #include "FilesPanel.h"

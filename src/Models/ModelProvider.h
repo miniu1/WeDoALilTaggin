@@ -18,10 +18,10 @@
 class ModelProvider : public IModelProvider
 {
 public:
-	CatalogModel&       Catalog()       override { return m_catalog; }
-	LibraryModel&       Library()       override { return m_library; }
-	SearchResultsModel& SearchResults() override { return m_searchResults; }
-	FileModel&          Files()         override { return m_files; }
+	ICatalogModel&       Catalog()       override { return m_catalog; }
+	ILibraryModel&       Library()       override { return m_library; }
+	ISearchResultsModel& SearchResults() override { return m_searchResults; }
+	IFileModel&          Files()         override { return m_files; }
 
 private:
 	CatalogModel       m_catalog;

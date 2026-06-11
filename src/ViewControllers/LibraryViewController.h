@@ -3,7 +3,7 @@
 
 #include "ViewController.h"
 
-#include "LibraryModel.h"
+#include "ILibraryModel.h"
 
 #include <vector>
 
@@ -49,7 +49,7 @@ private:
 	void OnEdit(int nRow);
 	void OnDelete(int nRow);
 
-	std::vector<LibraryModel::Item> m_pageItems; /* parallel to list rows */
+	std::vector<ILibraryModel::Item> m_pageItems; /* parallel to list rows */
 };
 
 #endif

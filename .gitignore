@@ -30,3 +30,27 @@
 *.exe
 *.out
 *.app
+
+# VS Code Copilot
+.vs/
+
+# Code Graph Data
+CodeGraphData/
+
+# Debug builds
+Debug/
+
+# wxWidgets
+wxWidgets-3.2.2.1/
+
+compile_commands.json
+index.scip
+lsif.json
+new_tags.txt
+new_files.txt
+test.txt
+test.fbp
+Tags.db
+
+# Logs
+*.log

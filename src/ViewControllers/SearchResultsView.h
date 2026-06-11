@@ -25,7 +25,7 @@
    controller hook navigation (drill into tag, file, etc.). */
 
 #include "BaseView.h"
-#include "SearchResultsModel.h"
+#include "ISearchResultsModel.h"
 #include "ViewManager.h" /* ViewArgs (base of SearchResultsArgs) */
 
 #include <wx/panel.h>
@@ -53,7 +53,7 @@ class SearchResultsView : public TypedView<SearchResultsViewController>
 public:
 	using Base = TypedView<SearchResultsViewController>;
 
-	using Result            = SearchResultsModel::Result;
+	using Result            = ISearchResultsModel::Result;
 	using OnResultActivatedCb = std::function<void(const Result&)>;
 	using OnExitRequestedCb   = std::function<void()>;
 	using OnQueryChangedCb    = std::function<void(const wxString&)>;

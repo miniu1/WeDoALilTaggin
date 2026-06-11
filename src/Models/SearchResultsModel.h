@@ -1,6 +1,8 @@
 #ifndef SEARCH_RESULTS_MODEL_H
 #define SEARCH_RESULTS_MODEL_H
 
+#include "ISearchResultsModel.h"
+
 #include "File.h"
 
 #include <wx/string.h>
@@ -12,33 +14,21 @@
 /* ========================== SearchResultsModel =========================== */
 /* ========================================================================= */
 /* View-model for the search-results view. Owns the committed query string
-   and the computed result rows; delegates discovery to SearchEngine::FindAll. */
+   and the computed result rows; delegates discovery to SearchEngine::FindAll.
+   Implements ISearchResultsModel (which owns the ResultKind / Result types)
+   so the view and controller depend only on the interface. */
 /* ========================================================================= */
-class SearchResultsModel
+class SearchResultsModel : public ISearchResultsModel
 {
 public:
-	enum class ResultKind { Tag, Attribute, Entity, File };
-
-	/* Plain-data record for one row in the results list. Exactly one of the
-	   four pointers is non-NULL; the others stay NULL. */
-	struct Result
-	{
-		ResultKind  kind;
-		std::string sLabel;
-		PTag        pTag;
-		PAttr       pAttr;
-		PEntity     pEntity;
-		PFile       pFile;
-	};
-
-	void SetQuery(const wxString& sQuery) { m_sQuery = sQuery; }
-	const wxString& Query() const { return m_sQuery; }
+	void SetQuery(const wxString& sQuery) override { m_sQuery = sQuery; }
+	const wxString& Query() const override { return m_sQuery; }
 
 	/* Re-run the current query against the catalog via SearchEngine::FindAll
 	   and rebuild m_results. */
-	void Run();
+	void Run() override;
 
-	const std::vector<Result>& Results() const { return m_results; }
+	const std::vector<Result>& Results() const override { return m_results; }
 
 private:
 	wxString              m_sQuery;

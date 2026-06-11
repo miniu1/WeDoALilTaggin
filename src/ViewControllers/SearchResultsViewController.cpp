@@ -1,7 +1,7 @@
 #include "SearchResultsViewController.h"
 
 #include "IModelProvider.h"
-#include "SearchResultsModel.h"
+#include "ISearchResultsModel.h"
 #include "SearchResultsView.h"
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
@@ -37,13 +37,13 @@ void SearchResultsViewController::Init()
 	);
 
 	pResultsView->SetOnResultActivated(
-		[this](const SearchResultsModel::Result& r) {
+		[this](const ISearchResultsModel::Result& r) {
 			/* Every row kind drills into its own read-only detail view, pushed
 			   on top of these results. OK in the detail view pops back here.
 			   Exactly one pointer on the Result is non-NULL for a given kind. */
 			switch (r.kind)
 			{
-			case SearchResultsModel::ResultKind::Tag:
+			case ISearchResultsModel::ResultKind::Tag:
 				if (NULL != r.pTag)
 				{
 					TagDetailsArgs args;
@@ -52,7 +52,7 @@ void SearchResultsViewController::Init()
 				}
 				break;
 
-			case SearchResultsModel::ResultKind::Attribute:
+			case ISearchResultsModel::ResultKind::Attribute:
 				if (NULL != r.pAttr)
 				{
 					AttributeDetailsArgs args;
@@ -61,7 +61,7 @@ void SearchResultsViewController::Init()
 				}
 				break;
 
-			case SearchResultsModel::ResultKind::Entity:
+			case ISearchResultsModel::ResultKind::Entity:
 				if (NULL != r.pEntity)
 				{
 					EntityDetailsArgs args;
@@ -70,7 +70,7 @@ void SearchResultsViewController::Init()
 				}
 				break;
 
-			case SearchResultsModel::ResultKind::File:
+			case ISearchResultsModel::ResultKind::File:
 				if (NULL != r.pFile)
 				{
 					FileDetailsArgs args;

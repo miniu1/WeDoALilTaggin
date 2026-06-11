@@ -1,0 +1,46 @@
+#ifndef I_CATALOG_MODEL_H
+#define I_CATALOG_MODEL_H
+
+#include "File.h"
+
+#include <wx/string.h>
+
+#include <functional>
+#include <vector>
+
+/* ========================================================================= */
+/* ============================== ICatalogModel =========================== */
+/* ========================================================================= */
+/* Abstract view-model contract for the catalog's file list. View controllers
+   depend on this interface (handed out by IModelProvider) rather than the
+   concrete CatalogModel, so a controller's translation unit never needs the
+   concrete model header. */
+/* ========================================================================= */
+class ICatalogModel
+{
+public:
+	using OnChangedCb = std::function<void()>;
+
+	virtual ~ICatalogModel() {}
+
+	/* Non-owning view of TagManager's file vector. */
+	virtual const std::vector<PFile>& Files() const = 0;
+
+	/* Register a path as a new catalog file. Returns the new file on success,
+	   NULL on failure. Fires OnChanged when the catalog changes. */
+	virtual PFile AddFromPath(const wxString& sPath) = 0;
+
+	/* Remove a file from the catalog (database + in-memory). Returns true on
+	   success. Fires OnChanged when the catalog changes. */
+	virtual bool Remove(PFile pFile) = 0;
+
+	/* Persist modifications to an existing file and notify listeners. */
+	virtual bool Save(PFile pFile) = 0;
+
+	/* Notify listeners that the underlying catalog changed externally. */
+	virtual void NotifyChanged() = 0;
+
+	virtual void SetOnChanged(OnChangedCb fn) = 0;
+};
+
+#endif

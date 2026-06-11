@@ -14,6 +14,7 @@
 class ImageViewer;       /* defined in Ui.cpp; used only by pointer */
 class FilterIconButton;  /* defined in Ui.cpp; used only by pointer */
 class SearchBarPanel;    /* defined in SearchWidgets.h; used only by pointer */
+class IModelProvider;
 
 /* ========================================================================= */
 /* ================================ FilesPanel ============================= */
@@ -21,7 +22,7 @@ class SearchBarPanel;    /* defined in SearchWidgets.h; used only by pointer */
 class FilesPanel : public BaseView
 {
 public:
-	FilesPanel(wxWindow* parent);
+	FilesPanel(wxWindow* parent, IModelProvider* pModels);
 	FilesPanel();
 
 	void PaintEvent(wxPaintEvent& event);

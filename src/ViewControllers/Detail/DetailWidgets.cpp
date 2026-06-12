@@ -44,7 +44,7 @@ wxString EntityDisplayName(PEntity pEntity)
 	{
 		return TagNameOrEmpty(pDisp);
 	}
-	return wxString::Format(wxT("Entity #%lu"), pEntity->GetId());
+	return wxString::Format(wxT("%s #%lu"), Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY), pEntity->GetId());
 }
 
 } /* anonymous namespace */
@@ -114,14 +114,14 @@ void ClearSizerChildren(wxSizer* pSizer)
 /* NavChip                                                                   */
 /* ------------------------------------------------------------------------- */
 
-NavChip::NavChip(wxWindow*      pParent,
+NavChip::NavChip(wxWindow*       pParent,
                  const wxString& sLabel,
-                 ENTITY_TYPE_T   kind,
+                 ENTITY_TYPE_T   kKind,
                  PGenEntity      pObj,
                  DetailNav       fnNavigate)
 	: BaseView(pParent),
 	  m_sLabel(sLabel),
-	  m_kind(kind),
+	  m_kind(kKind),
 	  m_pObj(pObj),
 	  m_fnNavigate(std::move(fnNavigate)),
 	  m_pLabel(NULL)

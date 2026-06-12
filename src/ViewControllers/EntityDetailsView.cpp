@@ -21,7 +21,7 @@ wxString EntityTitleLabel(PEntity pEntity)
 {
 	if (NULL == pEntity)
 	{
-		return wxEmptyString;
+		return wxString();
 	}
 	const PTag pDisp = pEntity->GetDisplayName();
 	if (NULL != pDisp)
@@ -65,12 +65,12 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels,
 	wxFont titleFont = m_pScroll->GetFont();
 	titleFont.MakeBold();
 	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
-	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
 	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, 5);
 
-	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
@@ -93,7 +93,7 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels,
 	pRootSizer->Add(m_pScroll, 1, wxEXPAND);
 
 	m_pJsonText = new wxTextCtrl(
-		this, wxID_ANY, wxEmptyString,
+		this, wxID_ANY, wxString(),
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
@@ -154,7 +154,7 @@ void EntityDetailsView::Rebuild()
 		}
 		else
 		{
-			m_pIdLabel->SetLabel(wxEmptyString);
+			m_pIdLabel->SetLabel(wxString());
 		}
 	}
 

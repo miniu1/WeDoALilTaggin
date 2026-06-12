@@ -30,7 +30,7 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag 
 
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
-	m_pTagLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	m_pTagLabel = new wxStaticText(this, wxID_ANY, wxString());
 	m_pTagLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pRootSizer->Add(m_pTagLabel, 0, wxALL, 5);
 
@@ -45,7 +45,7 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag 
 	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
 
 	m_pJsonText = new wxTextCtrl(
-		this, wxID_ANY, wxEmptyString,
+		this, wxID_ANY, wxString(),
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
@@ -135,7 +135,7 @@ void TagDetailsView::UpdateTagLabel()
 
 	if (NULL == m_pTag)
 	{
-		m_pTagLabel->SetLabel(wxEmptyString);
+		m_pTagLabel->SetLabel(wxString());
 	}
 	else
 	{

@@ -41,7 +41,7 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pM
 	titleFont.MakeBold();
 	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
 
-	m_pNameLabel = new wxStaticText(m_pVisualPanel, wxID_ANY, wxEmptyString);
+	m_pNameLabel = new wxStaticText(m_pVisualPanel, wxID_ANY, wxString());
 	m_pNameLabel->SetFont(titleFont);
 	m_pNameLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pVisualSizer->Add(m_pNameLabel, 0, wxALL, 5);
@@ -53,7 +53,7 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pM
 	pRootSizer->Add(m_pVisualPanel, 1, wxEXPAND);
 
 	m_pJsonText = new wxTextCtrl(
-		this, wxID_ANY, wxEmptyString,
+		this, wxID_ANY, wxString(),
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
@@ -103,7 +103,7 @@ void AttributeDetailsView::Rebuild()
 	{
 		if (NULL == m_pAttr || NULL == m_pAttr->getName())
 		{
-			m_pNameLabel->SetLabel(wxEmptyString);
+			m_pNameLabel->SetLabel(wxString());
 		}
 		else
 		{

@@ -57,16 +57,16 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFi
 	wxFont titleFont = m_pScroll->GetFont();
 	titleFont.MakeBold();
 	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
-	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
 	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, 5);
 
-	m_pPathLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pPathLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pPathLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pPathLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
@@ -89,7 +89,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFi
 	pRightCol->Add(m_pScroll, 1, wxEXPAND);
 
 	m_pJsonText = new wxTextCtrl(
-		this, wxID_ANY, wxEmptyString,
+		this, wxID_ANY, wxString(),
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
@@ -145,7 +145,7 @@ void FileDetailsView::Rebuild()
 		m_pTitleLabel->SetLabel(
 			NULL != m_pFile
 				? wxString::FromUTF8(m_pFile->GetBaseName().c_str())
-				: wxEmptyString);
+				: wxString());
 	}
 
 	if (NULL != m_pPathLabel)
@@ -154,7 +154,7 @@ void FileDetailsView::Rebuild()
 			NULL != m_pFile
 				? loc.GetString(STRING_ID::STR_DETAIL_PATH_LABEL)
 					+ wxString::FromUTF8(m_pFile->GetFilePath().c_str())
-				: wxEmptyString);
+				: wxString());
 	}
 
 	if (NULL != m_pIdLabel)
@@ -163,7 +163,7 @@ void FileDetailsView::Rebuild()
 			NULL != m_pFile
 				? loc.GetString(STRING_ID::STR_DETAIL_ID_LABEL)
 					+ wxString::Format(wxT("%lu"), m_pFile->GetId())
-				: wxEmptyString);
+				: wxString());
 	}
 
 	if (NULL != m_pTagsSection)

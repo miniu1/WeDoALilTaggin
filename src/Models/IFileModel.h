@@ -21,13 +21,12 @@ public:
 	virtual const std::vector<PAttr>&   AllAttributes() const = 0;
 	virtual const std::vector<PEntity>& AllEntities() const   = 0;
 
-	virtual bool SaveFileTags(PFile pFile)       = 0;
-	virtual bool SaveFileAttributes(PFile pFile) = 0;
-	virtual bool SaveFileEntities(PFile pFile)   = 0;
-
-	virtual bool RemoveFileTag(PFile pFile, PTag pTag)          = 0;
-	virtual bool RemoveFileAttribute(PFile pFile, PAttr pAttr)  = 0;
-	virtual bool RemoveFileEntity(PFile pFile, PEntity pEntity) = 0;
+	virtual bool AddTagToFile(PFile pFile, PTag pTag)               = 0;
+	virtual bool RemoveTagFromFile(PFile pFile, PTag pTag)          = 0;
+	virtual bool AddAttributeToFile(PFile pFile, PAttr pAttr)       = 0;
+	virtual bool RemoveAttributeFromFile(PFile pFile, PAttr pAttr)  = 0;
+	virtual bool AddEntityToFile(PFile pFile, PEntity pEntity)      = 0;
+	virtual bool RemoveEntityFromFile(PFile pFile, PEntity pEntity) = 0;
 };
 
 #endif

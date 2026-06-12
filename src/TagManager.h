@@ -84,6 +84,24 @@ public:
 	/* Deletes the `files` row plus all junctions for that file (transactional). */
 	bool DeleteFileFromDatabase(PFile pFile);
 
+	/* ----------------------------------------------------------------------- */
+	/* User-intent mutations (persist + notify HistoryManager).               */
+	/* Undo/redo use the raw primitives above and do not re-enter these.      */
+	/* ----------------------------------------------------------------------- */
+
+	bool AddTagToFile(PFile pFile, PTag pTag);
+	bool RemoveTagFromFile(PFile pFile, PTag pTag);
+	bool AddAttributeToFile(PFile pFile, PAttr pAttr);
+	bool RemoveAttributeFromFile(PFile pFile, PAttr pAttr);
+	bool AddEntityToFile(PFile pFile, PEntity pEntity);
+	bool RemoveEntityFromFile(PFile pFile, PEntity pEntity);
+
+	/* Takes ownership of pFile on success; deletes it on failure. */
+	bool CommitNewFile(PFile pFile);
+
+	/* Captures history, deletes from DB and memory. */
+	bool DeleteFile(PFile pFile);
+
 private:
 	TagManager() = default;
 	void releaseAll();

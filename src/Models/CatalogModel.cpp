@@ -2,7 +2,6 @@
 #include "CatalogModel.h"
 
 #include "DeepDanbooru.h"
-#include "HistoryManager.h"
 #include "TagManager.h"
 #include "UiIds.h"
 
@@ -25,32 +24,23 @@ PFile CatalogModel::AddFromPath(const wxString& sPath)
 	PFile pFile = new File();
 	pFile->SetFilePath(sPath.ToStdString());
 
-	if (!TagManager::instance().addFile(pFile))
+	if (!TagManager::instance().CommitNewFile(pFile))
 	{
-		delete pFile;
 		return NULL;
 	}
 
-	if (TagManager::instance().SaveFileToDatabase(pFile))
+	FILE* pNewFilesTextFile = fopen(NEW_FILES_FILEPATH, "a");
+	if (NULL == pNewFilesTextFile)
 	{
-		/* Record only after the DB row exists so the snapshot captures a
-		   valid file id for Undo. */
-		HistoryManager::instance().RecordFileAdded(pFile);
-
-		FILE* pNewFilesTextFile = fopen(NEW_FILES_FILEPATH, "a");
-		if (NULL == pNewFilesTextFile)
-		{
-			wxLogError("Failed to open file: %s", NEW_FILES_FILEPATH);
-		}
-		else
-		{
-			fprintf(pNewFilesTextFile, "%s\n", pFile->GetFilePath().c_str());
-			fclose(pNewFilesTextFile);
-		}
-
-		CDeepDanbooruManager::instance().AddNewFile(pFile);
+		wxLogError("Failed to open file: %s", NEW_FILES_FILEPATH);
+	}
+	else
+	{
+		fprintf(pNewFilesTextFile, "%s\n", pFile->GetFilePath().c_str());
+		fclose(pNewFilesTextFile);
 	}
 
+	CDeepDanbooruManager::instance().AddNewFile(pFile);
 	FireChanged();
 	return pFile;
 }
@@ -62,21 +52,12 @@ bool CatalogModel::Remove(PFile pFile)
 		return false;
 	}
 
-	const FileSnapshot snap = HistoryManager::CaptureFile(pFile);
-
-	if (!TagManager::instance().DeleteFileFromDatabase(pFile))
+	if (!TagManager::instance().DeleteFile(pFile))
 	{
-		wxLogError("Could not remove the file from the database.");
+		wxLogError("Could not remove the file from the catalog.");
 		return false;
 	}
 
-	if (!TagManager::instance().removeFile(pFile))
-	{
-		wxLogError("Removed from database but failed to unregister the file in memory.");
-		return false;
-	}
-
-	HistoryManager::instance().RecordFileDeleted(snap);
 	FireChanged();
 	return true;
 }

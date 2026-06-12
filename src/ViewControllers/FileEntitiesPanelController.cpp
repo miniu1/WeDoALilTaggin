@@ -8,7 +8,6 @@
 #include "Entity.h"
 #include "FileEntitiesPanel.h"
 #include "File.h"
-#include "HistoryManager.h"
 #include "Localization.h"
 #include "Tag.h"
 #include "TagManager.h"
@@ -79,9 +78,7 @@ void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 	{
 		return;
 	}
-	pFile->addEntity(pEntity);
-	Models()->Files().SaveFileEntities(pFile);
-	HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
+	Models()->Files().AddEntityToFile(pFile, pEntity);
 	pPanel->PopulateEntities(pFile);
 }
 
@@ -109,9 +106,7 @@ void FileEntitiesPanelController::CreateEntityForFile(
 		new Attribute("name", sEntityName.ToStdString())
 	);
 
-	pFile->addEntity(pNewEntity);
-	Models()->Files().SaveFileEntities(pFile);
-	HistoryManager::instance().RecordEntityAddedToFile(pFile, pNewEntity);
+	Models()->Files().AddEntityToFile(pFile, pNewEntity);
 	pPanel->PopulateEntities(pFile);
 }
 
@@ -148,14 +143,12 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 		return;
 	}
 
-	pFile->removeEntity(pEntity);
-	if (!Models()->Files().RemoveFileEntity(pFile, pEntity))
+	if (!Models()->Files().RemoveEntityFromFile(pFile, pEntity))
 	{
 		wxLogError(
 			"Entity was removed from the file in memory, but removing it from the database failed."
 		);
 	}
-	HistoryManager::instance().RecordEntityRemovedFromFile(pFile, pEntity);
 	pPanel->PopulateEntities(pFile);
 }
 

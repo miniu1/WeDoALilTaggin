@@ -1,12 +1,18 @@
 #include "FileDetailsView.h"
 
 #include "FileDetailsViewController.h"
+#include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
 #include "ImageViewer.h"
+#include "Localization.h"
+#include "Theme.h"
 
 #include <wx/button.h>
+#include <wx/checkbox.h>
 #include <wx/font.h>
+#include <wx/scrolwin.h>
 #include <wx/sizer.h>
+#include <wx/stattext.h>
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
@@ -14,28 +20,85 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFi
 	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
 	  m_pImage(NULL),
+	  m_pScroll(NULL),
+	  m_pTitleLabel(NULL),
+	  m_pPathLabel(NULL),
+	  m_pIdLabel(NULL),
+	  m_pTagsSection(NULL),
+	  m_pAttrsSection(NULL),
+	  m_pEntitiesSection(NULL),
+	  m_pEntityTree(NULL),
 	  m_pJsonText(NULL),
+	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL)
 {
+	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
-	/* ---------------- Content row: image | JSON ---------------- */
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pImage = new ImageViewer(this);
 	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
 
+	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
+
+	m_pRawCheck = new wxCheckBox(
+		this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	pRightCol->Add(m_pRawCheck, 0, wxALL, 5);
+
+	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
+	m_pScroll->SetScrollRate(0, 10);
+	m_pScroll->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+
+	wxBoxSizer* const pScrollSizer = new wxBoxSizer(wxVERTICAL);
+
+	wxFont titleFont = m_pScroll->GetFont();
+	titleFont.MakeBold();
+	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
+	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pTitleLabel->SetFont(titleFont);
+	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, 5);
+
+	m_pPathLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pPathLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	pScrollSizer->Add(m_pPathLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
+
+	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
+
+	m_pTagsSection = new DetailSection(
+		m_pScroll,
+		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
+	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+
+	m_pAttrsSection = new DetailSection(
+		m_pScroll,
+		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+
+	m_pEntitiesSection = new DetailSection(
+		m_pScroll,
+		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ENTITIES));
+	pScrollSizer->Add(m_pEntitiesSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+
+	m_pScroll->SetSizer(pScrollSizer);
+	pRightCol->Add(m_pScroll, 1, wxEXPAND);
+
 	m_pJsonText = new wxTextCtrl(
 		this, wxID_ANY, wxEmptyString,
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
-	m_pJsonText->SetFont(
-		wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
-	pContentSizer->Add(m_pJsonText, 1, wxEXPAND | wxALL, 5);
+	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
+	m_pJsonText->Hide();
+	pRightCol->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
 
+	pContentSizer->Add(pRightCol, 1, wxEXPAND);
 	pRootSizer->Add(pContentSizer, 1, wxEXPAND);
 
-	/* ---------------- OK (bottom-right) ---------------- */
 	wxStdDialogButtonSizer* const pOkSizer = new wxStdDialogButtonSizer();
 	m_pOkBtn = new wxButton(this, wxID_OK);
 	pOkSizer->AddButton(m_pOkBtn);
@@ -45,9 +108,10 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFi
 	SetSizer(pRootSizer);
 	Layout();
 
+	m_pRawCheck->Bind(wxEVT_CHECKBOX, &FileDetailsView::OnRawToggled, this);
 	m_pOkBtn->Bind(wxEVT_BUTTON, &FileDetailsView::OnOkClicked, this);
 
-	UpdateContent();
+	Rebuild();
 
 	FileDetailsViewController* const pController =
 		new FileDetailsViewController(this, pModels);
@@ -69,32 +133,118 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 void FileDetailsView::SetFile(PFile pFile)
 {
 	m_pFile = pFile;
-	UpdateContent();
+	Rebuild();
 }
 
-void FileDetailsView::UpdateContent()
+void FileDetailsView::Rebuild()
 {
-	/* JSON column. */
-	if (NULL != m_pJsonText)
+	const Localization& loc = Localization::instance();
+
+	if (NULL != m_pTitleLabel)
 	{
-		const std::string sJson = EntityJson::ToJson(m_pFile);
-		m_pJsonText->SetValue(wxString::FromUTF8(sJson.c_str()));
+		m_pTitleLabel->SetLabel(
+			NULL != m_pFile
+				? wxString::FromUTF8(m_pFile->GetBaseName().c_str())
+				: wxEmptyString);
 	}
 
-	/* Image column. */
+	if (NULL != m_pPathLabel)
+	{
+		m_pPathLabel->SetLabel(
+			NULL != m_pFile
+				? loc.GetString(STRING_ID::STR_DETAIL_PATH_LABEL)
+					+ wxString::FromUTF8(m_pFile->GetFilePath().c_str())
+				: wxEmptyString);
+	}
+
+	if (NULL != m_pIdLabel)
+	{
+		m_pIdLabel->SetLabel(
+			NULL != m_pFile
+				? loc.GetString(STRING_ID::STR_DETAIL_ID_LABEL)
+					+ wxString::Format(wxT("%lu"), m_pFile->GetId())
+				: wxEmptyString);
+	}
+
+	if (NULL != m_pTagsSection)
+	{
+		PopulateTagChips(
+			m_pTagsSection,
+			m_pTagsSection->GetContentSizer(),
+			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
+			m_fnNavigate,
+			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS));
+	}
+
+	if (NULL != m_pAttrsSection)
+	{
+		PopulateAttributeRows(
+			m_pAttrsSection,
+			m_pAttrsSection->GetContentSizer(),
+			(NULL != m_pFile) ? m_pFile->getAttributes() : std::vector<PAttr>(),
+			m_fnNavigate,
+			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES));
+	}
+
+	if (NULL != m_pEntitiesSection)
+	{
+		wxSizer* const pEntContent = m_pEntitiesSection->GetContentSizer();
+		ClearSizerChildren(pEntContent);
+		const std::vector<PEntity>& rEnts =
+			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>();
+		if (rEnts.empty())
+		{
+			wxStaticText* const pEmpty = new wxStaticText(
+				m_pEntitiesSection, wxID_ANY,
+				loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES));
+			pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+			pEntContent->Add(pEmpty, 0, wxALL, 2);
+			m_pEntityTree = NULL;
+		}
+		else
+		{
+			m_pEntityTree = new EntityTree(m_pEntitiesSection, m_fnNavigate);
+			m_pEntityTree->LoadMany(rEnts);
+			pEntContent->Add(m_pEntityTree, 1, wxEXPAND);
+		}
+	}
+
 	if (NULL != m_pImage)
 	{
 		m_pImage->SetFile(m_pFile);
 		if (NULL != m_pFile)
 		{
-			/* wxBITMAP_TYPE_ANY lets wxWidgets sniff the format from the
-			   file contents (same as the catalog thumbnails do). */
 			m_pImage->SetImage(
 				wxString::FromUTF8(m_pFile->GetFilePath().c_str()),
 				wxBITMAP_TYPE_ANY);
 		}
 		m_pImage->Refresh();
 	}
+
+	UpdateJson();
+	if (NULL != m_pScroll)
+	{
+		m_pScroll->FitInside();
+	}
+	Layout();
+}
+
+void FileDetailsView::UpdateJson()
+{
+	if (NULL == m_pJsonText)
+	{
+		return;
+	}
+	const std::string sJson = EntityJson::ToJson(m_pFile);
+	m_pJsonText->SetValue(wxString::FromUTF8(sJson.c_str()));
+}
+
+void FileDetailsView::OnRawToggled(wxCommandEvent& /*rEvent*/)
+{
+	const bool bShowRaw = m_pRawCheck->GetValue();
+	m_pScroll->Show(!bShowRaw);
+	m_pJsonText->Show(bShowRaw);
+	Layout();
 }
 
 void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)

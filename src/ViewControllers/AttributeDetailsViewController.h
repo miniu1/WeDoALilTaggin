@@ -20,6 +20,8 @@ public:
 	using Base = TypedController<AttributeDetailsView>;
 
 	explicit AttributeDetailsViewController(AttributeDetailsView* pView, IModelProvider* pModels);
+
+	void Init() override;
 };
 
 #endif

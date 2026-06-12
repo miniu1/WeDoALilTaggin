@@ -57,6 +57,9 @@
     <ClCompile Include="src\ViewControllers\BaseView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ViewControllers\Detail\DetailWidgets.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\ViewControllers\CatalogView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -198,6 +201,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\BaseView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\Detail\DetailWidgets.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\CatalogView.h">

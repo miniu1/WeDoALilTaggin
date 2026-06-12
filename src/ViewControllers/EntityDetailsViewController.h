@@ -20,6 +20,8 @@ public:
 	using Base = TypedController<EntityDetailsView>;
 
 	explicit EntityDetailsViewController(EntityDetailsView* pView, IModelProvider* pModels);
+
+	void Init() override;
 };
 
 #endif

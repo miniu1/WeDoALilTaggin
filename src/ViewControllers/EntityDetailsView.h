@@ -4,17 +4,21 @@
 #include "BaseView.h"
 #include "ViewManager.h" /* ViewArgs (base of EntityDetailsArgs) */
 #include "Entity.h"      /* PEntity */
+#include "Detail/DetailWidgets.h"
 
 #include <functional>
 
 /** Forward Declarations */
 class wxButton;
+class wxCheckBox;
+class wxScrolledWindow;
+class wxStaticText;
 class wxTextCtrl;
-class EntityDetailsViewController; /* owned controller; GetController() in .cpp */
+class DetailSection;
+class EntityTree;
+class EntityDetailsViewController;
 class IModelProvider;
 
-/* Activation payload for this view: the entity to display. Passed through
-   ViewManager::RequestView and consumed in Activate(). */
 struct EntityDetailsArgs : public ViewArgs
 {
 	PEntity pEntity = NULL;
@@ -23,11 +27,6 @@ struct EntityDetailsArgs : public ViewArgs
 /* ========================================================================= */
 /* =========================== EntityDetailsView ============================ */
 /* ========================================================================= */
-/* Read-only detail view onto a single Entity. Renders the entity (its tags,
-   attributes and sub-entities) as pretty-printed JSON (see EntityJson) inside
-   a read-only multiline text control, with an OK button that dismisses the
-   view (pops the view stack via the controller). */
-/* ========================================================================= */
 class EntityDetailsView : public TypedView<EntityDetailsViewController>
 {
 public:
@@ -35,23 +34,33 @@ public:
 
 	EntityDetailsView(wxWindow* pParent, IModelProvider* pModels, PEntity pEntity = NULL);
 
-	/* Shown via ViewManager. Reads the entity from an EntityDetailsArgs payload
-	   (if supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
-	/* Point the view at a different entity and refresh the JSON. Safe to pass
-	   NULL (the display is cleared to "null"). */
 	void SetEntity(PEntity pEntity);
 	PEntity GetEntity() const { return m_pEntity; }
 
+	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+
+	void Rebuild();
+
 private:
 	void UpdateJson();
+	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PEntity     m_pEntity; /* non-owning; owned by the data layer */
+	PEntity           m_pEntity;
+	DetailNav         m_fnNavigate;
 
-	wxTextCtrl* m_pJsonText;
-	wxButton*   m_pOkBtn;
+	wxScrolledWindow* m_pScroll;
+	wxStaticText*     m_pTitleLabel;
+	wxStaticText*     m_pIdLabel;
+	DetailSection*    m_pTagsSection;
+	DetailSection*    m_pAttrsSection;
+	DetailSection*    m_pSubsSection;
+	EntityTree*       m_pEntityTree;
+	wxTextCtrl*       m_pJsonText;
+	wxCheckBox*       m_pRawCheck;
+	wxButton*         m_pOkBtn;
 };
 
 #endif

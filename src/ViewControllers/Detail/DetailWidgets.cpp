@@ -1,0 +1,535 @@
+#include "DetailWidgets.h"
+
+#include "AttributeDetailsView.h"
+#include "EntityDetailsView.h"
+#include "FileDetailsView.h"
+#include "Localization.h"
+#include "SearchWidgets.h"
+#include "TagDetailsView.h"
+#include "Theme.h"
+#include "ViewManager.h"
+
+#include <wx/sizer.h>
+#include <wx/stattext.h>
+
+namespace {
+
+wxString TagNameOrEmpty(PTag pTag)
+{
+	if (NULL == pTag)
+	{
+		return wxEmptyString;
+	}
+	return wxString::FromUTF8(pTag->getName().c_str());
+}
+
+wxString AttributeNameOrEmpty(PAttr pAttr)
+{
+	if (NULL == pAttr)
+	{
+		return wxEmptyString;
+	}
+	const PTag pName = pAttr->getName();
+	return TagNameOrEmpty(pName);
+}
+
+wxString EntityDisplayName(PEntity pEntity)
+{
+	if (NULL == pEntity)
+	{
+		return wxEmptyString;
+	}
+	const PTag pDisp = pEntity->GetDisplayName();
+	if (NULL != pDisp)
+	{
+		return TagNameOrEmpty(pDisp);
+	}
+	return wxString::Format(wxT("Entity #%lu"), pEntity->GetId());
+}
+
+} /* anonymous namespace */
+
+DetailNav StandardDetailNavigation()
+{
+	return [](ENTITY_TYPE_T kind, PGenEntity pObj) {
+		if (NULL == pObj)
+		{
+			return;
+		}
+		switch (kind)
+		{
+		case ENTITY_TYPE_TAG:
+		{
+			TagDetailsArgs args;
+			args.pTag = static_cast<PTag>(pObj);
+			ViewManager::instance().RequestView(AppView::TagDetails, &args);
+			break;
+		}
+		case ENTITY_TYPE_ATTRIBUTE:
+		{
+			AttributeDetailsArgs args;
+			args.pAttr = static_cast<PAttr>(pObj);
+			ViewManager::instance().RequestView(AppView::AttributeDetails, &args);
+			break;
+		}
+		case ENTITY_TYPE_ENTITY:
+		{
+			EntityDetailsArgs args;
+			args.pEntity = static_cast<PEntity>(pObj);
+			ViewManager::instance().RequestView(AppView::EntityDetails, &args);
+			break;
+		}
+		case ENTITY_TYPE_FILE:
+		{
+			FileDetailsArgs args;
+			args.pFile = static_cast<PFile>(pObj);
+			ViewManager::instance().RequestView(AppView::FileDetails, &args);
+			break;
+		}
+		}
+	};
+}
+
+void ClearSizerChildren(wxSizer* pSizer)
+{
+	if (NULL == pSizer)
+	{
+		return;
+	}
+	while (pSizer->GetItemCount() > 0)
+	{
+		wxSizerItem* const pItem = pSizer->GetItem(static_cast<size_t>(0));
+		if (NULL != pItem)
+		{
+			if (wxWindow* const pWin = pItem->GetWindow())
+			{
+				pWin->Destroy();
+			}
+		}
+		pSizer->Remove(0);
+	}
+}
+
+/* ------------------------------------------------------------------------- */
+/* NavChip                                                                   */
+/* ------------------------------------------------------------------------- */
+
+NavChip::NavChip(wxWindow*      pParent,
+                 const wxString& sLabel,
+                 ENTITY_TYPE_T   kind,
+                 PGenEntity      pObj,
+                 DetailNav       fnNavigate)
+	: BaseView(pParent),
+	  m_sLabel(sLabel),
+	  m_kind(kind),
+	  m_pObj(pObj),
+	  m_fnNavigate(std::move(fnNavigate)),
+	  m_pLabel(NULL)
+{
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	SetCursor(wxCursor(wxCURSOR_HAND));
+
+	m_pLabel = new wxStaticText(this, wxID_ANY, sLabel);
+	m_pLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+
+	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
+	pSizer->Add(m_pLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 8);
+	SetSizer(pSizer);
+
+	Bind(wxEVT_PAINT, &NavChip::OnPaint, this);
+	Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
+	m_pLabel->Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
+}
+
+void NavChip::OnPaint(wxPaintEvent& /*rEvent*/)
+{
+	wxAutoBufferedPaintDC dc(this);
+	const Theme& theme = Theme::instance();
+	dc.SetBackground(wxBrush(theme.Get(ColorRole::WindowBg)));
+	dc.Clear();
+
+	const wxRect r = GetClientRect();
+	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
+	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder)));
+	dc.DrawRoundedRectangle(r, 9);
+}
+
+void NavChip::OnClick(wxMouseEvent& /*rEvent*/)
+{
+	if (m_fnNavigate && NULL != m_pObj)
+	{
+		m_fnNavigate(m_kind, m_pObj);
+	}
+}
+
+/* ------------------------------------------------------------------------- */
+/* TagChip                                                                   */
+/* ------------------------------------------------------------------------- */
+
+TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
+	: BaseView(pParent),
+	  m_pInner(NULL)
+{
+	m_pInner = new NavChip(
+		this,
+		TagNameOrEmpty(pTag),
+		ENTITY_TYPE_TAG,
+		pTag,
+		std::move(fnNavigate));
+
+	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
+	pSizer->Add(m_pInner, 0, wxALIGN_CENTER);
+	SetSizer(pSizer);
+}
+
+/* ------------------------------------------------------------------------- */
+/* AttributeRow                                                              */
+/* ------------------------------------------------------------------------- */
+
+AttributeRow::AttributeRow(wxWindow* pParent, PAttr pAttr, DetailNav fnNavigate)
+	: BaseView(pParent)
+{
+	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
+
+	if (NULL != pAttr)
+	{
+		pRow->Add(
+			new NavChip(
+				this,
+				AttributeNameOrEmpty(pAttr),
+				ENTITY_TYPE_ATTRIBUTE,
+				pAttr,
+				fnNavigate),
+			0,
+			wxALIGN_CENTER_VERTICAL | wxRIGHT,
+			8);
+
+		wxWrapSizer* const pValues = new wxWrapSizer(wxHORIZONTAL);
+		const std::vector<PTag>& rVals = pAttr->getVals();
+		for (size_t i = 0; i < rVals.size(); ++i)
+		{
+			pValues->Add(new TagChip(this, rVals[i], fnNavigate), 0, wxALL, 2);
+		}
+		pRow->Add(pValues, 1, wxEXPAND);
+	}
+
+	SetSizer(pRow);
+}
+
+/* ------------------------------------------------------------------------- */
+/* DetailSection                                                             */
+/* ------------------------------------------------------------------------- */
+
+DetailSection::DetailSection(wxWindow* pParent, const wxString& sTitle)
+	: BaseView(pParent)
+{
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
+
+	wxStaticText* const pHeader = new wxStaticText(this, wxID_ANY, sTitle);
+	wxFont headerFont = pHeader->GetFont();
+	headerFont.MakeBold();
+	pHeader->SetFont(headerFont);
+	pHeader->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	pRoot->Add(pHeader, 0, wxBOTTOM, 4);
+	pRoot->Add(new RainbowDivider(this), 0, wxEXPAND | wxBOTTOM, 6);
+
+	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
+	pRoot->Add(m_pContentSizer, 0, wxEXPAND);
+
+	SetSizer(pRoot);
+}
+
+/* ------------------------------------------------------------------------- */
+/* PropertyRow                                                               */
+/* ------------------------------------------------------------------------- */
+
+wxBoxSizer* CreatePropertyRow(wxWindow*       pParent,
+                             const wxString& sLabel,
+                             const wxString& sValue)
+{
+	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
+
+	wxStaticText* const pLabel = new wxStaticText(pParent, wxID_ANY, sLabel);
+	wxFont labelFont = pLabel->GetFont();
+	labelFont.MakeBold();
+	pLabel->SetFont(labelFont);
+	pLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+
+	wxStaticText* const pValue = new wxStaticText(pParent, wxID_ANY, sValue);
+	pValue->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+
+	pRow->Add(pLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	pRow->Add(pValue, 1, wxALIGN_CENTER_VERTICAL | wxEXPAND);
+	return pRow;
+}
+
+/* ------------------------------------------------------------------------- */
+/* EntityTree                                                                */
+/* ------------------------------------------------------------------------- */
+
+class EntityTree::ItemData : public wxTreeItemData
+{
+public:
+	ItemData(ENTITY_TYPE_T kind, PGenEntity pObj, bool bNavigable)
+		: m_kind(kind),
+		  m_pObj(pObj),
+		  m_bNavigable(bNavigable)
+	{
+	}
+
+	ENTITY_TYPE_T Kind() const { return m_kind; }
+	PGenEntity    Object() const { return m_pObj; }
+	bool          IsNavigable() const { return m_bNavigable; }
+
+private:
+	ENTITY_TYPE_T m_kind;
+	PGenEntity    m_pObj;
+	bool          m_bNavigable;
+};
+
+EntityTree::EntityTree(wxWindow* pParent, DetailNav fnNavigate)
+	: wxTreeCtrl(pParent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+	             wxTR_DEFAULT_STYLE | wxTR_HIDE_ROOT | wxTR_NO_LINES),
+	  m_fnNavigate(std::move(fnNavigate))
+{
+	SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
+	SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	SetMinSize(wxSize(120, 100));
+
+	Bind(wxEVT_TREE_ITEM_ACTIVATED, &EntityTree::OnItemActivated, this);
+}
+
+void EntityTree::ClearTree()
+{
+	DeleteAllItems();
+	AddRoot(wxT("root"));
+}
+
+void EntityTree::Load(PEntity pEntity)
+{
+	ClearTree();
+	if (NULL != pEntity)
+	{
+		AppendEntityNode(GetRootItem(), pEntity);
+		ExpandAll();
+	}
+}
+
+void EntityTree::LoadMany(const std::vector<PEntity>& rEntities)
+{
+	ClearTree();
+	const wxTreeItemId rootId = GetRootItem();
+	for (size_t i = 0; i < rEntities.size(); ++i)
+	{
+		if (NULL != rEntities[i])
+		{
+			AppendEntityNode(rootId, rEntities[i]);
+		}
+	}
+	ExpandAll();
+}
+
+void EntityTree::AppendEntityNode(const wxTreeItemId& parentId, PEntity pEntity)
+{
+	if (NULL == pEntity)
+	{
+		return;
+	}
+
+	const wxString sEntityLabel = EntityDisplayName(pEntity);
+	wxTreeItemId entityId = AppendItem(
+		parentId,
+		sEntityLabel,
+		-1,
+		-1,
+		new ItemData(ENTITY_TYPE_ENTITY, pEntity, true));
+
+	const std::vector<PTag>& rTags = pEntity->GetTags();
+	if (!rTags.empty())
+	{
+		const wxTreeItemId tagsFolder = AppendItem(
+			entityId,
+			Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
+		for (size_t i = 0; i < rTags.size(); ++i)
+		{
+			AppendItem(
+				tagsFolder,
+				TagNameOrEmpty(rTags[i]),
+				-1,
+				-1,
+				new ItemData(ENTITY_TYPE_TAG, rTags[i], true));
+		}
+	}
+
+	const std::vector<PAttr>& rAttrs = pEntity->GetAttributes();
+	if (!rAttrs.empty())
+	{
+		const wxTreeItemId attrsFolder = AppendItem(
+			entityId,
+			Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+		for (size_t i = 0; i < rAttrs.size(); ++i)
+		{
+			PAttr const pAttr = rAttrs[i];
+			wxString sAttrLabel = AttributeNameOrEmpty(pAttr);
+			const std::vector<PTag>& rVals = pAttr->getVals();
+			if (!rVals.empty())
+			{
+				sAttrLabel += wxT(": ");
+				for (size_t v = 0; v < rVals.size(); ++v)
+				{
+					if (v > 0)
+					{
+						sAttrLabel += wxT(", ");
+					}
+					sAttrLabel += TagNameOrEmpty(rVals[v]);
+				}
+			}
+			AppendItem(
+				attrsFolder,
+				sAttrLabel,
+				-1,
+				-1,
+				new ItemData(ENTITY_TYPE_ATTRIBUTE, pAttr, true));
+		}
+	}
+
+	const std::vector<Entity*>& rSubs = pEntity->GetSubEntities();
+	if (!rSubs.empty())
+	{
+		const wxTreeItemId subsFolder = AppendItem(
+			entityId,
+			Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_SUBENTITIES));
+		for (size_t i = 0; i < rSubs.size(); ++i)
+		{
+			AppendEntityNode(subsFolder, rSubs[i]);
+		}
+	}
+
+	Expand(entityId);
+}
+
+void EntityTree::OnItemActivated(wxTreeEvent& rEvent)
+{
+	ItemData* const pData = dynamic_cast<ItemData*>(GetItemData(rEvent.GetItem()));
+	if (NULL == pData || !pData->IsNavigable() || !m_fnNavigate)
+	{
+		return;
+	}
+	if (NULL == pData->Object())
+	{
+		return;
+	}
+	m_fnNavigate(pData->Kind(), pData->Object());
+}
+
+/* ------------------------------------------------------------------------- */
+/* Populate helpers                                                          */
+/* ------------------------------------------------------------------------- */
+
+void PopulateTagChips(wxWindow*      pParent,
+                      wxSizer*       pSizer,
+                      const std::vector<PTag>& rTags,
+                      DetailNav      fnNavigate,
+                      const wxString& sEmptyLabel)
+{
+	ClearSizerChildren(pSizer);
+	if (rTags.empty())
+	{
+		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
+		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+		pSizer->Add(pEmpty, 0, wxALL, 2);
+		return;
+	}
+
+	wxWrapSizer* const pWrap = new wxWrapSizer(wxHORIZONTAL);
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		pWrap->Add(new TagChip(pParent, rTags[i], fnNavigate), 0, wxALL, 2);
+	}
+	pSizer->Add(pWrap, 0, wxEXPAND);
+}
+
+void PopulateAttributeRows(wxWindow*      pParent,
+                           wxSizer*       pSizer,
+                           const std::vector<PAttr>& rAttrs,
+                           DetailNav      fnNavigate,
+                           const wxString& sEmptyLabel)
+{
+	ClearSizerChildren(pSizer);
+	if (rAttrs.empty())
+	{
+		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
+		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+		pSizer->Add(pEmpty, 0, wxALL, 2);
+		return;
+	}
+
+	for (size_t i = 0; i < rAttrs.size(); ++i)
+	{
+		pSizer->Add(new AttributeRow(pParent, rAttrs[i], fnNavigate), 0, wxEXPAND | wxBOTTOM, 4);
+	}
+}
+
+wxString DependencyLabel(const DependencyMapper::Dependency& rDep)
+{
+	switch (rDep.kind)
+	{
+	case ENTITY_TYPE_TAG:
+		return TagNameOrEmpty(rDep.pTag);
+	case ENTITY_TYPE_ATTRIBUTE:
+		return AttributeNameOrEmpty(rDep.pAttr);
+	case ENTITY_TYPE_ENTITY:
+		if (NULL != rDep.pEntity)
+		{
+			return EntityDisplayName(rDep.pEntity);
+		}
+		break;
+	case ENTITY_TYPE_FILE:
+		if (NULL != rDep.pFile)
+		{
+			return wxString::FromUTF8(rDep.pFile->GetBaseName().c_str());
+		}
+		break;
+	}
+	return wxEmptyString;
+}
+
+void PopulateUsageChips(wxWindow*      pParent,
+                        wxSizer*       pSizer,
+                        const DependencyMapper::DependencyReport& rReport,
+                        DetailNav      fnNavigate,
+                        const wxString& sEmptyLabel)
+{
+	ClearSizerChildren(pSizer);
+	if (rReport.Empty())
+	{
+		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
+		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+		pSizer->Add(pEmpty, 0, wxALL, 2);
+		return;
+	}
+
+	wxWrapSizer* const pWrap = new wxWrapSizer(wxHORIZONTAL);
+	for (size_t i = 0; i < rReport.dependents.size(); ++i)
+	{
+		const DependencyMapper::Dependency& rDep = rReport.dependents[i];
+		PGenEntity pObj = NULL;
+		switch (rDep.kind)
+		{
+		case ENTITY_TYPE_TAG:       pObj = rDep.pTag;    break;
+		case ENTITY_TYPE_ATTRIBUTE: pObj = rDep.pAttr;   break;
+		case ENTITY_TYPE_ENTITY:    pObj = rDep.pEntity; break;
+		case ENTITY_TYPE_FILE:      pObj = rDep.pFile;   break;
+		}
+		if (NULL == pObj)
+		{
+			continue;
+		}
+		pWrap->Add(
+			new NavChip(pParent, DependencyLabel(rDep), rDep.kind, pObj, fnNavigate),
+			0,
+			wxALL,
+			2);
+	}
+	pSizer->Add(pWrap, 0, wxEXPAND);
+}

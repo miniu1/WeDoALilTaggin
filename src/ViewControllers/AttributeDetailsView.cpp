@@ -1,32 +1,65 @@
 #include "AttributeDetailsView.h"
 
 #include "AttributeDetailsViewController.h"
+#include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
+#include "Localization.h"
+#include "Theme.h"
 
 #include <wx/button.h>
+#include <wx/checkbox.h>
 #include <wx/font.h>
 #include <wx/sizer.h>
+#include <wx/stattext.h>
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
 AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pModels, PAttr pAttr)
 	: Base(pParent, AppView::AttributeDetails),
 	  m_pAttr(pAttr),
+	  m_pNameLabel(NULL),
+	  m_pAttrRow(NULL),
+	  m_pVisualPanel(NULL),
 	  m_pJsonText(NULL),
+	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL)
 {
+	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
-	/* ---------------- JSON (read-only, monospace) ---------------- */
+	m_pRawCheck = new wxCheckBox(
+		this, wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
+
+	m_pVisualPanel = new wxPanel(this);
+	m_pVisualPanel->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+	wxBoxSizer* const pVisualSizer = new wxBoxSizer(wxVERTICAL);
+
+	wxFont titleFont = m_pVisualPanel->GetFont();
+	titleFont.MakeBold();
+	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
+
+	m_pNameLabel = new wxStaticText(m_pVisualPanel, wxID_ANY, wxEmptyString);
+	m_pNameLabel->SetFont(titleFont);
+	m_pNameLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	pVisualSizer->Add(m_pNameLabel, 0, wxALL, 5);
+
+	m_pAttrRow = new AttributeRow(m_pVisualPanel, NULL, m_fnNavigate);
+	pVisualSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
+
+	m_pVisualPanel->SetSizer(pVisualSizer);
+	pRootSizer->Add(m_pVisualPanel, 1, wxEXPAND);
+
 	m_pJsonText = new wxTextCtrl(
 		this, wxID_ANY, wxEmptyString,
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
-	m_pJsonText->SetFont(
-		wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
-	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxALL, 5);
+	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
+	m_pJsonText->Hide();
+	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
 
-	/* ---------------- OK (bottom-right) ---------------- */
 	wxStdDialogButtonSizer* const pOkSizer = new wxStdDialogButtonSizer();
 	m_pOkBtn = new wxButton(this, wxID_OK);
 	pOkSizer->AddButton(m_pOkBtn);
@@ -36,9 +69,10 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pM
 	SetSizer(pRootSizer);
 	Layout();
 
+	m_pRawCheck->Bind(wxEVT_CHECKBOX, &AttributeDetailsView::OnRawToggled, this);
 	m_pOkBtn->Bind(wxEVT_BUTTON, &AttributeDetailsView::OnOkClicked, this);
 
-	UpdateJson();
+	Rebuild();
 
 	AttributeDetailsViewController* const pController =
 		new AttributeDetailsViewController(this, pModels);
@@ -60,7 +94,45 @@ void AttributeDetailsView::Activate(const ViewArgs* pArgs)
 void AttributeDetailsView::SetAttribute(PAttr pAttr)
 {
 	m_pAttr = pAttr;
+	Rebuild();
+}
+
+void AttributeDetailsView::Rebuild()
+{
+	if (NULL != m_pNameLabel)
+	{
+		if (NULL == m_pAttr || NULL == m_pAttr->getName())
+		{
+			m_pNameLabel->SetLabel(wxEmptyString);
+		}
+		else
+		{
+			m_pNameLabel->SetLabel(
+				wxString::FromUTF8(m_pAttr->getName()->getName().c_str()));
+		}
+	}
+
+	if (NULL != m_pVisualPanel)
+	{
+		wxSizer* const pSizer = m_pVisualPanel->GetSizer();
+		if (NULL != m_pAttrRow)
+		{
+			if (NULL != pSizer)
+			{
+				pSizer->Detach(m_pAttrRow);
+			}
+			m_pAttrRow->Destroy();
+			m_pAttrRow = NULL;
+		}
+		m_pAttrRow = new AttributeRow(m_pVisualPanel, m_pAttr, m_fnNavigate);
+		if (NULL != pSizer)
+		{
+			pSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
+		}
+	}
+
 	UpdateJson();
+	Layout();
 }
 
 void AttributeDetailsView::UpdateJson()
@@ -71,6 +143,14 @@ void AttributeDetailsView::UpdateJson()
 	}
 	const std::string sJson = EntityJson::ToJson(m_pAttr);
 	m_pJsonText->SetValue(wxString::FromUTF8(sJson.c_str()));
+}
+
+void AttributeDetailsView::OnRawToggled(wxCommandEvent& /*rEvent*/)
+{
+	const bool bShowRaw = m_pRawCheck->GetValue();
+	m_pVisualPanel->Show(!bShowRaw);
+	m_pJsonText->Show(bShowRaw);
+	Layout();
 }
 
 void AttributeDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)

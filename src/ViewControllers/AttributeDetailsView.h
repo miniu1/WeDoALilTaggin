@@ -4,12 +4,17 @@
 #include "BaseView.h"
 #include "ViewManager.h" /* ViewArgs (base of AttributeDetailsArgs) */
 #include "Attribute.h"   /* PAttr */
+#include "Detail/DetailWidgets.h"
 
 #include <functional>
 
 /** Forward Declarations */
 class wxButton;
+class wxCheckBox;
+class wxScrolledWindow;
+class wxStaticText;
 class wxTextCtrl;
+class AttributeRow;
 class AttributeDetailsViewController; /* owned controller; GetController() in .cpp */
 class IModelProvider;
 
@@ -23,10 +28,8 @@ struct AttributeDetailsArgs : public ViewArgs
 /* ========================================================================= */
 /* ========================== AttributeDetailsView ========================== */
 /* ========================================================================= */
-/* Read-only detail view onto a single Attribute. Renders the attribute as
-   pretty-printed JSON (see EntityJson) inside a read-only multiline text
-   control, with an OK button that dismisses the view (pops the view stack via
-   the controller). Mirrors TagDetailsView's passive-view convention. */
+/* Read-only detail view onto a single Attribute. Shows the attribute name
+   and its values as themed chips, with optional raw JSON behind a toggle. */
 /* ========================================================================= */
 class AttributeDetailsView : public TypedView<AttributeDetailsViewController>
 {
@@ -35,23 +38,29 @@ public:
 
 	AttributeDetailsView(wxWindow* pParent, IModelProvider* pModels, PAttr pAttr = NULL);
 
-	/* Shown via ViewManager. Reads the attribute from an AttributeDetailsArgs
-	   payload (if supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
-	/* Point the view at a different attribute and refresh the JSON. Safe to
-	   pass NULL (the display is cleared to "null"). */
 	void SetAttribute(PAttr pAttr);
 	PAttr GetAttribute() const { return m_pAttr; }
 
+	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+
+	void Rebuild();
+
 private:
 	void UpdateJson();
+	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PAttr       m_pAttr; /* non-owning; owned by the data layer */
+	PAttr           m_pAttr;
+	DetailNav       m_fnNavigate;
 
-	wxTextCtrl* m_pJsonText;
-	wxButton*   m_pOkBtn;
+	wxStaticText*   m_pNameLabel;
+	AttributeRow*   m_pAttrRow;
+	wxPanel*        m_pVisualPanel;
+	wxTextCtrl*     m_pJsonText;
+	wxCheckBox*     m_pRawCheck;
+	wxButton*       m_pOkBtn;
 };
 
 #endif

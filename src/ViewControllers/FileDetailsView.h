@@ -4,18 +4,22 @@
 #include "BaseView.h"
 #include "ViewManager.h" /* ViewArgs (base of FileDetailsArgs) */
 #include "File.h"        /* PFile */
+#include "Detail/DetailWidgets.h"
 
 #include <functional>
 
 /** Forward Declarations */
 class wxButton;
+class wxCheckBox;
+class wxScrolledWindow;
+class wxStaticText;
 class wxTextCtrl;
+class DetailSection;
+class EntityTree;
 class ImageViewer;
-class FileDetailsViewController; /* owned controller; GetController() in .cpp */
+class FileDetailsViewController;
 class IModelProvider;
 
-/* Activation payload for this view: the file to display. Passed through
-   ViewManager::RequestView and consumed in Activate(). */
 struct FileDetailsArgs : public ViewArgs
 {
 	PFile pFile = NULL;
@@ -24,21 +28,6 @@ struct FileDetailsArgs : public ViewArgs
 /* ========================================================================= */
 /* ============================ FileDetailsView ============================= */
 /* ========================================================================= */
-/* Read-only detail view onto a single File. Two columns:
-
-        +---------------------------+--------------------------+
-        |                           |  {                       |
-        |        (image)            |    "id": 3,              |
-        |                           |    "name": "cat.png",    |
-        |                           |    ...                   |
-        +---------------------------+--------------------------+
-        |                                       [   OK   ]      |
-        +------------------------------------------------------+
-
-   The left column renders the file's image (via the shared ImageViewer); the
-   right column shows the file as pretty-printed JSON (see EntityJson). OK
-   dismisses the view (pops the view stack via the controller). */
-/* ========================================================================= */
 class FileDetailsView : public TypedView<FileDetailsViewController>
 {
 public:
@@ -46,24 +35,35 @@ public:
 
 	FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFile pFile = NULL);
 
-	/* Shown via ViewManager. Reads the file from a FileDetailsArgs payload (if
-	   supplied) before making the view visible. */
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
-	/* Point the view at a different file and refresh both the image and the
-	   JSON. Safe to pass NULL (the JSON shows "null" and the image clears). */
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
 
+	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+
+	void Rebuild();
+
 private:
-	void UpdateContent();
+	void UpdateJson();
+	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PFile        m_pFile; /* non-owning; owned by the data layer */
+	PFile             m_pFile;
+	DetailNav         m_fnNavigate;
 
-	ImageViewer* m_pImage;
-	wxTextCtrl*  m_pJsonText;
-	wxButton*    m_pOkBtn;
+	ImageViewer*      m_pImage;
+	wxScrolledWindow* m_pScroll;
+	wxStaticText*     m_pTitleLabel;
+	wxStaticText*     m_pPathLabel;
+	wxStaticText*     m_pIdLabel;
+	DetailSection*    m_pTagsSection;
+	DetailSection*    m_pAttrsSection;
+	DetailSection*    m_pEntitiesSection;
+	EntityTree*       m_pEntityTree;
+	wxTextCtrl*       m_pJsonText;
+	wxCheckBox*       m_pRawCheck;
+	wxButton*         m_pOkBtn;
 };
 
 #endif

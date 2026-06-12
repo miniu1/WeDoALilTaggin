@@ -20,6 +20,8 @@ public:
 	using Base = TypedController<FileDetailsView>;
 
 	explicit FileDetailsViewController(FileDetailsView* pView, IModelProvider* pModels);
+
+	void Init() override;
 };
 
 #endif

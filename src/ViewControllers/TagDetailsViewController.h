@@ -19,6 +19,8 @@ public:
 	using Base = TypedController<TagDetailsView>;
 
 	explicit TagDetailsViewController(TagDetailsView* pTagDetailsView, IModelProvider* pModels);
+
+	void Init() override;
 };
 
 #endif

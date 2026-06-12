@@ -201,6 +201,18 @@ std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& 
 	translations[STRING_ID::STR_DETAILS_MODIFY]           = wxT("Modify");
 	translations[STRING_ID::STR_DETAILS_DELETE]           = wxT("Delete");
 	translations[STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX] = wxT("Tag: ");
+	translations[STRING_ID::STR_DETAIL_SECTION_TAGS]        = wxT("Tags");
+	translations[STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES]  = wxT("Attributes");
+	translations[STRING_ID::STR_DETAIL_SECTION_ENTITIES]    = wxT("Entities");
+	translations[STRING_ID::STR_DETAIL_SECTION_SUBENTITIES] = wxT("Sub-entities");
+	translations[STRING_ID::STR_DETAIL_SECTION_USED_BY]     = wxT("Used by");
+	translations[STRING_ID::STR_DETAIL_PATH_LABEL]          = wxT("Path: ");
+	translations[STRING_ID::STR_DETAIL_ID_LABEL]            = wxT("ID: ");
+	translations[STRING_ID::STR_DETAIL_NO_TAGS]             = wxT("No tags");
+	translations[STRING_ID::STR_DETAIL_NO_ATTRIBUTES]       = wxT("No attributes");
+	translations[STRING_ID::STR_DETAIL_NO_ENTITIES]         = wxT("No entities");
+	translations[STRING_ID::STR_DETAIL_NOT_USED_YET]        = wxT("Not used yet");
+	translations[STRING_ID::STR_DETAIL_SHOW_RAW]            = wxT("Show raw JSON");
 
 	/* ----- Search results view / search widgets ----- */
 	translations[STRING_ID::STR_SEARCH_CLOSE]       = wxT("\u2715 Close Search");

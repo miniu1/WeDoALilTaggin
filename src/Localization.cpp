@@ -13,155 +13,155 @@ std::map<STRING_ID, wxString> BuildKoreanTranslations()
 	std::map<STRING_ID, wxString> translations;
 
 	/* ----- Shared kind labels ----- */
-	translations[STRING_ID::STR_KIND_TAG]       = wxT("태그");
-	translations[STRING_ID::STR_KIND_ATTRIBUTE]  = wxT("속성");
-	translations[STRING_ID::STR_KIND_ENTITY]     = wxT("엔티티");
-	translations[STRING_ID::STR_KIND_FILE]       = wxT("파일");
+	translations[STRING_ID::STR_KIND_TAG]       = wxT("\ud0dc\uadf8");
+	translations[STRING_ID::STR_KIND_ATTRIBUTE]  = wxT("\uc18d\uc131");
+	translations[STRING_ID::STR_KIND_ENTITY]     = wxT("\uc5d4\ud2f0\ud2f0");
+	translations[STRING_ID::STR_KIND_FILE]       = wxT("\ud30c\uc77c");
 
 	/* ----- App frame / menus ----- */
 	translations[STRING_ID::STR_APP_TITLE]               = wxT("Taggin");
-	translations[STRING_ID::STR_STATUS_DEFAULT]          = wxT("태깅을 조금 해봅시다");
-	translations[STRING_ID::STR_STATUS_UNDO]             = wxT("실행 취소");
-	translations[STRING_ID::STR_STATUS_REDO]             = wxT("다시 실행");
-	translations[STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP]   = wxT("검색");
-	translations[STRING_ID::STR_ABOUT_MESSAGE]           = wxT("여기서 태깅을 조금 합니다");
-	translations[STRING_ID::STR_ABOUT_TITLE]             = wxT("Taggin 정보");
-	translations[STRING_ID::STR_ADD_FILE_DIALOG_TITLE]   = wxT("파일 추가");
-	translations[STRING_ID::STR_MENU_FILE]               = wxT("파일(&F)");
-	translations[STRING_ID::STR_MENU_EDIT]               = wxT("편집(&E)");
-	translations[STRING_ID::STR_MENU_VIEW]               = wxT("보기(&V)");
-	translations[STRING_ID::STR_MENU_TRAIN]              = wxT("학습(&T)");
-	translations[STRING_ID::STR_MENU_HELP]               = wxT("도움말(&H)");
-	translations[STRING_ID::STR_MENU_ADD_FILE]           = wxT("파일 추가(&A)");
-	translations[STRING_ID::STR_MENU_UNDO]               = wxT("실행 취소(&U)\tCtrl+Z");
-	translations[STRING_ID::STR_MENU_REDO]               = wxT("다시 실행(&R)\tCtrl+Y");
-	translations[STRING_ID::STR_MENU_CATALOG]            = wxT("카탈로그(&C)");
-	translations[STRING_ID::STR_MENU_LIBRARY]            = wxT("라이브러리(&L)\tCtrl+L");
-	translations[STRING_ID::STR_MENU_SETTINGS]           = wxT("설정(&S)");
-	translations[STRING_ID::STR_MENU_DARK_MODE]          = wxT("다크 모드(&D)");
-	translations[STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU] = wxT("DeepDanbooru 학습(&T)");
+	translations[STRING_ID::STR_STATUS_DEFAULT]          = wxT("\ud0dc\uae45\uc744 \uc870\uae08 \ud574\ubd05\uc2dc\ub2e4");
+	translations[STRING_ID::STR_STATUS_UNDO]             = wxT("\uc2e4\ud589 \ucde8\uc18c");
+	translations[STRING_ID::STR_STATUS_REDO]             = wxT("\ub2e4\uc2dc \uc2e4\ud589");
+	translations[STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP]   = wxT("\uac80\uc0c9");
+	translations[STRING_ID::STR_ABOUT_MESSAGE]           = wxT("\uc5ec\uae30\uc11c \ud0dc\uae45\uc744 \uc870\uae08 \ud569\ub2c8\ub2e4");
+	translations[STRING_ID::STR_ABOUT_TITLE]             = wxT("Taggin \uc815\ubcf4");
+	translations[STRING_ID::STR_ADD_FILE_DIALOG_TITLE]   = wxT("\ud30c\uc77c \ucd94\uac00");
+	translations[STRING_ID::STR_MENU_FILE]               = wxT("\ud30c\uc77c(&F)");
+	translations[STRING_ID::STR_MENU_EDIT]               = wxT("\ud3b8\uc9d1(&E)");
+	translations[STRING_ID::STR_MENU_VIEW]               = wxT("\ubcf4\uae30(&V)");
+	translations[STRING_ID::STR_MENU_TRAIN]              = wxT("\ud559\uc2b5(&T)");
+	translations[STRING_ID::STR_MENU_HELP]               = wxT("\ub3c4\uc6c0\ub9d0(&H)");
+	translations[STRING_ID::STR_MENU_ADD_FILE]           = wxT("\ud30c\uc77c \ucd94\uac00(&A)");
+	translations[STRING_ID::STR_MENU_UNDO]               = wxT("\uc2e4\ud589 \ucde8\uc18c(&U)\tCtrl+Z");
+	translations[STRING_ID::STR_MENU_REDO]               = wxT("\ub2e4\uc2dc \uc2e4\ud589(&R)\tCtrl+Y");
+	translations[STRING_ID::STR_MENU_CATALOG]            = wxT("\uce74\ud0c8\ub85c\uadf8(&C)");
+	translations[STRING_ID::STR_MENU_LIBRARY]            = wxT("\ub77c\uc774\ube0c\ub7ec\ub9ac(&L)\tCtrl+L");
+	translations[STRING_ID::STR_MENU_SETTINGS]           = wxT("\uc124\uc815(&S)");
+	translations[STRING_ID::STR_MENU_DARK_MODE]          = wxT("\ub2e4\ud06c \ubaa8\ub4dc(&D)");
+	translations[STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU] = wxT("DeepDanbooru \ud559\uc2b5(&T)");
 
 	/* ----- Settings view ----- */
-	translations[STRING_ID::STR_SETTINGS_TITLE]             = wxT("설정");
-	translations[STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE] = wxT("언어");
-	translations[STRING_ID::STR_SETTINGS_LANGUAGE_LABEL]    = wxT("언어:");
+	translations[STRING_ID::STR_SETTINGS_TITLE]             = wxT("\uc124\uc815");
+	translations[STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE] = wxT("\uc5b8\uc5b4");
+	translations[STRING_ID::STR_SETTINGS_LANGUAGE_LABEL]    = wxT("\uc5b8\uc5b4:");
 	translations[STRING_ID::STR_SETTINGS_RESTART_NOTE]      =
-		wxT("언어 변경은 애플리케이션을 다시 시작한 후 적용됩니다.");
+		wxT("\uc5b8\uc5b4 \ubcc0\uacbd\uc740 \uc560\ud50c\ub9ac\ucf00\uc774\uc158\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud55c \ud6c4 \uc801\uc6a9\ub429\ub2c8\ub2e4.");
 	translations[STRING_ID::STR_LANG_ENGLISH]               = wxT("English");
-	translations[STRING_ID::STR_LANG_KOREAN]                = wxT("한국어");
+	translations[STRING_ID::STR_LANG_KOREAN]                = wxT("\ud55c\uad6d\uc5b4");
 
 	/* ----- FilesPanel ----- */
-	translations[STRING_ID::STR_FILES_PANEL_TITLE]             = wxT("파일");
-	translations[STRING_ID::STR_FILES_PANEL_PREV]              = wxT("이전");
-	translations[STRING_ID::STR_FILES_PANEL_NEXT]              = wxT("다음");
+	translations[STRING_ID::STR_FILES_PANEL_TITLE]             = wxT("\ud30c\uc77c");
+	translations[STRING_ID::STR_FILES_PANEL_PREV]              = wxT("\uc774\uc804");
+	translations[STRING_ID::STR_FILES_PANEL_NEXT]              = wxT("\ub2e4\uc74c");
 	translations[STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER]  = wxT("-");
-	translations[STRING_ID::STR_FILTER_ICON_TOOLTIP]           = wxT("필터");
+	translations[STRING_ID::STR_FILTER_ICON_TOOLTIP]           = wxT("\ud544\ud130");
 
 	/* ----- File info sub-panels ----- */
-	translations[STRING_ID::STR_FILE_TAGS_PANEL_TITLE]      = wxT("태그");
-	translations[STRING_ID::STR_FILE_ATTRS_PANEL_TITLE]     = wxT("속성");
-	translations[STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE]  = wxT("엔티티");
-	translations[STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT] = wxT("태그 입력");
+	translations[STRING_ID::STR_FILE_TAGS_PANEL_TITLE]      = wxT("\ud0dc\uadf8");
+	translations[STRING_ID::STR_FILE_ATTRS_PANEL_TITLE]     = wxT("\uc18d\uc131");
+	translations[STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE]  = wxT("\uc5d4\ud2f0\ud2f0");
+	translations[STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT] = wxT("\ud0dc\uadf8 \uc785\ub825");
 
 	/* ----- Entity creation dialog ----- */
-	translations[STRING_ID::STR_ENTITY_CREATION_TITLE]             = wxT("엔티티 만들기");
-	translations[STRING_ID::STR_ENTITY_CREATION_NAME_LABEL]        = wxT("엔티티 이름 입력:");
-	translations[STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL]        = wxT("태그");
-	translations[STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER]  = wxT("여기에 태그 입력");
-	translations[STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL]       = wxT("속성");
-	translations[STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR]       = wxT("속성 만들기");
+	translations[STRING_ID::STR_ENTITY_CREATION_TITLE]             = wxT("\uc5d4\ud2f0\ud2f0 \ub9cc\ub4e4\uae30");
+	translations[STRING_ID::STR_ENTITY_CREATION_NAME_LABEL]        = wxT("\uc5d4\ud2f0\ud2f0 \uc774\ub984 \uc785\ub825:");
+	translations[STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL]        = wxT("\ud0dc\uadf8");
+	translations[STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER]  = wxT("\uc5ec\uae30\uc5d0 \ud0dc\uadf8 \uc785\ub825");
+	translations[STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL]       = wxT("\uc18d\uc131");
+	translations[STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR]       = wxT("\uc18d\uc131 \ub9cc\ub4e4\uae30");
 
 	/* ----- TagCreationForm ----- */
-	translations[STRING_ID::STR_TAG_CREATION_TITLE]          = wxT("태그 만들기");
-	translations[STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG]  = wxT("새 태그 입력:");
-	translations[STRING_ID::STR_TAG_CREATION_SUGGESTED_TAGS] = wxT("추천 태그");
-	translations[STRING_ID::STR_TAG_CREATION_INTERROGATE]    = wxT("분석");
-	translations[STRING_ID::STR_TAG_CREATION_ADD_TAG]        = wxT("태그 추가 [->]");
-	translations[STRING_ID::STR_TAG_CREATION_REMOVE_TAG]     = wxT("태그 제거 [X]");
-	translations[STRING_ID::STR_TAG_CREATION_EDIT_TAG]       = wxT("태그 편집");
-	translations[STRING_ID::STR_TAG_CREATION_ADD_ALL]        = wxT("모두 추가");
-	translations[STRING_ID::STR_TAG_CREATION_FILE_TAGS]      = wxT("파일 태그");
+	translations[STRING_ID::STR_TAG_CREATION_TITLE]          = wxT("\ud0dc\uadf8 \ub9cc\ub4e4\uae30");
+	translations[STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG]  = wxT("\uc0c8 \ud0dc\uadf8 \uc785\ub825:");
+	translations[STRING_ID::STR_TAG_CREATION_SUGGESTED_TAGS] = wxT("\ucd94\ucc9c \ud0dc\uadf8");
+	translations[STRING_ID::STR_TAG_CREATION_INTERROGATE]    = wxT("\ubd84\uc11d");
+	translations[STRING_ID::STR_TAG_CREATION_ADD_TAG]        = wxT("\ud0dc\uadf8 \ucd94\uac00 [->]");
+	translations[STRING_ID::STR_TAG_CREATION_REMOVE_TAG]     = wxT("\ud0dc\uadf8 \uc81c\uac70 [X]");
+	translations[STRING_ID::STR_TAG_CREATION_EDIT_TAG]       = wxT("\ud0dc\uadf8 \ud3b8\uc9d1");
+	translations[STRING_ID::STR_TAG_CREATION_ADD_ALL]        = wxT("\ubaa8\ub450 \ucd94\uac00");
+	translations[STRING_ID::STR_TAG_CREATION_FILE_TAGS]      = wxT("\ud30c\uc77c \ud0dc\uadf8");
 
 	/* ----- AttributeCreationForm ----- */
-	translations[STRING_ID::STR_ATTR_CREATION_TITLE]            = wxT("속성 만들기");
-	translations[STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER] = wxT("속성 이름 입력...");
+	translations[STRING_ID::STR_ATTR_CREATION_TITLE]            = wxT("\uc18d\uc131 \ub9cc\ub4e4\uae30");
+	translations[STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER] = wxT("\uc18d\uc131 \uc774\ub984 \uc785\ub825...");
 
 	/* ----- Details views ----- */
-	translations[STRING_ID::STR_DETAILS_MODIFY]           = wxT("수정");
-	translations[STRING_ID::STR_DETAILS_DELETE]           = wxT("삭제");
-	translations[STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX] = wxT("태그: ");
-	translations[STRING_ID::STR_DETAIL_SECTION_TAGS]        = wxT("태그");
-	translations[STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES]  = wxT("속성");
-	translations[STRING_ID::STR_DETAIL_SECTION_ENTITIES]    = wxT("엔티티");
-	translations[STRING_ID::STR_DETAIL_SECTION_SUBENTITIES] = wxT("하위 엔티티");
-	translations[STRING_ID::STR_DETAIL_SECTION_USED_BY]     = wxT("사용처");
-	translations[STRING_ID::STR_DETAIL_PATH_LABEL]          = wxT("경로: ");
+	translations[STRING_ID::STR_DETAILS_MODIFY]           = wxT("\uc218\uc815");
+	translations[STRING_ID::STR_DETAILS_DELETE]           = wxT("\uc0ad\uc81c");
+	translations[STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX] = wxT("\ud0dc\uadf8: ");
+	translations[STRING_ID::STR_DETAIL_SECTION_TAGS]        = wxT("\ud0dc\uadf8");
+	translations[STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES]  = wxT("\uc18d\uc131");
+	translations[STRING_ID::STR_DETAIL_SECTION_ENTITIES]    = wxT("\uc5d4\ud2f0\ud2f0");
+	translations[STRING_ID::STR_DETAIL_SECTION_SUBENTITIES] = wxT("\ud558\uc704 \uc5d4\ud2f0\ud2f0");
+	translations[STRING_ID::STR_DETAIL_SECTION_USED_BY]     = wxT("\uc0ac\uc6a9\ucc98");
+	translations[STRING_ID::STR_DETAIL_PATH_LABEL]          = wxT("\uacbd\ub85c: ");
 	translations[STRING_ID::STR_DETAIL_ID_LABEL]            = wxT("ID: ");
-	translations[STRING_ID::STR_DETAIL_NO_TAGS]             = wxT("태그 없음");
-	translations[STRING_ID::STR_DETAIL_NO_ATTRIBUTES]       = wxT("속성 없음");
-	translations[STRING_ID::STR_DETAIL_NO_ENTITIES]         = wxT("엔티티 없음");
-	translations[STRING_ID::STR_DETAIL_NOT_USED_YET]        = wxT("아직 사용되지 않음");
-	translations[STRING_ID::STR_DETAIL_SHOW_RAW]            = wxT("원본 JSON 보기");
+	translations[STRING_ID::STR_DETAIL_NO_TAGS]             = wxT("\ud0dc\uadf8 \uc5c6\uc74c");
+	translations[STRING_ID::STR_DETAIL_NO_ATTRIBUTES]       = wxT("\uc18d\uc131 \uc5c6\uc74c");
+	translations[STRING_ID::STR_DETAIL_NO_ENTITIES]         = wxT("\uc5d4\ud2f0\ud2f0 \uc5c6\uc74c");
+	translations[STRING_ID::STR_DETAIL_NOT_USED_YET]        = wxT("\uc544\uc9c1 \uc0ac\uc6a9\ub418\uc9c0 \uc54a\uc74c");
+	translations[STRING_ID::STR_DETAIL_SHOW_RAW]            = wxT("\uc6d0\ubcf8 JSON \ubcf4\uae30");
 
 	/* ----- Search results view / search widgets ----- */
-	translations[STRING_ID::STR_SEARCH_CLOSE]       = wxT("\u2715 검색 닫기");
-	translations[STRING_ID::STR_SEARCH_DESCRIPTIVE] = wxT("파일, 태그, 속성 검색...");
-	translations[STRING_ID::STR_SUGGEST_TAGS]       = wxT("태그");
-	translations[STRING_ID::STR_SUGGEST_ATTRIBUTES] = wxT("속성");
-	translations[STRING_ID::STR_SUGGEST_ENTITIES]   = wxT("엔티티");
-	translations[STRING_ID::STR_SUGGEST_FILES]      = wxT("파일");
+	translations[STRING_ID::STR_SEARCH_CLOSE]       = wxT("\u2715 \uac80\uc0c9 \ub2eb\uae30");
+	translations[STRING_ID::STR_SEARCH_DESCRIPTIVE] = wxT("\ud30c\uc77c, \ud0dc\uadf8, \uc18d\uc131 \uac80\uc0c9...");
+	translations[STRING_ID::STR_SUGGEST_TAGS]       = wxT("\ud0dc\uadf8");
+	translations[STRING_ID::STR_SUGGEST_ATTRIBUTES] = wxT("\uc18d\uc131");
+	translations[STRING_ID::STR_SUGGEST_ENTITIES]   = wxT("\uc5d4\ud2f0\ud2f0");
+	translations[STRING_ID::STR_SUGGEST_FILES]      = wxT("\ud30c\uc77c");
 
 	/* ----- Library view ----- */
-	translations[STRING_ID::STR_LIBRARY_KIND_LABEL]           = wxT("종류:");
-	translations[STRING_ID::STR_LIBRARY_KIND_ALL]             = wxT("전체");
-	translations[STRING_ID::STR_LIBRARY_KIND_TAGS]            = wxT("태그");
-	translations[STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES]      = wxT("속성");
-	translations[STRING_ID::STR_LIBRARY_KIND_ENTITIES]        = wxT("엔티티");
-	translations[STRING_ID::STR_LIBRARY_KIND_FILES]           = wxT("파일");
-	translations[STRING_ID::STR_LIBRARY_SORT_LABEL]           = wxT("정렬:");
-	translations[STRING_ID::STR_LIBRARY_SORT_NAME]            = wxT("이름");
-	translations[STRING_ID::STR_LIBRARY_SORT_DATE_ADDED]      = wxT("추가일");
-	translations[STRING_ID::STR_LIBRARY_SORT_ASC]             = wxT("오름차순 \u25B2");
-	translations[STRING_ID::STR_LIBRARY_SORT_DESC]            = wxT("내림차순 \u25BC");
-	translations[STRING_ID::STR_LIBRARY_FILTER_TOOLTIP]       = wxT("목록 필터");
-	translations[STRING_ID::STR_LIBRARY_PREV]                 = wxT("\u25C0 이전");
-	translations[STRING_ID::STR_LIBRARY_NEXT]                 = wxT("다음 \u25B6");
-	translations[STRING_ID::STR_LIBRARY_PAGE_DEFAULT]         = wxT("1 / 1 페이지");
-	translations[STRING_ID::STR_LIBRARY_VIEW_DETAILS]         = wxT("자세히 보기");
-	translations[STRING_ID::STR_LIBRARY_EDIT]                 = wxT("편집...");
-	translations[STRING_ID::STR_LIBRARY_DELETE]               = wxT("삭제...");
-	translations[STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST]    = wxT("먼저 항목을 선택하세요.");
-	translations[STRING_ID::STR_LIBRARY_PAGE_STATUS_FMT]      = wxT("페이지 %u / %u  (%u개 항목)");
+	translations[STRING_ID::STR_LIBRARY_KIND_LABEL]           = wxT("\uc885\ub958:");
+	translations[STRING_ID::STR_LIBRARY_KIND_ALL]             = wxT("\uc804\uccb4");
+	translations[STRING_ID::STR_LIBRARY_KIND_TAGS]            = wxT("\ud0dc\uadf8");
+	translations[STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES]      = wxT("\uc18d\uc131");
+	translations[STRING_ID::STR_LIBRARY_KIND_ENTITIES]        = wxT("\uc5d4\ud2f0\ud2f0");
+	translations[STRING_ID::STR_LIBRARY_KIND_FILES]           = wxT("\ud30c\uc77c");
+	translations[STRING_ID::STR_LIBRARY_SORT_LABEL]           = wxT("\uc815\ub82c:");
+	translations[STRING_ID::STR_LIBRARY_SORT_NAME]            = wxT("\uc774\ub984");
+	translations[STRING_ID::STR_LIBRARY_SORT_DATE_ADDED]      = wxT("\ucd94\uac00\uc77c");
+	translations[STRING_ID::STR_LIBRARY_SORT_ASC]             = wxT("\uc624\ub984\ucc28\uc21c \u25B2");
+	translations[STRING_ID::STR_LIBRARY_SORT_DESC]            = wxT("\ub0b4\ub9bc\ucc28\uc21c \u25BC");
+	translations[STRING_ID::STR_LIBRARY_FILTER_TOOLTIP]       = wxT("\ubaa9\ub85d \ud544\ud130");
+	translations[STRING_ID::STR_LIBRARY_PREV]                 = wxT("\u25C0 \uc774\uc804");
+	translations[STRING_ID::STR_LIBRARY_NEXT]                 = wxT("\ub2e4\uc74c \u25B6");
+	translations[STRING_ID::STR_LIBRARY_PAGE_DEFAULT]         = wxT("1 / 1 \ud398\uc774\uc9c0");
+	translations[STRING_ID::STR_LIBRARY_VIEW_DETAILS]         = wxT("\uc790\uc138\ud788 \ubcf4\uae30");
+	translations[STRING_ID::STR_LIBRARY_EDIT]                 = wxT("\ud3b8\uc9d1...");
+	translations[STRING_ID::STR_LIBRARY_DELETE]               = wxT("\uc0ad\uc81c...");
+	translations[STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST]    = wxT("\uba3c\uc800 \ud56d\ubaa9\uc744 \uc120\ud0dd\ud558\uc138\uc694.");
+	translations[STRING_ID::STR_LIBRARY_PAGE_STATUS_FMT]      = wxT("\ud398\uc774\uc9c0 %u / %u  (%u\uac1c \ud56d\ubaa9)");
 	translations[STRING_ID::STR_LIBRARY_EDIT_NOT_IMPLEMENTED] =
-		wxT("편집 기능은 아직 구현되지 않았습니다. 변경 사항이 저장되지 않았습니다.");
+		wxT("\ud3b8\uc9d1 \uae30\ub2a5\uc740 \uc544\uc9c1 \uad6c\ud604\ub418\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4. \ubcc0\uacbd \uc0ac\ud56d\uc774 \uc800\uc7a5\ub418\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.");
 	translations[STRING_ID::STR_LIBRARY_DELETE_CONFIRM_FMT] =
-		wxT("이 %s을(를) 삭제하시겠습니까?\n\n%s\n\n삭제 기능은 아직 구현되지 "
-		    "않았습니다. 실제로 제거되지 않습니다.");
-	translations[STRING_ID::STR_LIBRARY_DELETE_CONFIRM_TITLE] = wxT("삭제 확인");
+		wxT("\uc774 %s\uc744(\ub97c) \uc0ad\uc81c\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?\n\n%s\n\n\uc0ad\uc81c \uae30\ub2a5\uc740 \uc544\uc9c1 \uad6c\ud604\ub418\uc9c0 "
+		    "\uc54a\uc558\uc2b5\ub2c8\ub2e4. \uc2e4\uc81c\ub85c \uc81c\uac70\ub418\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.");
+	translations[STRING_ID::STR_LIBRARY_DELETE_CONFIRM_TITLE] = wxT("\uc0ad\uc81c \ud655\uc778");
 	translations[STRING_ID::STR_LIBRARY_DELETE_NOT_IMPLEMENTED] =
-		wxT("삭제 기능은 아직 구현되지 않았습니다. 아무 것도 제거되지 않았습니다.");
+		wxT("\uc0ad\uc81c \uae30\ub2a5\uc740 \uc544\uc9c1 \uad6c\ud604\ub418\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4. \uc544\ubb34 \uac83\ub3c4 \uc81c\uac70\ub418\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.");
 
 	/* ----- Library edit dialog ----- */
-	translations[STRING_ID::STR_LIBRARY_EDIT_TITLE_FMT] = wxT("%s 편집");
-	translations[STRING_ID::STR_LIBRARY_EDIT_NAME]      = wxT("이름:");
-	translations[STRING_ID::STR_LIBRARY_EDIT_DETAILS]   = wxT("세부 정보:");
+	translations[STRING_ID::STR_LIBRARY_EDIT_TITLE_FMT] = wxT("%s \ud3b8\uc9d1");
+	translations[STRING_ID::STR_LIBRARY_EDIT_NAME]      = wxT("\uc774\ub984:");
+	translations[STRING_ID::STR_LIBRARY_EDIT_DETAILS]   = wxT("\uc138\ubd80 \uc815\ubcf4:");
 	translations[STRING_ID::STR_LIBRARY_EDIT_NOTE] =
-		wxT("참고: 저장 기능은 아직 구현되지 않았습니다. 변경 사항이 유지되지 "
-		    "않습니다.");
+		wxT("\ucc38\uace0: \uc800\uc7a5 \uae30\ub2a5\uc740 \uc544\uc9c1 \uad6c\ud604\ub418\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4. \ubcc0\uacbd \uc0ac\ud56d\uc774 \uc720\uc9c0\ub418\uc9c0 "
+		    "\uc54a\uc2b5\ub2c8\ub2e4.");
 
 	/* ----- Catalog view controller ----- */
-	translations[STRING_ID::STR_CATALOG_NO_FILE_SELECTED] = wxT("삭제할 파일이 선택되지 않았습니다.");
+	translations[STRING_ID::STR_CATALOG_NO_FILE_SELECTED] = wxT("\uc0ad\uc81c\ud560 \ud30c\uc77c\uc774 \uc120\ud0dd\ub418\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.");
 	translations[STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT] =
-		wxT("카탈로그에서 이 파일을 제거하시겠습니까?\n\n%s\n\n파일 행과 이 "
-		    "파일의 모든 태그, 속성, 엔티티 연결이 데이터베이스에서 제거됩니다. "
-		    "기존 태그, 속성, 엔티티는 삭제되지 않습니다.");
-	translations[STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE] = wxT("파일 제거 확인");
+		wxT("\uce74\ud0c8\ub85c\uadf8\uc5d0\uc11c \uc774 \ud30c\uc77c\uc744 \uc81c\uac70\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?\n\n%s\n\n\ud30c\uc77c \ud589\uacfc \uc774 "
+		    "\ud30c\uc77c\uc758 \ubaa8\ub4e0 \ud0dc\uadf8, \uc18d\uc131, \uc5d4\ud2f0\ud2f0 \uc5f0\uacb0\uc774 \ub370\uc774\ud130\ubca0\uc774\uc2a4\uc5d0\uc11c \uc81c\uac70\ub429\ub2c8\ub2e4. "
+		    "\uae30\uc874 \ud0dc\uadf8, \uc18d\uc131, \uc5d4\ud2f0\ud2f0\ub294 \uc0ad\uc81c\ub418\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.");
+	translations[STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE] = wxT("\ud30c\uc77c \uc81c\uac70 \ud655\uc778");
 
 	/* ----- File info sub-panel user warnings ----- */
-	translations[STRING_ID::STR_TAG_ALREADY_ON_FILE]     = wxT("해당 태그는 이미 이 파일에 있습니다.");
-	translations[STRING_ID::STR_SELECT_TAG_TO_REMOVE]    = wxT("제거할 태그를 목록에서 선택하세요.");
-	translations[STRING_ID::STR_SELECT_ATTR_TO_REMOVE]   = wxT("제거할 속성을 목록에서 선택하세요.");
-	translations[STRING_ID::STR_SELECT_ENTITY_TO_REMOVE] = wxT("제거할 엔티티를 목록에서 선택하세요.");
+	translations[STRING_ID::STR_TAG_ALREADY_ON_FILE]     = wxT("\ud574\ub2f9 \ud0dc\uadf8\ub294 \uc774\ubbf8 \uc774 \ud30c\uc77c\uc5d0 \uc788\uc2b5\ub2c8\ub2e4.");
+	translations[STRING_ID::STR_SELECT_TAG_TO_REMOVE]    = wxT("\uc81c\uac70\ud560 \ud0dc\uadf8\ub97c \ubaa9\ub85d\uc5d0\uc11c \uc120\ud0dd\ud558\uc138\uc694.");
+	translations[STRING_ID::STR_SELECT_ATTR_TO_REMOVE]   = wxT("\uc81c\uac70\ud560 \uc18d\uc131\uc744 \ubaa9\ub85d\uc5d0\uc11c \uc120\ud0dd\ud558\uc138\uc694.");
+	translations[STRING_ID::STR_SELECT_ENTITY_TO_REMOVE] = wxT("\uc81c\uac70\ud560 \uc5d4\ud2f0\ud2f0\ub97c \ubaa9\ub85d\uc5d0\uc11c \uc120\ud0dd\ud558\uc138\uc694.");
 
 	return translations;
 }
@@ -329,7 +329,7 @@ std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& 
 	translations[STRING_ID::STR_SETTINGS_RESTART_NOTE]      =
 		wxT("Language changes take effect after you restart the application.");
 	translations[STRING_ID::STR_LANG_ENGLISH]               = wxT("English");
-	translations[STRING_ID::STR_LANG_KOREAN]              = wxT("한국어");
+	translations[STRING_ID::STR_LANG_KOREAN]              = wxT("\ud55c\uad6d\uc5b4");
 
 	/* ----- FilesPanel ----- */
 	translations[STRING_ID::STR_FILES_PANEL_TITLE]             = wxT("Files");

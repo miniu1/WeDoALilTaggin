@@ -70,17 +70,17 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFi
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pTagsSection = new DetailSection(
+	m_pTagsSection = new DetailWidgets::DetailSection(
 		m_pScroll,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
 	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pAttrsSection = new DetailSection(
+	m_pAttrsSection = new DetailWidgets::DetailSection(
 		m_pScroll,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
 	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pEntitiesSection = new DetailSection(
+	m_pEntitiesSection = new DetailWidgets::DetailSection(
 		m_pScroll,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ENTITIES));
 	pScrollSizer->Add(m_pEntitiesSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
@@ -168,7 +168,7 @@ void FileDetailsView::Rebuild()
 
 	if (NULL != m_pTagsSection)
 	{
-		PopulateTagChips(
+		DetailWidgets::PopulateTagChips(
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
@@ -178,7 +178,7 @@ void FileDetailsView::Rebuild()
 
 	if (NULL != m_pAttrsSection)
 	{
-		PopulateAttributeRows(
+		DetailWidgets::PopulateAttributeRows(
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getAttributes() : std::vector<PAttr>(),
@@ -189,7 +189,7 @@ void FileDetailsView::Rebuild()
 	if (NULL != m_pEntitiesSection)
 	{
 		wxSizer* const pEntContent = m_pEntitiesSection->GetContentSizer();
-		ClearSizerChildren(pEntContent);
+		DetailWidgets::ClearSizerChildren(pEntContent);
 		const std::vector<PEntity>& rEnts =
 			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>();
 		if (rEnts.empty())
@@ -203,7 +203,7 @@ void FileDetailsView::Rebuild()
 		}
 		else
 		{
-			m_pEntityTree = new EntityTree(m_pEntitiesSection, m_fnNavigate);
+			m_pEntityTree = new DetailWidgets::EntityTree(m_pEntitiesSection, m_fnNavigate);
 			m_pEntityTree->LoadMany(rEnts);
 			pEntContent->Add(m_pEntityTree, 1, wxEXPAND);
 		}

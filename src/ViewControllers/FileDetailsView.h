@@ -14,8 +14,6 @@ class wxCheckBox;
 class wxScrolledWindow;
 class wxStaticText;
 class wxTextCtrl;
-class DetailSection;
-class EntityTree;
 class ImageViewer;
 class FileDetailsViewController;
 class IModelProvider;
@@ -40,7 +38,7 @@ public:
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
 
-	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 
 	void Rebuild();
 
@@ -49,18 +47,18 @@ private:
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PFile             m_pFile;
-	DetailNav         m_fnNavigate;
+	PFile                        m_pFile;
+	DetailWidgets::DetailNav     m_fnNavigate;
 
-	ImageViewer*      m_pImage;
-	wxScrolledWindow* m_pScroll;
-	wxStaticText*     m_pTitleLabel;
-	wxStaticText*     m_pPathLabel;
-	wxStaticText*     m_pIdLabel;
-	DetailSection*    m_pTagsSection;
-	DetailSection*    m_pAttrsSection;
-	DetailSection*    m_pEntitiesSection;
-	EntityTree*       m_pEntityTree;
+	ImageViewer*                 m_pImage;
+	wxScrolledWindow*            m_pScroll;
+	wxStaticText*                m_pTitleLabel;
+	wxStaticText*                m_pPathLabel;
+	wxStaticText*                m_pIdLabel;
+	DetailWidgets::DetailSection* m_pTagsSection;
+	DetailWidgets::DetailSection* m_pAttrsSection;
+	DetailWidgets::DetailSection* m_pEntitiesSection;
+	DetailWidgets::EntityTree*   m_pEntityTree;
 	wxTextCtrl*       m_pJsonText;
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;

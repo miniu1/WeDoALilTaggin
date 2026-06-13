@@ -49,6 +49,8 @@ wxString EntityDisplayName(PEntity pEntity)
 
 } /* anonymous namespace */
 
+namespace DetailWidgets {
+
 DetailNav StandardDetailNavigation()
 {
 	return [](ENTITY_TYPE_T kind, PGenEntity pObj) {
@@ -559,3 +561,5 @@ void PopulateUsageChips(wxWindow*      pParent,
 	}
 	pSizer->Add(pWrap, 0, wxEXPAND);
 }
+
+} /* namespace DetailWidgets */

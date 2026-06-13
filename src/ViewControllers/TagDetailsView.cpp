@@ -34,7 +34,7 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag 
 	m_pTagLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pRootSizer->Add(m_pTagLabel, 0, wxALL, 5);
 
-	m_pUsageSection = new DetailSection(
+	m_pUsageSection = new DetailWidgets::DetailSection(
 		this,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_USED_BY));
 	pRootSizer->Add(m_pUsageSection, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
@@ -117,7 +117,7 @@ void TagDetailsView::RefreshUsage()
 		(NULL != m_pTag)
 			? DependencyMapper::MapTagDependents(m_pTag)
 			: DependencyMapper::DependencyReport();
-	PopulateUsageChips(
+	DetailWidgets::PopulateUsageChips(
 		m_pUsageSection,
 		m_pUsageSection->GetContentSizer(),
 		report,

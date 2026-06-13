@@ -14,8 +14,6 @@ class wxCheckBox;
 class wxScrolledWindow;
 class wxStaticText;
 class wxTextCtrl;
-class DetailSection;
-class EntityTree;
 class EntityDetailsViewController;
 class IModelProvider;
 
@@ -39,7 +37,7 @@ public:
 	void SetEntity(PEntity pEntity);
 	PEntity GetEntity() const { return m_pEntity; }
 
-	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 
 	void Rebuild();
 
@@ -48,16 +46,16 @@ private:
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PEntity           m_pEntity;
-	DetailNav         m_fnNavigate;
+	PEntity                       m_pEntity;
+	DetailWidgets::DetailNav      m_fnNavigate;
 
-	wxScrolledWindow* m_pScroll;
-	wxStaticText*     m_pTitleLabel;
-	wxStaticText*     m_pIdLabel;
-	DetailSection*    m_pTagsSection;
-	DetailSection*    m_pAttrsSection;
-	DetailSection*    m_pSubsSection;
-	EntityTree*       m_pEntityTree;
+	wxScrolledWindow*             m_pScroll;
+	wxStaticText*                 m_pTitleLabel;
+	wxStaticText*                 m_pIdLabel;
+	DetailWidgets::DetailSection* m_pTagsSection;
+	DetailWidgets::DetailSection* m_pAttrsSection;
+	DetailWidgets::DetailSection* m_pSubsSection;
+	DetailWidgets::EntityTree*    m_pEntityTree;
 	wxTextCtrl*       m_pJsonText;
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;

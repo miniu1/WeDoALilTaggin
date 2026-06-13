@@ -15,8 +15,8 @@
 
 enum class Language
 {
-	English
-	/* future: French, ... */
+	English,
+	Korean
 };
 
 enum class STRING_ID
@@ -56,6 +56,7 @@ enum class STRING_ID
 	STR_SETTINGS_LANGUAGE_LABEL,
 	STR_SETTINGS_RESTART_NOTE,
 	STR_LANG_ENGLISH,
+	STR_LANG_KOREAN,
 
 	/* ----- FilesPanel ----- */
 	STR_FILES_PANEL_TITLE,

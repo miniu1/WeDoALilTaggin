@@ -13,7 +13,6 @@ class wxButton;
 class wxCheckBox;
 class wxStaticText;
 class wxTextCtrl;
-class DetailSection;
 class TagDetailsViewController;
 class IModelProvider;
 
@@ -40,7 +39,7 @@ public:
 	void SetTag(PTag pTag);
 	PTag GetTag() const { return m_pTag; }
 
-	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 	void RefreshUsage();
 
 	void SetOnModifyRequested(OnModifyRequestedCb fn) { m_fnOnModify = std::move(fn); }
@@ -54,11 +53,11 @@ private:
 	void OnDeleteClicked(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PTag            m_pTag;
-	DetailNav       m_fnNavigate;
+	PTag                          m_pTag;
+	DetailWidgets::DetailNav      m_fnNavigate;
 
-	wxStaticText*   m_pTagLabel;
-	DetailSection*  m_pUsageSection;
+	wxStaticText*                 m_pTagLabel;
+	DetailWidgets::DetailSection* m_pUsageSection;
 	wxTextCtrl*     m_pJsonText;
 	wxCheckBox*     m_pRawCheck;
 	wxButton*       m_pModifyBtn;

@@ -17,6 +17,11 @@
 #include "Top.h"
 #include "UniqueGenericEntity.h"
 
+/* All detail-view widgets and helpers live in this namespace so call sites
+   read e.g. DetailWidgets::PopulateAttributeRows(...) and it is clear where
+   they are defined. */
+namespace DetailWidgets {
+
 /* Fired when the user activates a navigable item (chip click, tree dbl-click). */
 using DetailNav = std::function<void(ENTITY_TYPE_T kind, PGenEntity pObj)>;
 
@@ -135,5 +140,7 @@ void PopulateUsageChips(wxWindow*      pParent,
                         const wxString& sEmptyLabel);
 
 wxString DependencyLabel(const DependencyMapper::Dependency& rDep);
+
+} /* namespace DetailWidgets */
 
 #endif

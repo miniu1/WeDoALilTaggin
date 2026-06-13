@@ -18,7 +18,7 @@ wxString TagNameOrEmpty(PTag pTag)
 {
 	if (NULL == pTag)
 	{
-		return wxEmptyString;
+		return wxString();
 	}
 	return wxString::FromUTF8(pTag->getName().c_str());
 }
@@ -27,7 +27,7 @@ wxString AttributeNameOrEmpty(PAttr pAttr)
 {
 	if (NULL == pAttr)
 	{
-		return wxEmptyString;
+		return wxString();
 	}
 	const PTag pName = pAttr->getName();
 	return TagNameOrEmpty(pName);
@@ -37,7 +37,7 @@ wxString EntityDisplayName(PEntity pEntity)
 {
 	if (NULL == pEntity)
 	{
-		return wxEmptyString;
+		return wxString();
 	}
 	const PTag pDisp = pEntity->GetDisplayName();
 	if (NULL != pDisp)
@@ -48,6 +48,8 @@ wxString EntityDisplayName(PEntity pEntity)
 }
 
 } /* anonymous namespace */
+
+namespace DetailWidgets {
 
 DetailNav StandardDetailNavigation()
 {
@@ -96,17 +98,41 @@ void ClearSizerChildren(wxSizer* pSizer)
 	{
 		return;
 	}
+
 	while (pSizer->GetItemCount() > 0)
 	{
 		wxSizerItem* const pItem = pSizer->GetItem(static_cast<size_t>(0));
-		if (NULL != pItem)
+		if (NULL == pItem)
 		{
-			if (wxWindow* const pWin = pItem->GetWindow())
+			pSizer->Remove(0);
+			continue;
+		}
+
+		if (pItem->IsSizer())
+		{
+			wxSizer* const pChildSizer = pItem->GetSizer();
+			if (NULL != pChildSizer)
 			{
+				ClearSizerChildren(pChildSizer);
+
+				/* Remove() deletes the wxSizerItem; its destructor deletes
+				   the child wxSizer. Do not delete pChildSizer again. */
+				pSizer->Remove(pChildSizer);
+			}
+		}
+		else if (pItem->IsWindow())
+		{
+			wxWindow* const pWin = pItem->GetWindow();
+			if (NULL != pWin)
+			{
+				/* Destroy() detaches the window from this sizer. */
 				pWin->Destroy();
 			}
 		}
-		pSizer->Remove(0);
+		else
+		{
+			pSizer->Remove(0);
+		}
 	}
 }
 
@@ -206,6 +232,8 @@ AttributeRow::AttributeRow(wxWindow* pParent, PAttr pAttr, DetailNav fnNavigate)
 
 		wxWrapSizer* const pValues = new wxWrapSizer(wxHORIZONTAL);
 		const std::vector<PTag>& rVals = pAttr->getVals();
+		// TODO: what happens when there are more value tags than can fit in the row?
+		// TODO: Need a way to clearly differentiate the name vs the values, maybe color?
 		for (size_t i = 0; i < rVals.size(); ++i)
 		{
 			pValues->Add(new TagChip(this, rVals[i], fnNavigate), 0, wxALL, 2);
@@ -491,7 +519,7 @@ wxString DependencyLabel(const DependencyMapper::Dependency& rDep)
 		}
 		break;
 	}
-	return wxEmptyString;
+	return wxString();
 }
 
 void PopulateUsageChips(wxWindow*      pParent,
@@ -533,3 +561,5 @@ void PopulateUsageChips(wxWindow*      pParent,
 	}
 	pSizer->Add(pWrap, 0, wxEXPAND);
 }
+
+} /* namespace DetailWidgets */

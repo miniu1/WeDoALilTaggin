@@ -17,6 +17,6 @@ void TagDetailsViewController::Init()
 	{
 		return;
 	}
-	pView->SetOnNavigate(StandardDetailNavigation());
+	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
 	pView->RefreshUsage();
 }

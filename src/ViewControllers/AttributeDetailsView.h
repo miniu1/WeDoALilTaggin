@@ -14,7 +14,6 @@ class wxCheckBox;
 class wxScrolledWindow;
 class wxStaticText;
 class wxTextCtrl;
-class AttributeRow;
 class AttributeDetailsViewController; /* owned controller; GetController() in .cpp */
 class IModelProvider;
 
@@ -43,7 +42,7 @@ public:
 	void SetAttribute(PAttr pAttr);
 	PAttr GetAttribute() const { return m_pAttr; }
 
-	void SetOnNavigate(DetailNav fn) { m_fnNavigate = std::move(fn); }
+	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 
 	void Rebuild();
 
@@ -52,11 +51,11 @@ private:
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
-	PAttr           m_pAttr;
-	DetailNav       m_fnNavigate;
+	PAttr                       m_pAttr;
+	DetailWidgets::DetailNav    m_fnNavigate;
 
-	wxStaticText*   m_pNameLabel;
-	AttributeRow*   m_pAttrRow;
+	wxStaticText*               m_pNameLabel;
+	DetailWidgets::AttributeRow* m_pAttrRow;
 	wxPanel*        m_pVisualPanel;
 	wxTextCtrl*     m_pJsonText;
 	wxCheckBox*     m_pRawCheck;

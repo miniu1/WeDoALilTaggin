@@ -30,11 +30,11 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag 
 
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
-	m_pTagLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	m_pTagLabel = new wxStaticText(this, wxID_ANY, wxString());
 	m_pTagLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pRootSizer->Add(m_pTagLabel, 0, wxALL, 5);
 
-	m_pUsageSection = new DetailSection(
+	m_pUsageSection = new DetailWidgets::DetailSection(
 		this,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_USED_BY));
 	pRootSizer->Add(m_pUsageSection, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
@@ -45,7 +45,7 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag 
 	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
 
 	m_pJsonText = new wxTextCtrl(
-		this, wxID_ANY, wxEmptyString,
+		this, wxID_ANY, wxString(),
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
@@ -117,7 +117,7 @@ void TagDetailsView::RefreshUsage()
 		(NULL != m_pTag)
 			? DependencyMapper::MapTagDependents(m_pTag)
 			: DependencyMapper::DependencyReport();
-	PopulateUsageChips(
+	DetailWidgets::PopulateUsageChips(
 		m_pUsageSection,
 		m_pUsageSection->GetContentSizer(),
 		report,
@@ -135,7 +135,7 @@ void TagDetailsView::UpdateTagLabel()
 
 	if (NULL == m_pTag)
 	{
-		m_pTagLabel->SetLabel(wxEmptyString);
+		m_pTagLabel->SetLabel(wxString());
 	}
 	else
 	{

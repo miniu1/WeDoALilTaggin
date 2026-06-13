@@ -17,6 +17,6 @@ void AttributeDetailsViewController::Init()
 	{
 		return;
 	}
-	pView->SetOnNavigate(StandardDetailNavigation());
+	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
 	pView->SetAttribute(pView->GetAttribute());
 }

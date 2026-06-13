@@ -17,6 +17,6 @@ void FileDetailsViewController::Init()
 	{
 		return;
 	}
-	pView->SetOnNavigate(StandardDetailNavigation());
+	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
 	pView->SetFile(pView->GetFile());
 }

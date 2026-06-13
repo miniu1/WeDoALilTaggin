@@ -21,7 +21,7 @@ wxString EntityTitleLabel(PEntity pEntity)
 {
 	if (NULL == pEntity)
 	{
-		return wxEmptyString;
+		return wxString();
 	}
 	const PTag pDisp = pEntity->GetDisplayName();
 	if (NULL != pDisp)
@@ -65,26 +65,26 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels,
 	wxFont titleFont = m_pScroll->GetFont();
 	titleFont.MakeBold();
 	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
-	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
 	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, 5);
 
-	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxEmptyString);
+	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pTagsSection = new DetailSection(
+	m_pTagsSection = new DetailWidgets::DetailSection(
 		m_pScroll,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
 	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pAttrsSection = new DetailSection(
+	m_pAttrsSection = new DetailWidgets::DetailSection(
 		m_pScroll,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
 	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pSubsSection = new DetailSection(
+	m_pSubsSection = new DetailWidgets::DetailSection(
 		m_pScroll,
 		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_SUBENTITIES));
 	pScrollSizer->Add(m_pSubsSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
@@ -93,7 +93,7 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels,
 	pRootSizer->Add(m_pScroll, 1, wxEXPAND);
 
 	m_pJsonText = new wxTextCtrl(
-		this, wxID_ANY, wxEmptyString,
+		this, wxID_ANY, wxString(),
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
@@ -154,7 +154,7 @@ void EntityDetailsView::Rebuild()
 		}
 		else
 		{
-			m_pIdLabel->SetLabel(wxEmptyString);
+			m_pIdLabel->SetLabel(wxString());
 		}
 	}
 
@@ -162,7 +162,7 @@ void EntityDetailsView::Rebuild()
 
 	if (NULL != m_pTagsSection)
 	{
-		PopulateTagChips(
+		DetailWidgets::PopulateTagChips(
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetTags() : std::vector<PTag>(),
@@ -172,7 +172,7 @@ void EntityDetailsView::Rebuild()
 
 	if (NULL != m_pAttrsSection)
 	{
-		PopulateAttributeRows(
+		DetailWidgets::PopulateAttributeRows(
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetAttributes() : std::vector<PAttr>(),
@@ -183,7 +183,7 @@ void EntityDetailsView::Rebuild()
 	if (NULL != m_pSubsSection && NULL != m_pEntityTree)
 	{
 		wxSizer* const pSubsContent = m_pSubsSection->GetContentSizer();
-		ClearSizerChildren(pSubsContent);
+		DetailWidgets::ClearSizerChildren(pSubsContent);
 		std::vector<PEntity> subs;
 		if (NULL != m_pEntity)
 		{
@@ -201,7 +201,7 @@ void EntityDetailsView::Rebuild()
 		}
 		else
 		{
-			m_pEntityTree = new EntityTree(m_pSubsSection, m_fnNavigate);
+			m_pEntityTree = new DetailWidgets::EntityTree(m_pSubsSection, m_fnNavigate);
 			m_pEntityTree->LoadMany(subs);
 			pSubsContent->Add(m_pEntityTree, 1, wxEXPAND);
 		}

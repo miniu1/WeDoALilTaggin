@@ -594,23 +594,52 @@ FindAllResult FindAll(const wxString& sRaw)
 		{
 			if (NULL == rFiles[i]) continue;
 
-			bool bMatch = MatchesAnyNeedle(rFiles[i]->GetFileName());
+			FileMatchVia via = FileMatchVia::FileName;
+			std::string  sViaName;
+			bool         bMatch = false;
+
+			if (MatchesAnyNeedle(rFiles[i]->GetFileName()))
+			{
+				bMatch = true;
+				via    = FileMatchVia::FileName;
+			}
 			for (size_t j = 0; !bMatch && j < out.tags.size(); ++j)
 			{
-				if (FileHasTag(rFiles[i], out.tags[j])) bMatch = true;
+				if (FileHasTag(rFiles[i], out.tags[j]))
+				{
+					bMatch    = true;
+					via       = FileMatchVia::Tag;
+					sViaName  = out.tags[j]->getName();
+				}
 			}
 			for (size_t j = 0; !bMatch && j < out.attrs.size(); ++j)
 			{
-				if (FileHasAttr(rFiles[i], out.attrs[j])) bMatch = true;
+				if (FileHasAttr(rFiles[i], out.attrs[j]))
+				{
+					PTag pName = out.attrs[j]->getName();
+					bMatch   = true;
+					via      = FileMatchVia::Attribute;
+					sViaName = (NULL != pName) ? pName->getName() : std::string();
+				}
 			}
 			for (size_t j = 0; !bMatch && j < out.entities.size(); ++j)
 			{
-				if (FileHasEntity(rFiles[i], out.entities[j])) bMatch = true;
+				if (FileHasEntity(rFiles[i], out.entities[j]))
+				{
+					const PTag pDisp = out.entities[j]->GetDisplayName();
+					bMatch   = true;
+					via      = FileMatchVia::Entity;
+					sViaName = (NULL != pDisp) ? pDisp->getName() : std::string();
+				}
 			}
 
 			if (bMatch)
 			{
-				out.files.push_back(rFiles[i]);
+				FileHit hit;
+				hit.pFile     = rFiles[i];
+				hit.via       = via;
+				hit.sViaName  = sViaName;
+				out.files.push_back(hit);
 			}
 		}
 	}

@@ -74,11 +74,19 @@ std::vector<Suggestion> Suggest(const wxString& sPrefix, size_t nMaxPerGroup = 8
    stripped from each token: FindAll is a discovery semantic, not a
    precise filter. Callers that want AND/NOT/OR semantics should use
    ParseQuery + MatchesFile instead. */
+enum class FileMatchVia { FileName, Tag, Attribute, Entity };
+
+struct FileHit {
+	PFile        pFile;
+	FileMatchVia via;       /* why it matched (first/primary reason) */
+	std::string  sViaName;  /* tag/attr/entity name; empty when via == FileName */
+};
+
 struct FindAllResult {
-	std::vector<PTag>    tags;
-	std::vector<PAttr>   attrs;
-	std::vector<PEntity> entities;
-	std::vector<PFile>   files;
+	std::vector<PTag>      tags;
+	std::vector<PAttr>     attrs;
+	std::vector<PEntity>   entities;
+	std::vector<FileHit>   files;
 };
 
 FindAllResult FindAll(const wxString& sRaw);

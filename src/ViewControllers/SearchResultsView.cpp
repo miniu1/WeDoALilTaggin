@@ -145,10 +145,16 @@ void SearchResultsView::ShowResults(const std::vector<Result>& rResults)
 	for (size_t i = 0; i < m_results.size(); ++i)
 	{
 		const Result& r = m_results[i];
-		const wxString sLabel = wxString::Format(wxT("%s: %s"),
+		wxString sLabel = wxString::Format(wxT("%s: %s"),
 			KindLabel(r.kind),
 			wxString::FromUTF8(r.sLabel.c_str())
 		);
+		if (r.kind == ISearchResultsModel::ResultKind::File && !r.sMatchViaName.empty())
+		{
+			sLabel += wxString::Format(wxT(" (%s: %s)"),
+				KindLabel(r.matchViaKind),
+				wxString::FromUTF8(r.sMatchViaName.c_str()));
+		}
 		m_pResultsList->Append(sLabel);
 	}
 }

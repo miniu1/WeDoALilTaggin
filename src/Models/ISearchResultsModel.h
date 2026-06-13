@@ -31,6 +31,10 @@ public:
 		PAttr       pAttr;
 		PEntity     pEntity;
 		PFile       pFile;
+		/* For File rows: when the file matched via an associated tag/attr/entity
+		   rather than its filename, these describe the primary reason. */
+		ResultKind  matchViaKind;
+		std::string sMatchViaName;
 	};
 
 	virtual ~ISearchResultsModel() {}

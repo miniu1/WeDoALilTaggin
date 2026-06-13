@@ -25,6 +25,7 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 		wxTE_MULTILINE);
 
 	wxArrayString options;
+	// TODO: ideally the ui views don't need to know about the TagManager directly
 	for (int i = 0; i < (int)TagManager::instance().tags().size(); i++)
 	{
 		options.Add(TagManager::instance().tags().at(i)->getName());

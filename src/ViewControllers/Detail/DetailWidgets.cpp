@@ -230,6 +230,8 @@ AttributeRow::AttributeRow(wxWindow* pParent, PAttr pAttr, DetailNav fnNavigate)
 
 		wxWrapSizer* const pValues = new wxWrapSizer(wxHORIZONTAL);
 		const std::vector<PTag>& rVals = pAttr->getVals();
+		// TODO: what happens when there are more value tags than can fit in the row?
+		// TODO: Need a way to clearly differentiate the name vs the values, maybe color?
 		for (size_t i = 0; i < rVals.size(); ++i)
 		{
 			pValues->Add(new TagChip(this, rVals[i], fnNavigate), 0, wxALL, 2);

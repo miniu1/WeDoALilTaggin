@@ -1,6 +1,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "TagManager.h"
 
+#include "HistoryManager.h"
 #include "Top.h"
 
 #include <wx/log.h>
@@ -2268,4 +2269,137 @@ bool TagManager::SaveFileToDatabase(PFile pFile)
 	}
 
 	return bRet;
+}
+
+/* ------------------------------------------------------------------------- */
+/* User-intent mutations (persist + HistoryManager).                        */
+/* ------------------------------------------------------------------------- */
+
+bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
+{
+	if (NULL == pFile || NULL == pTag)
+	{
+		return false;
+	}
+	pFile->addTag(pTag);
+	if (!SaveFileTagsToDatabase(pFile))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordTagAddedToFile(pFile, pTag);
+	return true;
+}
+
+bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
+{
+	if (NULL == pFile || NULL == pTag)
+	{
+		return false;
+	}
+	pFile->removeTag(pTag);
+	if (!RemoveFileTagFromDatabase(pFile, pTag))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordTagRemovedFromFile(pFile, pTag);
+	return true;
+}
+
+bool TagManager::AddAttributeToFile(PFile pFile, PAttr pAttr)
+{
+	if (NULL == pFile || NULL == pAttr)
+	{
+		return false;
+	}
+	pFile->addAttribute(pAttr);
+	if (!SaveFileAttributesToDatabase(pFile))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordAttributeAddedToFile(pFile, pAttr);
+	return true;
+}
+
+bool TagManager::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
+{
+	if (NULL == pFile || NULL == pAttr)
+	{
+		return false;
+	}
+	pFile->removeAttribute(pAttr);
+	if (!RemoveFileAttributeFromDatabase(pFile, pAttr))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordAttributeRemovedFromFile(pFile, pAttr);
+	return true;
+}
+
+bool TagManager::AddEntityToFile(PFile pFile, PEntity pEntity)
+{
+	if (NULL == pFile || NULL == pEntity)
+	{
+		return false;
+	}
+	pFile->addEntity(pEntity);
+	if (!SaveFileEntitiesToDatabase(pFile))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
+	return true;
+}
+
+bool TagManager::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
+{
+	if (NULL == pFile || NULL == pEntity)
+	{
+		return false;
+	}
+	pFile->removeEntity(pEntity);
+	if (!RemoveFileEntityFromDatabase(pFile, pEntity))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordEntityRemovedFromFile(pFile, pEntity);
+	return true;
+}
+
+bool TagManager::CommitNewFile(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return false;
+	}
+	if (!addFile(pFile))
+	{
+		delete pFile;
+		return false;
+	}
+	if (!SaveFileToDatabase(pFile))
+	{
+		removeFile(pFile);
+		return false;
+	}
+	HistoryManager::instance().RecordFileAdded(pFile);
+	return true;
+}
+
+bool TagManager::DeleteFile(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return false;
+	}
+	const FileSnapshot snap = HistoryManager::CaptureFile(pFile);
+	if (!DeleteFileFromDatabase(pFile))
+	{
+		return false;
+	}
+	if (!removeFile(pFile))
+	{
+		return false;
+	}
+	HistoryManager::instance().RecordFileDeleted(snap);
+	return true;
 }

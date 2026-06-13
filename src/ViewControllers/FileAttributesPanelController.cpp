@@ -8,7 +8,6 @@
 #include "AttributeCreationForm.h"
 #include "FileAttributesPanel.h"
 #include "File.h"
-#include "HistoryManager.h"
 #include "Localization.h"
 #include "Tag.h"
 #include "TagManager.h"
@@ -79,9 +78,7 @@ void FileAttributesPanelController::AddExistingAttributeToFile(PAttr pAttr)
 	{
 		return;
 	}
-	pFile->addAttribute(pAttr);
-	Models()->Files().SaveFileAttributes(pFile);
-	HistoryManager::instance().RecordAttributeAddedToFile(pFile, pAttr);
+	Models()->Files().AddAttributeToFile(pFile, pAttr);
 	pPanel->PopulateAttributes(pFile);
 }
 
@@ -116,10 +113,7 @@ void FileAttributesPanelController::AddAttributeViaForm(const wxString& sPrefill
 		}
 
 		PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
-		pFile->addAttribute(pNewAttribute);
-		Models()->Files().SaveFileAttributes(pFile);
-		// TODO: would be nice to bundle this with tagmanager calls so that places like this doesn't have to remember to do it.
-		HistoryManager::instance().RecordAttributeAddedToFile(pFile, pNewAttribute);
+		Models()->Files().AddAttributeToFile(pFile, pNewAttribute);
 		pPanel->PopulateAttributes(pFile);
 	}
 
@@ -160,14 +154,12 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 		return;
 	}
 
-	pFile->removeAttribute(pAttr);
-	if (!Models()->Files().RemoveFileAttribute(pFile, pAttr))
+	if (!Models()->Files().RemoveAttributeFromFile(pFile, pAttr))
 	{
 		wxLogError(
 			"Attribute was removed from the file in memory, but removing it from the database failed."
 		);
 	}
-	HistoryManager::instance().RecordAttributeRemovedFromFile(pFile, pAttr);
 	pPanel->PopulateAttributes(pFile);
 }
 

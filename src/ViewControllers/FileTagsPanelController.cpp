@@ -9,7 +9,6 @@
 #include "DeepDanbooru.h"
 #include "FileTagsPanel.h"
 #include "File.h"
-#include "HistoryManager.h"
 #include "Localization.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
@@ -44,8 +43,6 @@ Tag* FileTagsPanelController::AddTagValueToFile(const wxString& sTagValue)
 		wxLogError("%s: Failed to create tag for value %s", __FUNCTION__, sTagValue);
 		return NULL;
 	}
-
-	pFile->addTag(pTag);
 
 	/* Register newly-seen tags with the catalog-side bookkeeping. */
 	if (NULL == GetTag(pTag))
@@ -85,11 +82,10 @@ void FileTagsPanelController::HandleAddTagViaForm()
 				Tag* const pAdded = AddTagValueToFile(sTagValue);
 				if (NULL != pAdded)
 				{
-					HistoryManager::instance().RecordTagAddedToFile(pFile, pAdded);
+					Models()->Files().AddTagToFile(pFile, pAdded);
 				}
 			}
 		}
-		Models()->Files().SaveFileTags(pFile);
 		pPanel->PopulateTags(pFile);
 	}
 
@@ -134,10 +130,8 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 	}
 
 	Tag* const pAdded = AddTagValueToFile(sTrimmed);
-	if (NULL != pAdded)
+	if (NULL != pAdded && Models()->Files().AddTagToFile(pFile, pAdded))
 	{
-		Models()->Files().SaveFileTags(pFile);
-		HistoryManager::instance().RecordTagAddedToFile(pFile, pAdded);
 		pPanel->PopulateTags(pFile);
 	}
 }
@@ -175,14 +169,12 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 		return;
 	}
 
-	pFile->removeTag(pTag);
-	if (!Models()->Files().RemoveFileTag(pFile, pTag))
+	if (!Models()->Files().RemoveTagFromFile(pFile, pTag))
 	{
 		wxLogError(
 			"Tag was removed from the file in memory, but removing it from the database failed."
 		);
 	}
-	HistoryManager::instance().RecordTagRemovedFromFile(pFile, pTag);
 	pPanel->PopulateTags(pFile);
 }
 

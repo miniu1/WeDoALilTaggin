@@ -17,32 +17,32 @@ const std::vector<PEntity>& FileModel::AllEntities() const
 	return TagManager::instance().entities();
 }
 
-bool FileModel::SaveFileTags(PFile pFile)
+bool FileModel::AddTagToFile(PFile pFile, PTag pTag)
 {
-	return TagManager::instance().SaveFileTagsToDatabase(pFile);
+	return TagManager::instance().AddTagToFile(pFile, pTag);
 }
 
-bool FileModel::SaveFileAttributes(PFile pFile)
+bool FileModel::RemoveTagFromFile(PFile pFile, PTag pTag)
 {
-	return TagManager::instance().SaveFileAttributesToDatabase(pFile);
+	return TagManager::instance().RemoveTagFromFile(pFile, pTag);
 }
 
-bool FileModel::SaveFileEntities(PFile pFile)
+bool FileModel::AddAttributeToFile(PFile pFile, PAttr pAttr)
 {
-	return TagManager::instance().SaveFileEntitiesToDatabase(pFile);
+	return TagManager::instance().AddAttributeToFile(pFile, pAttr);
 }
 
-bool FileModel::RemoveFileTag(PFile pFile, PTag pTag)
+bool FileModel::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
 {
-	return TagManager::instance().RemoveFileTagFromDatabase(pFile, pTag);
+	return TagManager::instance().RemoveAttributeFromFile(pFile, pAttr);
 }
 
-bool FileModel::RemoveFileAttribute(PFile pFile, PAttr pAttr)
+bool FileModel::AddEntityToFile(PFile pFile, PEntity pEntity)
 {
-	return TagManager::instance().RemoveFileAttributeFromDatabase(pFile, pAttr);
+	return TagManager::instance().AddEntityToFile(pFile, pEntity);
 }
 
-bool FileModel::RemoveFileEntity(PFile pFile, PEntity pEntity)
+bool FileModel::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 {
-	return TagManager::instance().RemoveFileEntityFromDatabase(pFile, pEntity);
+	return TagManager::instance().RemoveEntityFromFile(pFile, pEntity);
 }

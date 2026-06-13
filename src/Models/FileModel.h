@@ -22,13 +22,12 @@ public:
 	const std::vector<PAttr>&   AllAttributes() const override;
 	const std::vector<PEntity>& AllEntities() const override;
 
-	bool SaveFileTags(PFile pFile) override;
-	bool SaveFileAttributes(PFile pFile) override;
-	bool SaveFileEntities(PFile pFile) override;
-
-	bool RemoveFileTag(PFile pFile, PTag pTag) override;
-	bool RemoveFileAttribute(PFile pFile, PAttr pAttr) override;
-	bool RemoveFileEntity(PFile pFile, PEntity pEntity) override;
+	bool AddTagToFile(PFile pFile, PTag pTag) override;
+	bool RemoveTagFromFile(PFile pFile, PTag pTag) override;
+	bool AddAttributeToFile(PFile pFile, PAttr pAttr) override;
+	bool RemoveAttributeFromFile(PFile pFile, PAttr pAttr) override;
+	bool AddEntityToFile(PFile pFile, PEntity pEntity) override;
+	bool RemoveEntityFromFile(PFile pFile, PEntity pEntity) override;
 };
 
 #endif

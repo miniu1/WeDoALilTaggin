@@ -377,5 +377,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="WeDoALilTaggin.sql" />
+    <None Include="lang\English.xml" />
+    <None Include="lang\Korean.xml" />
   </ItemGroup>
 </Project>

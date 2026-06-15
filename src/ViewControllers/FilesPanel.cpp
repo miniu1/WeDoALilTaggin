@@ -17,7 +17,7 @@
 /* ========================================================================= */
 /* Declaration in FilesPanel.h; method bodies follow. */
 
-FilesPanel::FilesPanel(wxWindow* parent, IModelProvider* pModels) : BaseView(parent),
+FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pText(NULL), m_pToolbar(NULL), m_pFilterIcon(NULL),
 	m_pInlineSearchBar(NULL), m_bInlineSearchVisible(false),
 	m_pPrevPageBtn(NULL), m_pPageCounter(NULL), m_pNextPageBtn(NULL),
@@ -86,7 +86,7 @@ FilesPanel::FilesPanel(wxWindow* parent, IModelProvider* pModels) : BaseView(par
 	BuildInlineSearchBar();
 }
 
-FilesPanel::FilesPanel() : FilesPanel(NULL, NULL)
+FilesPanel::FilesPanel() : FilesPanel(NULL)
 {
 
 }

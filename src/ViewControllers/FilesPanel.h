@@ -14,15 +14,17 @@
 class ImageViewer;       /* defined in Ui.cpp; used only by pointer */
 class FilterIconButton;  /* defined in Ui.cpp; used only by pointer */
 class SearchBarPanel;    /* defined in SearchWidgets.h; used only by pointer */
-class IModelProvider;
 
 /* ========================================================================= */
 /* ================================ FilesPanel ============================= */
 /* ========================================================================= */
+/* The model provider is supplied through FinishInit (see BaseView), not the
+   constructor; FilesPanel itself needs no model access and simply relies on
+   the base controller. */
 class FilesPanel : public BaseView
 {
 public:
-	FilesPanel(wxWindow* parent, IModelProvider* pModels);
+	explicit FilesPanel(wxWindow* parent);
 	FilesPanel();
 
 	void PaintEvent(wxPaintEvent& event);

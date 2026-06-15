@@ -58,7 +58,7 @@ public:
 	using OnExitRequestedCb   = std::function<void()>;
 	using OnQueryChangedCb    = std::function<void(const wxString&)>;
 
-	explicit SearchResultsView(wxWindow* pParent, IModelProvider* pModels);
+	explicit SearchResultsView(wxWindow* pParent);
 
 	/* Shown via ViewManager. Reads the query from a SearchResultsArgs payload
 	   (if supplied) before making the view visible. */
@@ -93,6 +93,9 @@ public:
 	/* Fired when the query string changes (commit, live typing, SetQuery,
 	   RefreshResults). The controller runs the model and calls ShowResults. */
 	void SetOnQueryChanged(OnQueryChangedCb fn) { m_fnOnQueryChanged = std::move(fn); }
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void NotifyQueryChanged(const wxString& sFullQuery);

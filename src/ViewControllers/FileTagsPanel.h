@@ -24,7 +24,7 @@ public:
 	using Base = TypedView<FileTagsPanelController>;
 
 	FileTagsPanel();
-	FileTagsPanel(wxWindow* pParent, IModelProvider* pModels);
+	explicit FileTagsPanel(wxWindow* pParent);
 
 	void OnSize(wxSizeEvent& rEvent);
 
@@ -40,6 +40,14 @@ public:
 	/* Clear the quick-input text field (used by the controller after it has
 	   consumed or rejected the typed value). */
 	void ClearQuickInput();
+
+	/* The provider is supplied through FinishInit (see BaseView), not the
+	   constructor; it is threaded straight into the controller. The parent
+	   (FileInfoPanel) drives this after construction. */
+	void FinishInit(IModelProvider* pModels) override;
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void RefreshTagInputAutocomplete();

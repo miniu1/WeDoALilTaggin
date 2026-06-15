@@ -15,7 +15,7 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag pTag)
+TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 	: Base(pParent, AppView::TagDetails),
 	  m_pTag(pTag),
 	  m_pTagLabel(NULL),
@@ -81,11 +81,11 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag 
 	UpdateTagLabel();
 	RefreshUsage();
 	UpdateJson();
+}
 
-	TagDetailsViewController* const pController =
-		new TagDetailsViewController(this, pModels);
-	SetController(pController);
-	pController->Init();
+ViewController* TagDetailsView::CreateViewController(IModelProvider* pModels)
+{
+	return new TagDetailsViewController(this, pModels);
 }
 
 void TagDetailsView::Activate(const ViewArgs* pArgs)

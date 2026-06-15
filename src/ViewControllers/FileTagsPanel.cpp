@@ -17,10 +17,10 @@ END_EVENT_TABLE()
 FileTagsPanel::FileTagsPanel() : Base(NULL)
 {
 	/* wxWidgets dynamic-class default only; real instances use
-	   FileTagsPanel(parent, pModels). */
+	   FileTagsPanel(parent) + FinishInit(pModels). */
 }
 
-FileTagsPanel::FileTagsPanel(wxWindow* pParent, IModelProvider* pModels) : Base(pParent)
+FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY,
@@ -44,11 +44,20 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent, IModelProvider* pModels) : Base(
 
 	/* Delete key on the list removes the highlighted tag from the file. */
 	m_pTagsList->Bind(wxEVT_KEY_DOWN, &FileTagsPanel::OnTagListKeyDown, this);
+}
 
+ViewController* FileTagsPanel::CreateViewController(IModelProvider* pModels)
+{
 	/* Controller owns this panel's behaviour; BaseView deletes it with the
-	   panel. Install it before refreshing autocomplete, which sources its
-	   options from the controller. */
-	SetController(new FileTagsPanelController(this, pModels));
+	   panel. */
+	return new FileTagsPanelController(this, pModels);
+}
+
+void FileTagsPanel::FinishInit(IModelProvider* pModels)
+{
+	/* Create + initialise the controller, then seed the autocomplete (whose
+	   options are sourced from the controller). */
+	BaseView::FinishInit(pModels);
 	RefreshTagInputAutocomplete();
 
 	Layout();

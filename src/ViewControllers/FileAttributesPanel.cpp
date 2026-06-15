@@ -16,7 +16,7 @@ BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
 	EVT_TEXT_ENTER(GUI_ID_FILE_ATTRS_QUICK_INPUT, FileAttributesPanel::OnAttrQuickInputEnter)
 END_EVENT_TABLE()
 
-FileAttributesPanel::FileAttributesPanel(wxWindow* pParent, IModelProvider* pModels) : Base(pParent)
+FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY,
@@ -40,10 +40,20 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent, IModelProvider* pMod
 
 	/* Delete key on the list removes the highlighted attribute from the file. */
 	m_pAttrsList->Bind(wxEVT_KEY_DOWN, &FileAttributesPanel::OnAttrListKeyDown, this);
+}
 
-	/* Controller owns this panel's behaviour; install it before refreshing
-	   autocomplete, whose options are sourced from the controller. */
-	SetController(new FileAttributesPanelController(this, pModels));
+ViewController* FileAttributesPanel::CreateViewController(IModelProvider* pModels)
+{
+	/* Controller owns this panel's behaviour; BaseView deletes it with the
+	   panel. */
+	return new FileAttributesPanelController(this, pModels);
+}
+
+void FileAttributesPanel::FinishInit(IModelProvider* pModels)
+{
+	/* Create + initialise the controller, then seed the autocomplete (whose
+	   options are sourced from the controller). */
+	BaseView::FinishInit(pModels);
 	RefreshAttrInputAutocomplete();
 
 	Layout();

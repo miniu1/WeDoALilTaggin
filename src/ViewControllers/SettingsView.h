@@ -39,13 +39,16 @@ public:
 
 	using IndexCb = std::function<void(int /*choiceOrdinal*/)>;
 
-	explicit SettingsView(wxWindow* pParent, IModelProvider* pModels);
+	explicit SettingsView(wxWindow* pParent);
 
 	void SetOnCategoryChanged(IndexCb fn)    { m_fnOnCategoryChanged = std::move(fn); }
 	void SetOnLanguageChanged(IndexCb fn)    { m_fnOnLanguageChanged = std::move(fn); }
 
 	/* Sync the language dropdown to the current persisted language. */
 	void SetSelectedLanguageIndex(int nIndex);
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void BuildLanguagePage();

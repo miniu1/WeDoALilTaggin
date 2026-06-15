@@ -30,7 +30,7 @@ class EntityDetailsView : public TypedView<EntityDetailsViewController>
 public:
 	using Base = TypedView<EntityDetailsViewController>;
 
-	EntityDetailsView(wxWindow* pParent, IModelProvider* pModels, PEntity pEntity = NULL);
+	EntityDetailsView(wxWindow* pParent, PEntity pEntity = NULL);
 
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
@@ -40,6 +40,9 @@ public:
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 
 	void Rebuild();
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void UpdateJson();

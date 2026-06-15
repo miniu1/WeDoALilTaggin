@@ -8,6 +8,7 @@
 #include "ViewManager.h" /* AppView, ViewArgs */
 
 class ViewController;  /* forward decl - owned controller (ViewController.h) */
+class IModelProvider;  /* forward decl - injected model mediator */
 
 /* ========================================================================= */
 /* ================================ BaseView =============================== */
@@ -22,9 +23,11 @@ class ViewController;  /* forward decl - owned controller (ViewController.h) */
 
      2. Controller ownership (MVC): every view owns a ViewController from
         construction onward. BaseView installs a default base controller in its
-        constructor; views with richer behaviour call SetController() to swap in
-        a concrete controller once their sub-widgets exist. The view deletes
-        whichever controller it holds in its destructor.
+        constructor; ViewFactory-driven views override CreateViewController()
+        and FinishInit(pModels) swaps in the concrete controller after the
+        sub-widgets exist, threading the model provider straight through to the
+        controller (the view never stores it). The view deletes whichever
+        controller it holds in its destructor.
 
    BaseView deliberately does NOT expose a typed GetController() accessor.
    Views that own a concrete controller derive from TypedView<TController>
@@ -82,12 +85,24 @@ public:
 	   hiding this view so a standalone view still behaves sensibly. */
 	void Dismiss();
 
+	/* Called once by ViewFactory after the concrete view is fully constructed.
+	   Invokes CreateViewController(pModels) (virtual) and Init() on the result.
+	   pModels is threaded through to the controller; the view does not keep it.
+	   Virtual so a view that needs the provider to build model-backed
+	   sub-widgets (e.g. CatalogView) can override, create them, and then call
+	   BaseView::FinishInit(pModels) to wire up the controller. */
+	virtual void FinishInit(IModelProvider* pModels);
+
 protected:
 	/* The always-present base controller (never NULL after construction).
 	   Returns the base interface so it is safe even before a concrete
 	   controller is installed; views needing the concrete type use the typed
 	   GetController() supplied by TypedView (valid only after SetController). */
 	ViewController* Controller() const { return m_pController; }
+
+	/* Factory method: override in concrete views to return the typed
+	   controller, wired to pModels. Default returns a base ViewController. */
+	virtual ViewController* CreateViewController(IModelProvider* pModels);
 
 	ViewController* m_pController; /* owned; deleted in the destructor */
 	OnDismissCb     m_fnOnDismiss; /* installed by the controller        */

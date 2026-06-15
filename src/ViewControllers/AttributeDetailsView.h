@@ -35,7 +35,7 @@ class AttributeDetailsView : public TypedView<AttributeDetailsViewController>
 public:
 	using Base = TypedView<AttributeDetailsViewController>;
 
-	AttributeDetailsView(wxWindow* pParent, IModelProvider* pModels, PAttr pAttr = NULL);
+	AttributeDetailsView(wxWindow* pParent, PAttr pAttr = NULL);
 
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
@@ -45,6 +45,9 @@ public:
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 
 	void Rebuild();
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void UpdateJson();

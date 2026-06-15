@@ -35,7 +35,7 @@ public:
 	    uses this for chrome that lives outside the view, like the status bar. */
 	using OnFileSelectedCb = std::function<void(PFile)>;
 
-	explicit CatalogView(wxWindow* pParent, IModelProvider* pModels);
+	explicit CatalogView(wxWindow* pParent);
 
 	FilesPanel*    GetFilesPanel()    const { return m_pFilesPanel; }
 	FileInfoPanel* GetFileInfoPanel() const { return m_pFileInfoPanel; }
@@ -66,6 +66,13 @@ public:
 	/** Invoke the registered selection-changed handler (no-op if none set).
 	    Called by CatalogViewController when the catalog selection changes. */
 	void NotifyFileSelected(PFile pFile);
+
+protected:
+	/* Builds the model-backed sub-panels with pModels, then defers to
+	   BaseView::FinishInit to create and initialise the controller. */
+	void FinishInit(IModelProvider* pModels) override;
+
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	FilesPanel*      m_pFilesPanel;

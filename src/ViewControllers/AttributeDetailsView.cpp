@@ -14,7 +14,7 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pModels, PAttr pAttr)
+AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 	: Base(pParent, AppView::AttributeDetails),
 	  m_pAttr(pAttr),
 	  m_pNameLabel(NULL),
@@ -73,11 +73,11 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, IModelProvider* pM
 	m_pOkBtn->Bind(wxEVT_BUTTON, &AttributeDetailsView::OnOkClicked, this);
 
 	Rebuild();
+}
 
-	AttributeDetailsViewController* const pController =
-		new AttributeDetailsViewController(this, pModels);
-	SetController(pController);
-	pController->Init();
+ViewController* AttributeDetailsView::CreateViewController(IModelProvider* pModels)
+{
+	return new AttributeDetailsViewController(this, pModels);
 }
 
 void AttributeDetailsView::Activate(const ViewArgs* pArgs)

@@ -71,7 +71,7 @@ public:
 	using BoolCb   = std::function<void(bool /*ascending*/)>;
 	using RowCb    = std::function<void(int /*rowIndex*/)>;
 
-	explicit LibraryView(wxWindow* pParent, IModelProvider* pModels);
+	explicit LibraryView(wxWindow* pParent);
 
 	/* Shown via ViewManager. Asks the controller to refresh from the model so
 	   the list reflects any catalog changes made while the view was hidden. */
@@ -98,6 +98,9 @@ public:
 	void SetOnViewDetails(RowCb fn)      { m_fnOnViewDetails = std::move(fn); }
 	void SetOnEdit(RowCb fn)             { m_fnOnEdit        = std::move(fn); }
 	void SetOnDelete(RowCb fn)           { m_fnOnDelete      = std::move(fn); }
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void BuildToolbar(wxSizer* pRoot);

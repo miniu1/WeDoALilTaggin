@@ -26,7 +26,7 @@ class FileInfoPanel : public TypedView<FileInfoPanelController>
 public:
 	using Base = TypedView<FileInfoPanelController>;
 
-	FileInfoPanel(wxWindow* pParent, IModelProvider* pModels);
+	explicit FileInfoPanel(wxWindow* pParent);
 	virtual ~FileInfoPanel();
 
 	void PaintEvent(wxPaintEvent& event);
@@ -44,6 +44,14 @@ public:
 
 	void SetSelectedFile(PFile pFile);
 	PFile GetSelectedFile() const { return m_pSelectedFile; }
+
+	/* Builds the child panels, threads pModels into each via their own
+	   FinishInit, then defers to BaseView::FinishInit to create and initialise
+	   this panel's controller. Driven by CatalogView after construction. */
+	void FinishInit(IModelProvider* pModels) override;
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	wxStaticText* m_pText;

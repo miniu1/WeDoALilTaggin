@@ -40,19 +40,27 @@ private:
 
 } /* anonymous namespace */
 
-CatalogView::CatalogView(wxWindow* pParent, IModelProvider* pModels)
+CatalogView::CatalogView(wxWindow* pParent)
 	: Base(pParent, AppView::Catalog),
 	  m_pFilesPanel(NULL),
 	  m_pFileInfoPanel(NULL)
 {
 	/* Match the child panels' background so the padding around the divider
-	   line does not show the default (gray) panel background as a band. */
+	   line does not show the default (gray) panel background as a band. The
+	   model-backed sub-panels are built in FinishInit, once the provider is
+	   available. */
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void CatalogView::FinishInit(IModelProvider* pModels)
+{
 	/* Build the sub-panels. They no longer know about one another; the
-	   controller (installed below) mediates selection between them. */
-	m_pFilesPanel    = new FilesPanel(this, pModels);
-	m_pFileInfoPanel = new FileInfoPanel(this, pModels);
+	   controller (installed by the base FinishInit below) mediates selection
+	   between them. This must happen before BaseView::FinishInit, whose
+	   Controller()->Init() reaches into the panels via
+	   GetFilesPanel()/GetFileInfoPanel(). */
+	m_pFilesPanel    = new FilesPanel(this);
+	m_pFileInfoPanel = new FileInfoPanel(this);
 
 	/* Content row: files panel, rainbow divider, file info panel. */
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
@@ -66,11 +74,17 @@ CatalogView::CatalogView(wxWindow* pParent, IModelProvider* pModels)
 	m_pFilesPanel->SetDropTarget(new CatalogDropTarget(this));
 	m_pFileInfoPanel->SetDropTarget(new CatalogDropTarget(this));
 
-	/* Controller mediates FilesPanel -> FileInfoPanel selection updates.
-	   BaseView takes ownership; Init() runs now that the sub-panels exist. */
-	CatalogViewController* const pController = new CatalogViewController(this, pModels);
-	SetController(pController);
-	pController->Init();
+	/* Thread the provider into each sub-panel the same way the factory does
+	   for top-level views: through FinishInit, not their constructors. */
+	m_pFilesPanel->FinishInit(pModels);
+	m_pFileInfoPanel->FinishInit(pModels);
+
+	BaseView::FinishInit(pModels);
+}
+
+ViewController* CatalogView::CreateViewController(IModelProvider* pModels)
+{
+	return new CatalogViewController(this, pModels);
 }
 
 void CatalogView::AddFileFromPath(const wxString& sPath)

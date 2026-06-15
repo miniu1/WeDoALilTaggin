@@ -7,8 +7,8 @@
 #include "Localization.h"
 #include "Tag.h"
 
-FileInfoPanelController::FileInfoPanelController(FileInfoPanel* pPanel)
-	: Base(pPanel)
+FileInfoPanelController::FileInfoPanelController(FileInfoPanel* pPanel, IModelProvider* pModels)
+	: Base(pPanel, pModels)
 {
 }
 

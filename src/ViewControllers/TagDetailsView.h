@@ -32,7 +32,7 @@ public:
 	using OnModifyRequestedCb = std::function<void(PTag)>;
 	using OnDeleteRequestedCb = std::function<void(PTag)>;
 
-	TagDetailsView(wxWindow* pParent, IModelProvider* pModels, PTag pTag = NULL);
+	TagDetailsView(wxWindow* pParent, PTag pTag = NULL);
 
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
@@ -44,6 +44,9 @@ public:
 
 	void SetOnModifyRequested(OnModifyRequestedCb fn) { m_fnOnModify = std::move(fn); }
 	void SetOnDeleteRequested(OnDeleteRequestedCb fn) { m_fnOnDelete = std::move(fn); }
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void UpdateTagLabel();

@@ -47,10 +47,10 @@ END_EVENT_TABLE()
 FileEntitiesPanel::FileEntitiesPanel() : Base(NULL)
 {
 	/* wxWidgets dynamic-class default only; real instances use
-	   FileEntitiesPanel(parent, pModels). */
+	   FileEntitiesPanel(parent) + FinishInit(pModels). */
 }
 
-FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent, IModelProvider* pModels) : Base(pParent)
+FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY,
@@ -74,10 +74,20 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent, IModelProvider* pModels)
 
 	/* Delete key on the list removes the highlighted entity from the file. */
 	m_pEntitiesList->Bind(wxEVT_KEY_DOWN, &FileEntitiesPanel::OnEntityListKeyDown, this);
+}
 
-	/* Controller owns this panel's behaviour; install it before refreshing
-	   autocomplete, whose options are sourced from the controller. */
-	SetController(new FileEntitiesPanelController(this, pModels));
+ViewController* FileEntitiesPanel::CreateViewController(IModelProvider* pModels)
+{
+	/* Controller owns this panel's behaviour; BaseView deletes it with the
+	   panel. */
+	return new FileEntitiesPanelController(this, pModels);
+}
+
+void FileEntitiesPanel::FinishInit(IModelProvider* pModels)
+{
+	/* Create + initialise the controller, then seed the autocomplete (whose
+	   options are sourced from the controller). */
+	BaseView::FinishInit(pModels);
 	RefreshEntityInputAutocomplete();
 
 	Layout();

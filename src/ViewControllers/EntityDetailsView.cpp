@@ -33,7 +33,7 @@ wxString EntityTitleLabel(PEntity pEntity)
 
 } /* anonymous namespace */
 
-EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels, PEntity pEntity)
+EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	: Base(pParent, AppView::EntityDetails),
 	  m_pEntity(pEntity),
 	  m_pScroll(NULL),
@@ -113,11 +113,11 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, IModelProvider* pModels,
 	m_pOkBtn->Bind(wxEVT_BUTTON, &EntityDetailsView::OnOkClicked, this);
 
 	Rebuild();
+}
 
-	EntityDetailsViewController* const pController =
-		new EntityDetailsViewController(this, pModels);
-	SetController(pController);
-	pController->Init();
+ViewController* EntityDetailsView::CreateViewController(IModelProvider* pModels)
+{
+	return new EntityDetailsViewController(this, pModels);
 }
 
 void EntityDetailsView::Activate(const ViewArgs* pArgs)

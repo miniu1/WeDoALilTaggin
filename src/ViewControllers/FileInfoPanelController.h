@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 class FileInfoPanel;
+class IModelProvider;
 
 /* ========================================================================= */
 /* ======================== FileInfoPanelController ======================== */
@@ -19,7 +20,7 @@ class FileInfoPanelController : public TypedController<FileInfoPanel>
 public:
 	using Base = TypedController<FileInfoPanel>;
 
-	explicit FileInfoPanelController(FileInfoPanel* pPanel);
+	explicit FileInfoPanelController(FileInfoPanel* pPanel, IModelProvider* pModels = nullptr);
 
 	/* Prompt for a tag name, add it to the currently selected file, and
 	   refresh the panel. No-op when no file is selected or the prompt is

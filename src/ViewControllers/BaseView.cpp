@@ -59,3 +59,14 @@ void BaseView::Dismiss()
 		Deactivate();
 	}
 }
+
+ViewController* BaseView::CreateViewController(IModelProvider* pModels)
+{
+	return new ViewController(this, pModels);
+}
+
+void BaseView::FinishInit(IModelProvider* pModels)
+{
+	SetController(CreateViewController(pModels));
+	Controller()->Init();
+}

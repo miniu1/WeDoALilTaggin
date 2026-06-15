@@ -15,7 +15,7 @@
 #include <wx/stattext.h>
 #include <wx/wx.h>
 
-LibraryView::LibraryView(wxWindow* pParent, IModelProvider* pModels)
+LibraryView::LibraryView(wxWindow* pParent)
 	: Base(pParent, AppView::Library),
 	  m_pKindChoice(NULL),
 	  m_pSortChoice(NULL),
@@ -79,10 +79,11 @@ LibraryView::LibraryView(wxWindow* pParent, IModelProvider* pModels)
 
 	SetSizer(pRoot);
 	Layout();
+}
 
-	LibraryViewController* const pController = new LibraryViewController(this, pModels);
-	SetController(pController);
-	pController->Init();
+ViewController* LibraryView::CreateViewController(IModelProvider* pModels)
+{
+	return new LibraryViewController(this, pModels);
 }
 
 void LibraryView::BuildToolbar(wxSizer* pRoot)

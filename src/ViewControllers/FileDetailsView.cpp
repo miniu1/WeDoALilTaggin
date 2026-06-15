@@ -16,7 +16,7 @@
 #include <wx/textctrl.h>
 #include <wx/wx.h>
 
-FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFile pFile)
+FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
 	  m_pImage(NULL),
@@ -112,11 +112,11 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFi
 	m_pOkBtn->Bind(wxEVT_BUTTON, &FileDetailsView::OnOkClicked, this);
 
 	Rebuild();
+}
 
-	FileDetailsViewController* const pController =
-		new FileDetailsViewController(this, pModels);
-	SetController(pController);
-	pController->Init();
+ViewController* FileDetailsView::CreateViewController(IModelProvider* pModels)
+{
+	return new FileDetailsViewController(this, pModels);
 }
 
 void FileDetailsView::Activate(const ViewArgs* pArgs)

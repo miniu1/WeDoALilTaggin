@@ -31,7 +31,7 @@ class FileDetailsView : public TypedView<FileDetailsViewController>
 public:
 	using Base = TypedView<FileDetailsViewController>;
 
-	FileDetailsView(wxWindow* pParent, IModelProvider* pModels, PFile pFile = NULL);
+	FileDetailsView(wxWindow* pParent, PFile pFile = NULL);
 
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
 
@@ -41,6 +41,9 @@ public:
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 
 	void Rebuild();
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	void UpdateJson();

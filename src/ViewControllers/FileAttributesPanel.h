@@ -20,7 +20,7 @@ class FileAttributesPanel : public TypedView<FileAttributesPanelController>
 public:
 	using Base = TypedView<FileAttributesPanelController>;
 
-	FileAttributesPanel(wxWindow* pParent, IModelProvider* pModels);
+	explicit FileAttributesPanel(wxWindow* pParent);
 
 	void OnSize(wxSizeEvent& rEvent);
 
@@ -39,6 +39,14 @@ public:
 	/* Clear the quick-input text field (used by the controller after it has
 	   consumed the typed value). */
 	void ClearQuickInput();
+
+	/* The provider is supplied through FinishInit (see BaseView), not the
+	   constructor; it is threaded straight into the controller. The parent
+	   (FileInfoPanel) drives this after construction. */
+	void FinishInit(IModelProvider* pModels) override;
+
+protected:
+	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
 	/* Rebuild the quick-input autocomplete list (options sourced from the

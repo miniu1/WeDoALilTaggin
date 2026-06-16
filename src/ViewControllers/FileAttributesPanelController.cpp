@@ -2,6 +2,7 @@
 
 #include <wx/wx.h>
 
+#include <set>
 #include <vector>
 
 #include "Attribute.h"
@@ -12,6 +13,35 @@
 #include "Tag.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
+
+namespace {
+
+/* Split "name:value" on the first colon; trims whitespace around both parts. */
+static void ParseAttrNameValue(
+	const wxString& sInput,
+	wxString&       rName,
+	wxString&       rValue)
+{
+	rName = sInput;
+	rValue.Clear();
+
+	const int nColon = sInput.Find(':');
+	if (wxNOT_FOUND == nColon)
+	{
+		rName.Trim(true);
+		rName.Trim(false);
+		return;
+	}
+
+	rName = sInput.Left(nColon);
+	rValue = sInput.Mid(nColon + 1);
+	rName.Trim(true);
+	rName.Trim(false);
+	rValue.Trim(true);
+	rValue.Trim(false);
+}
+
+} /* anonymous namespace */
 
 FileAttributesPanelController::FileAttributesPanelController(
 	FileAttributesPanel* pPanel,
@@ -30,7 +60,7 @@ void FileAttributesPanelController::HandleAddAttrViaForm()
 	AddAttributeViaForm(wxEmptyString);
 }
 
-void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttrName)
+void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttrInput)
 {
 	FileAttributesPanel* const pPanel = GetView();
 	if (NULL == pPanel)
@@ -38,7 +68,7 @@ void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttr
 		return;
 	}
 
-	wxString sTrimmed = sAttrName;
+	wxString sTrimmed = sAttrInput;
 	sTrimmed.Trim(true);
 	sTrimmed.Trim(false);
 	if (sTrimmed.IsEmpty())
@@ -53,16 +83,19 @@ void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttr
 
 	pPanel->ClearQuickInput();
 
-	/* Existing attribute -> attach directly; otherwise pop the creation form
-	   prefilled so the user can define its values. */
-	PAttr pExisting = GetAttribute(sTrimmed.ToStdString());
+	/* Exact full "name : value" match -> attach that specific attribute;
+	   otherwise open the creation form prefilled from a "name:value" parse. */
+	PAttr pExisting = ResolveAttributeByDisplay(sTrimmed);
 	if (NULL != pExisting)
 	{
 		AddExistingAttributeToFile(pExisting);
 	}
 	else
 	{
-		AddAttributeViaForm(sTrimmed);
+		wxString sName;
+		wxString sValue;
+		ParseAttrNameValue(sTrimmed, sName, sValue);
+		AddAttributeViaForm(sName, sValue);
 	}
 }
 
@@ -82,7 +115,9 @@ void FileAttributesPanelController::AddExistingAttributeToFile(PAttr pAttr)
 	pPanel->PopulateAttributes(pFile);
 }
 
-void FileAttributesPanelController::AddAttributeViaForm(const wxString& sPrefillName)
+void FileAttributesPanelController::AddAttributeViaForm(
+	const wxString& sPrefillName,
+	const wxString& sPrefillValue)
 {
 	FileAttributesPanel* const pPanel = GetView();
 	if (NULL == pPanel)
@@ -99,6 +134,10 @@ void FileAttributesPanelController::AddAttributeViaForm(const wxString& sPrefill
 	if (!sPrefillName.IsEmpty())
 	{
 		pAttrForm->SetInputAttrName(sPrefillName);
+	}
+	if (!sPrefillValue.IsEmpty())
+	{
+		pAttrForm->SetInputAttrValue(sPrefillValue);
 	}
 
 	if (pAttrForm->ShowModal() == wxID_OK)
@@ -163,17 +202,58 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 	pPanel->PopulateAttributes(pFile);
 }
 
-wxArrayString FileAttributesPanelController::BuildAttrAutocompleteOptions() const
+wxString FileAttributesPanelController::FormatAttrDisplay(PAttr pAttr)
 {
-	wxArrayString options;
+	if (NULL == pAttr || NULL == pAttr->getName())
+	{
+		return wxEmptyString;
+	}
+
+	wxString sDisplay = pAttr->getName()->getName() + " : ";
+	const std::vector<PTag>& vals = pAttr->getVals();
+	for (size_t i = 0; i < vals.size(); i++)
+	{
+		if (NULL != vals.at(i))
+		{
+			sDisplay += vals.at(i)->getName();
+		}
+		if (i + 1 < vals.size())
+		{
+			sDisplay += ", ";
+		}
+	}
+	return sDisplay;
+}
+
+PAttr FileAttributesPanelController::ResolveAttributeByDisplay(
+	const wxString& sDisplay) const
+{
 	const std::vector<PAttr>& rAttrs = Models()->Files().AllAttributes();
 	for (size_t i = 0; i < rAttrs.size(); i++)
 	{
 		const PAttr pAttr = rAttrs.at(i);
-		if (NULL != pAttr && NULL != pAttr->getName())
+		if (NULL != pAttr && FormatAttrDisplay(pAttr) == sDisplay)
 		{
-			options.Add(pAttr->getName()->getName());
+			return pAttr;
 		}
 	}
+	return NULL;
+}
+
+wxArrayString FileAttributesPanelController::BuildAttrAutocompleteOptions() const
+{
+	wxArrayString options;
+	std::set<wxString> seen;
+
+	const std::vector<PAttr>& rAttrs = Models()->Files().AllAttributes();
+	for (size_t i = 0; i < rAttrs.size(); i++)
+	{
+		const wxString sDisplay = FormatAttrDisplay(rAttrs.at(i));
+		if (!sDisplay.IsEmpty() && seen.insert(sDisplay).second)
+		{
+			options.Add(sDisplay);
+		}
+	}
+	options.Sort();
 	return options;
 }

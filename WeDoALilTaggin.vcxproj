@@ -238,7 +238,9 @@
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
-xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
+xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
+if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -260,7 +262,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
-xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
+xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
+if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -278,7 +282,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
-xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
+xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
+if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -300,7 +306,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
-xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"</Command>
+xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
+if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

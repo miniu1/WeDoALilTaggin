@@ -89,3 +89,11 @@ void AttributeCreationForm::SetInputAttrName(const wxString& sName)
 		m_pAttrNameInput->SetValue(sName);
 	}
 }
+
+void AttributeCreationForm::SetInputAttrValue(const wxString& sValue)
+{
+	if (NULL != m_pAttrValuesInput)
+	{
+		m_pAttrValuesInput->SetText(sValue);
+	}
+}

@@ -39,16 +39,25 @@ public:
 	   removal in the history manager. */
 	void HandleDeleteAttribute(int nSelection);
 
-	/* Catalog-wide attribute names for the quick-input autocomplete. */
+	/* Catalog-wide attributes for the quick-input autocomplete (full
+	   "name : value" display strings). */
 	wxArrayString BuildAttrAutocompleteOptions() const;
 
+	/* Canonical display string for an attribute (matches the list box). */
+	static wxString FormatAttrDisplay(PAttr pAttr);
+
 private:
+	/* Resolve a catalog attribute from its full display string, or NULL. */
+	PAttr ResolveAttributeByDisplay(const wxString& sDisplay) const;
+
 	/* Attach an already-existing attribute to the selected file and persist. */
 	void AddExistingAttributeToFile(PAttr pAttr);
 
-	/* Pop the AttributeCreationForm (optionally prefilling sPrefillName),
+	/* Pop the AttributeCreationForm (optionally prefilling name and/or value),
 	   build the attribute, attach it to the file, and persist. */
-	void AddAttributeViaForm(const wxString& sPrefillName);
+	void AddAttributeViaForm(
+		const wxString& sPrefillName,
+		const wxString& sPrefillValue = wxEmptyString);
 };
 
 #endif

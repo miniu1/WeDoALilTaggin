@@ -2,6 +2,7 @@
 
 #include <wx/wx.h>
 #include <wx/statline.h>
+#include <wx/bmpbuttn.h>
 
 #include <vector>
 
@@ -14,6 +15,7 @@
 BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
 	EVT_SIZE(FileAttributesPanel::OnSize)
 	EVT_TEXT_ENTER(GUI_ID_FILE_ATTRS_QUICK_INPUT, FileAttributesPanel::OnAttrQuickInputEnter)
+	EVT_BUTTON(GUI_ADD_ATTR_BUTTON_ID, FileAttributesPanel::OnAddAttrBtnClick)
 END_EVENT_TABLE()
 
 FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
@@ -32,10 +34,33 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_PROCESS_ENTER);
-	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, 3);
 	m_pSizer->Add(m_pAttrsList, 1, wxGROW);
-	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
-	m_pSizer->Add(m_pAttrInput, 0, wxGROW | wxLEFT | wxRIGHT | wxBOTTOM);
+	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxALL, 3);
+	m_pSizer->Add(m_pAttrInput, 0, wxGROW | wxBOTTOM, 3);
+	wxButton* pAddAttrBtn;
+	wxImage addImage(wxT("icons/add.png"), wxBITMAP_TYPE_PNG);
+	if (addImage.IsOk())
+	{
+		const int nIcon = 16;
+		addImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
+		pAddAttrBtn = new wxBitmapButton(
+			this, GUI_ADD_ATTR_BUTTON_ID, wxBitmap(addImage),
+			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+	}
+	else
+	{
+		pAddAttrBtn = new wxButton(
+			this,
+			GUI_ADD_ATTR_BUTTON_ID,
+			wxT("+"),
+			wxDefaultPosition,
+			wxDefaultSize,
+			wxBU_EXACTFIT);
+	}
+	pAddAttrBtn->SetToolTip(
+		Localization::instance().GetString(STRING_ID::STR_ATTR_ADD_TOOLTIP));
+	m_pSizer->Add(pAddAttrBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted attribute from the file. */
@@ -98,6 +123,16 @@ void FileAttributesPanel::OnAttrQuickInputEnter(wxCommandEvent& rEvent)
 	}
 }
 
+void FileAttributesPanel::OnAddAttrBtnClick(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	FileAttributesPanelController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->HandleAddAttrViaForm();
+	}
+}
+
 void FileAttributesPanel::OnAttrListKeyDown(wxKeyEvent& rEvent)
 {
 	// TODO: should the view be checking the key code? should it just simply pass to controller and let it check?
@@ -128,21 +163,14 @@ void FileAttributesPanel::PopulateAttributes(PFile pFile)
 
 	wxArrayString attrsArray;
 	const std::vector<PAttr> attrs = pFile->getAttributes();
-	wxString attrStr;
-	PAttr attr;
 	for (int i = 0; i < (int)attrs.size(); i++)
 	{
-		attr = attrs.at(i);
-		attrStr = attr->getName()->getName() + " : ";
-		for (int q = 0; q < (int)attr->getVals().size(); q++)
+		const wxString attrStr =
+			FileAttributesPanelController::FormatAttrDisplay(attrs.at(i));
+		if (!attrStr.IsEmpty())
 		{
-			attrStr += attr->getVals().at(q)->getName();
-			if (q != ((int)attr->getVals().size() - 1))
-			{
-				attrStr += ", ";
-			}
+			attrsArray.Add(attrStr);
 		}
-		attrsArray.Add(attrStr);
 	}
 
 	if (!attrsArray.IsEmpty())

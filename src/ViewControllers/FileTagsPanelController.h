@@ -31,6 +31,11 @@ public:
 	   tag(s) to the selected file. */
 	void HandleAddTagViaForm();
 
+	/* CLIP-interrogate button: run the CLIP interrogator on the selected
+	   file's image and attach every suggested tag the file does not already
+	   carry. */
+	void HandleInterrogate();
+
 	/* Enter in the quick-input field: validate sTagValue, reject a value
 	   already on the file, then create/register the tag and attach it. */
 	void HandleQuickInputSubmit(const wxString& sTagValue);

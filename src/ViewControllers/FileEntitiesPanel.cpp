@@ -1,6 +1,7 @@
 #include "FileEntitiesPanel.h"
 
 #include <wx/wx.h>
+#include <wx/bmpbuttn.h>
 #include <wx/statline.h>
 
 #include <vector>
@@ -42,6 +43,7 @@ IMPLEMENT_DYNAMIC_CLASS(FileEntitiesPanel, wxPanel);
 BEGIN_EVENT_TABLE(FileEntitiesPanel, wxPanel)
 	EVT_SIZE(FileEntitiesPanel::OnSize)
 	EVT_TEXT_ENTER(GUI_ID_FILE_ENTITIES_QUICK_INPUT, FileEntitiesPanel::OnEntityQuickInputEnter)
+	EVT_BUTTON(GUI_ADD_ENTITY_BUTTON_ID, FileEntitiesPanel::OnAddEntityBtnClick)
 END_EVENT_TABLE()
 
 FileEntitiesPanel::FileEntitiesPanel() : Base(NULL)
@@ -66,10 +68,33 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_PROCESS_ENTER);
-	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, 3);
 	m_pSizer->Add(m_pEntitiesList, 1, wxGROW);
 	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
-	m_pSizer->Add(m_pEntityInput, 0, wxGROW | wxLEFT | wxRIGHT | wxBOTTOM);
+	m_pSizer->Add(m_pEntityInput, 0, wxGROW | wxBOTTOM, 3);
+	wxButton* pAddEntityBtn;
+	wxImage addImage(wxT("icons/add.png"), wxBITMAP_TYPE_PNG);
+	if (addImage.IsOk())
+	{
+		const int nIcon = 16;
+		addImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
+		pAddEntityBtn = new wxBitmapButton(
+			this, GUI_ADD_ENTITY_BUTTON_ID, wxBitmap(addImage),
+			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+	}
+	else
+	{
+		pAddEntityBtn = new wxButton(
+			this,
+			GUI_ADD_ENTITY_BUTTON_ID,
+			wxT("+"),
+			wxDefaultPosition,
+			wxDefaultSize,
+			wxBU_EXACTFIT);
+	}
+	pAddEntityBtn->SetToolTip(
+		Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
+	m_pSizer->Add(pAddEntityBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted entity from the file. */
@@ -106,19 +131,7 @@ void FileEntitiesPanel::RefreshEntityInputAutocomplete()
 	{
 		return;
 	}
-	/* The controller owns the catalog lookup; the view turns those entities
-	   into display strings for its own autocomplete list. */
-	wxArrayString options;
-	const std::vector<PEntity>& rEntities = pController->GetAllEntities();
-	for (size_t i = 0; i < rEntities.size(); i++)
-	{
-		const wxString sName = EntityDisplayName(rEntities.at(i));
-		if (!sName.IsEmpty())
-		{
-			options.Add(sName);
-		}
-	}
-	m_pEntityInput->AutoComplete(options);
+	m_pEntityInput->AutoComplete(pController->BuildEntityAutocompleteOptions());
 }
 
 void FileEntitiesPanel::ClearQuickInput()
@@ -146,6 +159,16 @@ void FileEntitiesPanel::OnEntityQuickInputEnter(wxCommandEvent& rEvent)
 	if (NULL != pController)
 	{
 		pController->HandleQuickInputSubmit(m_pEntityInput->GetValue());
+	}
+}
+
+void FileEntitiesPanel::OnAddEntityBtnClick(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	FileEntitiesPanelController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->HandleAddEntityViaDialog();
 	}
 }
 
@@ -186,9 +209,6 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 	wxTextCtrl* pEntityNameInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY);
 	wxArrayString options;
 	const std::vector<PEntity> pFileEntities = m_pSelectedFile->getEntities();
-	options.Add("test1");
-	options.Add("test2");
-	options.Add("test3");
 	for (int i = 0; i < (int)pFileEntities.size(); i++)
 	{
 		const wxString sName = EntityDisplayName(pFileEntities.at(i));

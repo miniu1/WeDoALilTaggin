@@ -31,6 +31,9 @@ public:
 	   exists in the system, otherwise pop the entity creation dialog. */
 	void OnEntityQuickInputEnter(wxCommandEvent& rEvent);
 
+	/* "+" button: open the entity creation dialog (no prefill). */
+	void OnAddEntityBtnClick(wxCommandEvent& rEvent);
+
 	/* Delete key on the entity list removes the highlighted entity from the
 	   file. */
 	void OnEntityListKeyDown(wxKeyEvent& rEvent);

@@ -2,6 +2,7 @@
 
 #include <wx/wx.h>
 
+#include <set>
 #include <vector>
 
 #include "Attribute.h"
@@ -30,7 +31,7 @@ void FileEntitiesPanelController::HandleAddEntityViaDialog()
 	pPanel->ShowEntityCreationDialog(wxEmptyString);
 }
 
-void FileEntitiesPanelController::HandleQuickInputSubmit(const wxString& sEntityName)
+void FileEntitiesPanelController::HandleQuickInputSubmit(const wxString& sEntityInput)
 {
 	FileEntitiesPanel* const pPanel = GetView();
 	if (NULL == pPanel)
@@ -38,7 +39,7 @@ void FileEntitiesPanelController::HandleQuickInputSubmit(const wxString& sEntity
 		return;
 	}
 
-	wxString sTrimmed = sEntityName;
+	wxString sTrimmed = sEntityInput;
 	sTrimmed.Trim(true);
 	sTrimmed.Trim(false);
 	if (sTrimmed.IsEmpty())
@@ -53,9 +54,9 @@ void FileEntitiesPanelController::HandleQuickInputSubmit(const wxString& sEntity
 
 	pPanel->ClearQuickInput();
 
-	/* Existing entity -> attach directly; otherwise pop the creation dialog
-	   prefilled so the user can define its tags and attributes. */
-	PEntity pExisting = GetEntity(sTrimmed.ToStdString());
+	/* Exact descriptor match -> attach that specific entity; otherwise open
+	   the creation dialog prefilled with the typed text. */
+	PEntity pExisting = ResolveEntityByDisplay(sTrimmed);
 	if (NULL != pExisting)
 	{
 		AddExistingEntityToFile(pExisting);
@@ -155,4 +156,54 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 const std::vector<PEntity>& FileEntitiesPanelController::GetAllEntities() const
 {
 	return Models()->Files().AllEntities();
+}
+
+wxString FileEntitiesPanelController::FormatEntityDisplay(PEntity pEntity)
+{
+	if (NULL == pEntity)
+	{
+		return wxEmptyString;
+	}
+
+	const std::string sName = pEntity->GetName();
+	if (sName.empty())
+	{
+		return wxEmptyString;
+	}
+
+	const size_t nTags = pEntity->GetTags().size();
+	return wxString::Format(wxT("%s - %zu tags"), wxString(sName), nTags);
+}
+
+PEntity FileEntitiesPanelController::ResolveEntityByDisplay(
+	const wxString& sDisplay) const
+{
+	const std::vector<PEntity>& rEntities = Models()->Files().AllEntities();
+	for (size_t i = 0; i < rEntities.size(); i++)
+	{
+		const PEntity pEntity = rEntities.at(i);
+		if (NULL != pEntity && FormatEntityDisplay(pEntity) == sDisplay)
+		{
+			return pEntity;
+		}
+	}
+	return NULL;
+}
+
+wxArrayString FileEntitiesPanelController::BuildEntityAutocompleteOptions() const
+{
+	wxArrayString options;
+	std::set<wxString> seen;
+
+	const std::vector<PEntity>& rEntities = Models()->Files().AllEntities();
+	for (size_t i = 0; i < rEntities.size(); i++)
+	{
+		const wxString sDisplay = FormatEntityDisplay(rEntities.at(i));
+		if (!sDisplay.IsEmpty() && seen.insert(sDisplay).second)
+		{
+			options.Add(sDisplay);
+		}
+	}
+	options.Sort();
+	return options;
 }

@@ -5,6 +5,7 @@
 #include "Entity.h" /* PEntity */
 
 #include <wx/string.h>
+#include <wx/arrstr.h>
 
 #include <vector>
 
@@ -32,12 +33,18 @@ public:
 	/* "Add Entity" button: pop the creation dialog (no prefill). */
 	void HandleAddEntityViaDialog();
 
-	/* Enter in the quick-input field: attach the named entity when it already
-	   exists, otherwise pop the creation dialog prefilled with the name. */
-	void HandleQuickInputSubmit(const wxString& sEntityName);
+	/* Enter in the quick-input field: attach when the input exactly matches a
+	   catalog descriptor, otherwise pop the creation dialog prefilled. */
+	void HandleQuickInputSubmit(const wxString& sEntityInput);
 
-	/* All entities currently known to the catalog (TagManager). The view uses
-	   these to build its own quick-input autocomplete list. */
+	/* Catalog-wide entities for the quick-input autocomplete (disambiguating
+	   display descriptors). */
+	wxArrayString BuildEntityAutocompleteOptions() const;
+
+	/* Canonical descriptor for an entity in autocomplete / resolution. */
+	static wxString FormatEntityDisplay(PEntity pEntity);
+
+	/* All entities currently known to the catalog (TagManager). */
 	const std::vector<PEntity>& GetAllEntities() const;
 
 	/* Build a new entity from the creation dialog's collected input (the
@@ -52,6 +59,9 @@ public:
 	void HandleDeleteEntity(int nSelection);
 
 private:
+	/* Resolve a catalog entity from its autocomplete descriptor, or NULL. */
+	PEntity ResolveEntityByDisplay(const wxString& sDisplay) const;
+
 	/* Attach an already-existing entity to the selected file and persist. */
 	void AddExistingEntityToFile(PEntity pEntity);
 };

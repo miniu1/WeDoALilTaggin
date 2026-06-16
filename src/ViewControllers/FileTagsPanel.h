@@ -30,6 +30,12 @@ public:
 
 	void OnTagQuickInputEnter(wxCommandEvent& rEvent);
 
+	/* "+" button: open the tag-creation form via the controller. */
+	void OnAddTagBtnClick(wxCommandEvent& rEvent);
+
+	/* CLIP-interrogate button: ask the controller to suggest + attach tags. */
+	void OnInterrogateBtnClick(wxCommandEvent& rEvent);
+
 	/* Delete key on the tag list removes the highlighted tag from the file. */
 	void OnTagListKeyDown(wxKeyEvent& rEvent);
 

@@ -36,6 +36,10 @@
   <string key="STR_FILE_ATTRS_PANEL_TITLE">Attributes</string>
   <string key="STR_FILE_ENTITIES_PANEL_TITLE">Entities</string>
   <string key="STR_FILE_INFO_ENTER_TAG_PROMPT">Enter tag</string>
+  <string key="STR_ATTR_ADD_TOOLTIP">Create a new attribute</string>
+  <string key="STR_ENTITY_ADD_TOOLTIP">Create a new entity</string>
+  <string key="STR_TAG_ADD_TOOLTIP">Create a new tag</string>
+  <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with CLIP interrogation</string>
   <string key="STR_FILE_TAGS_PANEL_TITLE">Tags</string>
   <string key="STR_FILTER_ICON_TOOLTIP">Filter</string>
   <string key="STR_KIND_ATTRIBUTE">Attribute</string>
@@ -91,6 +95,13 @@
   <string key="STR_SELECT_ATTR_TO_REMOVE">Select an attribute in the list to remove it.</string>
   <string key="STR_SELECT_ENTITY_TO_REMOVE">Select an entity in the list to remove it.</string>
   <string key="STR_SELECT_TAG_TO_REMOVE">Select a tag in the list to remove it.</string>
+  <string key="STR_TAG_CREATE_FAILED_FMT">Failed to create tag for value: %s</string>
+  <string key="STR_TAG_NO_SELECTED_FILE_ADD">There is no selected file - cannot add a tag to a non-existent file.</string>
+  <string key="STR_TAG_NO_SELECTED_FILE_INTERROGATE">There is no selected file - cannot interrogate a non-existent file.</string>
+  <string key="STR_TAG_NO_SELECTED_FILE_REMOVE">There is no selected file - cannot remove a tag.</string>
+  <string key="STR_TAG_SELECTION_OUT_OF_RANGE">Tag selection is out of range.</string>
+  <string key="STR_TAG_NULL_AT_INDEX">Tag is NULL at the selected index.</string>
+  <string key="STR_TAG_REMOVE_DB_FAILED">The tag was removed from the file in memory, but removing it from the database failed.</string>
   <string key="STR_SETTINGS_CATEGORY_LANGUAGE">Language</string>
   <string key="STR_SETTINGS_LANGUAGE_LABEL">Language:</string>
   <string key="STR_SETTINGS_RESTART_NOTE">Language changes take effect after you restart the application.</string>

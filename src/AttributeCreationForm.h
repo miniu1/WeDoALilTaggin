@@ -24,6 +24,9 @@ public:
 	   typed into a quick-input box before this form popped up). */
 	void     SetInputAttrName(const wxString& sName);
 
+	/* Prefill the values field (e.g. when the user typed "name:value"). */
+	void     SetInputAttrValue(const wxString& sValue);
+
 private:
 	wxTextCtrl* m_pAttrNameInput;
 	wxStyledTextCtrl* m_pAttrValuesInput;

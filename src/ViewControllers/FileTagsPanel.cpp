@@ -1,17 +1,46 @@
 #include "FileTagsPanel.h"
 
 #include <wx/wx.h>
+#include <wx/bmpbuttn.h>
 #include <wx/statline.h>
 
 #include "FileTagsPanelController.h"
 #include "Localization.h"
 #include "UiIds.h"
 
+namespace
+{
+/* Build a small, square icon button from a PNG in the icons/ folder. Falls
+   back to a compact text button (sFallbackLabel) when the image cannot be
+   loaded so the control is always usable. */
+wxButton* MakeIconButton(
+	wxWindow*       pParent,
+	wxWindowID      nId,
+	const wxString& sIconPath,
+	const wxString& sFallbackLabel)
+{
+	wxImage iconImage(sIconPath, wxBITMAP_TYPE_PNG);
+	if (iconImage.IsOk())
+	{
+		const int nIcon = 16;
+		iconImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
+		return new wxBitmapButton(
+			pParent, nId, wxBitmap(iconImage),
+			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+	}
+	return new wxButton(
+		pParent, nId, sFallbackLabel,
+		wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+}
+} // namespace
+
 IMPLEMENT_DYNAMIC_CLASS(FileTagsPanel, wxPanel);
 
 BEGIN_EVENT_TABLE(FileTagsPanel, wxPanel)
 	EVT_SIZE(FileTagsPanel::OnSize)
 	EVT_TEXT_ENTER(GUI_ID_FILE_TAGS_QUICK_INPUT, FileTagsPanel::OnTagQuickInputEnter)
+	EVT_BUTTON(GUI_ADD_TAG_BUTTON_ID, FileTagsPanel::OnAddTagBtnClick)
+	EVT_BUTTON(GUI_ID_INTERROGATE_BTN_PRESS, FileTagsPanel::OnInterrogateBtnClick)
 END_EVENT_TABLE()
 
 FileTagsPanel::FileTagsPanel() : Base(NULL)
@@ -36,10 +65,25 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_PROCESS_ENTER);
-	m_pSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
+	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, 3);
 	m_pSizer->Add(m_pTagsList, 1, wxGROW);
 	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
-	m_pSizer->Add(m_pTagInput, 0, wxGROW | wxLEFT | wxRIGHT | wxBOTTOM);
+	m_pSizer->Add(m_pTagInput, 0, wxGROW | wxBOTTOM, 3);
+
+	/* Action row: "+" (open the tag-creation form) sits next to a CLIP
+	   interrogate button (auto-suggest tags from the image). */
+	wxBoxSizer* const pBtnRow = new wxBoxSizer(wxHORIZONTAL);
+	wxButton* const pAddTagBtn = MakeIconButton(
+		this, GUI_ADD_TAG_BUTTON_ID, wxT("icons/add.png"), wxT("+"));
+	pAddTagBtn->SetToolTip(
+		Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP));
+	wxButton* const pInterrogateBtn = MakeIconButton(
+		this, GUI_ID_INTERROGATE_BTN_PRESS, wxT("icons/ai-technology.png"), wxT("AI"));
+	pInterrogateBtn->SetToolTip(
+		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP));
+	pBtnRow->Add(pAddTagBtn, 0, wxRIGHT, 3);
+	pBtnRow->Add(pInterrogateBtn, 0);
+	m_pSizer->Add(pBtnRow, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted tag from the file. */
@@ -99,6 +143,26 @@ void FileTagsPanel::OnTagQuickInputEnter(wxCommandEvent& rEvent)
 	if (NULL != pController)
 	{
 		pController->HandleQuickInputSubmit(m_pTagInput->GetValue());
+	}
+}
+
+void FileTagsPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	FileTagsPanelController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->HandleAddTagViaForm();
+	}
+}
+
+void FileTagsPanel::OnInterrogateBtnClick(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	FileTagsPanelController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->HandleInterrogate();
 	}
 }
 

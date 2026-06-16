@@ -58,6 +58,10 @@ static const StringEntry kStringTable[] = {
 	{ STRING_ID::STR_FILE_ATTRS_PANEL_TITLE, wxT("STR_FILE_ATTRS_PANEL_TITLE"), wxT("Attributes") },
 	{ STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE, wxT("STR_FILE_ENTITIES_PANEL_TITLE"), wxT("Entities") },
 	{ STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT, wxT("STR_FILE_INFO_ENTER_TAG_PROMPT"), wxT("Enter tag") },
+	{ STRING_ID::STR_ATTR_ADD_TOOLTIP, wxT("STR_ATTR_ADD_TOOLTIP"), wxT("Create a new attribute") },
+	{ STRING_ID::STR_ENTITY_ADD_TOOLTIP, wxT("STR_ENTITY_ADD_TOOLTIP"), wxT("Create a new entity") },
+	{ STRING_ID::STR_TAG_ADD_TOOLTIP, wxT("STR_TAG_ADD_TOOLTIP"), wxT("Create a new tag") },
+	{ STRING_ID::STR_TAG_INTERROGATE_TOOLTIP, wxT("STR_TAG_INTERROGATE_TOOLTIP"), wxT("Suggest tags with CLIP interrogation") },
 	{ STRING_ID::STR_ENTITY_CREATION_TITLE, wxT("STR_ENTITY_CREATION_TITLE"), wxT("Create Entity") },
 	{ STRING_ID::STR_ENTITY_CREATION_NAME_LABEL, wxT("STR_ENTITY_CREATION_NAME_LABEL"), wxT("Enter Entity Name:") },
 	{ STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL, wxT("STR_ENTITY_CREATION_TAGS_LABEL"), wxT("Tags") },
@@ -131,6 +135,13 @@ static const StringEntry kStringTable[] = {
 	{ STRING_ID::STR_SELECT_TAG_TO_REMOVE, wxT("STR_SELECT_TAG_TO_REMOVE"), wxT("Select a tag in the list to remove it.") },
 	{ STRING_ID::STR_SELECT_ATTR_TO_REMOVE, wxT("STR_SELECT_ATTR_TO_REMOVE"), wxT("Select an attribute in the list to remove it.") },
 	{ STRING_ID::STR_SELECT_ENTITY_TO_REMOVE, wxT("STR_SELECT_ENTITY_TO_REMOVE"), wxT("Select an entity in the list to remove it.") },
+	{ STRING_ID::STR_TAG_CREATE_FAILED_FMT, wxT("STR_TAG_CREATE_FAILED_FMT"), wxT("Failed to create tag for value: %s") },
+	{ STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD, wxT("STR_TAG_NO_SELECTED_FILE_ADD"), wxT("There is no selected file - cannot add a tag to a non-existent file.") },
+	{ STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE, wxT("STR_TAG_NO_SELECTED_FILE_INTERROGATE"), wxT("There is no selected file - cannot interrogate a non-existent file.") },
+	{ STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE, wxT("STR_TAG_NO_SELECTED_FILE_REMOVE"), wxT("There is no selected file - cannot remove a tag.") },
+	{ STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE, wxT("STR_TAG_SELECTION_OUT_OF_RANGE"), wxT("Tag selection is out of range.") },
+	{ STRING_ID::STR_TAG_NULL_AT_INDEX, wxT("STR_TAG_NULL_AT_INDEX"), wxT("Tag is NULL at the selected index.") },
+	{ STRING_ID::STR_TAG_REMOVE_DB_FAILED, wxT("STR_TAG_REMOVE_DB_FAILED"), wxT("The tag was removed from the file in memory, but removing it from the database failed.") },
 };
 
 std::map<STRING_ID, wxString> BuildBuiltinEnglish()

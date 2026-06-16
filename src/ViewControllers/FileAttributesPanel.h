@@ -28,6 +28,9 @@ public:
 	   exists in the system, otherwise pop the AttributeCreationForm. */
 	void OnAttrQuickInputEnter(wxCommandEvent& rEvent);
 
+	/* "+" button: open the attribute creation form (no prefill). */
+	void OnAddAttrBtnClick(wxCommandEvent& rEvent);
+
 	/* Delete key on the attribute list removes the highlighted attribute from
 	   the file. */
 	void OnAttrListKeyDown(wxKeyEvent& rEvent);

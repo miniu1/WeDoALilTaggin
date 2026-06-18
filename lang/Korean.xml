@@ -42,6 +42,9 @@
   <string key="STR_TAG_INTERROGATE_TOOLTIP">CLIP 분석으로 태그 제안</string>
   <string key="STR_FILE_TAGS_PANEL_TITLE">태그</string>
   <string key="STR_FILTER_ICON_TOOLTIP">필터</string>
+  <string key="STR_THUMB_SIZE_SMALL_TOOLTIP">작은 썸네일</string>
+  <string key="STR_THUMB_SIZE_MEDIUM_TOOLTIP">중간 썸네일</string>
+  <string key="STR_THUMB_SIZE_LARGE_TOOLTIP">큰 썸네일</string>
   <string key="STR_KIND_ATTRIBUTE">속성</string>
   <string key="STR_KIND_ENTITY">엔티티</string>
   <string key="STR_KIND_FILE">파일</string>

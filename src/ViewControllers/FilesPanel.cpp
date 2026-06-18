@@ -8,6 +8,7 @@
 
 #include "ImageViewer.h"
 #include "FilterIconButton.h"
+#include "ThumbnailSizeButton.h"
 #include "Localization.h"
 #include "SearchWidgets.h"
 #include "UiIds.h"
@@ -20,6 +21,9 @@
 FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pText(NULL), m_pToolbar(NULL), m_pFilterIcon(NULL),
 	m_pInlineSearchBar(NULL), m_bInlineSearchVisible(false),
+	m_pThumbSizeBar(NULL), m_pThumbSizeSmall(NULL),
+	m_pThumbSizeMedium(NULL), m_pThumbSizeLarge(NULL),
+	m_nThumbStridePx(FILES_PANEL_THUMB_STRIDE_FROM_LENGTH(FILES_PANEL_THUMB_LENGTH_MEDIUM_PX)),
 	m_pPrevPageBtn(NULL), m_pPageCounter(NULL), m_pNextPageBtn(NULL),
 	m_pThumbArea(NULL),
 	m_pSelectedImageViewer(NULL), m_nCurrentPage(0)
@@ -72,9 +76,12 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	   gets its own binding in AddFile(). */
 	m_pThumbArea->Bind(wxEVT_KEY_DOWN,  &FilesPanel::OnNavKey,        this);
 
+	BuildThumbnailSizeBar();
+
 	m_pRootSizer = new wxBoxSizer(wxVERTICAL);
 	m_pRootSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
 	m_pRootSizer->Add(m_pToolbar, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	m_pRootSizer->Add(m_pThumbSizeBar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 5);
 	m_pRootSizer->Add(m_pThumbArea, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 5);
 	wxBoxSizer* const pPageNavSizer = new wxBoxSizer(wxHORIZONTAL);
 	pPageNavSizer->Add(m_pPrevPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 5);
@@ -155,7 +162,7 @@ unsigned FilesPanel::GetThumbnailGridPageCapacity() const
 	{
 		return 1u;
 	}
-	const int nStride = FILES_PANEL_THUMB_CELL_STRIDE_PX;
+	const int nStride = m_nThumbStridePx;
 	wxSize ThumbnailAreaSize = m_pThumbArea->GetClientSize();
 	int nAvailW = ThumbnailAreaSize.GetWidth();
 	int nAvailH = ThumbnailAreaSize.GetHeight();
@@ -198,7 +205,7 @@ void FilesPanel::LayoutThumbnailGrid()
 		return;
 	}
 
-	const int nStride = FILES_PANEL_THUMB_CELL_STRIDE_PX;
+	const int nStride = m_nThumbStridePx;
 	const unsigned nNumImagesPerPage = GetThumbnailGridPageCapacity();
 	wxSize ThumbnailAreaSize = m_pThumbArea->GetClientSize();
 	int nAvailW = ThumbnailAreaSize.GetWidth();
@@ -532,7 +539,7 @@ bool FilesPanel::HandleThumbnailNavKey(wxKeyEvent& rEvent)
 
 	/* Column count must match LayoutThumbnailGrid so vertical moves land
 	   on the thumbnail directly above/below the current one. */
-	const int nStride = FILES_PANEL_THUMB_CELL_STRIDE_PX;
+	const int nStride = m_nThumbStridePx;
 	int nAvailW = nStride;
 	if (NULL != m_pThumbArea)
 	{
@@ -616,9 +623,7 @@ ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
 		return NULL;
 	}
 	ImageViewer* const imageView = new ImageViewer(m_pThumbArea);
-	const wxSize cellSize(
-		FILES_PANEL_THUMB_CELL_STRIDE_PX,
-		FILES_PANEL_THUMB_CELL_STRIDE_PX);
+	const wxSize cellSize(m_nThumbStridePx, m_nThumbStridePx);
 	imageView->SetMinSize(cellSize);
 	imageView->SetSize(cellSize);
 	imageView->SetFile(pFile);
@@ -772,10 +777,124 @@ void FilesPanel::OnFilterIconClicked(wxCommandEvent& /*rEvent*/)
 	}
 }
 
+/* ------------------------------------------------------------------------- */
+/* Thumbnail size-selector row. Three owner-drawn icons (small / medium /
+   large) sit between the filter toolbar and the thumbnail grid; clicking one
+   rescales every tile. The chosen size is a pure view concern, so it is kept
+   entirely within FilesPanel and never routed through the controller/model. */
+/* ------------------------------------------------------------------------- */
+void FilesPanel::BuildThumbnailSizeBar()
+{
+	if (NULL != m_pThumbSizeBar)
+	{
+		return;
+	}
+
+	const Localization& loc = Localization::instance();
+	m_pThumbSizeBar = new wxPanel(this, wxID_ANY);
+	/* Grid count per icon (3 = densest = smallest tiles, 1 = single = largest). */
+	m_pThumbSizeSmall = new ThumbnailSizeButton(
+		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_SMALL, 3,
+		loc.GetString(STRING_ID::STR_THUMB_SIZE_SMALL_TOOLTIP));
+	m_pThumbSizeMedium = new ThumbnailSizeButton(
+		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_MEDIUM, 2,
+		loc.GetString(STRING_ID::STR_THUMB_SIZE_MEDIUM_TOOLTIP));
+	m_pThumbSizeLarge = new ThumbnailSizeButton(
+		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_LARGE, 1,
+		loc.GetString(STRING_ID::STR_THUMB_SIZE_LARGE_TOOLTIP));
+
+	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
+	pSizer->Add(m_pThumbSizeSmall,  0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 2);
+	pSizer->Add(m_pThumbSizeMedium, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 2);
+	pSizer->Add(m_pThumbSizeLarge,  0, wxALIGN_CENTER_VERTICAL, 0);
+	m_pThumbSizeBar->SetSizer(pSizer);
+
+	/* Medium is the historical default, so it starts active. */
+	m_pThumbSizeMedium->SetActive(true);
+}
+
+void FilesPanel::ApplyThumbnailStride(int nStridePx)
+{
+	if (nStridePx < 1 || nStridePx == m_nThumbStridePx)
+	{
+		return;
+	}
+	m_nThumbStridePx = nStridePx;
+
+	/* Keep min sizes in sync so hidden tiles (and best-size queries) reflect
+	   the new cell; visible tiles get their final size in LayoutThumbnailGrid. */
+	const wxSize cellSize(m_nThumbStridePx, m_nThumbStridePx);
+	for (size_t i = 0; i < m_Images.size(); ++i)
+	{
+		if (NULL != m_Images[i])
+		{
+			m_Images[i]->SetMinSize(cellSize);
+		}
+	}
+
+	/* Changing tile size changes how many fit per page, so keep the current
+	   selection visible by snapping back to its page (or page 0). */
+	ImageViewer* const pSelected = m_pSelectedImageViewer;
+	m_nCurrentPage = 0u;
+	if (NULL != m_pThumbArea)
+	{
+		m_pThumbArea->Layout();
+	}
+	Layout();
+	LayoutThumbnailGrid();
+	if (NULL != pSelected)
+	{
+		const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+		const auto it = std::find(rVisible.begin(), rVisible.end(), pSelected);
+		if (it != rVisible.end())
+		{
+			const unsigned nIdx = static_cast<unsigned>(it - rVisible.begin());
+			const unsigned nCap = GetThumbnailGridPageCapacity();
+			if (nCap > 0u)
+			{
+				m_nCurrentPage = nIdx / nCap;
+				LayoutThumbnailGrid();
+			}
+		}
+	}
+	Refresh();
+	Update();
+}
+
+void FilesPanel::OnThumbnailSizeSmall(wxCommandEvent& /*rEvent*/)
+{
+	ApplyThumbnailStride(
+		FILES_PANEL_THUMB_STRIDE_FROM_LENGTH(FILES_PANEL_THUMB_LENGTH_SMALL_PX));
+	if (NULL != m_pThumbSizeSmall)  { m_pThumbSizeSmall->SetActive(true); }
+	if (NULL != m_pThumbSizeMedium) { m_pThumbSizeMedium->SetActive(false); }
+	if (NULL != m_pThumbSizeLarge)  { m_pThumbSizeLarge->SetActive(false); }
+}
+
+void FilesPanel::OnThumbnailSizeMedium(wxCommandEvent& /*rEvent*/)
+{
+	ApplyThumbnailStride(
+		FILES_PANEL_THUMB_STRIDE_FROM_LENGTH(FILES_PANEL_THUMB_LENGTH_MEDIUM_PX));
+	if (NULL != m_pThumbSizeSmall)  { m_pThumbSizeSmall->SetActive(false); }
+	if (NULL != m_pThumbSizeMedium) { m_pThumbSizeMedium->SetActive(true); }
+	if (NULL != m_pThumbSizeLarge)  { m_pThumbSizeLarge->SetActive(false); }
+}
+
+void FilesPanel::OnThumbnailSizeLarge(wxCommandEvent& /*rEvent*/)
+{
+	ApplyThumbnailStride(
+		FILES_PANEL_THUMB_STRIDE_FROM_LENGTH(FILES_PANEL_THUMB_LENGTH_LARGE_PX));
+	if (NULL != m_pThumbSizeSmall)  { m_pThumbSizeSmall->SetActive(false); }
+	if (NULL != m_pThumbSizeMedium) { m_pThumbSizeMedium->SetActive(false); }
+	if (NULL != m_pThumbSizeLarge)  { m_pThumbSizeLarge->SetActive(true); }
+}
+
 BEGIN_EVENT_TABLE(FilesPanel, wxPanel)
 	EVT_PAINT(FilesPanel::PaintEvent)
 	EVT_SIZE(FilesPanel::OnSize)
 	EVT_BUTTON(GUI_ID_FILES_PANEL_PAGE_PREV, FilesPanel::OnFilesPanelPagePrev)
 	EVT_BUTTON(GUI_ID_FILES_PANEL_PAGE_NEXT, FilesPanel::OnFilesPanelPageNext)
 	EVT_BUTTON(GUI_ID_FILES_PANEL_FILTER,    FilesPanel::OnFilterIconClicked)
+	EVT_BUTTON(GUI_ID_FILES_PANEL_THUMB_SIZE_SMALL,  FilesPanel::OnThumbnailSizeSmall)
+	EVT_BUTTON(GUI_ID_FILES_PANEL_THUMB_SIZE_MEDIUM, FilesPanel::OnThumbnailSizeMedium)
+	EVT_BUTTON(GUI_ID_FILES_PANEL_THUMB_SIZE_LARGE,  FilesPanel::OnThumbnailSizeLarge)
 END_EVENT_TABLE()

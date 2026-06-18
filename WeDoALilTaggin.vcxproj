@@ -113,6 +113,7 @@
     <ClInclude Include="src\ViewControllers\FileDetailsView.h" />
     <ClInclude Include="src\ViewControllers\FileDetailsViewController.h" />
     <ClInclude Include="src\FilterIconButton.h" />
+    <ClInclude Include="src\ThumbnailSizeButton.h" />
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
     <ClInclude Include="src\ImageViewer.h" />

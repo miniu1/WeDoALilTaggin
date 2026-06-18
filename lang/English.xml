@@ -42,6 +42,9 @@
   <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with CLIP interrogation</string>
   <string key="STR_FILE_TAGS_PANEL_TITLE">Tags</string>
   <string key="STR_FILTER_ICON_TOOLTIP">Filter</string>
+  <string key="STR_THUMB_SIZE_SMALL_TOOLTIP">Small thumbnails</string>
+  <string key="STR_THUMB_SIZE_MEDIUM_TOOLTIP">Medium thumbnails</string>
+  <string key="STR_THUMB_SIZE_LARGE_TOOLTIP">Large thumbnails</string>
   <string key="STR_KIND_ATTRIBUTE">Attribute</string>
   <string key="STR_KIND_ENTITY">Entity</string>
   <string key="STR_KIND_FILE">File</string>

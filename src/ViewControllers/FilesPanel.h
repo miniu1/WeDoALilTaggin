@@ -11,9 +11,10 @@
 
 /* Method bodies live in Ui.cpp; only the declaration is exposed here so other
    translation units (e.g. CatalogView.cpp) can compose this panel. */
-class ImageViewer;       /* defined in Ui.cpp; used only by pointer */
-class FilterIconButton;  /* defined in Ui.cpp; used only by pointer */
-class SearchBarPanel;    /* defined in SearchWidgets.h; used only by pointer */
+class ImageViewer;          /* defined in Ui.cpp; used only by pointer */
+class FilterIconButton;     /* defined in Ui.cpp; used only by pointer */
+class ThumbnailSizeButton;  /* defined in ThumbnailSizeButton.h; used only by pointer */
+class SearchBarPanel;       /* defined in SearchWidgets.h; used only by pointer */
 
 /* ========================================================================= */
 /* ================================ FilesPanel ============================= */
@@ -38,6 +39,12 @@ public:
 	void OnFilesPanelPagePrev(wxCommandEvent& rEvent);
 	void OnFilesPanelPageNext(wxCommandEvent& rEvent);
 	void OnFilterIconClicked(wxCommandEvent& rEvent);
+	/** Click on one of the three thumbnail-size icons; resizes every tile to
+	    the chosen size, updates which icon reads as active, and re-flows the
+	    grid (keeping at least the first thumbnail of the page in view). */
+	void OnThumbnailSizeSmall(wxCommandEvent& rEvent);
+	void OnThumbnailSizeMedium(wxCommandEvent& rEvent);
+	void OnThumbnailSizeLarge(wxCommandEvent& rEvent);
 	/** Click on FilesPanel/thumb-area background (i.e. anywhere in the
 	    files area that is NOT an ImageViewer) clears the selection and
 	    notifies observers so the file info panel reflects "no selection". */
@@ -115,6 +122,12 @@ private:
 	/* Lazy-builds m_pInlineSearchBar inside the toolbar. Defined out-of-line
 	   below SearchBarPanel so the constructor here can stay header-clean. */
 	void BuildInlineSearchBar();
+	/** Builds the size-selector row (three icons) that sits between the
+	    filter toolbar and the thumbnail grid. */
+	void BuildThumbnailSizeBar();
+	/** Applies a new tile stride: stores it, updates the active icon, and
+	    re-lays-out the grid so the change is visible immediately. */
+	void ApplyThumbnailStride(int nStridePx);
 	/** wxEVT_KEY_DOWN entry point; delegates to HandleThumbnailNavKey. */
 	void OnNavKey(wxKeyEvent& rEvent);
 	/** wxEVT_LEFT_DCLICK on a thumbnail; selects it and fires m_onFileActivated. */
@@ -131,6 +144,12 @@ private:
 	FilterIconButton* m_pFilterIcon;
 	SearchBarPanel*   m_pInlineSearchBar;
 	bool              m_bInlineSearchVisible;
+	wxPanel*             m_pThumbSizeBar;
+	ThumbnailSizeButton* m_pThumbSizeSmall;
+	ThumbnailSizeButton* m_pThumbSizeMedium;
+	ThumbnailSizeButton* m_pThumbSizeLarge;
+	/** Current outer cell size (image box + margins) used to lay out tiles. */
+	int               m_nThumbStridePx;
 	wxButton*         m_pPrevPageBtn;
 	wxStaticText*     m_pPageCounter;
 	wxButton*         m_pNextPageBtn;

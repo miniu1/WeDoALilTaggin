@@ -287,6 +287,9 @@
     <ClInclude Include="src\FilterIconButton.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\ThumbnailSizeButton.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\UiIds.h">
       <Filter>Header Files</Filter>
     </ClInclude>

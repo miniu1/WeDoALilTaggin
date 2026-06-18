@@ -53,7 +53,6 @@ private:
 	ENTITY_TYPE_T m_kind;
 	PGenEntity    m_pObj;
 	DetailNav     m_fnNavigate;
-	wxStaticText* m_pLabel;
 	bool          m_bLeftDown;
 };
 

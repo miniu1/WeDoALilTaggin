@@ -9,6 +9,7 @@
 #include "Theme.h"
 #include "ViewManager.h"
 
+#include <wx/dcbuffer.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 
@@ -45,6 +46,31 @@ wxString EntityDisplayName(PEntity pEntity)
 		return TagNameOrEmpty(pDisp);
 	}
 	return wxString::Format(wxT("%s #%lu"), Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY), pEntity->GetId());
+}
+
+wxColour ResolveParentBackground(wxWindow* pWindow)
+{
+	if (NULL == pWindow)
+	{
+		return Theme::instance().Get(ColorRole::PanelBg);
+	}
+
+	wxColor cBg;
+	wxWindow* pParent = pWindow->GetParent();
+	if (NULL == pParent)
+	{
+		cBg = Theme::instance().Get(ColorRole::PanelBg);
+	}
+	else
+	{
+		cBg = pParent->GetBackgroundColour();
+		if (!cBg.IsOk())
+		{
+			cBg = Theme::instance().Get(ColorRole::PanelBg);
+		}
+	}
+
+	return cBg;
 }
 
 } /* anonymous namespace */
@@ -150,37 +176,50 @@ NavChip::NavChip(wxWindow*       pParent,
 	  m_kind(kKind),
 	  m_pObj(pObj),
 	  m_fnNavigate(std::move(fnNavigate)),
-	  m_pLabel(NULL),
 	  m_bLeftDown(false)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	SetCursor(wxCursor(wxCURSOR_HAND));
 
-	m_pLabel = new wxStaticText(this, wxID_ANY, sLabel);
-	m_pLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-
-	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
-	pSizer->Add(m_pLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 8);
-	SetSizer(pSizer);
+	/* Size from the label text; the pill is drawn entirely in OnPaint so we
+	   do not need a child wxStaticText (which paints an opaque background on
+	   MSW and clips the rounded rectangle in the middle). */
+	const int nPadH = 9;
+	const int nPadV = 4;
+	const wxSize textSize = GetTextExtent(sLabel);
+	SetMinSize(wxSize(textSize.x + 2 * nPadH, textSize.y + 2 * nPadV));
 
 	Bind(wxEVT_PAINT, &NavChip::OnPaint, this);
 	Bind(wxEVT_LEFT_DOWN, &NavChip::OnLeftDown, this);
 	Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
-	m_pLabel->Bind(wxEVT_LEFT_DOWN, &NavChip::OnLeftDown, this);
-	m_pLabel->Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
 }
 
 void NavChip::OnPaint(wxPaintEvent& /*rEvent*/)
 {
 	wxAutoBufferedPaintDC dc(this);
 	const Theme& theme = Theme::instance();
-	dc.SetBackground(wxBrush(theme.Get(ColorRole::WindowBg)));
+
+	/* Clear to the real parent background first. Anti-aliased rounded-rect
+	   corners blend the pen colour with whatever sits behind the pill; if the
+	   buffer is not cleared, that fringe shows up as a blue halo. */
+	const wxColour cBg = ResolveParentBackground(this);
+	dc.SetBackground(wxBrush(cBg));
 	dc.Clear();
 
-	const wxRect r = GetClientRect();
+	wxRect r = GetClientRect();
+	if (r.width > 2 && r.height > 2)
+	{
+		/* Keep the 1 px pen fully inside the client rect on MSW. */
+		r.Deflate(1);
+	}
+
 	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
-	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder)));
+	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
 	dc.DrawRoundedRectangle(r, 9);
+
+	dc.SetTextForeground(theme.Get(ColorRole::Text));
+	dc.SetBackgroundMode(wxTRANSPARENT);
+	dc.DrawLabel(m_sLabel, GetClientRect(), wxALIGN_CENTER);
 }
 
 void NavChip::OnLeftDown(wxMouseEvent& /*rEvent*/)
@@ -218,6 +257,8 @@ TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
 	: BaseView(pParent),
 	  m_pInner(NULL)
 {
+	SetBackgroundColour((ResolveParentBackground(pParent)));
+
 	m_pInner = new NavChip(
 		this,
 		TagNameOrEmpty(pTag),

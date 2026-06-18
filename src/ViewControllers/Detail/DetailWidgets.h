@@ -46,6 +46,7 @@ public:
 
 private:
 	void OnPaint(wxPaintEvent& rEvent);
+	void OnLeftDown(wxMouseEvent& rEvent);
 	void OnClick(wxMouseEvent& rEvent);
 
 	wxString      m_sLabel;
@@ -53,6 +54,7 @@ private:
 	PGenEntity    m_pObj;
 	DetailNav     m_fnNavigate;
 	wxStaticText* m_pLabel;
+	bool          m_bLeftDown;
 };
 
 /* ========================================================================= */

@@ -400,8 +400,16 @@ void FilesPanel::OnThumbnailDoubleClick(wxMouseEvent& rEvent)
 	PFile pFile = pViewer->GetFile();
 	if (NULL != pFile && m_onFileActivated)
 	{
-		m_onFileActivated(pFile);
+		/* Defer navigation until after the double-click mouse sequence
+		   finishes. Otherwise the file-details view can appear under the
+		   cursor and the trailing LEFT_UP activates a tag chip at the same
+		   screen position, skipping straight to tag details. */
+		const FileActivatedCb fnActivate = m_onFileActivated;
+		pViewer->CallAfter([fnActivate, pFile]() {
+			fnActivate(pFile);
+		});
 	}
+	rEvent.StopPropagation();
 }
 
 bool FilesPanel::IsImageViewerSelectable(ImageViewer* pViewer) const

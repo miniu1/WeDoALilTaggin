@@ -150,7 +150,8 @@ NavChip::NavChip(wxWindow*       pParent,
 	  m_kind(kKind),
 	  m_pObj(pObj),
 	  m_fnNavigate(std::move(fnNavigate)),
-	  m_pLabel(NULL)
+	  m_pLabel(NULL),
+	  m_bLeftDown(false)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	SetCursor(wxCursor(wxCURSOR_HAND));
@@ -163,7 +164,9 @@ NavChip::NavChip(wxWindow*       pParent,
 	SetSizer(pSizer);
 
 	Bind(wxEVT_PAINT, &NavChip::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &NavChip::OnLeftDown, this);
 	Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
+	m_pLabel->Bind(wxEVT_LEFT_DOWN, &NavChip::OnLeftDown, this);
 	m_pLabel->Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
 }
 
@@ -180,8 +183,27 @@ void NavChip::OnPaint(wxPaintEvent& /*rEvent*/)
 	dc.DrawRoundedRectangle(r, 9);
 }
 
-void NavChip::OnClick(wxMouseEvent& /*rEvent*/)
+void NavChip::OnLeftDown(wxMouseEvent& /*rEvent*/)
 {
+	m_bLeftDown = true;
+}
+
+void NavChip::OnClick(wxMouseEvent& rEvent)
+{
+	/* Ignore mouse-up that was not preceded by a down on this chip (e.g. the
+	   tail end of a catalog thumbnail double-click that lands here after the
+	   detail view appears under the cursor). */
+	if (!m_bLeftDown)
+	{
+		return;
+	}
+	m_bLeftDown = false;
+
+	if (rEvent.GetClickCount() >= 2)
+	{
+		return;
+	}
+
 	if (m_fnNavigate && NULL != m_pObj)
 	{
 		m_fnNavigate(m_kind, m_pObj);

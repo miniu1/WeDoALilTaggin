@@ -42,8 +42,8 @@ public:
 	   OnLanguageChanged() when they need extra refresh beyond UpdateLabels(). */
 	void LocalizeView();
 
-	ViewController(const ViewController&)            = delete;
-	ViewController& operator=(const ViewController&) = delete;
+	//ViewController(const ViewController&)            = delete;
+	//ViewController& operator=(const ViewController&) = delete;
 
 	/* Called once, after the view's widgets are built, so the controller can
 	   resolve its sub-views and install its mediation wiring. The default

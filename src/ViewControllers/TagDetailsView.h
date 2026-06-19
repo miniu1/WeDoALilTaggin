@@ -42,6 +42,8 @@ public:
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 	void RefreshUsage();
 
+	void UpdateLabels() override;
+
 	void SetOnModifyRequested(OnModifyRequestedCb fn) { m_fnOnModify = std::move(fn); }
 	void SetOnDeleteRequested(OnDeleteRequestedCb fn) { m_fnOnDelete = std::move(fn); }
 

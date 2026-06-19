@@ -8,8 +8,6 @@
 
 #include "Attribute.h"
 #include "FileAttributesPanelController.h"
-// TODO: for all views, ideally they aren't using the localizer directly, but rather through the view controller
-#include "Localization.h"
 #include "UiIds.h"
 
 BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
@@ -21,8 +19,7 @@ END_EVENT_TABLE()
 FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
-	m_pText = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_FILE_ATTRS_PANEL_TITLE));
+	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
@@ -44,13 +41,13 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 	{
 		const int nIcon = 16;
 		addImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
-		pAddAttrBtn = new wxBitmapButton(
+		m_pAddAttrBtn = new wxBitmapButton(
 			this, GUI_ADD_ATTR_BUTTON_ID, wxBitmap(addImage),
 			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
 	}
 	else
 	{
-		pAddAttrBtn = new wxButton(
+		m_pAddAttrBtn = new wxButton(
 			this,
 			GUI_ADD_ATTR_BUTTON_ID,
 			wxT("+"),
@@ -58,13 +55,29 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 			wxDefaultSize,
 			wxBU_EXACTFIT);
 	}
-	pAddAttrBtn->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_ATTR_ADD_TOOLTIP));
-	m_pSizer->Add(pAddAttrBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
+	m_pSizer->Add(m_pAddAttrBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted attribute from the file. */
 	m_pAttrsList->Bind(wxEVT_KEY_DOWN, &FileAttributesPanel::OnAttrListKeyDown, this);
+}
+
+void FileAttributesPanel::UpdateLabels()
+{
+	FileAttributesPanelController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
+	if (NULL != m_pText)
+	{
+		m_pText->SetLabel(pController->Tr(STRING_ID::STR_FILE_ATTRS_PANEL_TITLE));
+	}
+	if (NULL != m_pAddAttrBtn)
+	{
+		m_pAddAttrBtn->SetToolTip(pController->Tr(STRING_ID::STR_ATTR_ADD_TOOLTIP));
+	}
 }
 
 ViewController* FileAttributesPanel::CreateViewController(IModelProvider* pModels)

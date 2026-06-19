@@ -88,6 +88,8 @@ public:
 	/* The selected row index within the current page, or wxNOT_FOUND. */
 	int GetSelectedIndex() const;
 
+	void UpdateLabels() override;
+
 	/* ---- Callback registration (installed by the controller's Init). ---- */
 	void SetOnKindChanged(IndexCb fn)    { m_fnOnKindChanged = std::move(fn); }
 	void SetOnSortChanged(IndexCb fn)    { m_fnOnSortChanged = std::move(fn); }
@@ -121,6 +123,8 @@ private:
 	void OnDeleteClicked(wxCommandEvent& rEvent);
 	void OnItemActivated(wxCommandEvent& rEvent);
 
+	wxStaticText*     m_pKindLabel;
+	wxStaticText*     m_pSortLabel;
 	wxChoice*         m_pKindChoice;
 	wxChoice*         m_pSortChoice;
 	wxButton*         m_pSortDirBtn;

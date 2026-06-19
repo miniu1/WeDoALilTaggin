@@ -113,10 +113,13 @@ class DetailSection : public BaseView
 public:
 	DetailSection(wxWindow* pParent, const wxString& sTitle);
 
+	void SetTitle(const wxString& sTitle);
+
 	wxSizer* GetContentSizer() const { return m_pContentSizer; }
 
 private:
-	wxSizer* m_pContentSizer;
+	wxStaticText* m_pTitleLabel;
+	wxSizer*      m_pContentSizer;
 };
 
 /* ========================================================================= */

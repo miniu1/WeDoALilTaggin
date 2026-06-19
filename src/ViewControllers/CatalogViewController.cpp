@@ -23,6 +23,8 @@ CatalogViewController::CatalogViewController(CatalogView* pCatalogView, IModelPr
 
 void CatalogViewController::Init()
 {
+	ViewController::Init();
+
 	CatalogView* const pCatalog = GetView();
 	if (NULL == pCatalog)
 	{

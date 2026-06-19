@@ -70,6 +70,12 @@ public:
 	/* Hide this view. Called by ViewManager on the outgoing view. */
 	virtual void Deactivate();
 
+	/* Refresh every user-facing label on this view from the current language.
+	   Controllers call this via LocalizeView() on startup and whenever the
+	   language changes. Override in concrete views; widgets are constructed
+	   with blank placeholders until the first call. */
+	virtual void UpdateLabels();
+
 	/* Attach a controller to this view. Takes ownership: any previously held
 	   controller is deleted first, and the new one is deleted with the view.
 	   Does NOT call Init() on the controller - the caller drives that once

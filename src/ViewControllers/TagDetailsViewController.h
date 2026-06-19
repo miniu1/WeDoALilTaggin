@@ -21,6 +21,9 @@ public:
 	explicit TagDetailsViewController(TagDetailsView* pTagDetailsView, IModelProvider* pModels);
 
 	void Init() override;
+
+protected:
+	void OnLanguageChanged() override;
 };
 
 #endif

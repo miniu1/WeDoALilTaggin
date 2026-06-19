@@ -4,7 +4,10 @@
 #include <wx/dialog.h>
 #include <wx/string.h>
 
+#include "Localization.h"
+
 /** Forward Declarations */
+class wxStaticText;
 class wxTextCtrl;
 
 /* ========================================================================= */
@@ -25,6 +28,7 @@ public:
 	                  const wxString& sKind,
 	                  const wxString& sName,
 	                  const wxString& sDetails);
+	~LibraryEditDialog();
 
 	/* Convenience accessors for the (currently unused) edited values, so a
 	   future implementation can read what the user typed. */
@@ -32,8 +36,15 @@ public:
 	wxString GetEditedDetails() const;
 
 private:
-	wxTextCtrl* m_pNameInput;
-	wxTextCtrl* m_pDetailsInput;
+	void UpdateLabels();
+
+	wxString           m_sKind;
+	wxStaticText*      m_pNameLabel;
+	wxStaticText*      m_pDetailsLabel;
+	wxStaticText*      m_pNoteLabel;
+	wxTextCtrl*        m_pNameInput;
+	wxTextCtrl*        m_pDetailsInput;
+	LanguageListenerId m_languageListenerId;
 };
 
 #endif

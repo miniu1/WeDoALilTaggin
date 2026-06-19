@@ -1,7 +1,6 @@
 #include "LibraryView.h"
 
 #include "FilterIconButton.h"
-#include "Localization.h"
 #include "LibraryViewController.h"
 #include "SearchWidgets.h" /* SearchBarPanel */
 #include "Theme.h"
@@ -17,6 +16,8 @@
 
 LibraryView::LibraryView(wxWindow* pParent)
 	: Base(pParent, AppView::Library),
+	  m_pKindLabel(NULL),
+	  m_pSortLabel(NULL),
 	  m_pKindChoice(NULL),
 	  m_pSortChoice(NULL),
 	  m_pSortDirBtn(NULL),
@@ -46,12 +47,9 @@ LibraryView::LibraryView(wxWindow* pParent)
 
 	/* ---------------- Paging footer ---------------- */
 	wxBoxSizer* const pPaging = new wxBoxSizer(wxHORIZONTAL);
-	m_pPrevBtn     = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_PREV));
-	m_pPageCounter = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_PAGE_DEFAULT));
-	m_pNextBtn     = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_NEXT));
+	m_pPrevBtn     = new wxButton(this, wxID_ANY, wxEmptyString);
+	m_pPageCounter = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	m_pNextBtn     = new wxButton(this, wxID_ANY, wxEmptyString);
 	m_pPrevBtn->Bind(wxEVT_BUTTON, &LibraryView::OnPrevClicked, this);
 	m_pNextBtn->Bind(wxEVT_BUTTON, &LibraryView::OnNextClicked, this);
 	pPaging->Add(m_pPrevBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
@@ -63,12 +61,9 @@ LibraryView::LibraryView(wxWindow* pParent)
 
 	/* ---------------- Action row ---------------- */
 	wxBoxSizer* const pActions = new wxBoxSizer(wxHORIZONTAL);
-	m_pViewDetailsBtn = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_VIEW_DETAILS));
-	m_pEditBtn        = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_EDIT));
-	m_pDeleteBtn      = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_DELETE));
+	m_pViewDetailsBtn = new wxButton(this, wxID_ANY, wxEmptyString);
+	m_pEditBtn        = new wxButton(this, wxID_ANY, wxEmptyString);
+	m_pDeleteBtn      = new wxButton(this, wxID_ANY, wxEmptyString);
 	m_pViewDetailsBtn->Bind(wxEVT_BUTTON, &LibraryView::OnViewDetailsClicked, this);
 	m_pEditBtn->Bind(wxEVT_BUTTON, &LibraryView::OnEditClicked, this);
 	m_pDeleteBtn->Bind(wxEVT_BUTTON, &LibraryView::OnDeleteClicked, this);
@@ -90,31 +85,28 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 {
 	wxBoxSizer* const pToolbar = new wxBoxSizer(wxHORIZONTAL);
 
-	pToolbar->Add(new wxStaticText(this, wxID_ANY,
-			Localization::instance().GetString(STRING_ID::STR_LIBRARY_KIND_LABEL)),
-		0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+	m_pKindLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	pToolbar->Add(m_pKindLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
 	m_pKindChoice = new wxChoice(this, wxID_ANY);
-	m_pKindChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_KIND_ALL));        /* KIND_INDEX_ALL        */
-	m_pKindChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_KIND_TAGS));       /* KIND_INDEX_TAGS       */
-	m_pKindChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES)); /* KIND_INDEX_ATTRIBUTES */
-	m_pKindChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_KIND_ENTITIES));   /* KIND_INDEX_ENTITIES   */
-	m_pKindChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_KIND_FILES));      /* KIND_INDEX_FILES      */
+	m_pKindChoice->Append(wxEmptyString);
+	m_pKindChoice->Append(wxEmptyString);
+	m_pKindChoice->Append(wxEmptyString);
+	m_pKindChoice->Append(wxEmptyString);
+	m_pKindChoice->Append(wxEmptyString);
 	m_pKindChoice->SetSelection(KIND_INDEX_ALL);
 	m_pKindChoice->Bind(wxEVT_CHOICE, &LibraryView::OnKindChoice, this);
 	pToolbar->Add(m_pKindChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
 
-	pToolbar->Add(new wxStaticText(this, wxID_ANY,
-			Localization::instance().GetString(STRING_ID::STR_LIBRARY_SORT_LABEL)),
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+	m_pSortLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	pToolbar->Add(m_pSortLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
 	m_pSortChoice = new wxChoice(this, wxID_ANY);
-	m_pSortChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_SORT_NAME));       /* SORT_INDEX_NAME       */
-	m_pSortChoice->Append(Localization::instance().GetString(STRING_ID::STR_LIBRARY_SORT_DATE_ADDED)); /* SORT_INDEX_DATE_ADDED */
+	m_pSortChoice->Append(wxEmptyString);
+	m_pSortChoice->Append(wxEmptyString);
 	m_pSortChoice->SetSelection(SORT_INDEX_NAME);
 	m_pSortChoice->Bind(wxEVT_CHOICE, &LibraryView::OnSortChoice, this);
 	pToolbar->Add(m_pSortChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
 
-	m_pSortDirBtn = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_SORT_ASC),
+	m_pSortDirBtn = new wxButton(this, wxID_ANY, wxEmptyString,
 		wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
 	m_pSortDirBtn->Bind(wxEVT_BUTTON, &LibraryView::OnSortDirClicked, this);
 	pToolbar->Add(m_pSortDirBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
@@ -122,8 +114,6 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 	pToolbar->AddStretchSpacer(1);
 
 	m_pFilterIcon = new FilterIconButton(this, GUI_ID_LIBRARY_FILTER);
-	m_pFilterIcon->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_FILTER_TOOLTIP));
 	m_pFilterIcon->Bind(wxEVT_BUTTON, &LibraryView::OnFilterIconClicked, this);
 	pToolbar->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
 
@@ -153,6 +143,87 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 	);
 	pRoot->Add(m_pInlineSearch, 0, wxEXPAND | wxLEFT | wxRIGHT, 4);
 	m_pInlineSearch->Hide();
+}
+
+void LibraryView::UpdateLabels()
+{
+	LibraryViewController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
+	if (NULL != m_pKindLabel)
+	{
+		m_pKindLabel->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_KIND_LABEL));
+	}
+	if (NULL != m_pSortLabel)
+	{
+		m_pSortLabel->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_SORT_LABEL));
+	}
+
+	if (NULL != m_pKindChoice)
+	{
+		const int nKindSel = m_pKindChoice->GetSelection();
+		m_pKindChoice->Clear();
+		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_ALL));
+		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_TAGS));
+		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES));
+		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_ENTITIES));
+		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_FILES));
+		if (nKindSel >= 0 && nKindSel < static_cast<int>(m_pKindChoice->GetCount()))
+		{
+			m_pKindChoice->SetSelection(nKindSel);
+		}
+	}
+
+	if (NULL != m_pSortChoice)
+	{
+		const int nSortSel = m_pSortChoice->GetSelection();
+		m_pSortChoice->Clear();
+		m_pSortChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_SORT_NAME));
+		m_pSortChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_SORT_DATE_ADDED));
+		if (nSortSel >= 0 && nSortSel < static_cast<int>(m_pSortChoice->GetCount()))
+		{
+			m_pSortChoice->SetSelection(nSortSel);
+		}
+	}
+
+	if (NULL != m_pSortDirBtn)
+	{
+		m_pSortDirBtn->SetLabel(m_bAscending
+			? pController->Tr(STRING_ID::STR_LIBRARY_SORT_ASC)
+			: pController->Tr(STRING_ID::STR_LIBRARY_SORT_DESC));
+	}
+
+	if (NULL != m_pPrevBtn)
+	{
+		m_pPrevBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_PREV));
+	}
+	if (NULL != m_pNextBtn)
+	{
+		m_pNextBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_NEXT));
+	}
+	if (NULL != m_pViewDetailsBtn)
+	{
+		m_pViewDetailsBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_VIEW_DETAILS));
+	}
+	if (NULL != m_pEditBtn)
+	{
+		m_pEditBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_EDIT));
+	}
+	if (NULL != m_pDeleteBtn)
+	{
+		m_pDeleteBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_DELETE));
+	}
+	if (NULL != m_pFilterIcon)
+	{
+		m_pFilterIcon->SetToolTip(pController->Tr(STRING_ID::STR_LIBRARY_FILTER_TOOLTIP));
+	}
+	if (NULL != m_pInlineSearch)
+	{
+		m_pInlineSearch->UpdateLabels();
+	}
 }
 
 void LibraryView::Activate(const ViewArgs* pArgs)
@@ -222,7 +293,7 @@ void LibraryView::FireRowAction(const RowCb& fn)
 	const int nSel = GetSelectedIndex();
 	if (nSel == wxNOT_FOUND)
 	{
-		wxLogStatus("%s", Localization::instance().GetString(STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST));
+		wxLogStatus("%s", Controller()->Tr(STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST));
 		return;
 	}
 	if (fn)
@@ -252,9 +323,13 @@ void LibraryView::OnSortDirClicked(wxCommandEvent& /*rEvent*/)
 	m_bAscending = !m_bAscending;
 	if (NULL != m_pSortDirBtn)
 	{
-		m_pSortDirBtn->SetLabel(m_bAscending
-			? Localization::instance().GetString(STRING_ID::STR_LIBRARY_SORT_ASC)
-			: Localization::instance().GetString(STRING_ID::STR_LIBRARY_SORT_DESC));
+		LibraryViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			m_pSortDirBtn->SetLabel(m_bAscending
+				? pController->Tr(STRING_ID::STR_LIBRARY_SORT_ASC)
+				: pController->Tr(STRING_ID::STR_LIBRARY_SORT_DESC));
+		}
 	}
 	if (m_fnOnSortDir)
 	{

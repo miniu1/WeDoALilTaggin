@@ -109,6 +109,8 @@ public:
 	typedef std::function<void(const wxString&)> FilterQueryCb;
 	void SetOnFilterQueryChanged(const FilterQueryCb& cb) { m_onFilterQueryChanged = cb; }
 
+	void UpdateLabels() override;
+
 private:
 	/** Builds an ImageViewer for pFile, registers it with m_Images, and
 	    binds key navigation. Does NOT select, page-flip, layout, save to

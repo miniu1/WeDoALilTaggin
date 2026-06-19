@@ -275,7 +275,8 @@ Localization& Localization::instance()
 }
 
 Localization::Localization()
-	: m_kCurrentLanguage(Language::English)
+	: m_kCurrentLanguage(Language::English),
+	  m_nNextListenerId(1)
 {
 }
 
@@ -322,7 +323,41 @@ Language Localization::CurrentLanguage() const
 void Localization::SetLanguage(Language lang)
 {
 	EnsureTranslationsLoaded(lang);
+	if (m_kCurrentLanguage == lang)
+	{
+		return;
+	}
 	m_kCurrentLanguage = lang;
+	NotifyLanguageChanged();
+}
+
+LanguageListenerId Localization::AddLanguageChangedListener(LanguageChangedListener fn)
+{
+	const LanguageListenerId id = m_nNextListenerId++;
+	m_Listeners[id] = std::move(fn);
+	return id;
+}
+
+void Localization::RemoveLanguageChangedListener(LanguageListenerId id)
+{
+	m_Listeners.erase(id);
+}
+
+void Localization::NotifyLanguageChanged()
+{
+	/* Copy listeners so a callback that registers/unregisters cannot
+	   invalidate the iterator mid-flight. */
+	const std::map<LanguageListenerId, LanguageChangedListener> listeners = m_Listeners;
+	for (std::map<LanguageListenerId, LanguageChangedListener>::const_iterator it =
+		     listeners.begin();
+	     it != listeners.end();
+	     ++it)
+	{
+		if (it->second)
+		{
+			it->second();
+		}
+	}
 }
 
 std::vector<Language> Localization::AvailableLanguages() const

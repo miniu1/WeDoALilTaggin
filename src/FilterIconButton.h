@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "Localization.h"
 #include "Theme.h"
 
 /* ========================================================================= */
@@ -25,7 +24,6 @@ public:
 		SetBackgroundStyle(wxBG_STYLE_PAINT);
 		SetMinSize(wxSize(24, 24));
 		SetCursor(wxCursor(wxCURSOR_HAND));
-		SetToolTip(Localization::instance().GetString(STRING_ID::STR_FILTER_ICON_TOOLTIP));
 
 		Bind(wxEVT_PAINT,        &FilterIconButton::OnPaint,    this);
 		Bind(wxEVT_LEFT_DOWN,    &FilterIconButton::OnLeftDown, this);

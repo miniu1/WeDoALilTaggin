@@ -3,8 +3,8 @@
 #include "AttributeDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
-#include "Localization.h"
 #include "Theme.h"
+#include "UiIds.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -28,9 +28,7 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
-	m_pRawCheck = new wxCheckBox(
-		this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
 	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
 
 	m_pVisualPanel = new wxPanel(this);
@@ -71,8 +69,6 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 
 	m_pRawCheck->Bind(wxEVT_CHECKBOX, &AttributeDetailsView::OnRawToggled, this);
 	m_pOkBtn->Bind(wxEVT_BUTTON, &AttributeDetailsView::OnOkClicked, this);
-
-	Rebuild();
 }
 
 ViewController* AttributeDetailsView::CreateViewController(IModelProvider* pModels)
@@ -134,6 +130,21 @@ void AttributeDetailsView::Rebuild()
 
 	UpdateJson();
 	Layout();
+}
+
+void AttributeDetailsView::UpdateLabels()
+{
+	AttributeDetailsViewController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
+	if (NULL != m_pRawCheck)
+	{
+		m_pRawCheck->SetLabel(pController->Tr(STRING_ID::STR_DETAIL_SHOW_RAW));
+	}
+	Rebuild();
 }
 
 void AttributeDetailsView::UpdateJson()

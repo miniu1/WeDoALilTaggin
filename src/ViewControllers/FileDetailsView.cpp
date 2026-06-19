@@ -4,8 +4,8 @@
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
 #include "ImageViewer.h"
-#include "Localization.h"
 #include "Theme.h"
+#include "UiIds.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -43,8 +43,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
 
 	m_pRawCheck = new wxCheckBox(
-		this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+		this, wxID_ANY, wxEmptyString);
 	pRightCol->Add(m_pRawCheck, 0, wxALL, 5);
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
@@ -69,19 +68,13 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pTagsSection = new DetailWidgets::DetailSection(
-		m_pScroll,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
+	m_pTagsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
 	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pAttrsSection = new DetailWidgets::DetailSection(
-		m_pScroll,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+	m_pAttrsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
 	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pEntitiesSection = new DetailWidgets::DetailSection(
-		m_pScroll,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ENTITIES));
+	m_pEntitiesSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
 	pScrollSizer->Add(m_pEntitiesSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
 	m_pScroll->SetSizer(pScrollSizer);
@@ -109,8 +102,6 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 
 	m_pRawCheck->Bind(wxEVT_CHECKBOX, &FileDetailsView::OnRawToggled, this);
 	m_pOkBtn->Bind(wxEVT_BUTTON, &FileDetailsView::OnOkClicked, this);
-
-	Rebuild();
 }
 
 ViewController* FileDetailsView::CreateViewController(IModelProvider* pModels)
@@ -137,7 +128,7 @@ void FileDetailsView::SetFile(PFile pFile)
 
 void FileDetailsView::Rebuild()
 {
-	const Localization& loc = Localization::instance();
+	FileDetailsViewController* const pController = GetController();
 
 	if (NULL != m_pTitleLabel)
 	{
@@ -150,8 +141,8 @@ void FileDetailsView::Rebuild()
 	if (NULL != m_pPathLabel)
 	{
 		m_pPathLabel->SetLabel(
-			NULL != m_pFile
-				? loc.GetString(STRING_ID::STR_DETAIL_PATH_LABEL)
+			NULL != m_pFile && NULL != pController
+				? pController->Tr(STRING_ID::STR_DETAIL_PATH_LABEL)
 					+ wxString::FromUTF8(m_pFile->GetFilePath().c_str())
 				: wxString());
 	}
@@ -159,42 +150,42 @@ void FileDetailsView::Rebuild()
 	if (NULL != m_pIdLabel)
 	{
 		m_pIdLabel->SetLabel(
-			NULL != m_pFile
-				? loc.GetString(STRING_ID::STR_DETAIL_ID_LABEL)
+			NULL != m_pFile && NULL != pController
+				? pController->Tr(STRING_ID::STR_DETAIL_ID_LABEL)
 					+ wxString::Format(wxT("%lu"), m_pFile->GetId())
 				: wxString());
 	}
 
-	if (NULL != m_pTagsSection)
+	if (NULL != m_pTagsSection && NULL != pController)
 	{
 		DetailWidgets::PopulateTagChips(
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS),
+			pController->Tr(STRING_ID::STR_DETAIL_NO_TAGS),
 			m_fnOnAddTag);
 	}
 
-	if (NULL != m_pAttrsSection)
+	if (NULL != m_pAttrsSection && NULL != pController)
 	{
 		DetailWidgets::PopulateAttributeRows(
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getAttributes() : std::vector<PAttr>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
+			pController->Tr(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
 			m_fnOnAddAttr);
 	}
 
-	if (NULL != m_pEntitiesSection)
+	if (NULL != m_pEntitiesSection && NULL != pController)
 	{
 		DetailWidgets::PopulateEntitySection(
 			m_pEntitiesSection,
 			m_pEntitiesSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
+			pController->Tr(STRING_ID::STR_DETAIL_NO_ENTITIES),
 			m_fnOnAddEntity);
 	}
 
@@ -216,6 +207,33 @@ void FileDetailsView::Rebuild()
 		m_pScroll->FitInside();
 	}
 	Layout();
+}
+
+void FileDetailsView::UpdateLabels()
+{
+	FileDetailsViewController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
+	if (NULL != m_pRawCheck)
+	{
+		m_pRawCheck->SetLabel(pController->Tr(STRING_ID::STR_DETAIL_SHOW_RAW));
+	}
+	if (NULL != m_pTagsSection)
+	{
+		m_pTagsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_TAGS));
+	}
+	if (NULL != m_pAttrsSection)
+	{
+		m_pAttrsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+	}
+	if (NULL != m_pEntitiesSection)
+	{
+		m_pEntitiesSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_ENTITIES));
+	}
+	Rebuild();
 }
 
 void FileDetailsView::UpdateJson()

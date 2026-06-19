@@ -9,8 +9,6 @@
 #include "Attribute.h"
 #include "Entity.h"
 #include "FileEntitiesPanelController.h"
-#include "Localization.h"
-#include "Tag.h"
 #include "UiIds.h"
 
 namespace {
@@ -55,8 +53,7 @@ FileEntitiesPanel::FileEntitiesPanel() : Base(NULL)
 FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
-	m_pText = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE));
+	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
@@ -78,13 +75,13 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 	{
 		const int nIcon = 16;
 		addImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
-		pAddEntityBtn = new wxBitmapButton(
+		m_pAddEntityBtn = new wxBitmapButton(
 			this, GUI_ADD_ENTITY_BUTTON_ID, wxBitmap(addImage),
 			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
 	}
 	else
 	{
-		pAddEntityBtn = new wxButton(
+		m_pAddEntityBtn = new wxButton(
 			this,
 			GUI_ADD_ENTITY_BUTTON_ID,
 			wxT("+"),
@@ -92,13 +89,29 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 			wxDefaultSize,
 			wxBU_EXACTFIT);
 	}
-	pAddEntityBtn->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
-	m_pSizer->Add(pAddEntityBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
+	m_pSizer->Add(m_pAddEntityBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted entity from the file. */
 	m_pEntitiesList->Bind(wxEVT_KEY_DOWN, &FileEntitiesPanel::OnEntityListKeyDown, this);
+}
+
+void FileEntitiesPanel::UpdateLabels()
+{
+	FileEntitiesPanelController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
+	if (NULL != m_pText)
+	{
+		m_pText->SetLabel(pController->Tr(STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE));
+	}
+	if (NULL != m_pAddEntityBtn)
+	{
+		m_pAddEntityBtn->SetToolTip(pController->Tr(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
+	}
 }
 
 ViewController* FileEntitiesPanel::CreateViewController(IModelProvider* pModels)
@@ -193,11 +206,17 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 		return;
 	}
 
+	FileEntitiesPanelController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
 	wxSizer* pDiagSizer = new wxBoxSizer(wxVERTICAL);
 	wxDialog* pEntityFormDiag = new wxDialog(
 		this,
 		wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_TITLE),
+		pController->Tr(STRING_ID::STR_ENTITY_CREATION_TITLE),
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER
@@ -205,7 +224,7 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 
 	wxSizer* pAttrNameSizer = new wxBoxSizer(wxHORIZONTAL);
 	wxStaticText* pEntityNameText = new wxStaticText(pEntityFormDiag, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL));
+		pController->Tr(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL));
 	wxTextCtrl* pEntityNameInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY);
 	wxArrayString options;
 	const std::vector<PEntity> pFileEntities = m_pSelectedFile->getEntities();
@@ -227,14 +246,14 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 
 	wxSizer* pTagsInputSizer = new wxBoxSizer(wxVERTICAL);
 	wxStaticText* pTagsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL));
+		pController->Tr(STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL));
 	wxFont font = pTagsLabel->GetFont();
 	font.SetPointSize(12);
 	pTagsLabel->SetFont(font);
 	wxTextCtrl* pEntityTagsInput = new wxTextCtrl(
 		pEntityFormDiag,
 		wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER),
+		pController->Tr(STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER),
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_MULTILINE
@@ -244,7 +263,7 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 
 	wxSizer* pAttrInputSizer = new wxBoxSizer(wxVERTICAL);
 	wxStaticText* pAttrsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL));
+		pController->Tr(STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL));
 	font = pAttrsLabel->GetFont();
 	font.SetPointSize(12);
 	pAttrsLabel->SetFont(font);
@@ -258,7 +277,7 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 	);
 	pAttrNames->SetEditable(false);
 	wxButton* pAttrCreateBtn = new wxButton(pEntityFormDiag, GUI_ID_ENTITY_ADD_ATTR,
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR));
+		pController->Tr(STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR));
 
 	pAttrInputSizer->Add(pAttrsLabel, 0, wxLEFT, 5);
 	pAttrInputSizer->Add(pAttrNames, 1, wxGROW);
@@ -288,10 +307,10 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 				tagLines.push_back(pEntityTagsInput->GetLineText(i));
 			}
 
-			FileEntitiesPanelController* const pController = GetController();
-			if (NULL != pController)
+			FileEntitiesPanelController* const pCtrl = GetController();
+			if (NULL != pCtrl)
 			{
-				pController->CreateEntityForFile(pEntityNameInput->GetValue(), tagLines);
+				pCtrl->CreateEntityForFile(pEntityNameInput->GetValue(), tagLines);
 			}
 			pEntityFormDiag->Destroy();
 			bExitDialog = true;

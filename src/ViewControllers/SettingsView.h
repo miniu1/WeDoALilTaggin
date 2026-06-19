@@ -20,7 +20,6 @@ class IModelProvider;
 
         +------------------+--------------------------------+
         | Language         |  Language:  [ English v ]      |
-        |                  |  (restart note)                |
         +------------------+--------------------------------+
 
    Left sidebar lists categories; right pane is a wxSimplebook with one page
@@ -47,6 +46,8 @@ public:
 	/* Sync the language dropdown to the current persisted language. */
 	void SetSelectedLanguageIndex(int nIndex);
 
+	void UpdateLabels() override;
+
 protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
@@ -57,8 +58,8 @@ private:
 
 	wxListBox*    m_pCategoryList;
 	wxSimplebook* m_pBook;
+	wxStaticText* m_pLanguageLabel;
 	wxChoice*     m_pLanguageChoice;
-	wxStaticText* m_pRestartNote;
 
 	IndexCb m_fnOnCategoryChanged;
 	IndexCb m_fnOnLanguageChanged;

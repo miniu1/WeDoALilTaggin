@@ -51,6 +51,8 @@ LibraryViewController::LibraryViewController(LibraryView* pView, IModelProvider*
 
 void LibraryViewController::Init()
 {
+	ViewController::Init();
+
 	LibraryView* const pView = GetView();
 	if (NULL == pView)
 	{
@@ -67,6 +69,12 @@ void LibraryViewController::Init()
 	pView->SetOnEdit([this](int n) { OnEdit(n); });
 	pView->SetOnDelete([this](int n) { OnDelete(n); });
 
+	RefreshView();
+}
+
+void LibraryViewController::OnLanguageChanged()
+{
+	ViewController::OnLanguageChanged();
 	RefreshView();
 }
 

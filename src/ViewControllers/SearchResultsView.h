@@ -75,6 +75,8 @@ public:
 	/* Render the supplied result rows into the list pane. */
 	void ShowResults(const std::vector<Result>& rResults);
 
+	void UpdateLabels() override;
+
 	/* Direct access to the embedded search bar - useful when the embedder
 	   wants to focus the input or hook additional callbacks. */
 	SearchBarPanel* GetSearchBar() const { return m_pSearchBar; }

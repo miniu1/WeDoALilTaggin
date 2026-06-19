@@ -37,6 +37,10 @@ void BaseView::Deactivate()
 	Show(false);
 }
 
+void BaseView::UpdateLabels()
+{
+}
+
 void BaseView::SetController(ViewController* pController)
 {
 	if (m_pController == pController)

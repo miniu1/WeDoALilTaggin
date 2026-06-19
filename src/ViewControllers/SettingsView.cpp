@@ -1,6 +1,5 @@
 #include "SettingsView.h"
 
-#include "Localization.h"
 #include "SettingsViewController.h"
 #include "Theme.h"
 
@@ -15,8 +14,8 @@ SettingsView::SettingsView(wxWindow* pParent)
 	: Base(pParent, AppView::Settings),
 	  m_pCategoryList(NULL),
 	  m_pBook(NULL),
-	  m_pLanguageChoice(NULL),
-	  m_pRestartNote(NULL)
+	  m_pLanguageLabel(NULL),
+	  m_pLanguageChoice(NULL)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -30,8 +29,7 @@ SettingsView::SettingsView(wxWindow* pParent)
 		0,
 		NULL,
 		wxLB_SINGLE);
-	m_pCategoryList->Append(
-		Localization::instance().GetString(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE));
+	m_pCategoryList->Append(wxEmptyString);
 	m_pCategoryList->SetSelection(CATEGORY_INDEX_LANGUAGE);
 	m_pCategoryList->Bind(wxEVT_LISTBOX, &SettingsView::OnCategorySelected, this);
 	pRoot->Add(m_pCategoryList, 0, wxEXPAND | wxALL, 8);
@@ -57,33 +55,61 @@ void SettingsView::BuildLanguagePage()
 	wxBoxSizer* const pPageSizer = new wxBoxSizer(wxVERTICAL);
 
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
-	pRow->Add(new wxStaticText(
-			pPage,
-			wxID_ANY,
-			Localization::instance().GetString(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL)),
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	m_pLanguageLabel = new wxStaticText(pPage, wxID_ANY, wxEmptyString);
+	pRow->Add(m_pLanguageLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 
 	m_pLanguageChoice = new wxChoice(pPage, wxID_ANY);
-	const std::vector<Language> langs =
-		Localization::instance().AvailableLanguages();
-	for (size_t i = 0; i < langs.size(); ++i)
-	{
-		m_pLanguageChoice->Append(
-			Localization::instance().LanguageDisplayName(langs[i]));
-	}
+	m_pLanguageChoice->Append(wxEmptyString);
+	m_pLanguageChoice->Append(wxEmptyString);
 	m_pLanguageChoice->Bind(wxEVT_CHOICE, &SettingsView::OnLanguageChoice, this);
 	pRow->Add(m_pLanguageChoice, 0, wxALIGN_CENTER_VERTICAL);
 	pPageSizer->Add(pRow, 0, wxALL, 12);
 
-	m_pRestartNote = new wxStaticText(
-		pPage,
-		wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_SETTINGS_RESTART_NOTE));
-	pPageSizer->Add(m_pRestartNote, 0, wxLEFT | wxRIGHT | wxBOTTOM, 12);
-
 	pPage->SetSizer(pPageSizer);
-	m_pBook->AddPage(pPage,
-		Localization::instance().GetString(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE));
+	m_pBook->AddPage(pPage, wxEmptyString);
+}
+
+void SettingsView::UpdateLabels()
+{
+	SettingsViewController* const pController = GetController();
+	if (NULL == pController)
+	{
+		return;
+	}
+
+	const wxString sCategory =
+		pController->Tr(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE);
+
+	if (NULL != m_pCategoryList)
+	{
+		if (m_pCategoryList->GetCount() > 0)
+		{
+			m_pCategoryList->SetString(CATEGORY_INDEX_LANGUAGE, sCategory);
+		}
+	}
+
+	if (NULL != m_pLanguageLabel)
+	{
+		m_pLanguageLabel->SetLabel(
+			pController->Tr(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL));
+	}
+
+	if (NULL != m_pLanguageChoice)
+	{
+		const int nSel = m_pLanguageChoice->GetSelection();
+		m_pLanguageChoice->Clear();
+		m_pLanguageChoice->Append(pController->Tr(STRING_ID::STR_LANG_ENGLISH));
+		m_pLanguageChoice->Append(pController->Tr(STRING_ID::STR_LANG_KOREAN));
+		if (nSel >= 0 && nSel < static_cast<int>(m_pLanguageChoice->GetCount()))
+		{
+			m_pLanguageChoice->SetSelection(nSel);
+		}
+	}
+
+	if (NULL != m_pBook && m_pBook->GetPageCount() > 0)
+	{
+		m_pBook->SetPageText(CATEGORY_INDEX_LANGUAGE, sCategory);
+	}
 }
 
 void SettingsView::SetSelectedLanguageIndex(int nIndex)

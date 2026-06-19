@@ -48,6 +48,8 @@ public:
 	   calls this when it decides a new entity must be created. */
 	void ShowEntityCreationDialog(const wxString& sPrefillName);
 
+	void UpdateLabels() override;
+
 	/* Clear the quick-input text field (used by the controller after it has
 	   consumed the typed value). */
 	void ClearQuickInput();
@@ -70,6 +72,7 @@ private:
 	wxListBox* m_pEntitiesList;
 	wxTextCtrl* m_pEntityInput;
 	wxStaticText* m_pText;
+	wxButton* m_pAddEntityBtn;
 
 	DECLARE_EVENT_TABLE();
 };

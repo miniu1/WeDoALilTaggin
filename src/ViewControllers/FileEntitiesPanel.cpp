@@ -69,7 +69,6 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 	m_pSizer->Add(m_pEntitiesList, 1, wxGROW);
 	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
 	m_pSizer->Add(m_pEntityInput, 0, wxGROW | wxBOTTOM, 3);
-	wxButton* pAddEntityBtn;
 	wxImage addImage(wxT("icons/add.png"), wxBITMAP_TYPE_PNG);
 	if (addImage.IsOk())
 	{

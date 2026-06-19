@@ -11,6 +11,7 @@
 #include "ThumbnailSizeButton.h"
 #include "SearchWidgets.h"
 #include "UiIds.h"
+#include "ViewController.h"
 
 /* ========================================================================= */
 /* =============================== FilesPanel ============================== */

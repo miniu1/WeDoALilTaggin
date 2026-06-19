@@ -3,6 +3,7 @@
 #include "IModelProvider.h"
 #include "ISearchResultsModel.h"
 #include "SearchResultsView.h"
+#include "SearchWidgets.h"
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
 #include "EntityDetailsView.h"    /* EntityDetailsArgs    */

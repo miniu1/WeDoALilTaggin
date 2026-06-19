@@ -954,7 +954,7 @@ void TagginFrame::UpdateFrameLabels()
 		}
 	}
 
-	if (GetStatusBar() && GetStatusText().IsEmpty())
+	if (NULL != GetStatusBar() && GetStatusBar()->GetStatusText().IsEmpty())
 	{
 		SetStatusText(loc.GetString(STRING_ID::STR_STATUS_DEFAULT));
 	}

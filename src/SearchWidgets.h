@@ -26,6 +26,7 @@
 
 #include "BaseView.h"
 #include "Theme.h"
+#include "ViewController.h"
 #include "SearchEngine.h"
 #include "UiIds.h"
 

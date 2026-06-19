@@ -35,7 +35,6 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 	m_pSizer->Add(m_pAttrsList, 1, wxGROW);
 	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxALL, 3);
 	m_pSizer->Add(m_pAttrInput, 0, wxGROW | wxBOTTOM, 3);
-	wxButton* pAddAttrBtn;
 	wxImage addImage(wxT("icons/add.png"), wxBITMAP_TYPE_PNG);
 	if (addImage.IsOk())
 	{

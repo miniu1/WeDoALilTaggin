@@ -22,6 +22,10 @@ public:
 	explicit EntityDetailsViewController(EntityDetailsView* pView, IModelProvider* pModels);
 
 	void Init() override;
+
+	void HandleAddTag();
+	void HandleAddAttribute();
+	void HandleAddEntity();
 };
 
 #endif

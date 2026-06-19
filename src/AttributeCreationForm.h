@@ -3,37 +3,41 @@
 
 #include <wx/wx.h>
 
-class wxStyledTextCtrl;
+#include <vector>
 
 /* ========================================================================= */
 /* ========================= AttributeCreationForm ========================= */
 /* ========================================================================= */
-/* Modal dialog for creating an attribute (name + multiline values). Method
-   bodies live in AttributeCreationForm.cpp. */
+/* Modal dialog for creating an attribute (single-line name + value fields). */
 class AttributeCreationForm : public wxDialog
 {
 public:
 	AttributeCreationForm();
-	AttributeCreationForm(wxWindow* pParent);
+	explicit AttributeCreationForm(wxWindow* pParent);
 
 	wxString GetInputAttrName(void);
 	wxString GetInputAttrValueAtIndex(int nIndex);
 	int      GetNumInputAttrValues(void);
 
-	/* Prefill the attribute-name field (e.g. with a name the user already
-	   typed into a quick-input box before this form popped up). */
-	void     SetInputAttrName(const wxString& sName);
-
-	/* Prefill the values field (e.g. when the user typed "name:value"). */
-	void     SetInputAttrValue(const wxString& sValue);
+	void SetInputAttrName(const wxString& sName);
+	void SetInputAttrValue(const wxString& sValue);
 
 private:
-	wxTextCtrl* m_pAttrNameInput;
-	wxStyledTextCtrl* m_pAttrValuesInput;
+	void OnAddValueBtn(wxCommandEvent& rEvent);
+	void OnValueEnter(wxCommandEvent& rEvent);
 
-	wxSizer* m_pDiagSizer;
-	wxSizer* m_pAttrInputSizer;
-	wxSizer* m_pButtonsSizer;
+	wxTextCtrl* CreateValueInput(const wxString& sInitial = wxEmptyString);
+	void        AppendValueInput(const wxString& sInitial = wxEmptyString);
+	void        AddValueRow();
+	void        RefreshDialogLayout();
+
+	wxTextCtrl*           m_pAttrNameInput;
+	wxBoxSizer*           m_pValuesSizer;
+	wxButton*             m_pAddValueBtn;
+	std::vector<wxTextCtrl*> m_valueInputs;
+	wxArrayString         m_tagAutocompleteOptions;
+
+	DECLARE_EVENT_TABLE();
 };
 
 #endif

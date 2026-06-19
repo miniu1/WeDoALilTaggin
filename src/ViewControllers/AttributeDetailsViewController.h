@@ -22,6 +22,8 @@ public:
 	explicit AttributeDetailsViewController(AttributeDetailsView* pView, IModelProvider* pModels);
 
 	void Init() override;
+
+	void HandleAddTagValue();
 };
 
 #endif

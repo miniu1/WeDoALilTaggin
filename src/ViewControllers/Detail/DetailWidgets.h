@@ -25,6 +25,9 @@ namespace DetailWidgets {
 /* Fired when the user activates a navigable item (chip click, tree dbl-click). */
 using DetailNav = std::function<void(ENTITY_TYPE_T kind, PGenEntity pObj)>;
 
+/* Fired when the user activates an action chip (e.g. add tag). */
+using DetailAction = std::function<void()>;
+
 /* Returns the standard ViewManager drill-in callback used by detail views. */
 DetailNav StandardDetailNavigation();
 
@@ -69,12 +72,37 @@ private:
 };
 
 /* ========================================================================= */
+/* ============================ AddTagChip ================================= */
+/* ========================================================================= */
+/* Themed "+" pill; click invokes DetailAction. */
+class AddTagChip : public BaseView
+{
+public:
+	AddTagChip(wxWindow* pParent,
+	           DetailAction fnOnAdd,
+	           const wxString& sTooltip = wxString());
+
+private:
+	void OnPaint(wxPaintEvent& rEvent);
+	void OnLeftDown(wxMouseEvent& rEvent);
+	void OnClick(wxMouseEvent& rEvent);
+
+	DetailAction m_fnOnAdd;
+	bool         m_bLeftDown;
+};
+
+/* ========================================================================= */
 /* ============================ AttributeRow =============================== */
 /* ========================================================================= */
 class AttributeRow : public BaseView
 {
 public:
-	AttributeRow(wxWindow* pParent, PAttr pAttr, DetailNav fnNavigate);
+	AttributeRow(wxWindow* pParent,
+	             PAttr pAttr,
+	             DetailNav fnNavigate,
+	             DetailAction fnOnAddTag = nullptr);
+private:
+	void OnPaint(wxPaintEvent& rEvent);
 };
 
 /* ========================================================================= */
@@ -126,13 +154,22 @@ void PopulateTagChips(wxWindow*      pParent,
                       wxSizer*       pSizer,
                       const std::vector<PTag>& rTags,
                       DetailNav      fnNavigate,
-                      const wxString& sEmptyLabel);
+                      const wxString& sEmptyLabel,
+                      DetailAction   fnOnAddTag = nullptr);
 
 void PopulateAttributeRows(wxWindow*      pParent,
                            wxSizer*       pSizer,
                            const std::vector<PAttr>& rAttrs,
                            DetailNav      fnNavigate,
-                           const wxString& sEmptyLabel);
+                           const wxString& sEmptyLabel,
+                           DetailAction   fnOnAddAttr = nullptr);
+
+void PopulateEntitySection(wxWindow*      pParent,
+                           wxSizer*       pSizer,
+                           const std::vector<PEntity>& rEntities,
+                           DetailNav      fnNavigate,
+                           const wxString& sEmptyLabel,
+                           DetailAction   fnOnAddEntity = nullptr);
 
 void PopulateUsageChips(wxWindow*      pParent,
                         wxSizer*       pSizer,

@@ -42,7 +42,6 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	  m_pTagsSection(NULL),
 	  m_pAttrsSection(NULL),
 	  m_pSubsSection(NULL),
-	  m_pEntityTree(NULL),
 	  m_pJsonText(NULL),
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL)
@@ -167,7 +166,8 @@ void EntityDetailsView::Rebuild()
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetTags() : std::vector<PTag>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS));
+			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS),
+			m_fnOnAddTag);
 	}
 
 	if (NULL != m_pAttrsSection)
@@ -177,34 +177,25 @@ void EntityDetailsView::Rebuild()
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetAttributes() : std::vector<PAttr>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES));
+			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
+			m_fnOnAddAttr);
 	}
 
-	if (NULL != m_pSubsSection && NULL != m_pEntityTree)
+	if (NULL != m_pSubsSection)
 	{
-		wxSizer* const pSubsContent = m_pSubsSection->GetContentSizer();
-		DetailWidgets::ClearSizerChildren(pSubsContent);
 		std::vector<PEntity> subs;
 		if (NULL != m_pEntity)
 		{
 			const std::vector<Entity*>& rSubs = m_pEntity->GetSubEntities();
 			subs.assign(rSubs.begin(), rSubs.end());
 		}
-		if (subs.empty())
-		{
-			wxStaticText* const pEmpty = new wxStaticText(
-				m_pSubsSection, wxID_ANY,
-				loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES));
-			pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-			pSubsContent->Add(pEmpty, 0, wxALL, 2);
-			m_pEntityTree = NULL;
-		}
-		else
-		{
-			m_pEntityTree = new DetailWidgets::EntityTree(m_pSubsSection, m_fnNavigate);
-			m_pEntityTree->LoadMany(subs);
-			pSubsContent->Add(m_pEntityTree, 1, wxEXPAND);
-		}
+		DetailWidgets::PopulateEntitySection(
+			m_pSubsSection,
+			m_pSubsSection->GetContentSizer(),
+			subs,
+			m_fnNavigate,
+			loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
+			m_fnOnAddEntity);
 	}
 
 	UpdateJson();

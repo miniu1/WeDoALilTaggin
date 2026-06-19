@@ -257,7 +257,8 @@ TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
 	: BaseView(pParent),
 	  m_pInner(NULL)
 {
-	SetBackgroundColour((ResolveParentBackground(pParent)));
+	SetBackgroundColour(pParent->GetBackgroundColour());
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
 
 	m_pInner = new NavChip(
 		this,
@@ -272,12 +273,96 @@ TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
 }
 
 /* ------------------------------------------------------------------------- */
+/* AddTagChip                                                                */
+/* ------------------------------------------------------------------------- */
+
+AddTagChip::AddTagChip(wxWindow* pParent, DetailAction fnOnAdd, const wxString& sTooltip)
+	: BaseView(pParent),
+	  m_fnOnAdd(std::move(fnOnAdd)),
+	  m_bLeftDown(false)
+{
+	SetBackgroundColour(ResolveParentBackground(pParent));
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	SetCursor(wxCursor(wxCURSOR_HAND));
+	const wxString sTip = sTooltip.IsEmpty()
+		? Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)
+		: sTooltip;
+	SetToolTip(sTip);
+
+	static const wxString sLabel(wxT("+"));
+	const int nPadH = 9;
+	const int nPadV = 4;
+	const wxSize textSize = GetTextExtent(sLabel);
+	SetMinSize(wxSize(textSize.x + 2 * nPadH, textSize.y + 2 * nPadV));
+
+	Bind(wxEVT_PAINT, &AddTagChip::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &AddTagChip::OnLeftDown, this);
+	Bind(wxEVT_LEFT_UP, &AddTagChip::OnClick, this);
+}
+
+void AddTagChip::OnPaint(wxPaintEvent& /*rEvent*/)
+{
+	wxAutoBufferedPaintDC dc(this);
+	const Theme& theme = Theme::instance();
+
+	const wxColour cBg = ResolveParentBackground(this);
+	dc.SetBackground(wxBrush(cBg));
+	dc.Clear();
+
+	wxRect r = GetClientRect();
+	if (r.width > 2 && r.height > 2)
+	{
+		r.Deflate(1);
+	}
+
+	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
+	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
+	dc.DrawRoundedRectangle(r, 9);
+
+	static const wxString sLabel(wxT("+"));
+	dc.SetTextForeground(theme.Get(ColorRole::Text));
+	dc.SetBackgroundMode(wxTRANSPARENT);
+	dc.DrawLabel(sLabel, GetClientRect(), wxALIGN_CENTER);
+}
+
+void AddTagChip::OnLeftDown(wxMouseEvent& /*rEvent*/)
+{
+	m_bLeftDown = true;
+}
+
+void AddTagChip::OnClick(wxMouseEvent& rEvent)
+{
+	if (!m_bLeftDown)
+	{
+		return;
+	}
+	m_bLeftDown = false;
+
+	if (rEvent.GetClickCount() >= 2)
+	{
+		return;
+	}
+
+	if (m_fnOnAdd)
+	{
+		m_fnOnAdd();
+	}
+}
+
+/* ------------------------------------------------------------------------- */
 /* AttributeRow                                                              */
 /* ------------------------------------------------------------------------- */
 
-AttributeRow::AttributeRow(wxWindow* pParent, PAttr pAttr, DetailNav fnNavigate)
+AttributeRow::AttributeRow(wxWindow*       pParent,
+                           PAttr           pAttr,
+                           DetailNav       fnNavigate,
+                           DetailAction    fnOnAddTag)
 	: BaseView(pParent)
 {
+	SetBackgroundColour(ResolveParentBackground(pParent));
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	Bind(wxEVT_PAINT, &AttributeRow::OnPaint, this);
+
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
 
 	if (NULL != pAttr)
@@ -301,10 +386,31 @@ AttributeRow::AttributeRow(wxWindow* pParent, PAttr pAttr, DetailNav fnNavigate)
 		{
 			pValues->Add(new TagChip(this, rVals[i], fnNavigate), 0, wxALL, 2);
 		}
+		if (fnOnAddTag)
+		{
+			pValues->Add(
+				new AddTagChip(
+					this,
+					fnOnAddTag,
+					Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)),
+				0,
+				wxALL,
+				2);
+		}
 		pRow->Add(pValues, 1, wxEXPAND);
+		SetSizer(pRow);
 	}
+	else
+	{
+		delete pRow;
+	}
+}
 
-	SetSizer(pRow);
+void AttributeRow::OnPaint(wxPaintEvent& /*rEvent*/)
+{
+	wxAutoBufferedPaintDC dc(this);
+	dc.SetBackground(wxBrush(GetBackgroundColour()));
+	dc.Clear();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -521,10 +627,11 @@ void PopulateTagChips(wxWindow*      pParent,
                       wxSizer*       pSizer,
                       const std::vector<PTag>& rTags,
                       DetailNav      fnNavigate,
-                      const wxString& sEmptyLabel)
+                      const wxString& sEmptyLabel,
+                      DetailAction   fnOnAddTag)
 {
 	ClearSizerChildren(pSizer);
-	if (rTags.empty())
+	if (rTags.empty() && !fnOnAddTag)
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
@@ -537,6 +644,17 @@ void PopulateTagChips(wxWindow*      pParent,
 	{
 		pWrap->Add(new TagChip(pParent, rTags[i], fnNavigate), 0, wxALL, 2);
 	}
+	if (fnOnAddTag)
+	{
+		pWrap->Add(
+			new AddTagChip(
+				pParent,
+				fnOnAddTag,
+				Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)),
+			0,
+			wxALL,
+			2);
+	}
 	pSizer->Add(pWrap, 0, wxEXPAND);
 }
 
@@ -544,10 +662,11 @@ void PopulateAttributeRows(wxWindow*      pParent,
                            wxSizer*       pSizer,
                            const std::vector<PAttr>& rAttrs,
                            DetailNav      fnNavigate,
-                           const wxString& sEmptyLabel)
+                           const wxString& sEmptyLabel,
+                           DetailAction   fnOnAddAttr)
 {
 	ClearSizerChildren(pSizer);
-	if (rAttrs.empty())
+	if (rAttrs.empty() && !fnOnAddAttr)
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
@@ -555,10 +674,64 @@ void PopulateAttributeRows(wxWindow*      pParent,
 		return;
 	}
 
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 	for (size_t i = 0; i < rAttrs.size(); ++i)
 	{
-		pSizer->Add(new AttributeRow(pParent, rAttrs[i], fnNavigate), 0, wxEXPAND | wxBOTTOM, 4);
+		pRoot->Add(new AttributeRow(pParent, rAttrs[i], fnNavigate), 0, wxEXPAND | wxBOTTOM, 4);
 	}
+	if (fnOnAddAttr)
+	{
+		wxWrapSizer* const pAddRow = new wxWrapSizer(wxHORIZONTAL);
+		pAddRow->Add(
+			new AddTagChip(
+				pParent,
+				fnOnAddAttr,
+				Localization::instance().GetString(STRING_ID::STR_ATTR_ADD_TOOLTIP)),
+			0,
+			wxALL,
+			2);
+		pRoot->Add(pAddRow, 0, wxEXPAND);
+	}
+	pSizer->Add(pRoot, 0, wxEXPAND);
+}
+
+void PopulateEntitySection(wxWindow*      pParent,
+                           wxSizer*       pSizer,
+                           const std::vector<PEntity>& rEntities,
+                           DetailNav      fnNavigate,
+                           const wxString& sEmptyLabel,
+                           DetailAction   fnOnAddEntity)
+{
+	ClearSizerChildren(pSizer);
+	if (rEntities.empty() && !fnOnAddEntity)
+	{
+		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
+		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+		pSizer->Add(pEmpty, 0, wxALL, 2);
+		return;
+	}
+
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
+	if (!rEntities.empty())
+	{
+		EntityTree* const pTree = new EntityTree(pParent, fnNavigate);
+		pTree->LoadMany(rEntities);
+		pRoot->Add(pTree, 1, wxEXPAND);
+	}
+	if (fnOnAddEntity)
+	{
+		wxWrapSizer* const pAddRow = new wxWrapSizer(wxHORIZONTAL);
+		pAddRow->Add(
+			new AddTagChip(
+				pParent,
+				fnOnAddEntity,
+				Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP)),
+			0,
+			wxALL,
+			2);
+		pRoot->Add(pAddRow, 0, wxEXPAND);
+	}
+	pSizer->Add(pRoot, rEntities.empty() ? 0 : 1, wxEXPAND);
 }
 
 wxString DependencyLabel(const DependencyMapper::Dependency& rDep)

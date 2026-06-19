@@ -43,6 +43,7 @@ public:
 	PAttr GetAttribute() const { return m_pAttr; }
 
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
+	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
 
 	void Rebuild();
 
@@ -56,6 +57,7 @@ private:
 
 	PAttr                       m_pAttr;
 	DetailWidgets::DetailNav    m_fnNavigate;
+	DetailWidgets::DetailAction m_fnOnAddTag;
 
 	wxStaticText*               m_pNameLabel;
 	DetailWidgets::AttributeRow* m_pAttrRow;

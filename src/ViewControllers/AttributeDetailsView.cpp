@@ -124,7 +124,8 @@ void AttributeDetailsView::Rebuild()
 			m_pAttrRow->Destroy();
 			m_pAttrRow = NULL;
 		}
-		m_pAttrRow = new DetailWidgets::AttributeRow(m_pVisualPanel, m_pAttr, m_fnNavigate);
+		m_pAttrRow = new DetailWidgets::AttributeRow(
+			m_pVisualPanel, m_pAttr, m_fnNavigate, m_fnOnAddTag);
 		if (NULL != pSizer)
 		{
 			pSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);

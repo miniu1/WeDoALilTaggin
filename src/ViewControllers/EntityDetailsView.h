@@ -38,6 +38,9 @@ public:
 	PEntity GetEntity() const { return m_pEntity; }
 
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
+	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
+	void SetOnAddAttribute(DetailWidgets::DetailAction fn) { m_fnOnAddAttr = std::move(fn); }
+	void SetOnAddEntity(DetailWidgets::DetailAction fn) { m_fnOnAddEntity = std::move(fn); }
 
 	void Rebuild();
 
@@ -51,6 +54,9 @@ private:
 
 	PEntity                       m_pEntity;
 	DetailWidgets::DetailNav      m_fnNavigate;
+	DetailWidgets::DetailAction   m_fnOnAddTag;
+	DetailWidgets::DetailAction   m_fnOnAddAttr;
+	DetailWidgets::DetailAction   m_fnOnAddEntity;
 
 	wxScrolledWindow*             m_pScroll;
 	wxStaticText*                 m_pTitleLabel;
@@ -58,7 +64,6 @@ private:
 	DetailWidgets::DetailSection* m_pTagsSection;
 	DetailWidgets::DetailSection* m_pAttrsSection;
 	DetailWidgets::DetailSection* m_pSubsSection;
-	DetailWidgets::EntityTree*    m_pEntityTree;
 	wxTextCtrl*       m_pJsonText;
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;

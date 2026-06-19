@@ -27,7 +27,6 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pTagsSection(NULL),
 	  m_pAttrsSection(NULL),
 	  m_pEntitiesSection(NULL),
-	  m_pEntityTree(NULL),
 	  m_pJsonText(NULL),
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL)
@@ -173,7 +172,8 @@ void FileDetailsView::Rebuild()
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS));
+			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS),
+			m_fnOnAddTag);
 	}
 
 	if (NULL != m_pAttrsSection)
@@ -183,30 +183,19 @@ void FileDetailsView::Rebuild()
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getAttributes() : std::vector<PAttr>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES));
+			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
+			m_fnOnAddAttr);
 	}
 
 	if (NULL != m_pEntitiesSection)
 	{
-		wxSizer* const pEntContent = m_pEntitiesSection->GetContentSizer();
-		DetailWidgets::ClearSizerChildren(pEntContent);
-		const std::vector<PEntity>& rEnts =
-			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>();
-		if (rEnts.empty())
-		{
-			wxStaticText* const pEmpty = new wxStaticText(
-				m_pEntitiesSection, wxID_ANY,
-				loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES));
-			pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-			pEntContent->Add(pEmpty, 0, wxALL, 2);
-			m_pEntityTree = NULL;
-		}
-		else
-		{
-			m_pEntityTree = new DetailWidgets::EntityTree(m_pEntitiesSection, m_fnNavigate);
-			m_pEntityTree->LoadMany(rEnts);
-			pEntContent->Add(m_pEntityTree, 1, wxEXPAND);
-		}
+		DetailWidgets::PopulateEntitySection(
+			m_pEntitiesSection,
+			m_pEntitiesSection->GetContentSizer(),
+			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>(),
+			m_fnNavigate,
+			loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
+			m_fnOnAddEntity);
 	}
 
 	if (NULL != m_pImage)

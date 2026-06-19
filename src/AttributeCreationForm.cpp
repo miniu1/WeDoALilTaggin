@@ -1,11 +1,45 @@
 #include "AttributeCreationForm.h"
 
+#include <wx/bmpbuttn.h>
+#include <wx/button.h>
+#include <wx/image.h>
 #include <wx/sizer.h>
-#include <wx/stc/stc.h>
+#include <wx/stattext.h>
+#include <wx/textctrl.h>
 
 #include "Localization.h"
 #include "TagManager.h"
 #include "UiIds.h"
+
+#include <set>
+
+namespace {
+
+wxButton* MakeIconButton(
+	wxWindow*       pParent,
+	wxWindowID      nId,
+	const wxString& sIconPath,
+	const wxString& sFallbackLabel)
+{
+	wxImage iconImage(sIconPath, wxBITMAP_TYPE_PNG);
+	if (iconImage.IsOk())
+	{
+		const int nIcon = 16;
+		iconImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
+		return new wxBitmapButton(
+			pParent, nId, wxBitmap(iconImage),
+			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+	}
+	return new wxButton(
+		pParent, nId, sFallbackLabel,
+		wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+}
+
+} /* anonymous namespace */
+
+BEGIN_EVENT_TABLE(AttributeCreationForm, wxDialog)
+	EVT_BUTTON(GUI_ID_ATTR_ADD_VALUE_BTN, AttributeCreationForm::OnAddValueBtn)
+END_EVENT_TABLE()
 
 AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL)
 {
@@ -13,73 +47,182 @@ AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL)
 
 AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 	: wxDialog(pParent, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ATTR_CREATION_TITLE))
+		Localization::instance().GetString(STRING_ID::STR_ATTR_CREATION_TITLE)),
+	  m_pAttrNameInput(NULL),
+	  m_pValuesSizer(NULL),
+	  m_pAddValueBtn(NULL)
 {
-	m_pAttrNameInput = new wxTextCtrl(this, GUI_ID_ATTR_NAME_INPUT,
-		Localization::instance().GetString(STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER));
-	m_pAttrValuesInput = new wxStyledTextCtrl(
-		this,
-		GUI_ID_ATTR_VALUES_INPUT,
-		wxDefaultPosition,
-		wxDefaultSize,
-		wxTE_MULTILINE);
+	const Localization& loc = Localization::instance();
 
-	wxArrayString options;
-	// TODO: ideally the ui views don't need to know about the TagManager directly
-	for (int i = 0; i < (int)TagManager::instance().tags().size(); i++)
+	for (size_t i = 0; i < TagManager::instance().tags().size(); ++i)
 	{
-		options.Add(TagManager::instance().tags().at(i)->getName());
+		m_tagAutocompleteOptions.Add(
+			TagManager::instance().tags().at(i)->getName());
 	}
-	m_pAttrValuesInput->AutoComplete(options);
 
-	m_pDiagSizer = new wxBoxSizer(wxVERTICAL);
-	m_pAttrInputSizer = new wxBoxSizer(wxHORIZONTAL);
+	wxArrayString attrAutocompleteOptions;
+	std::set<wxString> seenAttrNames;
+	const std::vector<PAttr>& rAttrs = TagManager::instance().attributes();
+	for (size_t i = 0; i < rAttrs.size(); ++i)
+	{
+		const PAttr pAttr = rAttrs.at(i);
+		if (NULL == pAttr || NULL == pAttr->getName())
+		{
+			continue;
+		}
+		const wxString sName = pAttr->getName()->getName();
+		if (!sName.IsEmpty() && seenAttrNames.insert(sName).second)
+		{
+			attrAutocompleteOptions.Add(sName);
+		}
+	}
+	attrAutocompleteOptions.Sort();
 
-	m_pAttrInputSizer->Add(m_pAttrNameInput, 1, wxGROW | wxLEFT | wxTOP | wxBOTTOM, 10);
-	m_pAttrInputSizer->Add(m_pAttrValuesInput, 1, wxGROW | wxRIGHT | wxTOP | wxBOTTOM, 10);
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
-	m_pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
+	wxStaticText* const pNameLabel = new wxStaticText(
+		this, wxID_ANY,
+		loc.GetString(STRING_ID::STR_ATTR_CREATION_NAME_LABEL));
+	pRoot->Add(pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
 
-	m_pDiagSizer->Add(m_pAttrInputSizer, 1, wxALIGN_CENTER);
-	m_pDiagSizer->Add(m_pButtonsSizer, 1, wxALIGN_RIGHT);
+	m_pAttrNameInput = new wxTextCtrl(
+		this,
+		GUI_ID_ATTR_NAME_INPUT,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxSize(280, -1),
+		wxTE_PROCESS_ENTER);
+	m_pAttrNameInput->SetHint(
+		loc.GetString(STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER));
+	if (!attrAutocompleteOptions.IsEmpty())
+	{
+		m_pAttrNameInput->AutoComplete(attrAutocompleteOptions);
+	}
+	pRoot->Add(m_pAttrNameInput, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
 
-	SetSizer(m_pDiagSizer);
+	wxStaticText* const pValuesLabel = new wxStaticText(
+		this, wxID_ANY,
+		loc.GetString(STRING_ID::STR_ATTR_CREATION_VALUES_LABEL));
+	pRoot->Add(pValuesLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+
+	m_pValuesSizer = new wxBoxSizer(wxVERTICAL);
+	AppendValueInput();
+	pRoot->Add(m_pValuesSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+
+	m_pAddValueBtn = MakeIconButton(
+		this, GUI_ID_ATTR_ADD_VALUE_BTN, wxT("icons/add.png"), wxT("+"));
+	m_pAddValueBtn->SetToolTip(
+		loc.GetString(STRING_ID::STR_ATTR_CREATION_ADD_VALUE_TOOLTIP));
+	pRoot->Add(m_pAddValueBtn, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxTOP, 8);
+
+	wxSizer* const pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
+	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, 8);
+
+	SetSizer(pRoot);
+	RefreshDialogLayout();
+}
+
+wxTextCtrl* AttributeCreationForm::CreateValueInput(const wxString& sInitial)
+{
+	wxTextCtrl* const pInput = new wxTextCtrl(
+		this,
+		wxID_ANY,
+		sInitial,
+		wxDefaultPosition,
+		wxSize(280, -1),
+		wxTE_PROCESS_ENTER);
+	pInput->SetHint(
+		Localization::instance().GetString(
+			STRING_ID::STR_ATTR_CREATION_VALUE_PLACEHOLDER));
+	if (!m_tagAutocompleteOptions.IsEmpty())
+	{
+		pInput->AutoComplete(m_tagAutocompleteOptions);
+	}
+	pInput->Bind(wxEVT_TEXT_ENTER, &AttributeCreationForm::OnValueEnter, this);
+	return pInput;
+}
+
+void AttributeCreationForm::AppendValueInput(const wxString& sInitial)
+{
+	wxTextCtrl* const pInput = CreateValueInput(sInitial);
+	m_valueInputs.push_back(pInput);
+
+	const int nInsertPos = m_pValuesSizer->GetItemCount();
+	m_pValuesSizer->Insert(nInsertPos, pInput, 0, wxEXPAND | wxBOTTOM, 4);
+}
+
+void AttributeCreationForm::OnAddValueBtn(wxCommandEvent& /*rEvent*/)
+{
+	AddValueRow();
+}
+
+void AttributeCreationForm::OnValueEnter(wxCommandEvent& rEvent)
+{
+	wxTextCtrl* const pInput = wxDynamicCast(rEvent.GetEventObject(), wxTextCtrl);
+	if (NULL == pInput || pInput->GetValue().Trim().IsEmpty())
+	{
+		return;
+	}
+	AddValueRow();
+}
+
+void AttributeCreationForm::AddValueRow()
+{
+	AppendValueInput();
+	RefreshDialogLayout();
+	m_valueInputs.back()->SetFocus();
+}
+
+void AttributeCreationForm::RefreshDialogLayout()
+{
+	Layout();
+	Fit();
 }
 
 wxString AttributeCreationForm::GetInputAttrName(void)
 {
-	wxString attrNameRet;
-
-	if (NULL != m_pAttrNameInput)
+	if (NULL == m_pAttrNameInput)
 	{
-		attrNameRet = m_pAttrNameInput->GetValue();
+		return wxString();
 	}
-
-	return attrNameRet;
+	return m_pAttrNameInput->GetValue().Trim();
 }
 
 wxString AttributeCreationForm::GetInputAttrValueAtIndex(int nIndex)
 {
-	wxString attrValRet;
-
-	if ((NULL != m_pAttrValuesInput) && (nIndex >= 0) && (nIndex < m_pAttrValuesInput->GetNumberOfLines()))
+	if (nIndex < 0)
 	{
-		attrValRet = m_pAttrValuesInput->GetLineText(nIndex);
+		return wxString();
 	}
 
-	return attrValRet;
+	int nSeen = 0;
+	for (size_t i = 0; i < m_valueInputs.size(); ++i)
+	{
+		const wxString sValue = m_valueInputs[i]->GetValue().Trim();
+		if (sValue.IsEmpty())
+		{
+			continue;
+		}
+		if (nSeen == nIndex)
+		{
+			return sValue;
+		}
+		++nSeen;
+	}
+	return wxString();
 }
 
 int AttributeCreationForm::GetNumInputAttrValues(void)
 {
-	int nNumAttrsRet = -1;
-
-	if (NULL != m_pAttrValuesInput)
+	int nCount = 0;
+	for (size_t i = 0; i < m_valueInputs.size(); ++i)
 	{
-		nNumAttrsRet = m_pAttrValuesInput->GetNumberOfLines();
+		if (!m_valueInputs[i]->GetValue().Trim().IsEmpty())
+		{
+			++nCount;
+		}
 	}
-
-	return nNumAttrsRet;
+	return nCount;
 }
 
 void AttributeCreationForm::SetInputAttrName(const wxString& sName)
@@ -92,8 +235,11 @@ void AttributeCreationForm::SetInputAttrName(const wxString& sName)
 
 void AttributeCreationForm::SetInputAttrValue(const wxString& sValue)
 {
-	if (NULL != m_pAttrValuesInput)
+	if (m_valueInputs.empty())
 	{
-		m_pAttrValuesInput->SetText(sValue);
+		AppendValueInput(sValue);
+		RefreshDialogLayout();
+		return;
 	}
+	m_valueInputs[0]->SetValue(sValue);
 }

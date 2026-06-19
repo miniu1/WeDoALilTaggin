@@ -5,7 +5,11 @@
   <string key="STR_ADD_FILE_DIALOG_TITLE">Add a file</string>
   <string key="STR_APP_TITLE">Taggin</string>
   <string key="STR_ATTR_CREATION_NAME_PLACEHOLDER">Enter Attribute Name...</string>
+  <string key="STR_ATTR_CREATION_NAME_LABEL">Name:</string>
   <string key="STR_ATTR_CREATION_TITLE">Create Attribute</string>
+  <string key="STR_ATTR_CREATION_VALUES_LABEL">Values:</string>
+  <string key="STR_ATTR_CREATION_VALUE_PLACEHOLDER">Enter value...</string>
+  <string key="STR_ATTR_CREATION_ADD_VALUE_TOOLTIP">Add another value</string>
   <string key="STR_CATALOG_NO_FILE_SELECTED">No file selected for deletion.</string>
   <string key="STR_CATALOG_REMOVE_FILE_CONFIRM_FMT">Remove this file from the catalog?\n\n%s\n\nThe file row and all tag, attribute, and entity links for this file will be removed from the database. Existing tags, attributes, and entities are not deleted.</string>
   <string key="STR_CATALOG_REMOVE_FILE_TITLE">Confirm remove file</string>

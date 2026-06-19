@@ -72,6 +72,10 @@ public:
 	bool SaveFileAttributesToDatabase(PFile pFile);
 	bool SaveFileEntitiesToDatabase(PFile pFile);
 
+	/* Persists entity_tags / entity_attributes junction rows for one entity. */
+	bool SaveEntityTagsToDatabase(PEntity pEntity);
+	bool SaveEntityAttributesToDatabase(PEntity pEntity);
+
 	/* Removes one (file_id, tag_id) row from `file_tags` only. */
 	bool RemoveFileTagFromDatabase(PFile pFile, PTag pTag);
 

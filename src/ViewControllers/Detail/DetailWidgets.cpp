@@ -289,6 +289,7 @@ AddTagChip::AddTagChip(wxWindow* pParent, DetailAction fnOnAdd, const wxString& 
 		: sTooltip;
 	SetToolTip(sTip);
 
+	// TODO: make font bigger for this plus label
 	static const wxString sLabel(wxT("+"));
 	const int nPadH = 9;
 	const int nPadV = 4;

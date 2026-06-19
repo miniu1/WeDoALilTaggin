@@ -10,6 +10,7 @@
 #include "Detail/DetailWidgets.h"
 #include "Entity.h"
 #include "FileDetailsView.h"
+#include "FileEntitiesPanelController.h"
 #include "File.h"
 #include "Localization.h"
 #include "Tag.h"
@@ -103,6 +104,7 @@ void FileDetailsViewController::HandleAddAttribute()
 		return;
 	}
 
+	// TODO: Should follow same pattern as Entity creation form below?
 	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView);
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
@@ -136,19 +138,9 @@ void FileDetailsViewController::HandleAddEntity()
 		return;
 	}
 
-	const wxString sEntityName = wxGetTextFromUser(
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL),
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP),
-		wxEmptyString,
-		pView);
-	if (sEntityName.IsEmpty())
+	if (FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
+		pView, Models(), pFile, wxEmptyString))
 	{
-		return;
+		pView->Rebuild();
 	}
-
-	PEntity pNewEntity = new Entity();
-	pNewEntity->AddAttribute(
-		new Attribute("name", sEntityName.ToStdString()));
-	Models()->Files().AddEntityToFile(pFile, pNewEntity);
-	pView->Rebuild();
 }

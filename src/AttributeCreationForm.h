@@ -25,10 +25,13 @@ public:
 private:
 	void OnAddValueBtn(wxCommandEvent& rEvent);
 	void OnValueEnter(wxCommandEvent& rEvent);
+	void OnCharHook(wxKeyEvent& rEvent);
+	void OnShow(wxShowEvent& rEvent);
 
 	wxTextCtrl* CreateValueInput(const wxString& sInitial = wxEmptyString);
 	void        AppendValueInput(const wxString& sInitial = wxEmptyString);
 	void        AddValueRow();
+	void        RefreshTabOrder();
 	void        RefreshDialogLayout();
 
 	wxTextCtrl*           m_pAttrNameInput;

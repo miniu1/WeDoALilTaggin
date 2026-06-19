@@ -119,7 +119,120 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, 8);
 
 	SetSizer(pRoot);
+	Bind(wxEVT_CHAR_HOOK, &AttributeCreationForm::OnCharHook, this);
+	Bind(wxEVT_SHOW, &AttributeCreationForm::OnShow, this);
 	RefreshDialogLayout();
+}
+
+void AttributeCreationForm::OnShow(wxShowEvent& rEvent)
+{
+	if (rEvent.IsShown() && NULL != m_pAttrNameInput)
+	{
+		CallAfter([this]() {
+			if (NULL != m_pAttrNameInput)
+			{
+				m_pAttrNameInput->SetFocus();
+			}
+		});
+	}
+	rEvent.Skip();
+}
+
+void AttributeCreationForm::RefreshTabOrder()
+{
+	if (NULL == m_pAttrNameInput)
+	{
+		return;
+	}
+
+	wxWindow* pPrev = m_pAttrNameInput;
+	for (size_t i = 0; i < m_valueInputs.size(); ++i)
+	{
+		if (NULL != m_valueInputs[i])
+		{
+			m_valueInputs[i]->MoveAfterInTabOrder(pPrev);
+			pPrev = m_valueInputs[i];
+		}
+	}
+	if (NULL != m_pAddValueBtn)
+	{
+		m_pAddValueBtn->MoveAfterInTabOrder(pPrev);
+	}
+}
+
+void AttributeCreationForm::OnCharHook(wxKeyEvent& rEvent)
+{
+	if (WXK_TAB != rEvent.GetKeyCode())
+	{
+		rEvent.Skip();
+		return;
+	}
+
+	wxWindow* const pFocus = wxWindow::FindFocus();
+	if (NULL == pFocus)
+	{
+		rEvent.Skip();
+		return;
+	}
+
+	if (pFocus == m_pAttrNameInput)
+	{
+		if (!rEvent.ShiftDown() && !m_valueInputs.empty())
+		{
+			m_valueInputs.front()->SetFocus();
+			return;
+		}
+		rEvent.Skip();
+		return;
+	}
+
+	wxTextCtrl* const pCurrent = wxDynamicCast(pFocus, wxTextCtrl);
+	if (NULL == pCurrent)
+	{
+		rEvent.Skip();
+		return;
+	}
+
+	int nIndex = -1;
+	for (size_t i = 0; i < m_valueInputs.size(); ++i)
+	{
+		if (m_valueInputs[i] == pCurrent)
+		{
+			nIndex = static_cast<int>(i);
+			break;
+		}
+	}
+	if (nIndex < 0)
+	{
+		rEvent.Skip();
+		return;
+	}
+
+	if (rEvent.ShiftDown())
+	{
+		if (0 == nIndex && NULL != m_pAttrNameInput)
+		{
+			m_pAttrNameInput->SetFocus();
+		}
+		else if (nIndex > 0)
+		{
+			m_valueInputs.at(static_cast<size_t>(nIndex - 1))->SetFocus();
+		}
+		return;
+	}
+
+	if (nIndex + 1 < (int)m_valueInputs.size())
+	{
+		m_valueInputs.at(static_cast<size_t>(nIndex + 1))->SetFocus();
+	}
+	else if (NULL != m_pAddValueBtn)
+	{
+		m_pAddValueBtn->SetFocus();
+	}
+	else
+	{
+		rEvent.Skip();
+	}
 }
 
 wxTextCtrl* AttributeCreationForm::CreateValueInput(const wxString& sInitial)
@@ -175,6 +288,7 @@ void AttributeCreationForm::AddValueRow()
 
 void AttributeCreationForm::RefreshDialogLayout()
 {
+	RefreshTabOrder();
 	Layout();
 	Fit();
 }

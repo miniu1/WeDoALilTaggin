@@ -46,10 +46,6 @@ public:
 	   name). On OK the collected input is handed to the controller, which
 	   owns the model creation and TagManager persistence. The controller
 	   calls this when it decides a new entity must be created. */
-	void ShowEntityCreationDialog(const wxString& sPrefillName);
-
-	/* Clear the quick-input text field (used by the controller after it has
-	   consumed the typed value). */
 	void ClearQuickInput();
 
 	/* The provider is supplied through FinishInit (see BaseView), not the

@@ -1198,6 +1198,324 @@ bool TagManager::DoesEntityExistInDatabase(PEntity pEntity)
 	return bEntityExists;
 }
 
+bool TagManager::SaveEntityTagsToDatabase(PEntity pEntity)
+{
+	bool          bRet               = false;
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pDatabase          = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
+
+	if (NULL == pEntity)
+	{
+		wxLogError("Incoming entity is NULL!");
+	}
+	else
+	{
+		const int nEntityId = static_cast<int>(pEntity->GetId());
+		if (nEntityId <= INVALID_ID)
+		{
+			wxLogError("Invalid entity id; persist the entity row first.");
+		}
+		else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pDatabase)) != SQLITE_OK)
+		{
+			wxLogError(
+				"Failed to open main database file (%s), error code = %d",
+				szDatabaseFilePath,
+				nSqlRet
+			);
+		}
+		else
+		{
+			const std::vector<PTag>& tags = pEntity->GetTags();
+			bRet                          = true;
+
+			static const char szSelectTag[] = "SELECT id FROM tags WHERE id = ?;";
+			static const char szInsertEntityTag[] =
+				"INSERT INTO entity_tags (entity_id, tag_id) VALUES (?, ?);";
+
+			for (size_t i = 0; i < tags.size(); i++)
+			{
+				PTag pCurrentTag = tags.at(i);
+				if (NULL == pCurrentTag)
+				{
+					wxLogError("Tag is NULL at entity tag index [%zu]!", i);
+					bRet = false;
+					continue;
+				}
+
+				const int nCurrentTagId = static_cast<int>(pCurrentTag->GetId());
+				if (nCurrentTagId <= INVALID_ID)
+				{
+					SaveTagToDatabase(pCurrentTag);
+				}
+				if (static_cast<int>(pCurrentTag->GetId()) <= INVALID_ID)
+				{
+					wxLogError(
+						"Invalid tag id at entity tag index [%zu] after save.",
+						i
+					);
+					bRet = false;
+					continue;
+				}
+
+				if ((nSqlRet = sqlite3_prepare_v2(
+					pDatabase, szSelectTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+				{
+					wxLogError("Failed to prepare tag lookup: %d", nSqlRet);
+					bRet = false;
+					continue;
+				}
+				if ((nSqlRet = sqlite3_bind_int(
+					pSqlStmt, 1, static_cast<int>(pCurrentTag->GetId()))) != SQLITE_OK)
+				{
+					wxLogError("Failed to bind tag id: %d", nSqlRet);
+					sqlite3_finalize(pSqlStmt);
+					pSqlStmt = NULL;
+					bRet     = false;
+					continue;
+				}
+
+				nSqlRet = sqlite3_step(pSqlStmt);
+				sqlite3_finalize(pSqlStmt);
+				pSqlStmt = NULL;
+
+				if (nSqlRet != SQLITE_ROW)
+				{
+					wxLogError(
+						"Tag (ID = %d) does not exist in database at entity tag index [%zu]",
+						static_cast<int>(pCurrentTag->GetId()),
+						i
+					);
+					bRet = false;
+					continue;
+				}
+
+				if ((nSqlRet = sqlite3_prepare_v2(
+					pDatabase, szInsertEntityTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+				{
+					wxLogError("Failed to prepare entity_tags insert: %d", nSqlRet);
+					bRet = false;
+					continue;
+				}
+				if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nEntityId)) != SQLITE_OK)
+				{
+					wxLogError("Failed to bind entity_id: %d", nSqlRet);
+					sqlite3_finalize(pSqlStmt);
+					pSqlStmt = NULL;
+					bRet     = false;
+					continue;
+				}
+				if ((nSqlRet = sqlite3_bind_int(
+					pSqlStmt, 2, static_cast<int>(pCurrentTag->GetId()))) != SQLITE_OK)
+				{
+					wxLogError("Failed to bind tag_id: %d", nSqlRet);
+					sqlite3_finalize(pSqlStmt);
+					pSqlStmt = NULL;
+					bRet     = false;
+					continue;
+				}
+
+				nSqlRet = sqlite3_step(pSqlStmt);
+				sqlite3_finalize(pSqlStmt);
+				pSqlStmt = NULL;
+
+				if (SQLITE_DONE == nSqlRet)
+				{
+					wxLogInfo("Successfully added entity tag to database");
+				}
+				else if (SQLITE_CONSTRAINT == nSqlRet)
+				{
+					wxLogInfo(
+						"entity_tags link (entity_id=%d, tag_id=%d) already exists; skipping",
+						nEntityId,
+						static_cast<int>(pCurrentTag->GetId())
+					);
+				}
+				else
+				{
+					wxLogError(
+						"Failed to add entity tag to database, error code = %d",
+						nSqlRet
+					);
+					bRet = false;
+				}
+			}
+		}
+
+		if (NULL != pSqlStmt)
+		{
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+		}
+	}
+
+	if (NULL != pDatabase)
+	{
+		sqlite3_close(pDatabase);
+	}
+
+	return bRet;
+}
+
+bool TagManager::SaveEntityAttributesToDatabase(PEntity pEntity)
+{
+	bool          bRet               = false;
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pDatabase          = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
+
+	if (NULL == pEntity)
+	{
+		wxLogError("Incoming entity is NULL!");
+	}
+	else
+	{
+		const int nEntityId = static_cast<int>(pEntity->GetId());
+		if (nEntityId <= INVALID_ID)
+		{
+			wxLogError("Invalid entity id; persist the entity row first.");
+		}
+		else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pDatabase)) != SQLITE_OK)
+		{
+			wxLogError(
+				"Failed to open main database file (%s), error code = %d",
+				szDatabaseFilePath,
+				nSqlRet
+			);
+		}
+		else
+		{
+			const std::vector<PAttr>& attrs = pEntity->GetAttributes();
+			bRet                            = true;
+
+			static const char szInsertEntityAttr[] =
+				"INSERT INTO entity_attributes (entity_id, attribute_id) VALUES (?, ?);";
+
+			for (size_t i = 0; i < attrs.size(); i++)
+			{
+				PAttr pCurrentAttr = attrs.at(i);
+				if (NULL == pCurrentAttr)
+				{
+					wxLogError("Attribute is NULL at entity attribute index [%zu]!", i);
+					bRet = false;
+					continue;
+				}
+
+				bool bNeedAttrSave = false;
+				if (static_cast<int>(pCurrentAttr->GetId()) <= INVALID_ID)
+				{
+					bNeedAttrSave = true;
+				}
+				else
+				{
+					PTag pN = pCurrentAttr->getName();
+					if (NULL == pN || static_cast<int>(pN->GetId()) <= INVALID_ID)
+					{
+						bNeedAttrSave = true;
+					}
+				}
+				if (!bNeedAttrSave)
+				{
+					const std::vector<PTag>& rV = pCurrentAttr->getVals();
+					for (size_t vi = 0; vi < rV.size(); vi++)
+					{
+						PTag pV = rV[vi];
+						if (NULL != pV && static_cast<int>(pV->GetId()) <= INVALID_ID)
+						{
+							bNeedAttrSave = true;
+							break;
+						}
+					}
+				}
+				if (bNeedAttrSave && !SaveAttributeToDatabase(pCurrentAttr))
+				{
+					wxLogError(
+						"Could not persist attribute at entity index [%zu] before entity link.",
+						i
+					);
+					bRet = false;
+					continue;
+				}
+
+				const int nCurrentAttrId = static_cast<int>(pCurrentAttr->GetId());
+				if (nCurrentAttrId <= INVALID_ID)
+				{
+					wxLogError(
+						"Invalid attribute id at entity index [%zu] after save.",
+						i
+					);
+					bRet = false;
+					continue;
+				}
+
+				if ((nSqlRet = sqlite3_prepare_v2(
+					pDatabase, szInsertEntityAttr, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+				{
+					wxLogError("Failed to prepare entity_attributes insert: %d", nSqlRet);
+					bRet = false;
+					continue;
+				}
+				if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nEntityId)) != SQLITE_OK)
+				{
+					wxLogError("Failed to bind entity_id: %d", nSqlRet);
+					sqlite3_finalize(pSqlStmt);
+					pSqlStmt = NULL;
+					bRet     = false;
+					continue;
+				}
+				if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentAttrId)) != SQLITE_OK)
+				{
+					wxLogError("Failed to bind attribute_id: %d", nSqlRet);
+					sqlite3_finalize(pSqlStmt);
+					pSqlStmt = NULL;
+					bRet     = false;
+					continue;
+				}
+
+				nSqlRet = sqlite3_step(pSqlStmt);
+				sqlite3_finalize(pSqlStmt);
+				pSqlStmt = NULL;
+
+				if (SQLITE_DONE == nSqlRet)
+				{
+					wxLogInfo("Successfully added entity attribute to database");
+				}
+				else if (SQLITE_CONSTRAINT == nSqlRet)
+				{
+					wxLogInfo(
+						"entity_attributes link (entity_id=%d, attribute_id=%d) already exists; skipping",
+						nEntityId,
+						nCurrentAttrId
+					);
+				}
+				else
+				{
+					wxLogError(
+						"Failed to add entity attribute to database, error code = %d",
+						nSqlRet
+					);
+					bRet = false;
+				}
+			}
+		}
+
+		if (NULL != pSqlStmt)
+		{
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+		}
+	}
+
+	if (NULL != pDatabase)
+	{
+		sqlite3_close(pDatabase);
+	}
+
+	return bRet;
+}
+
 bool TagManager::SaveFileEntitiesToDatabase(PFile pFile)
 {
 	bool          bRet                 = false;

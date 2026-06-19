@@ -20,6 +20,7 @@ public:
 
 private:
 	void OnTagEnter(wxCommandEvent& rEvent);
+	void OnShow(wxShowEvent& rEvent);
 
 	wxStaticText* m_pTagInputLabel;
 	wxTextCtrl*   m_pTagInput;

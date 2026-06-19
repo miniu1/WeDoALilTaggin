@@ -52,6 +52,21 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/)
 
 	SetSizer(pDiagSizer);
 	Fit();
+	Bind(wxEVT_SHOW, &TagCreationForm::OnShow, this);
+}
+
+void TagCreationForm::OnShow(wxShowEvent& rEvent)
+{
+	if (rEvent.IsShown() && NULL != m_pTagInput)
+	{
+		CallAfter([this]() {
+			if (NULL != m_pTagInput)
+			{
+				m_pTagInput->SetFocus();
+			}
+		});
+	}
+	rEvent.Skip();
 }
 
 void TagCreationForm::OnTagEnter(wxCommandEvent& /*rEvent*/)

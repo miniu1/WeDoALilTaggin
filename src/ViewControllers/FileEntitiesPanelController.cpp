@@ -9,7 +9,6 @@
 #include "Entity.h"
 #include "FileEntitiesPanel.h"
 #include "File.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
@@ -126,7 +125,7 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_ENTITY_TO_REMOVE));
+		wxLogWarning("%s", Tr(STRING_ID::STR_SELECT_ENTITY_TO_REMOVE));
 		return;
 	}
 

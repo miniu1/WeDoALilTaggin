@@ -26,7 +26,6 @@
 
 #include "BaseView.h"
 #include "Theme.h"
-#include "ViewController.h"
 #include "SearchEngine.h"
 #include "UiIds.h"
 
@@ -486,22 +485,18 @@ public:
 
 	void UpdateLabels() override
 	{
-		ViewController* const pController = Controller();
-		if (NULL != pController)
+		if (NULL != m_pSearchCtrl)
 		{
 			m_pSearchCtrl->SetDescriptiveText(
-				pController->Tr(STRING_ID::STR_SEARCH_DESCRIPTIVE));
+				GetString(STRING_ID::STR_SEARCH_DESCRIPTIVE));
 		}
 		if (NULL != m_pSuggestionPopup)
 		{
-			if (NULL != pController)
-			{
-				m_pSuggestionPopup->UpdateGroupLabels(
-					pController->Tr(STRING_ID::STR_SUGGEST_TAGS),
-					pController->Tr(STRING_ID::STR_SUGGEST_ATTRIBUTES),
-					pController->Tr(STRING_ID::STR_SUGGEST_ENTITIES),
-					pController->Tr(STRING_ID::STR_SUGGEST_FILES));
-			}
+			m_pSuggestionPopup->UpdateGroupLabels(
+				GetString(STRING_ID::STR_SUGGEST_TAGS),
+				GetString(STRING_ID::STR_SUGGEST_ATTRIBUTES),
+				GetString(STRING_ID::STR_SUGGEST_ENTITIES),
+				GetString(STRING_ID::STR_SUGGEST_FILES));
 		}
 	}
 

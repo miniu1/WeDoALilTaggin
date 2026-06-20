@@ -9,7 +9,6 @@
 #include "Detail/DetailWidgets.h"
 #include "Entity.h"
 #include "EntityDetailsView.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "UiHelpers.h"
 
@@ -49,8 +48,8 @@ void EntityDetailsViewController::HandleAddTag()
 	}
 
 	const wxString sTagValue = wxGetTextFromUser(
-		Localization::instance().GetString(STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT),
-		Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP),
+		Tr(STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT),
+		Tr(STRING_ID::STR_TAG_ADD_TOOLTIP),
 		wxEmptyString,
 		pView);
 	if (sTagValue.IsEmpty())
@@ -62,7 +61,7 @@ void EntityDetailsViewController::HandleAddTag()
 	if (NULL == pTag)
 	{
 		wxLogError(
-			Localization::instance().GetString(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
+			Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
 			sTagValue);
 		return;
 	}
@@ -124,8 +123,8 @@ void EntityDetailsViewController::HandleAddEntity()
 	}
 
 	const wxString sEntityName = wxGetTextFromUser(
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL),
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP),
+		Tr(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL),
+		Tr(STRING_ID::STR_ENTITY_ADD_TOOLTIP),
 		wxEmptyString,
 		pView);
 	if (sEntityName.IsEmpty())

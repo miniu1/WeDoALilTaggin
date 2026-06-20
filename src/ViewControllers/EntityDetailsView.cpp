@@ -128,8 +128,6 @@ void EntityDetailsView::SetEntity(PEntity pEntity)
 
 void EntityDetailsView::Rebuild()
 {
-	EntityDetailsViewController* const pController = GetController();
-
 	if (NULL != m_pTitleLabel)
 	{
 		m_pTitleLabel->SetLabel(EntityTitleLabel(m_pEntity));
@@ -137,10 +135,10 @@ void EntityDetailsView::Rebuild()
 
 	if (NULL != m_pIdLabel)
 	{
-		if (NULL != m_pEntity && NULL != pController)
+		if (NULL != m_pEntity)
 		{
 			m_pIdLabel->SetLabel(
-				pController->Tr(STRING_ID::STR_DETAIL_ID_LABEL)
+				GetString(STRING_ID::STR_DETAIL_ID_LABEL)
 				+ wxString::Format(wxT("%lu"), m_pEntity->GetId()));
 		}
 		else
@@ -149,29 +147,29 @@ void EntityDetailsView::Rebuild()
 		}
 	}
 
-	if (NULL != m_pTagsSection && NULL != pController)
+	if (NULL != m_pTagsSection)
 	{
 		DetailWidgets::PopulateTagChips(
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetTags() : std::vector<PTag>(),
 			m_fnNavigate,
-			pController->Tr(STRING_ID::STR_DETAIL_NO_TAGS),
+			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
 			m_fnOnAddTag);
 	}
 
-	if (NULL != m_pAttrsSection && NULL != pController)
+	if (NULL != m_pAttrsSection)
 	{
 		DetailWidgets::PopulateAttributeRows(
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetAttributes() : std::vector<PAttr>(),
 			m_fnNavigate,
-			pController->Tr(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
+			GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
 			m_fnOnAddAttr);
 	}
 
-	if (NULL != m_pSubsSection && NULL != pController)
+	if (NULL != m_pSubsSection)
 	{
 		std::vector<PEntity> subs;
 		if (NULL != m_pEntity)
@@ -184,7 +182,7 @@ void EntityDetailsView::Rebuild()
 			m_pSubsSection->GetContentSizer(),
 			subs,
 			m_fnNavigate,
-			pController->Tr(STRING_ID::STR_DETAIL_NO_ENTITIES),
+			GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
 			m_fnOnAddEntity);
 	}
 
@@ -195,27 +193,21 @@ void EntityDetailsView::Rebuild()
 
 void EntityDetailsView::UpdateLabels()
 {
-	EntityDetailsViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pRawCheck)
 	{
-		m_pRawCheck->SetLabel(pController->Tr(STRING_ID::STR_DETAIL_SHOW_RAW));
+		m_pRawCheck->SetLabel(GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
 	}
 	if (NULL != m_pTagsSection)
 	{
-		m_pTagsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_TAGS));
+		m_pTagsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
 	}
 	if (NULL != m_pAttrsSection)
 	{
-		m_pAttrsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+		m_pAttrsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
 	}
 	if (NULL != m_pSubsSection)
 	{
-		m_pSubsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_SUBENTITIES));
+		m_pSubsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_SUBENTITIES));
 	}
 	Rebuild();
 }

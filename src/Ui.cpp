@@ -681,8 +681,10 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	m_pLayout = NULL;
 	m_pModels = NULL;
 
+	const Localization& loc = Localization::instance();
+
 	wxMenu* pMenuFile = new wxMenu();
-	pMenuFile->Append(GUI_ID_ADD_FILE, wxEmptyString);
+	pMenuFile->Append(GUI_ID_ADD_FILE, loc.GetString(STRING_ID::STR_MENU_ADD_FILE));
 	pMenuFile->AppendSeparator();
 	pMenuFile->Append(wxID_EXIT);
 
@@ -690,37 +692,38 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	   up the platform's default labels and keyboard shortcuts (Ctrl+Z /
 	   Ctrl+Y on Windows). */
 	wxMenu* pMenuEdit = new wxMenu();
-	pMenuEdit->Append(wxID_UNDO, wxEmptyString);
-	pMenuEdit->Append(wxID_REDO, wxEmptyString);
+	pMenuEdit->Append(wxID_UNDO, loc.GetString(STRING_ID::STR_MENU_UNDO));
+	pMenuEdit->Append(wxID_REDO, loc.GetString(STRING_ID::STR_MENU_REDO));
 
 	/* View menu - switches between the top-level browse views. */
 	wxMenu* pMenuView = new wxMenu();
-	pMenuView->Append(GUI_ID_VIEW_CATALOG, wxEmptyString);
-	pMenuView->Append(GUI_ID_VIEW_LIBRARY, wxEmptyString);
-	pMenuView->Append(GUI_ID_VIEW_SETTINGS, wxEmptyString);
+	pMenuView->Append(GUI_ID_VIEW_CATALOG, loc.GetString(STRING_ID::STR_MENU_CATALOG));
+	pMenuView->Append(GUI_ID_VIEW_LIBRARY, loc.GetString(STRING_ID::STR_MENU_LIBRARY));
+	pMenuView->Append(GUI_ID_VIEW_SETTINGS, loc.GetString(STRING_ID::STR_MENU_SETTINGS));
 	pMenuView->AppendSeparator();
 	wxMenuItem* const pDarkModeItem = pMenuView->AppendCheckItem(
 		GUI_ID_VIEW_DARK_MODE,
-		wxEmptyString);
+		loc.GetString(STRING_ID::STR_MENU_DARK_MODE));
 	pDarkModeItem->Check(Theme::instance().IsDark());
 
 	wxMenu* pMenuTrain = new wxMenu();
-	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, wxEmptyString);
+	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU,
+		loc.GetString(STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU));
 	
 	wxMenu* pMenuHelp = new wxMenu();
 	pMenuHelp->Append(wxID_ABOUT);
 
 	wxMenuBar* pMenuBar = new wxMenuBar();
-	pMenuBar->Append(pMenuFile, wxEmptyString);
-	pMenuBar->Append(pMenuEdit, wxEmptyString);
-	pMenuBar->Append(pMenuView, wxEmptyString);
-	pMenuBar->Append(pMenuTrain, wxEmptyString);
-	pMenuBar->Append(pMenuHelp, wxEmptyString);
+	pMenuBar->Append(pMenuFile, loc.GetString(STRING_ID::STR_MENU_FILE));
+	pMenuBar->Append(pMenuEdit, loc.GetString(STRING_ID::STR_MENU_EDIT));
+	pMenuBar->Append(pMenuView, loc.GetString(STRING_ID::STR_MENU_VIEW));
+	pMenuBar->Append(pMenuTrain, loc.GetString(STRING_ID::STR_MENU_TRAIN));
+	pMenuBar->Append(pMenuHelp, loc.GetString(STRING_ID::STR_MENU_HELP));
 
 	SetMenuBar(pMenuBar);
 
 	CreateStatusBar();
-	SetStatusText(wxEmptyString);
+	SetStatusText(loc.GetString(STRING_ID::STR_STATUS_DEFAULT));
 
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewCatalog, this, GUI_ID_VIEW_CATALOG);
@@ -749,7 +752,8 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	m_pSearchToggleBtn = new wxBitmapButton(
 		this, GUI_ID_SEARCH_TOGGLE,
 		wxArtProvider::GetBitmap(wxART_FIND, wxART_BUTTON));
-	m_pSearchToggleBtn->SetToolTip(wxEmptyString);
+	m_pSearchToggleBtn->SetToolTip(
+		loc.GetString(STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP));
 	m_pSearchToggleBtn->Bind(wxEVT_BUTTON, &TagginFrame::OnToggleSearchBar, this);
 
 	m_pSearchBarPanel = new SearchBarPanel(this, /*bEnableChips=*/false);

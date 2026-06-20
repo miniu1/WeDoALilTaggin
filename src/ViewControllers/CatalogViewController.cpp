@@ -9,7 +9,6 @@
 #include "FileDetailsView.h"
 #include "ImageViewer.h"
 #include "File.h"
-#include "Localization.h"
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "ViewManager.h"
@@ -156,18 +155,18 @@ bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 	PFile pFile = m_pFilesPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
-		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_CATALOG_NO_FILE_SELECTED));
+		wxLogWarning("%s", Tr(STRING_ID::STR_CATALOG_NO_FILE_SELECTED));
 		return false;
 	}
 
 	const wxString pathMsg = wxString::FromUTF8(pFile->GetFilePath());
 	const wxString msg = wxString::Format(
-		Localization::instance().GetString(STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT),
+		Tr(STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT),
 		pathMsg);
 	wxMessageDialog dlg(
 		dialogParent,
 		msg,
-		Localization::instance().GetString(STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE),
+		Tr(STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE),
 		wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
 	);
 

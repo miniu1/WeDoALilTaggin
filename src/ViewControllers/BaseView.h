@@ -6,6 +6,7 @@
 #include <functional>
 
 #include "ViewManager.h" /* AppView, ViewArgs */
+#include "Localization.h"
 
 class ViewController;  /* forward decl - owned controller (ViewController.h) */
 class IModelProvider;  /* forward decl - injected model mediator */
@@ -105,6 +106,9 @@ protected:
 	   controller is installed; views needing the concrete type use the typed
 	   GetController() supplied by TypedView (valid only after SetController). */
 	ViewController* Controller() const { return m_pController; }
+
+	/* Localized string for this view's controller; empty if no controller. */
+	wxString GetString(STRING_ID kStringId) const;
 
 	/* Factory method: override in concrete views to return the typed
 	   controller, wired to pModels. Default returns a base ViewController. */

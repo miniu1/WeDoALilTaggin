@@ -134,15 +134,9 @@ void AttributeDetailsView::Rebuild()
 
 void AttributeDetailsView::UpdateLabels()
 {
-	AttributeDetailsViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pRawCheck)
 	{
-		m_pRawCheck->SetLabel(pController->Tr(STRING_ID::STR_DETAIL_SHOW_RAW));
+		m_pRawCheck->SetLabel(GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
 	}
 	Rebuild();
 }

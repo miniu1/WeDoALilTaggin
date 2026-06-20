@@ -105,7 +105,6 @@ void TagDetailsView::RefreshUsage()
 	{
 		return;
 	}
-	TagDetailsViewController* const pController = GetController();
 	const DependencyMapper::DependencyReport report =
 		(NULL != m_pTag)
 			? DependencyMapper::MapTagDependents(m_pTag)
@@ -115,36 +114,28 @@ void TagDetailsView::RefreshUsage()
 		m_pUsageSection->GetContentSizer(),
 		report,
 		m_fnNavigate,
-		(NULL != pController)
-			? pController->Tr(STRING_ID::STR_DETAIL_NOT_USED_YET)
-			: wxString());
+		GetString(STRING_ID::STR_DETAIL_NOT_USED_YET));
 	Layout();
 }
 
 void TagDetailsView::UpdateLabels()
 {
-	TagDetailsViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pUsageSection)
 	{
 		m_pUsageSection->SetTitle(
-			pController->Tr(STRING_ID::STR_DETAIL_SECTION_USED_BY));
+			GetString(STRING_ID::STR_DETAIL_SECTION_USED_BY));
 	}
 	if (NULL != m_pRawCheck)
 	{
-		m_pRawCheck->SetLabel(pController->Tr(STRING_ID::STR_DETAIL_SHOW_RAW));
+		m_pRawCheck->SetLabel(GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
 	}
 	if (NULL != m_pModifyBtn)
 	{
-		m_pModifyBtn->SetLabel(pController->Tr(STRING_ID::STR_DETAILS_MODIFY));
+		m_pModifyBtn->SetLabel(GetString(STRING_ID::STR_DETAILS_MODIFY));
 	}
 	if (NULL != m_pDeleteBtn)
 	{
-		m_pDeleteBtn->SetLabel(pController->Tr(STRING_ID::STR_DETAILS_DELETE));
+		m_pDeleteBtn->SetLabel(GetString(STRING_ID::STR_DETAILS_DELETE));
 	}
 	UpdateTagLabel();
 	RefreshUsage();
@@ -157,15 +148,14 @@ void TagDetailsView::UpdateTagLabel()
 		return;
 	}
 
-	TagDetailsViewController* const pController = GetController();
 	if (NULL == m_pTag)
 	{
 		m_pTagLabel->SetLabel(wxString());
 	}
-	else if (NULL != pController)
+	else
 	{
 		m_pTagLabel->SetLabel(
-			pController->Tr(STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX)
+			GetString(STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX)
 			+ wxString::FromUTF8(m_pTag->getName().c_str()));
 	}
 }

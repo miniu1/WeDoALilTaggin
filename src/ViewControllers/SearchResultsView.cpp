@@ -124,23 +124,22 @@ void SearchResultsView::ShowResults(const std::vector<Result>& rResults)
 {
 	m_results = rResults;
 
-	SearchResultsViewController* const pController = GetController();
-	if (NULL == m_pResultsList || NULL == pController)
+	if (NULL == m_pResultsList)
 	{
 		return;
 	}
 
-	auto kindLabel = [pController](ISearchResultsModel::ResultKind kind) -> wxString {
+	auto kindLabel = [this](ISearchResultsModel::ResultKind kind) -> wxString {
 		switch (kind)
 		{
 		case ISearchResultsModel::ResultKind::Tag:
-			return pController->Tr(STRING_ID::STR_KIND_TAG);
+			return GetString(STRING_ID::STR_KIND_TAG);
 		case ISearchResultsModel::ResultKind::Attribute:
-			return pController->Tr(STRING_ID::STR_KIND_ATTRIBUTE);
+			return GetString(STRING_ID::STR_KIND_ATTRIBUTE);
 		case ISearchResultsModel::ResultKind::Entity:
-			return pController->Tr(STRING_ID::STR_KIND_ENTITY);
+			return GetString(STRING_ID::STR_KIND_ENTITY);
 		case ISearchResultsModel::ResultKind::File:
-			return pController->Tr(STRING_ID::STR_KIND_FILE);
+			return GetString(STRING_ID::STR_KIND_FILE);
 		}
 		return wxEmptyString;
 	};
@@ -165,15 +164,9 @@ void SearchResultsView::ShowResults(const std::vector<Result>& rResults)
 
 void SearchResultsView::UpdateLabels()
 {
-	SearchResultsViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pExitBtn)
 	{
-		m_pExitBtn->SetLabel(pController->Tr(STRING_ID::STR_SEARCH_CLOSE));
+		m_pExitBtn->SetLabel(GetString(STRING_ID::STR_SEARCH_CLOSE));
 	}
 	if (NULL != m_pSearchBar)
 	{

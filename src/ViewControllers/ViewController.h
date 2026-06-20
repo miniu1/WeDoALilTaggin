@@ -2,7 +2,7 @@
 #define VIEW_CONTROLLER_H
 
 #include "IModelProvider.h"
-#include "Localization.h"
+#include "ILocalizationModel.h"
 
 class BaseView;
 
@@ -60,6 +60,10 @@ protected:
 	   TagginFrame through the view/controller tree. NULL only for the
 	   default base controller installed on views built without a provider. */
 	IModelProvider* Models() const { return m_pModels; }
+
+	/* Localization model; falls back to a default adapter when no provider
+	   is wired (e.g. the placeholder base controller). */
+	ILocalizationModel& Loc() const;
 
 	/* Hook for controllers that must refresh model-backed content (not just
 	   static labels) when the language changes. The default only calls

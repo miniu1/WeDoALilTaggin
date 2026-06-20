@@ -1,20 +1,33 @@
 #include "ViewController.h"
 
 #include "BaseView.h"
+#include "LocalizationModel.h"
 #include "ViewManager.h"
 
 ViewController::~ViewController()
 {
 	if (0 != m_languageListenerId)
 	{
-		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		/* Listeners live on the Localization singleton (all adapters delegate
+		   there). Do not call Loc() here: TagginFrame deletes m_pModels before
+		   wx destroys child views, so m_pModels may already be freed. */
+		LocalizationModel::Default().RemoveLanguageChangedListener(m_languageListenerId);
 		m_languageListenerId = 0;
 	}
 }
 
+ILocalizationModel& ViewController::Loc() const
+{
+	if (NULL != m_pModels)
+	{
+		return m_pModels->Localization();
+	}
+	return LocalizationModel::Default();
+}
+
 wxString ViewController::Tr(STRING_ID kStringId) const
 {
-	return Localization::instance().GetString(kStringId);
+	return Loc().GetString(kStringId);
 }
 
 void ViewController::LocalizeView()
@@ -48,7 +61,7 @@ void ViewController::Init()
 		}
 	);
 
-	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+	m_languageListenerId = Loc().AddLanguageChangedListener(
 		[this]() { OnLanguageChanged(); });
 
 	LocalizeView();

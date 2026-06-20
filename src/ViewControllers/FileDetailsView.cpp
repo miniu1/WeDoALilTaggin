@@ -128,8 +128,6 @@ void FileDetailsView::SetFile(PFile pFile)
 
 void FileDetailsView::Rebuild()
 {
-	FileDetailsViewController* const pController = GetController();
-
 	if (NULL != m_pTitleLabel)
 	{
 		m_pTitleLabel->SetLabel(
@@ -141,8 +139,8 @@ void FileDetailsView::Rebuild()
 	if (NULL != m_pPathLabel)
 	{
 		m_pPathLabel->SetLabel(
-			NULL != m_pFile && NULL != pController
-				? pController->Tr(STRING_ID::STR_DETAIL_PATH_LABEL)
+			NULL != m_pFile
+				? GetString(STRING_ID::STR_DETAIL_PATH_LABEL)
 					+ wxString::FromUTF8(m_pFile->GetFilePath().c_str())
 				: wxString());
 	}
@@ -150,42 +148,42 @@ void FileDetailsView::Rebuild()
 	if (NULL != m_pIdLabel)
 	{
 		m_pIdLabel->SetLabel(
-			NULL != m_pFile && NULL != pController
-				? pController->Tr(STRING_ID::STR_DETAIL_ID_LABEL)
+			NULL != m_pFile
+				? GetString(STRING_ID::STR_DETAIL_ID_LABEL)
 					+ wxString::Format(wxT("%lu"), m_pFile->GetId())
 				: wxString());
 	}
 
-	if (NULL != m_pTagsSection && NULL != pController)
+	if (NULL != m_pTagsSection)
 	{
 		DetailWidgets::PopulateTagChips(
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
 			m_fnNavigate,
-			pController->Tr(STRING_ID::STR_DETAIL_NO_TAGS),
+			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
 			m_fnOnAddTag);
 	}
 
-	if (NULL != m_pAttrsSection && NULL != pController)
+	if (NULL != m_pAttrsSection)
 	{
 		DetailWidgets::PopulateAttributeRows(
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getAttributes() : std::vector<PAttr>(),
 			m_fnNavigate,
-			pController->Tr(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
+			GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
 			m_fnOnAddAttr);
 	}
 
-	if (NULL != m_pEntitiesSection && NULL != pController)
+	if (NULL != m_pEntitiesSection)
 	{
 		DetailWidgets::PopulateEntitySection(
 			m_pEntitiesSection,
 			m_pEntitiesSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>(),
 			m_fnNavigate,
-			pController->Tr(STRING_ID::STR_DETAIL_NO_ENTITIES),
+			GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
 			m_fnOnAddEntity);
 	}
 
@@ -211,27 +209,21 @@ void FileDetailsView::Rebuild()
 
 void FileDetailsView::UpdateLabels()
 {
-	FileDetailsViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pRawCheck)
 	{
-		m_pRawCheck->SetLabel(pController->Tr(STRING_ID::STR_DETAIL_SHOW_RAW));
+		m_pRawCheck->SetLabel(GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
 	}
 	if (NULL != m_pTagsSection)
 	{
-		m_pTagsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_TAGS));
+		m_pTagsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
 	}
 	if (NULL != m_pAttrsSection)
 	{
-		m_pAttrsSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+		m_pAttrsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
 	}
 	if (NULL != m_pEntitiesSection)
 	{
-		m_pEntitiesSection->SetTitle(pController->Tr(STRING_ID::STR_DETAIL_SECTION_ENTITIES));
+		m_pEntitiesSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_ENTITIES));
 	}
 	Rebuild();
 }

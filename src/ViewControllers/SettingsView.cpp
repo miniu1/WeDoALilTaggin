@@ -71,14 +71,8 @@ void SettingsView::BuildLanguagePage()
 
 void SettingsView::UpdateLabels()
 {
-	SettingsViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	const wxString sCategory =
-		pController->Tr(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE);
+		GetString(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE);
 
 	if (NULL != m_pCategoryList)
 	{
@@ -91,15 +85,15 @@ void SettingsView::UpdateLabels()
 	if (NULL != m_pLanguageLabel)
 	{
 		m_pLanguageLabel->SetLabel(
-			pController->Tr(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL));
+			GetString(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL));
 	}
 
 	if (NULL != m_pLanguageChoice)
 	{
 		const int nSel = m_pLanguageChoice->GetSelection();
 		m_pLanguageChoice->Clear();
-		m_pLanguageChoice->Append(pController->Tr(STRING_ID::STR_LANG_ENGLISH));
-		m_pLanguageChoice->Append(pController->Tr(STRING_ID::STR_LANG_KOREAN));
+		m_pLanguageChoice->Append(GetString(STRING_ID::STR_LANG_ENGLISH));
+		m_pLanguageChoice->Append(GetString(STRING_ID::STR_LANG_KOREAN));
 		if (nSel >= 0 && nSel < static_cast<int>(m_pLanguageChoice->GetCount()))
 		{
 			m_pLanguageChoice->SetSelection(nSel);

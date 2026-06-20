@@ -97,19 +97,13 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 
 void FileEntitiesPanel::UpdateLabels()
 {
-	FileEntitiesPanelController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pText)
 	{
-		m_pText->SetLabel(pController->Tr(STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE));
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE));
 	}
 	if (NULL != m_pAddEntityBtn)
 	{
-		m_pAddEntityBtn->SetToolTip(pController->Tr(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
+		m_pAddEntityBtn->SetToolTip(GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
 	}
 }
 
@@ -205,17 +199,11 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 		return;
 	}
 
-	FileEntitiesPanelController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	wxSizer* pDiagSizer = new wxBoxSizer(wxVERTICAL);
 	wxDialog* pEntityFormDiag = new wxDialog(
 		this,
 		wxID_ANY,
-		pController->Tr(STRING_ID::STR_ENTITY_CREATION_TITLE),
+		GetString(STRING_ID::STR_ENTITY_CREATION_TITLE),
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER
@@ -223,7 +211,7 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 
 	wxSizer* pAttrNameSizer = new wxBoxSizer(wxHORIZONTAL);
 	wxStaticText* pEntityNameText = new wxStaticText(pEntityFormDiag, wxID_ANY,
-		pController->Tr(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL));
+		GetString(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL));
 	wxTextCtrl* pEntityNameInput = new wxTextCtrl(pEntityFormDiag, wxID_ANY);
 	wxArrayString options;
 	const std::vector<PEntity> pFileEntities = m_pSelectedFile->getEntities();
@@ -245,14 +233,14 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 
 	wxSizer* pTagsInputSizer = new wxBoxSizer(wxVERTICAL);
 	wxStaticText* pTagsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY,
-		pController->Tr(STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL));
+		GetString(STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL));
 	wxFont font = pTagsLabel->GetFont();
 	font.SetPointSize(12);
 	pTagsLabel->SetFont(font);
 	wxTextCtrl* pEntityTagsInput = new wxTextCtrl(
 		pEntityFormDiag,
 		wxID_ANY,
-		pController->Tr(STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER),
+		GetString(STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER),
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_MULTILINE
@@ -262,7 +250,7 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 
 	wxSizer* pAttrInputSizer = new wxBoxSizer(wxVERTICAL);
 	wxStaticText* pAttrsLabel = new wxStaticText(pEntityFormDiag, wxID_ANY,
-		pController->Tr(STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL));
+		GetString(STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL));
 	font = pAttrsLabel->GetFont();
 	font.SetPointSize(12);
 	pAttrsLabel->SetFont(font);
@@ -276,7 +264,7 @@ void FileEntitiesPanel::ShowEntityCreationDialog(const wxString& sPrefillName)
 	);
 	pAttrNames->SetEditable(false);
 	wxButton* pAttrCreateBtn = new wxButton(pEntityFormDiag, GUI_ID_ENTITY_ADD_ATTR,
-		pController->Tr(STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR));
+		GetString(STRING_ID::STR_ENTITY_CREATION_CREATE_ATTR));
 
 	pAttrInputSizer->Add(pAttrsLabel, 0, wxLEFT, 5);
 	pAttrInputSizer->Add(pAttrNames, 1, wxGROW);

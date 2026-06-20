@@ -1,4 +1,3 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include "FilesPanel.h"
 
 #include <wx/wx.h>
@@ -11,8 +10,6 @@
 #include "ThumbnailSizeButton.h"
 #include "SearchWidgets.h"
 #include "UiIds.h"
-#include "ViewController.h"
-
 /* ========================================================================= */
 /* =============================== FilesPanel ============================== */
 /* ========================================================================= */
@@ -264,7 +261,7 @@ void FilesPanel::UpdateFilesPanelPageNavControls()
 		wxString pageLabel;
 		if (nNumImages == 0u || nPages == 0u)
 		{
-			pageLabel = Controller()->Tr(STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER);
+			pageLabel = GetString(STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER);
 		}
 		else
 		{
@@ -818,42 +815,36 @@ void FilesPanel::BuildThumbnailSizeBar()
 
 void FilesPanel::UpdateLabels()
 {
-	ViewController* const pController = Controller();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pText)
 	{
-		m_pText->SetLabel(pController->Tr(STRING_ID::STR_FILES_PANEL_TITLE));
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILES_PANEL_TITLE));
 	}
 	if (NULL != m_pPrevPageBtn)
 	{
-		m_pPrevPageBtn->SetLabel(pController->Tr(STRING_ID::STR_FILES_PANEL_PREV));
+		m_pPrevPageBtn->SetLabel(GetString(STRING_ID::STR_FILES_PANEL_PREV));
 	}
 	if (NULL != m_pNextPageBtn)
 	{
-		m_pNextPageBtn->SetLabel(pController->Tr(STRING_ID::STR_FILES_PANEL_NEXT));
+		m_pNextPageBtn->SetLabel(GetString(STRING_ID::STR_FILES_PANEL_NEXT));
 	}
 	if (NULL != m_pFilterIcon)
 	{
-		m_pFilterIcon->SetToolTip(pController->Tr(STRING_ID::STR_FILTER_ICON_TOOLTIP));
+		m_pFilterIcon->SetToolTip(GetString(STRING_ID::STR_FILTER_ICON_TOOLTIP));
 	}
 	if (NULL != m_pThumbSizeSmall)
 	{
 		m_pThumbSizeSmall->SetToolTip(
-			pController->Tr(STRING_ID::STR_THUMB_SIZE_SMALL_TOOLTIP));
+			GetString(STRING_ID::STR_THUMB_SIZE_SMALL_TOOLTIP));
 	}
 	if (NULL != m_pThumbSizeMedium)
 	{
 		m_pThumbSizeMedium->SetToolTip(
-			pController->Tr(STRING_ID::STR_THUMB_SIZE_MEDIUM_TOOLTIP));
+			GetString(STRING_ID::STR_THUMB_SIZE_MEDIUM_TOOLTIP));
 	}
 	if (NULL != m_pThumbSizeLarge)
 	{
 		m_pThumbSizeLarge->SetToolTip(
-			pController->Tr(STRING_ID::STR_THUMB_SIZE_LARGE_TOOLTIP));
+			GetString(STRING_ID::STR_THUMB_SIZE_LARGE_TOOLTIP));
 	}
 	if (NULL != m_pInlineSearchBar)
 	{

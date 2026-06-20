@@ -2,6 +2,16 @@
 
 #include "ViewController.h"
 
+wxString BaseView::GetString(STRING_ID kStringId) const
+{
+	ViewController* const pController = Controller();
+	if (NULL != pController)
+	{
+		return pController->Tr(kStringId);
+	}
+	return wxEmptyString;
+}
+
 BaseView::BaseView()
 	: wxPanel(), m_pController(NULL), m_appView(AppView::None)
 {

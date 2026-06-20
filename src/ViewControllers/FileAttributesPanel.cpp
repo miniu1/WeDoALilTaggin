@@ -63,19 +63,13 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 
 void FileAttributesPanel::UpdateLabels()
 {
-	FileAttributesPanelController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pText)
 	{
-		m_pText->SetLabel(pController->Tr(STRING_ID::STR_FILE_ATTRS_PANEL_TITLE));
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILE_ATTRS_PANEL_TITLE));
 	}
 	if (NULL != m_pAddAttrBtn)
 	{
-		m_pAddAttrBtn->SetToolTip(pController->Tr(STRING_ID::STR_ATTR_ADD_TOOLTIP));
+		m_pAddAttrBtn->SetToolTip(GetString(STRING_ID::STR_ATTR_ADD_TOOLTIP));
 	}
 }
 

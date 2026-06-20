@@ -86,24 +86,18 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 
 void FileTagsPanel::UpdateLabels()
 {
-	FileTagsPanelController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pText)
 	{
-		m_pText->SetLabel(pController->Tr(STRING_ID::STR_FILE_TAGS_PANEL_TITLE));
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILE_TAGS_PANEL_TITLE));
 	}
 	if (NULL != m_pAddTagBtn)
 	{
-		m_pAddTagBtn->SetToolTip(pController->Tr(STRING_ID::STR_TAG_ADD_TOOLTIP));
+		m_pAddTagBtn->SetToolTip(GetString(STRING_ID::STR_TAG_ADD_TOOLTIP));
 	}
 	if (NULL != m_pInterrogateBtn)
 	{
 		m_pInterrogateBtn->SetToolTip(
-			pController->Tr(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP));
+			GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP));
 	}
 }
 

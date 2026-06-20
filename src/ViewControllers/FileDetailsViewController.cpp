@@ -11,7 +11,6 @@
 #include "Entity.h"
 #include "FileDetailsView.h"
 #include "File.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
 #include "UiHelpers.h"
@@ -48,7 +47,7 @@ void FileDetailsViewController::HandleAddTag()
 	PFile pFile = pView->GetFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
 		return;
 	}
 
@@ -67,7 +66,7 @@ void FileDetailsViewController::HandleAddTag()
 			if (NULL == pTag)
 			{
 				wxLogError(
-					Localization::instance().GetString(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
+					Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
 					sTagValue);
 				continue;
 			}
@@ -137,8 +136,8 @@ void FileDetailsViewController::HandleAddEntity()
 	}
 
 	const wxString sEntityName = wxGetTextFromUser(
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL),
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP),
+		Tr(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL),
+		Tr(STRING_ID::STR_ENTITY_ADD_TOOLTIP),
 		wxEmptyString,
 		pView);
 	if (sEntityName.IsEmpty())

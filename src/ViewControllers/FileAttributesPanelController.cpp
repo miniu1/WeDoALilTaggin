@@ -9,7 +9,6 @@
 #include "AttributeCreationForm.h"
 #include "FileAttributesPanel.h"
 #include "File.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
@@ -175,7 +174,7 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_ATTR_TO_REMOVE));
+		wxLogWarning("%s", Tr(STRING_ID::STR_SELECT_ATTR_TO_REMOVE));
 		return;
 	}
 

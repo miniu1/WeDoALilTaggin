@@ -147,30 +147,24 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 
 void LibraryView::UpdateLabels()
 {
-	LibraryViewController* const pController = GetController();
-	if (NULL == pController)
-	{
-		return;
-	}
-
 	if (NULL != m_pKindLabel)
 	{
-		m_pKindLabel->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_KIND_LABEL));
+		m_pKindLabel->SetLabel(GetString(STRING_ID::STR_LIBRARY_KIND_LABEL));
 	}
 	if (NULL != m_pSortLabel)
 	{
-		m_pSortLabel->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_SORT_LABEL));
+		m_pSortLabel->SetLabel(GetString(STRING_ID::STR_LIBRARY_SORT_LABEL));
 	}
 
 	if (NULL != m_pKindChoice)
 	{
 		const int nKindSel = m_pKindChoice->GetSelection();
 		m_pKindChoice->Clear();
-		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_ALL));
-		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_TAGS));
-		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES));
-		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_ENTITIES));
-		m_pKindChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_KIND_FILES));
+		m_pKindChoice->Append(GetString(STRING_ID::STR_LIBRARY_KIND_ALL));
+		m_pKindChoice->Append(GetString(STRING_ID::STR_LIBRARY_KIND_TAGS));
+		m_pKindChoice->Append(GetString(STRING_ID::STR_LIBRARY_KIND_ATTRIBUTES));
+		m_pKindChoice->Append(GetString(STRING_ID::STR_LIBRARY_KIND_ENTITIES));
+		m_pKindChoice->Append(GetString(STRING_ID::STR_LIBRARY_KIND_FILES));
 		if (nKindSel >= 0 && nKindSel < static_cast<int>(m_pKindChoice->GetCount()))
 		{
 			m_pKindChoice->SetSelection(nKindSel);
@@ -181,8 +175,8 @@ void LibraryView::UpdateLabels()
 	{
 		const int nSortSel = m_pSortChoice->GetSelection();
 		m_pSortChoice->Clear();
-		m_pSortChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_SORT_NAME));
-		m_pSortChoice->Append(pController->Tr(STRING_ID::STR_LIBRARY_SORT_DATE_ADDED));
+		m_pSortChoice->Append(GetString(STRING_ID::STR_LIBRARY_SORT_NAME));
+		m_pSortChoice->Append(GetString(STRING_ID::STR_LIBRARY_SORT_DATE_ADDED));
 		if (nSortSel >= 0 && nSortSel < static_cast<int>(m_pSortChoice->GetCount()))
 		{
 			m_pSortChoice->SetSelection(nSortSel);
@@ -192,33 +186,33 @@ void LibraryView::UpdateLabels()
 	if (NULL != m_pSortDirBtn)
 	{
 		m_pSortDirBtn->SetLabel(m_bAscending
-			? pController->Tr(STRING_ID::STR_LIBRARY_SORT_ASC)
-			: pController->Tr(STRING_ID::STR_LIBRARY_SORT_DESC));
+			? GetString(STRING_ID::STR_LIBRARY_SORT_ASC)
+			: GetString(STRING_ID::STR_LIBRARY_SORT_DESC));
 	}
 
 	if (NULL != m_pPrevBtn)
 	{
-		m_pPrevBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_PREV));
+		m_pPrevBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_PREV));
 	}
 	if (NULL != m_pNextBtn)
 	{
-		m_pNextBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_NEXT));
+		m_pNextBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_NEXT));
 	}
 	if (NULL != m_pViewDetailsBtn)
 	{
-		m_pViewDetailsBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_VIEW_DETAILS));
+		m_pViewDetailsBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_VIEW_DETAILS));
 	}
 	if (NULL != m_pEditBtn)
 	{
-		m_pEditBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_EDIT));
+		m_pEditBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_EDIT));
 	}
 	if (NULL != m_pDeleteBtn)
 	{
-		m_pDeleteBtn->SetLabel(pController->Tr(STRING_ID::STR_LIBRARY_DELETE));
+		m_pDeleteBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_DELETE));
 	}
 	if (NULL != m_pFilterIcon)
 	{
-		m_pFilterIcon->SetToolTip(pController->Tr(STRING_ID::STR_LIBRARY_FILTER_TOOLTIP));
+		m_pFilterIcon->SetToolTip(GetString(STRING_ID::STR_LIBRARY_FILTER_TOOLTIP));
 	}
 	if (NULL != m_pInlineSearch)
 	{
@@ -293,7 +287,7 @@ void LibraryView::FireRowAction(const RowCb& fn)
 	const int nSel = GetSelectedIndex();
 	if (nSel == wxNOT_FOUND)
 	{
-		wxLogStatus("%s", Controller()->Tr(STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST));
+		wxLogStatus("%s", GetString(STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST));
 		return;
 	}
 	if (fn)
@@ -323,13 +317,9 @@ void LibraryView::OnSortDirClicked(wxCommandEvent& /*rEvent*/)
 	m_bAscending = !m_bAscending;
 	if (NULL != m_pSortDirBtn)
 	{
-		LibraryViewController* const pController = GetController();
-		if (NULL != pController)
-		{
-			m_pSortDirBtn->SetLabel(m_bAscending
-				? pController->Tr(STRING_ID::STR_LIBRARY_SORT_ASC)
-				: pController->Tr(STRING_ID::STR_LIBRARY_SORT_DESC));
-		}
+		m_pSortDirBtn->SetLabel(m_bAscending
+			? GetString(STRING_ID::STR_LIBRARY_SORT_ASC)
+			: GetString(STRING_ID::STR_LIBRARY_SORT_DESC));
 	}
 	if (m_fnOnSortDir)
 	{

@@ -18,13 +18,12 @@ TagCreationForm::TagCreationForm() : TagCreationForm(NULL, NULL)
 }
 
 TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/)
-	: wxDialog(pParent, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_TITLE)),
+	: wxDialog(pParent, wxID_ANY, wxEmptyString),
 	  m_pTagInputLabel(NULL),
-	  m_pTagInput(NULL)
+	  m_pTagInput(NULL),
+	  m_languageListenerId(0)
 {
-	m_pTagInputLabel = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG));
+	m_pTagInputLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
 	m_pTagInput = new wxTextCtrl(
 		this,
 		GUI_ID_TAG_ENTER,
@@ -53,6 +52,10 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/)
 	SetSizer(pDiagSizer);
 	Fit();
 	Bind(wxEVT_SHOW, &TagCreationForm::OnShow, this);
+
+	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+		[this]() { UpdateLabels(); });
+	UpdateLabels();
 }
 
 void TagCreationForm::OnShow(wxShowEvent& rEvent)
@@ -67,6 +70,26 @@ void TagCreationForm::OnShow(wxShowEvent& rEvent)
 		});
 	}
 	rEvent.Skip();
+}
+
+TagCreationForm::~TagCreationForm()
+{
+	if (0 != m_languageListenerId)
+	{
+		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		m_languageListenerId = 0;
+	}
+}
+
+void TagCreationForm::UpdateLabels()
+{
+	const Localization& loc = Localization::instance();
+	SetTitle(loc.GetString(STRING_ID::STR_TAG_CREATION_TITLE));
+	if (NULL != m_pTagInputLabel)
+	{
+		m_pTagInputLabel->SetLabel(
+			loc.GetString(STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG));
+	}
 }
 
 void TagCreationForm::OnTagEnter(wxCommandEvent& /*rEvent*/)

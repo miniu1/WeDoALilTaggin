@@ -39,6 +39,8 @@ public:
 	PFile GetSelectedFile() const { return m_pSelectedFile; }
 	void PopulateAttributes(PFile pFile);
 
+	void UpdateLabels() override;
+
 	/* Clear the quick-input text field (used by the controller after it has
 	   consumed the typed value). */
 	void ClearQuickInput();
@@ -61,6 +63,7 @@ private:
 	wxListBox* m_pAttrsList;
 	wxTextCtrl* m_pAttrInput;
 	wxStaticText* m_pText;
+	wxButton* m_pAddAttrBtn;
 
 	DECLARE_EVENT_TABLE();
 };

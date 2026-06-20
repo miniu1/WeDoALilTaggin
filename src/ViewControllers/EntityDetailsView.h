@@ -44,6 +44,8 @@ public:
 
 	void Rebuild();
 
+	void UpdateLabels() override;
+
 protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 

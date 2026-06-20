@@ -3,10 +3,10 @@
 #include "DependencyMapper.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "TagDetailsViewController.h"
 #include "Theme.h"
+#include "UiIds.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -34,14 +34,10 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 	m_pTagLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pRootSizer->Add(m_pTagLabel, 0, wxALL, 5);
 
-	m_pUsageSection = new DetailWidgets::DetailSection(
-		this,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_USED_BY));
+	m_pUsageSection = new DetailWidgets::DetailSection(this, wxEmptyString);
 	pRootSizer->Add(m_pUsageSection, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
 
-	m_pRawCheck = new wxCheckBox(
-		this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
 	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
 
 	m_pJsonText = new wxTextCtrl(
@@ -54,12 +50,10 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 
 	wxBoxSizer* const pActionSizer = new wxBoxSizer(wxHORIZONTAL);
 
-	m_pModifyBtn = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_DETAILS_MODIFY));
+	m_pModifyBtn = new wxButton(this, wxID_ANY, wxEmptyString);
 	pActionSizer->Add(m_pModifyBtn, 0, wxALL, 5);
 
-	m_pDeleteBtn = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_DETAILS_DELETE));
+	m_pDeleteBtn = new wxButton(this, wxID_ANY, wxEmptyString);
 	pActionSizer->Add(m_pDeleteBtn, 0, wxALL, 5);
 
 	pRootSizer->Add(pActionSizer, 0, wxEXPAND, 5);
@@ -78,8 +72,6 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 	m_pOkBtn->Bind(wxEVT_BUTTON, &TagDetailsView::OnOkClicked, this);
 	m_pRawCheck->Bind(wxEVT_CHECKBOX, &TagDetailsView::OnRawToggled, this);
 
-	UpdateTagLabel();
-	RefreshUsage();
 	UpdateJson();
 }
 
@@ -122,8 +114,31 @@ void TagDetailsView::RefreshUsage()
 		m_pUsageSection->GetContentSizer(),
 		report,
 		m_fnNavigate,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_NOT_USED_YET));
+		GetString(STRING_ID::STR_DETAIL_NOT_USED_YET));
 	Layout();
+}
+
+void TagDetailsView::UpdateLabels()
+{
+	if (NULL != m_pUsageSection)
+	{
+		m_pUsageSection->SetTitle(
+			GetString(STRING_ID::STR_DETAIL_SECTION_USED_BY));
+	}
+	if (NULL != m_pRawCheck)
+	{
+		m_pRawCheck->SetLabel(GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	}
+	if (NULL != m_pModifyBtn)
+	{
+		m_pModifyBtn->SetLabel(GetString(STRING_ID::STR_DETAILS_MODIFY));
+	}
+	if (NULL != m_pDeleteBtn)
+	{
+		m_pDeleteBtn->SetLabel(GetString(STRING_ID::STR_DETAILS_DELETE));
+	}
+	UpdateTagLabel();
+	RefreshUsage();
 }
 
 void TagDetailsView::UpdateTagLabel()
@@ -140,7 +155,7 @@ void TagDetailsView::UpdateTagLabel()
 	else
 	{
 		m_pTagLabel->SetLabel(
-			Localization::instance().GetString(STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX)
+			GetString(STRING_ID::STR_TAG_DETAILS_LABEL_PREFIX)
 			+ wxString::FromUTF8(m_pTag->getName().c_str()));
 	}
 }

@@ -5,7 +5,6 @@
 #include <wx/statline.h>
 
 #include "FileTagsPanelController.h"
-#include "Localization.h"
 #include "UiIds.h"
 
 namespace
@@ -52,8 +51,7 @@ FileTagsPanel::FileTagsPanel() : Base(NULL)
 FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
-	m_pText = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_FILE_TAGS_PANEL_TITLE));
+	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
@@ -73,21 +71,34 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 	/* Action row: "+" (open the tag-creation form) sits next to a CLIP
 	   interrogate button (auto-suggest tags from the image). */
 	wxBoxSizer* const pBtnRow = new wxBoxSizer(wxHORIZONTAL);
-	wxButton* const pAddTagBtn = MakeIconButton(
+	m_pAddTagBtn = MakeIconButton(
 		this, GUI_ADD_TAG_BUTTON_ID, wxT("icons/add.png"), wxT("+"));
-	pAddTagBtn->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP));
-	wxButton* const pInterrogateBtn = MakeIconButton(
+	m_pInterrogateBtn = MakeIconButton(
 		this, GUI_ID_INTERROGATE_BTN_PRESS, wxT("icons/ai-technology.png"), wxT("AI"));
-	pInterrogateBtn->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP));
-	pBtnRow->Add(pAddTagBtn, 0, wxRIGHT, 3);
-	pBtnRow->Add(pInterrogateBtn, 0);
+	pBtnRow->Add(m_pAddTagBtn, 0, wxRIGHT, 3);
+	pBtnRow->Add(m_pInterrogateBtn, 0);
 	m_pSizer->Add(pBtnRow, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted tag from the file. */
 	m_pTagsList->Bind(wxEVT_KEY_DOWN, &FileTagsPanel::OnTagListKeyDown, this);
+}
+
+void FileTagsPanel::UpdateLabels()
+{
+	if (NULL != m_pText)
+	{
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILE_TAGS_PANEL_TITLE));
+	}
+	if (NULL != m_pAddTagBtn)
+	{
+		m_pAddTagBtn->SetToolTip(GetString(STRING_ID::STR_TAG_ADD_TOOLTIP));
+	}
+	if (NULL != m_pInterrogateBtn)
+	{
+		m_pInterrogateBtn->SetToolTip(
+			GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP));
+	}
 }
 
 ViewController* FileTagsPanel::CreateViewController(IModelProvider* pModels)

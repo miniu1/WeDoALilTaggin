@@ -3,6 +3,7 @@
 #include "IModelProvider.h"
 #include "ISearchResultsModel.h"
 #include "SearchResultsView.h"
+#include "SearchWidgets.h"
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
 #include "EntityDetailsView.h"    /* EntityDetailsArgs    */
@@ -18,6 +19,8 @@ SearchResultsViewController::SearchResultsViewController(
 
 void SearchResultsViewController::Init()
 {
+	ViewController::Init();
+
 	SearchResultsView* const pResultsView = GetView();
 	if (NULL == pResultsView)
 	{
@@ -83,6 +86,25 @@ void SearchResultsViewController::Init()
 	);
 
 	RunQuery(wxString());
+}
+
+void SearchResultsViewController::OnLanguageChanged()
+{
+	ViewController::OnLanguageChanged();
+
+	SearchResultsView* const pResultsView = GetView();
+	if (NULL == pResultsView)
+	{
+		return;
+	}
+
+	SearchBarPanel* const pSearchBar = pResultsView->GetSearchBar();
+	if (NULL == pSearchBar)
+	{
+		return;
+	}
+
+	RunQuery(pSearchBar->GetFullQuery());
 }
 
 void SearchResultsViewController::RunQuery(const wxString& sQuery)

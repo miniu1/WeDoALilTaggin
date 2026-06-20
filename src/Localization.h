@@ -1,6 +1,7 @@
 #ifndef LOCALIZATION_H
 #define LOCALIZATION_H
 
+#include <functional>
 #include <map>
 #include <vector>
 
@@ -188,6 +189,9 @@ enum class STRING_ID
 	STR_TAG_REMOVE_DB_FAILED
 };
 
+using LanguageChangedListener = std::function<void()>;
+using LanguageListenerId      = size_t;
+
 class Localization
 {
 public:
@@ -211,6 +215,15 @@ public:
 
 	std::map<STRING_ID, wxString> LoadTranslationFile(const wxString& sFilePath);
 
+	/* Register for notification when the active language changes (including
+	   the initial NotifyLanguageChanged() fired after startup wiring). */
+	LanguageListenerId AddLanguageChangedListener(LanguageChangedListener fn);
+	void               RemoveLanguageChangedListener(LanguageListenerId id);
+
+	/* Broadcast the current language to every registered listener. Called once
+	   after all views/controllers are constructed so labels are initialized. */
+	void NotifyLanguageChanged();
+
 private:
 	Localization();
 
@@ -221,6 +234,8 @@ private:
 
 	std::map<Language, std::map<STRING_ID, wxString>> m_Translations;
 	Language                                          m_kCurrentLanguage;
+	std::map<LanguageListenerId, LanguageChangedListener> m_Listeners;
+	LanguageListenerId                                    m_nNextListenerId;
 };
 
 #endif

@@ -6,6 +6,7 @@
 #include <functional>
 
 #include "ViewManager.h" /* AppView, ViewArgs */
+#include "Localization.h"
 
 class ViewController;  /* forward decl - owned controller (ViewController.h) */
 class IModelProvider;  /* forward decl - injected model mediator */
@@ -70,6 +71,12 @@ public:
 	/* Hide this view. Called by ViewManager on the outgoing view. */
 	virtual void Deactivate();
 
+	/* Refresh every user-facing label on this view from the current language.
+	   Controllers call this via LocalizeView() on startup and whenever the
+	   language changes. Override in concrete views; widgets are constructed
+	   with blank placeholders until the first call. */
+	virtual void UpdateLabels();
+
 	/* Attach a controller to this view. Takes ownership: any previously held
 	   controller is deleted first, and the new one is deleted with the view.
 	   Does NOT call Init() on the controller - the caller drives that once
@@ -99,6 +106,9 @@ protected:
 	   controller is installed; views needing the concrete type use the typed
 	   GetController() supplied by TypedView (valid only after SetController). */
 	ViewController* Controller() const { return m_pController; }
+
+	/* Localized string for this view's controller; empty if no controller. */
+	wxString GetString(STRING_ID kStringId) const;
 
 	/* Factory method: override in concrete views to return the typed
 	   controller, wired to pModels. Default returns a base ViewController. */

@@ -9,7 +9,6 @@
 #include "DeepDanbooru.h"
 #include "FileTagsPanel.h"
 #include "File.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
 #include "TagManager.h"
@@ -41,7 +40,7 @@ Tag* FileTagsPanelController::AddTagValueToFile(const wxString& sTagValue)
 	if (NULL == pTag)
 	{
 		wxLogError(
-			Localization::instance().GetString(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
+			Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
 			sTagValue);
 		return NULL;
 	}
@@ -69,7 +68,7 @@ void FileTagsPanelController::HandleAddTagViaForm()
 	PFile pFile = pPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
 		return;
 	}
 
@@ -104,7 +103,7 @@ void FileTagsPanelController::HandleInterrogate()
 	PFile pFile = pPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
 		return;
 	}
 
@@ -172,7 +171,7 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 	PFile pFile = pPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
 		return;
 	}
 
@@ -184,7 +183,7 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 		const PTag pExisting = rFileTags[i];
 		if (NULL != pExisting && pExisting->getName() == sNew)
 		{
-			wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_TAG_ALREADY_ON_FILE));
+			wxLogWarning("%s", Tr(STRING_ID::STR_TAG_ALREADY_ON_FILE));
 			pPanel->ClearQuickInput();
 			return;
 		}
@@ -207,32 +206,32 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 	PFile pFile = pPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE));
 		return;
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_TAG_TO_REMOVE));
+		wxLogWarning("%s", Tr(STRING_ID::STR_SELECT_TAG_TO_REMOVE));
 		return;
 	}
 
 	const std::vector<PTag>& tags = pFile->getTags();
 	if (nSelection < 0 || nSelection >= (int)tags.size())
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE));
 		return;
 	}
 
 	PTag pTag = tags.at(nSelection);
 	if (NULL == pTag)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NULL_AT_INDEX));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NULL_AT_INDEX));
 		return;
 	}
 
 	if (!Models()->Files().RemoveTagFromFile(pFile, pTag))
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_REMOVE_DB_FAILED));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_REMOVE_DB_FAILED));
 	}
 	pPanel->PopulateTags(pFile);
 }

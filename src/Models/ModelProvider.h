@@ -6,6 +6,7 @@
 #include "CatalogModel.h"
 #include "FileModel.h"
 #include "LibraryModel.h"
+#include "LocalizationModel.h"
 #include "SearchResultsModel.h"
 
 /* ========================================================================= */
@@ -22,12 +23,14 @@ public:
 	ILibraryModel&       Library()       override { return m_library; }
 	ISearchResultsModel& SearchResults() override { return m_searchResults; }
 	IFileModel&          Files()         override { return m_files; }
+	ILocalizationModel&  Localization()  override { return m_localization; }
 
 private:
 	CatalogModel       m_catalog;
 	LibraryModel       m_library;
 	SearchResultsModel m_searchResults;
 	FileModel          m_files;
+	LocalizationModel  m_localization;
 };
 
 #endif

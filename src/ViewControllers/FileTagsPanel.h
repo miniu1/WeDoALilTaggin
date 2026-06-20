@@ -43,6 +43,8 @@ public:
 	PFile GetSelectedFile() const { return m_pSelectedFile; }
 	void PopulateTags(PFile pFile);
 
+	void UpdateLabels() override;
+
 	/* Clear the quick-input text field (used by the controller after it has
 	   consumed or rejected the typed value). */
 	void ClearQuickInput();
@@ -63,6 +65,8 @@ private:
 	wxListBox* m_pTagsList;
 	wxTextCtrl* m_pTagInput;
 	wxStaticText* m_pText;
+	wxButton* m_pAddTagBtn;
+	wxButton* m_pInterrogateBtn;
 
 	DECLARE_EVENT_TABLE();
 };

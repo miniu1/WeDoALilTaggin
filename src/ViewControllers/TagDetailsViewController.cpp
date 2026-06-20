@@ -11,12 +11,21 @@ TagDetailsViewController::TagDetailsViewController(
 
 void TagDetailsViewController::Init()
 {
-	Base::Init();
+	ViewController::Init();
 	TagDetailsView* const pView = GetView();
 	if (NULL == pView)
 	{
 		return;
 	}
 	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
-	pView->RefreshUsage();
+}
+
+void TagDetailsViewController::OnLanguageChanged()
+{
+	ViewController::OnLanguageChanged();
+	TagDetailsView* const pView = GetView();
+	if (NULL != pView)
+	{
+		pView->RefreshUsage();
+	}
 }

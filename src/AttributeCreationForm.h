@@ -5,6 +5,8 @@
 
 #include <vector>
 
+#include "Localization.h"
+
 /* ========================================================================= */
 /* ========================= AttributeCreationForm ========================= */
 /* ========================================================================= */
@@ -14,6 +16,7 @@ class AttributeCreationForm : public wxDialog
 public:
 	AttributeCreationForm();
 	explicit AttributeCreationForm(wxWindow* pParent);
+	~AttributeCreationForm();
 
 	wxString GetInputAttrName(void);
 	wxString GetInputAttrValueAtIndex(int nIndex);
@@ -23,6 +26,7 @@ public:
 	void SetInputAttrValue(const wxString& sValue);
 
 private:
+	void UpdateLabels();
 	void OnAddValueBtn(wxCommandEvent& rEvent);
 	void OnValueEnter(wxCommandEvent& rEvent);
 	void OnCharHook(wxKeyEvent& rEvent);
@@ -34,11 +38,14 @@ private:
 	void        RefreshTabOrder();
 	void        RefreshDialogLayout();
 
+	wxStaticText*         m_pNameLabel;
+	wxStaticText*         m_pValuesLabel;
 	wxTextCtrl*           m_pAttrNameInput;
 	wxBoxSizer*           m_pValuesSizer;
 	wxButton*             m_pAddValueBtn;
 	std::vector<wxTextCtrl*> m_valueInputs;
 	wxArrayString         m_tagAutocompleteOptions;
+	LanguageListenerId    m_languageListenerId;
 
 	DECLARE_EVENT_TABLE();
 };

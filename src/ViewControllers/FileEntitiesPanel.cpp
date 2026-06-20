@@ -9,8 +9,6 @@
 #include "Attribute.h"
 #include "Entity.h"
 #include "FileEntitiesPanelController.h"
-#include "Localization.h"
-#include "Tag.h"
 #include "UiIds.h"
 
 namespace {
@@ -55,8 +53,7 @@ FileEntitiesPanel::FileEntitiesPanel() : Base(NULL)
 FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
-	m_pText = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE));
+	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
@@ -72,19 +69,18 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 	m_pSizer->Add(m_pEntitiesList, 1, wxGROW);
 	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
 	m_pSizer->Add(m_pEntityInput, 0, wxGROW | wxBOTTOM, 3);
-	wxButton* pAddEntityBtn;
 	wxImage addImage(wxT("icons/add.png"), wxBITMAP_TYPE_PNG);
 	if (addImage.IsOk())
 	{
 		const int nIcon = 16;
 		addImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
-		pAddEntityBtn = new wxBitmapButton(
+		m_pAddEntityBtn = new wxBitmapButton(
 			this, GUI_ADD_ENTITY_BUTTON_ID, wxBitmap(addImage),
 			wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
 	}
 	else
 	{
-		pAddEntityBtn = new wxButton(
+		m_pAddEntityBtn = new wxButton(
 			this,
 			GUI_ADD_ENTITY_BUTTON_ID,
 			wxT("+"),
@@ -92,13 +88,23 @@ FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
 			wxDefaultSize,
 			wxBU_EXACTFIT);
 	}
-	pAddEntityBtn->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
-	m_pSizer->Add(pAddEntityBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
+	m_pSizer->Add(m_pAddEntityBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted entity from the file. */
 	m_pEntitiesList->Bind(wxEVT_KEY_DOWN, &FileEntitiesPanel::OnEntityListKeyDown, this);
+}
+
+void FileEntitiesPanel::UpdateLabels()
+{
+	if (NULL != m_pText)
+	{
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILE_ENTITIES_PANEL_TITLE));
+	}
+	if (NULL != m_pAddEntityBtn)
+	{
+		m_pAddEntityBtn->SetToolTip(GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
+	}
 }
 
 ViewController* FileEntitiesPanel::CreateViewController(IModelProvider* pModels)

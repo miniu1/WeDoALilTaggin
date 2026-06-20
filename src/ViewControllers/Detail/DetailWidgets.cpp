@@ -419,22 +419,32 @@ void AttributeRow::OnPaint(wxPaintEvent& /*rEvent*/)
 /* ------------------------------------------------------------------------- */
 
 DetailSection::DetailSection(wxWindow* pParent, const wxString& sTitle)
-	: BaseView(pParent)
+	: BaseView(pParent),
+	  m_pTitleLabel(NULL),
+	  m_pContentSizer(NULL)
 {
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
-	wxStaticText* const pHeader = new wxStaticText(this, wxID_ANY, sTitle);
-	wxFont headerFont = pHeader->GetFont();
+	m_pTitleLabel = new wxStaticText(this, wxID_ANY, sTitle);
+	wxFont headerFont = m_pTitleLabel->GetFont();
 	headerFont.MakeBold();
-	pHeader->SetFont(headerFont);
-	pHeader->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pRoot->Add(pHeader, 0, wxBOTTOM, 4);
+	m_pTitleLabel->SetFont(headerFont);
+	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
+	pRoot->Add(m_pTitleLabel, 0, wxBOTTOM, 4);
 	pRoot->Add(new RainbowDivider(this), 0, wxEXPAND | wxBOTTOM, 6);
 
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
 	pRoot->Add(m_pContentSizer, 0, wxEXPAND);
 
 	SetSizer(pRoot);
+}
+
+void DetailSection::SetTitle(const wxString& sTitle)
+{
+	if (NULL != m_pTitleLabel)
+	{
+		m_pTitleLabel->SetLabel(sTitle);
+	}
 }
 
 /* ------------------------------------------------------------------------- */

@@ -46,14 +46,14 @@ AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL)
 }
 
 AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
-	: wxDialog(pParent, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_ATTR_CREATION_TITLE)),
+	: wxDialog(pParent, wxID_ANY, wxEmptyString),
+	  m_pNameLabel(NULL),
+	  m_pValuesLabel(NULL),
 	  m_pAttrNameInput(NULL),
 	  m_pValuesSizer(NULL),
-	  m_pAddValueBtn(NULL)
+	  m_pAddValueBtn(NULL),
+	  m_languageListenerId(0)
 {
-	const Localization& loc = Localization::instance();
-
 	for (size_t i = 0; i < TagManager::instance().tags().size(); ++i)
 	{
 		m_tagAutocompleteOptions.Add(
@@ -80,10 +80,8 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
-	wxStaticText* const pNameLabel = new wxStaticText(
-		this, wxID_ANY,
-		loc.GetString(STRING_ID::STR_ATTR_CREATION_NAME_LABEL));
-	pRoot->Add(pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	m_pNameLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	pRoot->Add(m_pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
 
 	m_pAttrNameInput = new wxTextCtrl(
 		this,
@@ -92,18 +90,14 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 		wxDefaultPosition,
 		wxSize(280, -1),
 		wxTE_PROCESS_ENTER);
-	m_pAttrNameInput->SetHint(
-		loc.GetString(STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER));
 	if (!attrAutocompleteOptions.IsEmpty())
 	{
 		m_pAttrNameInput->AutoComplete(attrAutocompleteOptions);
 	}
 	pRoot->Add(m_pAttrNameInput, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
 
-	wxStaticText* const pValuesLabel = new wxStaticText(
-		this, wxID_ANY,
-		loc.GetString(STRING_ID::STR_ATTR_CREATION_VALUES_LABEL));
-	pRoot->Add(pValuesLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	m_pValuesLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	pRoot->Add(m_pValuesLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
 
 	m_pValuesSizer = new wxBoxSizer(wxVERTICAL);
 	AppendValueInput();
@@ -111,8 +105,6 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 
 	m_pAddValueBtn = MakeIconButton(
 		this, GUI_ID_ATTR_ADD_VALUE_BTN, wxT("icons/add.png"), wxT("+"));
-	m_pAddValueBtn->SetToolTip(
-		loc.GetString(STRING_ID::STR_ATTR_CREATION_ADD_VALUE_TOOLTIP));
 	pRoot->Add(m_pAddValueBtn, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxTOP, 8);
 
 	wxSizer* const pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
@@ -122,6 +114,54 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 	Bind(wxEVT_CHAR_HOOK, &AttributeCreationForm::OnCharHook, this);
 	Bind(wxEVT_SHOW, &AttributeCreationForm::OnShow, this);
 	RefreshDialogLayout();
+
+	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+		[this]() { UpdateLabels(); });
+	UpdateLabels();
+}
+
+AttributeCreationForm::~AttributeCreationForm()
+{
+	if (0 != m_languageListenerId)
+	{
+		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		m_languageListenerId = 0;
+	}
+}
+
+void AttributeCreationForm::UpdateLabels()
+{
+	const Localization& loc = Localization::instance();
+	SetTitle(loc.GetString(STRING_ID::STR_ATTR_CREATION_TITLE));
+	if (NULL != m_pNameLabel)
+	{
+		m_pNameLabel->SetLabel(
+			loc.GetString(STRING_ID::STR_ATTR_CREATION_NAME_LABEL));
+	}
+	if (NULL != m_pAttrNameInput)
+	{
+		m_pAttrNameInput->SetHint(
+			loc.GetString(STRING_ID::STR_ATTR_CREATION_NAME_PLACEHOLDER));
+	}
+	if (NULL != m_pValuesLabel)
+	{
+		m_pValuesLabel->SetLabel(
+			loc.GetString(STRING_ID::STR_ATTR_CREATION_VALUES_LABEL));
+	}
+	if (NULL != m_pAddValueBtn)
+	{
+		m_pAddValueBtn->SetToolTip(
+			loc.GetString(STRING_ID::STR_ATTR_CREATION_ADD_VALUE_TOOLTIP));
+	}
+	const wxString sValueHint =
+		loc.GetString(STRING_ID::STR_ATTR_CREATION_VALUE_PLACEHOLDER);
+	for (size_t i = 0; i < m_valueInputs.size(); ++i)
+	{
+		if (NULL != m_valueInputs[i])
+		{
+			m_valueInputs[i]->SetHint(sValueHint);
+		}
+	}
 }
 
 void AttributeCreationForm::OnShow(wxShowEvent& rEvent)

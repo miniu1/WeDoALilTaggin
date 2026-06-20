@@ -2,9 +2,9 @@
 #define VIEW_CONTROLLER_H
 
 #include "IModelProvider.h"
+#include "ILocalizationModel.h"
 
 class BaseView;
-//class IModelProvider;
 
 /* ========================================================================= */
 /* ============================= ViewController ============================ */
@@ -25,13 +25,22 @@ class ViewController
 public:
 	explicit ViewController(BaseView* pView, IModelProvider* pModels = nullptr)
 		: m_pView(pView),
-		  m_pModels(pModels)
+		  m_pModels(pModels),
+		  m_languageListenerId(0)
 	{
 	}
-	virtual ~ViewController() {}
+	virtual ~ViewController();
 
 	ViewController(const ViewController&)            = delete;
 	ViewController& operator=(const ViewController&) = delete;
+
+	/* Translate a string id through the localization model. Views should use
+	   this (via their controller) rather than calling Localization directly. */
+	wxString Tr(STRING_ID kStringId) const;
+
+	/* Push localized labels into the controlled view. Controllers override
+	   OnLanguageChanged() when they need extra refresh beyond UpdateLabels(). */
+	void LocalizeView();
 
 	/* Called once, after the view's widgets are built, so the controller can
 	   resolve its sub-views and install its mediation wiring. The default
@@ -52,8 +61,18 @@ protected:
 	   default base controller installed on views built without a provider. */
 	IModelProvider* Models() const { return m_pModels; }
 
+	/* Localization model; falls back to a default adapter when no provider
+	   is wired (e.g. the placeholder base controller). */
+	ILocalizationModel& Loc() const;
+
+	/* Hook for controllers that must refresh model-backed content (not just
+	   static labels) when the language changes. The default only calls
+	   LocalizeView(). */
+	virtual void OnLanguageChanged();
+
 	BaseView*       m_pView;    /* non-owning; the view owns this controller */
 	IModelProvider* m_pModels;  /* non-owning; owned by TagginFrame         */
+	LanguageListenerId m_languageListenerId;
 };
 
 /* ========================================================================= */

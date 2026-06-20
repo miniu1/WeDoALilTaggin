@@ -3,8 +3,8 @@
 #include "EntityDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
-#include "Localization.h"
 #include "Theme.h"
+#include "UiIds.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -50,9 +50,7 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
-	m_pRawCheck = new wxCheckBox(
-		this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
 	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
@@ -73,19 +71,13 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pTagsSection = new DetailWidgets::DetailSection(
-		m_pScroll,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
+	m_pTagsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
 	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pAttrsSection = new DetailWidgets::DetailSection(
-		m_pScroll,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+	m_pAttrsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
 	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
-	m_pSubsSection = new DetailWidgets::DetailSection(
-		m_pScroll,
-		Localization::instance().GetString(STRING_ID::STR_DETAIL_SECTION_SUBENTITIES));
+	m_pSubsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
 	pScrollSizer->Add(m_pSubsSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 
 	m_pScroll->SetSizer(pScrollSizer);
@@ -110,8 +102,6 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 
 	m_pRawCheck->Bind(wxEVT_CHECKBOX, &EntityDetailsView::OnRawToggled, this);
 	m_pOkBtn->Bind(wxEVT_BUTTON, &EntityDetailsView::OnOkClicked, this);
-
-	Rebuild();
 }
 
 ViewController* EntityDetailsView::CreateViewController(IModelProvider* pModels)
@@ -148,7 +138,7 @@ void EntityDetailsView::Rebuild()
 		if (NULL != m_pEntity)
 		{
 			m_pIdLabel->SetLabel(
-				Localization::instance().GetString(STRING_ID::STR_DETAIL_ID_LABEL)
+				GetString(STRING_ID::STR_DETAIL_ID_LABEL)
 				+ wxString::Format(wxT("%lu"), m_pEntity->GetId()));
 		}
 		else
@@ -157,8 +147,6 @@ void EntityDetailsView::Rebuild()
 		}
 	}
 
-	const Localization& loc = Localization::instance();
-
 	if (NULL != m_pTagsSection)
 	{
 		DetailWidgets::PopulateTagChips(
@@ -166,7 +154,7 @@ void EntityDetailsView::Rebuild()
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetTags() : std::vector<PTag>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_TAGS),
+			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
 			m_fnOnAddTag);
 	}
 
@@ -177,7 +165,7 @@ void EntityDetailsView::Rebuild()
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetAttributes() : std::vector<PAttr>(),
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
+			GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
 			m_fnOnAddAttr);
 	}
 
@@ -194,13 +182,34 @@ void EntityDetailsView::Rebuild()
 			m_pSubsSection->GetContentSizer(),
 			subs,
 			m_fnNavigate,
-			loc.GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
+			GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
 			m_fnOnAddEntity);
 	}
 
 	UpdateJson();
 	m_pScroll->FitInside();
 	Layout();
+}
+
+void EntityDetailsView::UpdateLabels()
+{
+	if (NULL != m_pRawCheck)
+	{
+		m_pRawCheck->SetLabel(GetString(STRING_ID::STR_DETAIL_SHOW_RAW));
+	}
+	if (NULL != m_pTagsSection)
+	{
+		m_pTagsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_TAGS));
+	}
+	if (NULL != m_pAttrsSection)
+	{
+		m_pAttrsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_ATTRIBUTES));
+	}
+	if (NULL != m_pSubsSection)
+	{
+		m_pSubsSection->SetTitle(GetString(STRING_ID::STR_DETAIL_SECTION_SUBENTITIES));
+	}
+	Rebuild();
 }
 
 void EntityDetailsView::UpdateJson()

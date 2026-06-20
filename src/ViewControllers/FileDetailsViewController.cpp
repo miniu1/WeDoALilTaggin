@@ -12,7 +12,6 @@
 #include "FileDetailsView.h"
 #include "FileEntitiesPanelController.h"
 #include "File.h"
-#include "Localization.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
 #include "UiHelpers.h"
@@ -49,7 +48,7 @@ void FileDetailsViewController::HandleAddTag()
 	PFile pFile = pView->GetFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
 		return;
 	}
 
@@ -68,7 +67,7 @@ void FileDetailsViewController::HandleAddTag()
 			if (NULL == pTag)
 			{
 				wxLogError(
-					Localization::instance().GetString(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
+					Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
 					sTagValue);
 				continue;
 			}

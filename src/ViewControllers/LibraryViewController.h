@@ -40,6 +40,9 @@ public:
 	/* Recompute the model and push the current page into the view. */
 	void RefreshView();
 
+protected:
+	void OnLanguageChanged() override;
+
 private:
 	void OnKindChanged(int nKindOrdinal);
 	void OnSortChanged(int nSortOrdinal);

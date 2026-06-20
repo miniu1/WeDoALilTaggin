@@ -2,31 +2,14 @@
 
 #include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
-#include "Localization.h"
 #include "Theme.h"
+#include "UiIds.h"
 
 #include <wx/button.h>
 #include <wx/listbox.h>
 #include <wx/settings.h>
 #include <wx/sizer.h>
 #include <wx/wx.h>
-
-namespace {
-
-wxString KindLabel(ISearchResultsModel::ResultKind kind)
-{
-	switch (kind)
-	{
-	// TODO: ideally the view isn't including or using anything directly from the model.
-	case ISearchResultsModel::ResultKind::Tag:        return Localization::instance().GetString(STRING_ID::STR_KIND_TAG);
-	case ISearchResultsModel::ResultKind::Attribute:  return Localization::instance().GetString(STRING_ID::STR_KIND_ATTRIBUTE);
-	case ISearchResultsModel::ResultKind::Entity:     return Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY);
-	case ISearchResultsModel::ResultKind::File:       return Localization::instance().GetString(STRING_ID::STR_KIND_FILE);
-	}
-	return wxEmptyString;
-}
-
-} /* anonymous namespace */
 
 SearchResultsView::SearchResultsView(wxWindow* pParent)
 	: Base(pParent, AppView::SearchResults),
@@ -82,8 +65,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 		}
 	);
 
-	m_pExitBtn = new wxButton(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_SEARCH_CLOSE));
+	m_pExitBtn = new wxButton(this, wxID_ANY, wxEmptyString);
 	m_pExitBtn->Bind(wxEVT_BUTTON, &SearchResultsView::OnExitClicked, this);
 
 	/* ---------------- Body: results | divider | sidebar ---------------- */
@@ -140,24 +122,57 @@ void SearchResultsView::RefreshResults()
 
 void SearchResultsView::ShowResults(const std::vector<Result>& rResults)
 {
-	m_pResultsList->Clear();
 	m_results = rResults;
 
+	if (NULL == m_pResultsList)
+	{
+		return;
+	}
+
+	auto kindLabel = [this](ISearchResultsModel::ResultKind kind) -> wxString {
+		switch (kind)
+		{
+		case ISearchResultsModel::ResultKind::Tag:
+			return GetString(STRING_ID::STR_KIND_TAG);
+		case ISearchResultsModel::ResultKind::Attribute:
+			return GetString(STRING_ID::STR_KIND_ATTRIBUTE);
+		case ISearchResultsModel::ResultKind::Entity:
+			return GetString(STRING_ID::STR_KIND_ENTITY);
+		case ISearchResultsModel::ResultKind::File:
+			return GetString(STRING_ID::STR_KIND_FILE);
+		}
+		return wxEmptyString;
+	};
+
+	m_pResultsList->Clear();
 	for (size_t i = 0; i < m_results.size(); ++i)
 	{
 		const Result& r = m_results[i];
 		wxString sLabel = wxString::Format(wxT("%s: %s"),
-			KindLabel(r.kind),
+			kindLabel(r.kind),
 			wxString::FromUTF8(r.sLabel.c_str())
 		);
 		if (r.kind == ISearchResultsModel::ResultKind::File && !r.sMatchViaName.empty())
 		{
 			sLabel += wxString::Format(wxT(" (%s: %s)"),
-				KindLabel(r.matchViaKind),
+				kindLabel(r.matchViaKind),
 				wxString::FromUTF8(r.sMatchViaName.c_str()));
 		}
 		m_pResultsList->Append(sLabel);
 	}
+}
+
+void SearchResultsView::UpdateLabels()
+{
+	if (NULL != m_pExitBtn)
+	{
+		m_pExitBtn->SetLabel(GetString(STRING_ID::STR_SEARCH_CLOSE));
+	}
+	if (NULL != m_pSearchBar)
+	{
+		m_pSearchBar->UpdateLabels();
+	}
+	ShowResults(m_results);
 }
 
 void SearchResultsView::NotifyQueryChanged(const wxString& sFullQuery)

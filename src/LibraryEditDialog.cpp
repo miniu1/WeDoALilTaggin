@@ -1,7 +1,5 @@
 #include "LibraryEditDialog.h"
 
-#include "Localization.h"
-
 #include <wx/button.h>
 #include <wx/font.h>
 #include <wx/sizer.h>
@@ -12,38 +10,37 @@ LibraryEditDialog::LibraryEditDialog(wxWindow*       pParent,
                                      const wxString& sKind,
                                      const wxString& sName,
                                      const wxString& sDetails)
-	: wxDialog(pParent, wxID_ANY,
-	           wxString::Format(
-	               Localization::instance().GetString(STRING_ID::STR_LIBRARY_EDIT_TITLE_FMT),
-	               sKind),
+	: wxDialog(pParent, wxID_ANY, wxEmptyString,
 	           wxDefaultPosition, wxSize(480, 420),
 	           wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+	  m_sKind(sKind),
+	  m_pNameLabel(NULL),
+	  m_pDetailsLabel(NULL),
+	  m_pNoteLabel(NULL),
 	  m_pNameInput(NULL),
-	  m_pDetailsInput(NULL)
+	  m_pDetailsInput(NULL),
+	  m_languageListenerId(0)
 {
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
-	pRoot->Add(new wxStaticText(this, wxID_ANY,
-			Localization::instance().GetString(STRING_ID::STR_LIBRARY_EDIT_NAME)),
-		0, wxLEFT | wxRIGHT | wxTOP, 8);
+	m_pNameLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	pRoot->Add(m_pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
 	m_pNameInput = new wxTextCtrl(this, wxID_ANY, sName);
 	pRoot->Add(m_pNameInput, 0, wxEXPAND | wxALL, 8);
 
-	pRoot->Add(new wxStaticText(this, wxID_ANY,
-			Localization::instance().GetString(STRING_ID::STR_LIBRARY_EDIT_DETAILS)),
-		0, wxLEFT | wxRIGHT, 8);
+	m_pDetailsLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	pRoot->Add(m_pDetailsLabel, 0, wxLEFT | wxRIGHT, 8);
 	m_pDetailsInput = new wxTextCtrl(this, wxID_ANY, sDetails,
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_DONTWRAP);
 	m_pDetailsInput->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
 	pRoot->Add(m_pDetailsInput, 1, wxEXPAND | wxALL, 8);
 
-	wxStaticText* const pNote = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_LIBRARY_EDIT_NOTE));
-	wxFont noteFont = pNote->GetFont();
+	m_pNoteLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+	wxFont noteFont = m_pNoteLabel->GetFont();
 	noteFont.MakeItalic();
-	pNote->SetFont(noteFont);
-	pRoot->Add(pNote, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	m_pNoteLabel->SetFont(noteFont);
+	pRoot->Add(m_pNoteLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxSizer* const pButtons = CreateButtonSizer(wxOK | wxCANCEL);
 	if (NULL != pButtons)
@@ -52,6 +49,39 @@ LibraryEditDialog::LibraryEditDialog(wxWindow*       pParent,
 	}
 
 	SetSizer(pRoot);
+
+	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+		[this]() { UpdateLabels(); });
+	UpdateLabels();
+}
+
+LibraryEditDialog::~LibraryEditDialog()
+{
+	if (0 != m_languageListenerId)
+	{
+		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		m_languageListenerId = 0;
+	}
+}
+
+void LibraryEditDialog::UpdateLabels()
+{
+	const Localization& loc = Localization::instance();
+	SetTitle(wxString::Format(
+		loc.GetString(STRING_ID::STR_LIBRARY_EDIT_TITLE_FMT),
+		m_sKind));
+	if (NULL != m_pNameLabel)
+	{
+		m_pNameLabel->SetLabel(loc.GetString(STRING_ID::STR_LIBRARY_EDIT_NAME));
+	}
+	if (NULL != m_pDetailsLabel)
+	{
+		m_pDetailsLabel->SetLabel(loc.GetString(STRING_ID::STR_LIBRARY_EDIT_DETAILS));
+	}
+	if (NULL != m_pNoteLabel)
+	{
+		m_pNoteLabel->SetLabel(loc.GetString(STRING_ID::STR_LIBRARY_EDIT_NOTE));
+	}
 }
 
 wxString LibraryEditDialog::GetEditedName() const

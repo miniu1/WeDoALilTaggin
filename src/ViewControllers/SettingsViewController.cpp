@@ -1,6 +1,5 @@
 #include "SettingsViewController.h"
 
-#include "Localization.h"
 #include "SettingsView.h"
 
 SettingsViewController::SettingsViewController(SettingsView* pView, IModelProvider* pModels)
@@ -23,9 +22,8 @@ void SettingsViewController::Init()
 	pView->SetOnLanguageChanged(
 		[this](int nLanguageOrdinal) { OnLanguageChanged(nLanguageOrdinal); });
 
-	const std::vector<Language> langs =
-		Localization::instance().AvailableLanguages();
-	const Language current = Localization::instance().CurrentLanguage();
+	const std::vector<Language> langs = Loc().AvailableLanguages();
+	const Language current = Loc().CurrentLanguage();
 	for (size_t i = 0; i < langs.size(); ++i)
 	{
 		if (langs[i] == current)
@@ -43,14 +41,13 @@ void SettingsViewController::OnCategoryChanged(int nCategoryIndex)
 
 void SettingsViewController::OnLanguageChanged(int nLanguageOrdinal)
 {
-	const std::vector<Language> langs =
-		Localization::instance().AvailableLanguages();
+	const std::vector<Language> langs = Loc().AvailableLanguages();
 	if (nLanguageOrdinal < 0
 		|| nLanguageOrdinal >= static_cast<int>(langs.size()))
 	{
 		return;
 	}
 
-	Localization::instance().SetLanguage(langs[static_cast<size_t>(nLanguageOrdinal)]);
-	Localization::instance().Save();
+	Loc().SetLanguage(langs[static_cast<size_t>(nLanguageOrdinal)]);
+	Loc().Save();
 }

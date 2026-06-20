@@ -4,6 +4,7 @@
 #include "ICatalogModel.h"
 #include "IFileModel.h"
 #include "ILibraryModel.h"
+#include "ILocalizationModel.h"
 #include "ISearchResultsModel.h"
 
 /* ========================================================================= */
@@ -26,6 +27,7 @@ public:
 	virtual ILibraryModel&        Library()       = 0;
 	virtual ISearchResultsModel&  SearchResults() = 0;
 	virtual IFileModel&           Files()         = 0;
+	virtual ILocalizationModel&   Localization()  = 0;
 };
 
 #endif

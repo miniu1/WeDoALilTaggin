@@ -30,6 +30,9 @@ public:
 
 	void Init() override;
 
+protected:
+	void OnLanguageChanged() override;
+
 private:
 	void RunQuery(const wxString& sQuery);
 };

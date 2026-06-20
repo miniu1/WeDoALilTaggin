@@ -25,9 +25,9 @@
 #include <vector>
 
 #include "BaseView.h"
-#include "Localization.h"
 #include "Theme.h"
 #include "SearchEngine.h"
+#include "UiIds.h"
 
 /* ========================================================================= */
 /* ============================== SearchChip =============================== */
@@ -111,12 +111,35 @@ public:
 
 		m_pSizer = new wxBoxSizer(wxVERTICAL);
 
-		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_TAGS),       m_pTagsHeader,       m_pTagsList);
-		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_ATTRIBUTES), m_pAttrsHeader,      m_pAttrsList);
-		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_ENTITIES),   m_pEntitiesHeader,   m_pEntitiesList);
-		BuildGroup(Localization::instance().GetString(STRING_ID::STR_SUGGEST_FILES),      m_pFilesHeader,      m_pFilesList);
+		BuildGroup(wxEmptyString, m_pTagsHeader,       m_pTagsList);
+		BuildGroup(wxEmptyString, m_pAttrsHeader,      m_pAttrsList);
+		BuildGroup(wxEmptyString, m_pEntitiesHeader,   m_pEntitiesList);
+		BuildGroup(wxEmptyString, m_pFilesHeader,      m_pFilesList);
 
 		SetSizer(m_pSizer);
+	}
+
+	void UpdateGroupLabels(const wxString& sTags,
+	                       const wxString& sAttrs,
+	                       const wxString& sEntities,
+	                       const wxString& sFiles)
+	{
+		if (NULL != m_pTagsHeader)
+		{
+			m_pTagsHeader->SetLabel(sTags + wxT(":"));
+		}
+		if (NULL != m_pAttrsHeader)
+		{
+			m_pAttrsHeader->SetLabel(sAttrs + wxT(":"));
+		}
+		if (NULL != m_pEntitiesHeader)
+		{
+			m_pEntitiesHeader->SetLabel(sEntities + wxT(":"));
+		}
+		if (NULL != m_pFilesHeader)
+		{
+			m_pFilesHeader->SetLabel(sFiles + wxT(":"));
+		}
 	}
 
 	void SetOnTagActivated(OnTagActivatedCallback fn)
@@ -431,8 +454,7 @@ public:
 		);
 		m_pSearchCtrl->ShowSearchButton(true);
 		m_pSearchCtrl->ShowCancelButton(true);
-		m_pSearchCtrl->SetDescriptiveText(
-			Localization::instance().GetString(STRING_ID::STR_SEARCH_DESCRIPTIVE));
+		m_pSearchCtrl->SetDescriptiveText(wxEmptyString);
 
 		wxBoxSizer* pOuter = new wxBoxSizer(wxVERTICAL);
 		const wxSize equalPanelMinSize(-1, -1);
@@ -460,6 +482,23 @@ public:
 	}
 
 	wxSearchCtrl* GetSearchCtrl() const { return m_pSearchCtrl; }
+
+	void UpdateLabels() override
+	{
+		if (NULL != m_pSearchCtrl)
+		{
+			m_pSearchCtrl->SetDescriptiveText(
+				GetString(STRING_ID::STR_SEARCH_DESCRIPTIVE));
+		}
+		if (NULL != m_pSuggestionPopup)
+		{
+			m_pSuggestionPopup->UpdateGroupLabels(
+				GetString(STRING_ID::STR_SUGGEST_TAGS),
+				GetString(STRING_ID::STR_SUGGEST_ATTRIBUTES),
+				GetString(STRING_ID::STR_SUGGEST_ENTITIES),
+				GetString(STRING_ID::STR_SUGGEST_FILES));
+		}
+	}
 
 	wxString GetQuery() const { return m_pSearchCtrl->GetValue(); }
 

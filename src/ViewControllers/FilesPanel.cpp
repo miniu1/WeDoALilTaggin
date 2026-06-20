@@ -1,4 +1,3 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include "FilesPanel.h"
 
 #include <wx/wx.h>
@@ -9,10 +8,8 @@
 #include "ImageViewer.h"
 #include "FilterIconButton.h"
 #include "ThumbnailSizeButton.h"
-#include "Localization.h"
 #include "SearchWidgets.h"
 #include "UiIds.h"
-
 /* ========================================================================= */
 /* =============================== FilesPanel ============================== */
 /* ========================================================================= */
@@ -31,7 +28,7 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pText = new wxStaticText(
 		this,
 		wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_TITLE));
+		wxEmptyString);
 	wxFont font = m_pText->GetFont();
 	font.SetPointSize(16);
 	m_pText->SetFont(font);
@@ -49,15 +46,15 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pPrevPageBtn = new wxButton(
 		this,
 		GUI_ID_FILES_PANEL_PAGE_PREV,
-		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_PREV));
+		wxEmptyString);
 	m_pPageCounter = new wxStaticText(
 		this,
 		wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER));
+		wxEmptyString);
 	m_pNextPageBtn = new wxButton(
 		this,
 		GUI_ID_FILES_PANEL_PAGE_NEXT,
-		Localization::instance().GetString(STRING_ID::STR_FILES_PANEL_NEXT));
+		wxEmptyString);
 	m_pThumbArea = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
 		wxTAB_TRAVERSAL);
 	/* Make the thumb area focusable so it can receive arrow-key events
@@ -264,8 +261,7 @@ void FilesPanel::UpdateFilesPanelPageNavControls()
 		wxString pageLabel;
 		if (nNumImages == 0u || nPages == 0u)
 		{
-			pageLabel = Localization::instance().GetString(
-				STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER);
+			pageLabel = GetString(STRING_ID::STR_FILES_PANEL_PAGE_PLACEHOLDER);
 		}
 		else
 		{
@@ -798,18 +794,14 @@ void FilesPanel::BuildThumbnailSizeBar()
 		return;
 	}
 
-	const Localization& loc = Localization::instance();
 	m_pThumbSizeBar = new wxPanel(this, wxID_ANY);
 	/* Grid count per icon (3 = densest = smallest tiles, 1 = single = largest). */
 	m_pThumbSizeSmall = new ThumbnailSizeButton(
-		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_SMALL, 3,
-		loc.GetString(STRING_ID::STR_THUMB_SIZE_SMALL_TOOLTIP));
+		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_SMALL, 3, wxEmptyString);
 	m_pThumbSizeMedium = new ThumbnailSizeButton(
-		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_MEDIUM, 2,
-		loc.GetString(STRING_ID::STR_THUMB_SIZE_MEDIUM_TOOLTIP));
+		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_MEDIUM, 2, wxEmptyString);
 	m_pThumbSizeLarge = new ThumbnailSizeButton(
-		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_LARGE, 1,
-		loc.GetString(STRING_ID::STR_THUMB_SIZE_LARGE_TOOLTIP));
+		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_LARGE, 1, wxEmptyString);
 
 	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
 	pSizer->Add(m_pThumbSizeSmall,  0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 2);
@@ -819,6 +811,46 @@ void FilesPanel::BuildThumbnailSizeBar()
 
 	/* Medium is the historical default, so it starts active. */
 	m_pThumbSizeMedium->SetActive(true);
+}
+
+void FilesPanel::UpdateLabels()
+{
+	if (NULL != m_pText)
+	{
+		m_pText->SetLabel(GetString(STRING_ID::STR_FILES_PANEL_TITLE));
+	}
+	if (NULL != m_pPrevPageBtn)
+	{
+		m_pPrevPageBtn->SetLabel(GetString(STRING_ID::STR_FILES_PANEL_PREV));
+	}
+	if (NULL != m_pNextPageBtn)
+	{
+		m_pNextPageBtn->SetLabel(GetString(STRING_ID::STR_FILES_PANEL_NEXT));
+	}
+	if (NULL != m_pFilterIcon)
+	{
+		m_pFilterIcon->SetToolTip(GetString(STRING_ID::STR_FILTER_ICON_TOOLTIP));
+	}
+	if (NULL != m_pThumbSizeSmall)
+	{
+		m_pThumbSizeSmall->SetToolTip(
+			GetString(STRING_ID::STR_THUMB_SIZE_SMALL_TOOLTIP));
+	}
+	if (NULL != m_pThumbSizeMedium)
+	{
+		m_pThumbSizeMedium->SetToolTip(
+			GetString(STRING_ID::STR_THUMB_SIZE_MEDIUM_TOOLTIP));
+	}
+	if (NULL != m_pThumbSizeLarge)
+	{
+		m_pThumbSizeLarge->SetToolTip(
+			GetString(STRING_ID::STR_THUMB_SIZE_LARGE_TOOLTIP));
+	}
+	if (NULL != m_pInlineSearchBar)
+	{
+		m_pInlineSearchBar->UpdateLabels();
+	}
+	UpdateFilesPanelPageNavControls();
 }
 
 void FilesPanel::ApplyThumbnailStride(int nStridePx)

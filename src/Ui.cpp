@@ -437,6 +437,9 @@ private:
 	void OnUpdateUndo        (wxUpdateUIEvent& rEvent);
 	void OnUpdateRedo        (wxUpdateUIEvent& rEvent);
 
+	/* Refresh frame chrome (title, menus, tooltips) for the active language. */
+	void UpdateFrameLabels();
+
 	/* Switch to the single-tag detail view (TagDetailsView) for pTag. No-op for
 	   a NULL tag. Used by both the global search bar's suggestion popup and
 	   the SearchResultsView tag rows. */
@@ -461,6 +464,7 @@ private:
 	SearchBarPanel*    m_pSearchBarPanel;
 	ViewLayout*        m_pLayout;
 	IModelProvider*    m_pModels;
+	LanguageListenerId m_languageListenerId;
 };
 
 /* CatalogView is declared in CatalogView.h (included above) and implemented
@@ -663,8 +667,8 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 
 // This is the actual main window frame
 TagginFrame::TagginFrame(wxWindow* parent)
-	: wxFrame(parent, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_APP_TITLE))
+	: wxFrame(parent, wxID_ANY, wxEmptyString),
+	  m_languageListenerId(0)
 {
 	const wxSize defaultFrame(TAGGIN_FRAME_MIN_SIZE_DIM_PX, TAGGIN_FRAME_MIN_SIZE_DIM_PX);
 	SetMinSize(defaultFrame);
@@ -677,10 +681,10 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	m_pLayout = NULL;
 	m_pModels = NULL;
 
-	Localization& rLoc = Localization::instance();
+	const Localization& loc = Localization::instance();
 
 	wxMenu* pMenuFile = new wxMenu();
-	pMenuFile->Append(GUI_ID_ADD_FILE, rLoc.GetString(STRING_ID::STR_MENU_ADD_FILE));
+	pMenuFile->Append(GUI_ID_ADD_FILE, loc.GetString(STRING_ID::STR_MENU_ADD_FILE));
 	pMenuFile->AppendSeparator();
 	pMenuFile->Append(wxID_EXIT);
 
@@ -688,37 +692,38 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	   up the platform's default labels and keyboard shortcuts (Ctrl+Z /
 	   Ctrl+Y on Windows). */
 	wxMenu* pMenuEdit = new wxMenu();
-	pMenuEdit->Append(wxID_UNDO, rLoc.GetString(STRING_ID::STR_MENU_UNDO));
-	pMenuEdit->Append(wxID_REDO, rLoc.GetString(STRING_ID::STR_MENU_REDO));
+	pMenuEdit->Append(wxID_UNDO, loc.GetString(STRING_ID::STR_MENU_UNDO));
+	pMenuEdit->Append(wxID_REDO, loc.GetString(STRING_ID::STR_MENU_REDO));
 
 	/* View menu - switches between the top-level browse views. */
 	wxMenu* pMenuView = new wxMenu();
-	pMenuView->Append(GUI_ID_VIEW_CATALOG, rLoc.GetString(STRING_ID::STR_MENU_CATALOG));
-	pMenuView->Append(GUI_ID_VIEW_LIBRARY, rLoc.GetString(STRING_ID::STR_MENU_LIBRARY));
-	pMenuView->Append(GUI_ID_VIEW_SETTINGS, rLoc.GetString(STRING_ID::STR_MENU_SETTINGS));
+	pMenuView->Append(GUI_ID_VIEW_CATALOG, loc.GetString(STRING_ID::STR_MENU_CATALOG));
+	pMenuView->Append(GUI_ID_VIEW_LIBRARY, loc.GetString(STRING_ID::STR_MENU_LIBRARY));
+	pMenuView->Append(GUI_ID_VIEW_SETTINGS, loc.GetString(STRING_ID::STR_MENU_SETTINGS));
 	pMenuView->AppendSeparator();
 	wxMenuItem* const pDarkModeItem = pMenuView->AppendCheckItem(
 		GUI_ID_VIEW_DARK_MODE,
-		rLoc.GetString(STRING_ID::STR_MENU_DARK_MODE));
+		loc.GetString(STRING_ID::STR_MENU_DARK_MODE));
 	pDarkModeItem->Check(Theme::instance().IsDark());
 
 	wxMenu* pMenuTrain = new wxMenu();
-	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU, rLoc.GetString(STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU));
+	pMenuTrain->Append(GUI_ID_TRAIN_DEEPDANBOORU,
+		loc.GetString(STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU));
 	
 	wxMenu* pMenuHelp = new wxMenu();
 	pMenuHelp->Append(wxID_ABOUT);
 
 	wxMenuBar* pMenuBar = new wxMenuBar();
-	pMenuBar->Append(pMenuFile, rLoc.GetString(STRING_ID::STR_MENU_FILE));
-	pMenuBar->Append(pMenuEdit, rLoc.GetString(STRING_ID::STR_MENU_EDIT));
-	pMenuBar->Append(pMenuView, rLoc.GetString(STRING_ID::STR_MENU_VIEW));
-	pMenuBar->Append(pMenuTrain, rLoc.GetString(STRING_ID::STR_MENU_TRAIN));
-	pMenuBar->Append(pMenuHelp, rLoc.GetString(STRING_ID::STR_MENU_HELP));
+	pMenuBar->Append(pMenuFile, loc.GetString(STRING_ID::STR_MENU_FILE));
+	pMenuBar->Append(pMenuEdit, loc.GetString(STRING_ID::STR_MENU_EDIT));
+	pMenuBar->Append(pMenuView, loc.GetString(STRING_ID::STR_MENU_VIEW));
+	pMenuBar->Append(pMenuTrain, loc.GetString(STRING_ID::STR_MENU_TRAIN));
+	pMenuBar->Append(pMenuHelp, loc.GetString(STRING_ID::STR_MENU_HELP));
 
 	SetMenuBar(pMenuBar);
 
 	CreateStatusBar();
-	SetStatusText(rLoc.GetString(STRING_ID::STR_STATUS_DEFAULT));
+	SetStatusText(loc.GetString(STRING_ID::STR_STATUS_DEFAULT));
 
 	Bind(wxEVT_MENU, &TagginFrame::OnAddFile, this, GUI_ID_ADD_FILE);
 	Bind(wxEVT_MENU, &TagginFrame::OnViewCatalog, this, GUI_ID_VIEW_CATALOG);
@@ -748,7 +753,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 		this, GUI_ID_SEARCH_TOGGLE,
 		wxArtProvider::GetBitmap(wxART_FIND, wxART_BUTTON));
 	m_pSearchToggleBtn->SetToolTip(
-		Localization::instance().GetString(STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP));
+		loc.GetString(STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP));
 	m_pSearchToggleBtn->Bind(wxEVT_BUTTON, &TagginFrame::OnToggleSearchBar, this);
 
 	m_pSearchBarPanel = new SearchBarPanel(this, /*bEnableChips=*/false);
@@ -868,10 +873,115 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	SetDropTarget(new TagginFileDropTarget(Catalog()));
 
 	Theme::instance().Apply(this);
+
+	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+		[this]() { UpdateFrameLabels(); });
+	UpdateFrameLabels();
+}
+
+void TagginFrame::UpdateFrameLabels()
+{
+	const Localization& loc = Localization::instance();
+
+	SetTitle(loc.GetString(STRING_ID::STR_APP_TITLE));
+
+	wxMenuBar* const pMenuBar = GetMenuBar();
+	if (NULL != pMenuBar)
+	{
+		if (pMenuBar->GetMenuCount() >= 5)
+		{
+			pMenuBar->SetMenuLabel(0, loc.GetString(STRING_ID::STR_MENU_FILE));
+			pMenuBar->SetMenuLabel(1, loc.GetString(STRING_ID::STR_MENU_EDIT));
+			pMenuBar->SetMenuLabel(2, loc.GetString(STRING_ID::STR_MENU_VIEW));
+			pMenuBar->SetMenuLabel(3, loc.GetString(STRING_ID::STR_MENU_TRAIN));
+			pMenuBar->SetMenuLabel(4, loc.GetString(STRING_ID::STR_MENU_HELP));
+		}
+
+		wxMenu* const pMenuFile = pMenuBar->GetMenu(0);
+		if (NULL != pMenuFile)
+		{
+			wxMenuItem* const pItem = pMenuFile->FindItem(GUI_ID_ADD_FILE);
+			if (NULL != pItem)
+			{
+				pItem->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_ADD_FILE));
+			}
+		}
+
+		wxMenu* const pMenuEdit = pMenuBar->GetMenu(1);
+		if (NULL != pMenuEdit)
+		{
+			wxMenuItem* const pUndo = pMenuEdit->FindItem(wxID_UNDO);
+			wxMenuItem* const pRedo = pMenuEdit->FindItem(wxID_REDO);
+			if (NULL != pUndo)
+			{
+				pUndo->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_UNDO));
+			}
+			if (NULL != pRedo)
+			{
+				pRedo->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_REDO));
+			}
+		}
+
+		wxMenu* const pMenuView = pMenuBar->GetMenu(2);
+		if (NULL != pMenuView)
+		{
+			wxMenuItem* const pCatalog = pMenuView->FindItem(GUI_ID_VIEW_CATALOG);
+			wxMenuItem* const pLibrary = pMenuView->FindItem(GUI_ID_VIEW_LIBRARY);
+			wxMenuItem* const pSettings = pMenuView->FindItem(GUI_ID_VIEW_SETTINGS);
+			wxMenuItem* const pDarkMode = pMenuView->FindItem(GUI_ID_VIEW_DARK_MODE);
+			if (NULL != pCatalog)
+			{
+				pCatalog->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_CATALOG));
+			}
+			if (NULL != pLibrary)
+			{
+				pLibrary->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_LIBRARY));
+			}
+			if (NULL != pSettings)
+			{
+				pSettings->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_SETTINGS));
+			}
+			if (NULL != pDarkMode)
+			{
+				pDarkMode->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_DARK_MODE));
+			}
+		}
+
+		wxMenu* const pMenuTrain = pMenuBar->GetMenu(3);
+		if (NULL != pMenuTrain)
+		{
+			wxMenuItem* const pTrain = pMenuTrain->FindItem(GUI_ID_TRAIN_DEEPDANBOORU);
+			if (NULL != pTrain)
+			{
+				pTrain->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU));
+			}
+		}
+	}
+
+	if (NULL != GetStatusBar() && GetStatusBar()->GetStatusText().IsEmpty())
+	{
+		SetStatusText(loc.GetString(STRING_ID::STR_STATUS_DEFAULT));
+	}
+
+	if (NULL != m_pSearchToggleBtn)
+	{
+		m_pSearchToggleBtn->SetToolTip(
+			loc.GetString(STRING_ID::STR_SEARCH_TOGGLE_TOOLTIP));
+	}
+
+	if (NULL != m_pSearchBarPanel)
+	{
+		m_pSearchBarPanel->UpdateLabels();
+	}
 }
 
 TagginFrame::~TagginFrame()
 {
+	if (0 != m_languageListenerId)
+	{
+		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		m_languageListenerId = 0;
+	}
 	delete m_pLayout;
 	m_pLayout = NULL;
 	delete m_pModels;

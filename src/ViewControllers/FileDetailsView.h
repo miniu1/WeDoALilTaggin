@@ -42,6 +42,7 @@ public:
 	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
 	void SetOnAddAttribute(DetailWidgets::DetailAction fn) { m_fnOnAddAttr = std::move(fn); }
 	void SetOnAddEntity(DetailWidgets::DetailAction fn) { m_fnOnAddEntity = std::move(fn); }
+	void SetOnImageClick(DetailWidgets::DetailAction fn) { m_fnOnImageClick = std::move(fn); }
 
 	void Rebuild();
 
@@ -54,12 +55,14 @@ private:
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
+	void OnImageClicked(wxMouseEvent& rEvent);
 
 	PFile                        m_pFile;
 	DetailWidgets::DetailNav     m_fnNavigate;
 	DetailWidgets::DetailAction m_fnOnAddTag;
 	DetailWidgets::DetailAction m_fnOnAddAttr;
 	DetailWidgets::DetailAction m_fnOnAddEntity;
+	DetailWidgets::DetailAction m_fnOnImageClick;
 
 	ImageViewer*                 m_pImage;
 	wxScrolledWindow*            m_pScroll;
@@ -72,6 +75,7 @@ private:
 	wxTextCtrl*       m_pJsonText;
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;
+	bool              m_bSuppressImageClick;
 };
 
 #endif

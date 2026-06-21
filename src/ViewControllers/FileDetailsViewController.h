@@ -26,6 +26,7 @@ public:
 	void HandleAddTag();
 	void HandleAddAttribute();
 	void HandleAddEntity();
+	void HandleShowImagePreview();
 };
 
 #endif

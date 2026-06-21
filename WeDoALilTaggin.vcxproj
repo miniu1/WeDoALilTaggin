@@ -54,6 +54,7 @@
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\ImageViewer.cpp" />
+    <ClCompile Include="src\ImagePreviewDialog.cpp" />
     <ClCompile Include="src\Localization.cpp" />
     <ClCompile Include="src\Theme.cpp" />
     <ClCompile Include="src\Models\LibraryModel.cpp" />
@@ -124,6 +125,7 @@
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
     <ClInclude Include="src\ImageViewer.h" />
+    <ClInclude Include="src\ImagePreviewDialog.h" />
     <ClInclude Include="src\Localization.h" />
     <ClInclude Include="src\Theme.h" />
     <ClInclude Include="src\Models\LibraryModel.h" />

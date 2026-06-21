@@ -89,7 +89,7 @@ void EntityDetailsViewController::HandleAddAttribute()
 		return;
 	}
 
-	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView);
+	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
 		PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());

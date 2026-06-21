@@ -1,5 +1,7 @@
 #include "LibraryEditDialog.h"
 
+#include "Models/ILocalizationModel.h"
+
 #include <wx/button.h>
 #include <wx/font.h>
 #include <wx/sizer.h>
@@ -7,10 +9,11 @@
 #include <wx/textctrl.h>
 
 LibraryEditDialog::LibraryEditDialog(wxWindow*       pParent,
+                                     IModelProvider* pModels,
                                      const wxString& sKind,
                                      const wxString& sName,
                                      const wxString& sDetails)
-	: wxDialog(pParent, wxID_ANY, wxEmptyString,
+	: BaseForm(pParent, pModels, wxID_ANY, wxEmptyString,
 	           wxDefaultPosition, wxSize(480, 420),
 	           wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
 	  m_sKind(sKind),
@@ -50,7 +53,7 @@ LibraryEditDialog::LibraryEditDialog(wxWindow*       pParent,
 
 	SetSizer(pRoot);
 
-	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+	m_languageListenerId = Loc().AddLanguageChangedListener(
 		[this]() { UpdateLabels(); });
 	UpdateLabels();
 }
@@ -59,14 +62,14 @@ LibraryEditDialog::~LibraryEditDialog()
 {
 	if (0 != m_languageListenerId)
 	{
-		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		Loc().RemoveLanguageChangedListener(m_languageListenerId);
 		m_languageListenerId = 0;
 	}
 }
 
 void LibraryEditDialog::UpdateLabels()
 {
-	const Localization& loc = Localization::instance();
+	const ILocalizationModel& loc = Loc();
 	SetTitle(wxString::Format(
 		loc.GetString(STRING_ID::STR_LIBRARY_EDIT_TITLE_FMT),
 		m_sKind));

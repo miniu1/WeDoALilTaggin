@@ -129,7 +129,7 @@ void FileAttributesPanelController::AddAttributeViaForm(
 		return;
 	}
 
-	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pPanel);
+	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pPanel, Models());
 	if (!sPrefillName.IsEmpty())
 	{
 		pAttrForm->SetInputAttrName(sPrefillName);

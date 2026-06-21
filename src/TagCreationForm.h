@@ -1,20 +1,22 @@
 #ifndef TAG_CREATION_FORM_H
 #define TAG_CREATION_FORM_H
 
-#include <wx/wx.h>
+#include "BaseForm.h"
 
 #include "File.h"
 #include "Localization.h"
+
+class IModelProvider;
 
 /* ========================================================================= */
 /* ============================ TagCreationForm ============================ */
 /* ========================================================================= */
 /* Compact wxDialog for entering a single new tag value. */
-class TagCreationForm : public wxDialog
+class TagCreationForm : public BaseForm
 {
 public:
 	TagCreationForm();
-	TagCreationForm(wxWindow* pParent, PFile pSelectedFile = NULL);
+	TagCreationForm(wxWindow* pParent, PFile pSelectedFile = NULL, IModelProvider* pModels = NULL);
 	~TagCreationForm();
 
 	wxString GetInputTagValueAtIndex(int nIndex);

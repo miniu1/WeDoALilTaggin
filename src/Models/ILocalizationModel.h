@@ -7,8 +7,8 @@
 /* ============================ ILocalizationModel ======================= */
 /* ========================================================================= */
 /* Abstract view-model contract for UI string translation and language
-   selection. View controllers obtain localization through IModelProvider
-   rather than calling the Localization singleton directly. */
+   selection. Forms and view controllers obtain localization through
+   IModelProvider rather than calling the Localization singleton directly. */
 /* ========================================================================= */
 class ILocalizationModel
 {

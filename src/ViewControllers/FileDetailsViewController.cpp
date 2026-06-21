@@ -52,7 +52,7 @@ void FileDetailsViewController::HandleAddTag()
 		return;
 	}
 
-	TagCreationForm* pTagCreateDiag = new TagCreationForm(pView, pFile);
+	TagCreationForm* pTagCreateDiag = new TagCreationForm(pView, pFile, Models());
 	if (wxID_OK == pTagCreateDiag->ShowModal())
 	{
 		for (int i = 0; i < pTagCreateDiag->GetNumInputTagValues(); i++)
@@ -103,8 +103,7 @@ void FileDetailsViewController::HandleAddAttribute()
 		return;
 	}
 
-	// TODO: Should follow same pattern as Entity creation form below?
-	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView);
+	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
 		PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());

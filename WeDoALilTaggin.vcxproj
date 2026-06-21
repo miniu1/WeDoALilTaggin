@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="src\Attribute.c" />
     <ClCompile Include="src\AttributeCreationForm.cpp" />
+    <ClCompile Include="src\BaseForm.cpp" />
     <ClCompile Include="src\EntityCreationForm.cpp" />
     <ClCompile Include="src\ViewControllers\AttributeDetailsView.cpp" />
     <ClCompile Include="src\ViewControllers\AttributeDetailsViewController.cpp" />
@@ -82,9 +83,11 @@
   <ItemGroup>
     <ClInclude Include="src\Attribute.h" />
     <ClInclude Include="src\AttributeCreationForm.h" />
+    <ClInclude Include="src\BaseForm.h" />
     <ClInclude Include="src\EntityCreationForm.h" />
     <ClInclude Include="src\ViewControllers\AttributeDetailsView.h" />
     <ClInclude Include="src\ViewControllers\AttributeDetailsViewController.h" />
+    <ClInclude Include="src\ViewControllers\FormController.h" />
     <ClInclude Include="src\ViewControllers\BaseView.h" />
     <ClInclude Include="src\ViewControllers\Detail\DetailWidgets.h" />
     <ClInclude Include="src\ViewControllers\CatalogView.h" />

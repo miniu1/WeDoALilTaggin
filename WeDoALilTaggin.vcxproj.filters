@@ -138,6 +138,9 @@
     <ClCompile Include="src\AttributeCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\BaseForm.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\EntityCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -350,6 +353,9 @@
     <ClInclude Include="src\UiHelpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\ViewControllers\FormController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\ViewControllers\ViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -372,6 +378,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\AttributeCreationForm.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\BaseForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\EntityCreationForm.h">

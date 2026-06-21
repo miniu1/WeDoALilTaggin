@@ -7,8 +7,10 @@
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
-#include "Localization.h"
-#include "TagManager.h"
+#include "Attribute.h"
+#include "Models/ILocalizationModel.h"
+#include "Models/IModelProvider.h"
+#include "Tag.h"
 #include "UiIds.h"
 
 #include <set>
@@ -37,16 +39,16 @@ wxButton* MakeIconButton(
 
 } /* anonymous namespace */
 
-BEGIN_EVENT_TABLE(AttributeCreationForm, wxDialog)
+BEGIN_EVENT_TABLE(AttributeCreationForm, BaseForm)
 	EVT_BUTTON(GUI_ID_ATTR_ADD_VALUE_BTN, AttributeCreationForm::OnAddValueBtn)
 END_EVENT_TABLE()
 
-AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL)
+AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL, NULL)
 {
 }
 
-AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
-	: wxDialog(pParent, wxID_ANY, wxEmptyString),
+AttributeCreationForm::AttributeCreationForm(wxWindow* pParent, IModelProvider* pModels)
+	: BaseForm(pParent, pModels, wxID_ANY, wxEmptyString),
 	  m_pNameLabel(NULL),
 	  m_pValuesLabel(NULL),
 	  m_pAttrNameInput(NULL),
@@ -54,26 +56,35 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 	  m_pAddValueBtn(NULL),
 	  m_languageListenerId(0)
 {
-	for (size_t i = 0; i < TagManager::instance().tags().size(); ++i)
+	if (NULL != Models())
 	{
-		m_tagAutocompleteOptions.Add(
-			TagManager::instance().tags().at(i)->getName());
+		const std::vector<PTag>& rTags = Models()->Files().AllTags();
+		for (size_t i = 0; i < rTags.size(); ++i)
+		{
+			if (NULL != rTags.at(i))
+			{
+				m_tagAutocompleteOptions.Add(rTags.at(i)->getName());
+			}
+		}
 	}
 
 	wxArrayString attrAutocompleteOptions;
 	std::set<wxString> seenAttrNames;
-	const std::vector<PAttr>& rAttrs = TagManager::instance().attributes();
-	for (size_t i = 0; i < rAttrs.size(); ++i)
+	if (NULL != Models())
 	{
-		const PAttr pAttr = rAttrs.at(i);
-		if (NULL == pAttr || NULL == pAttr->getName())
+		const std::vector<PAttr>& rAttrs = Models()->Files().AllAttributes();
+		for (size_t i = 0; i < rAttrs.size(); ++i)
 		{
-			continue;
-		}
-		const wxString sName = pAttr->getName()->getName();
-		if (!sName.IsEmpty() && seenAttrNames.insert(sName).second)
-		{
-			attrAutocompleteOptions.Add(sName);
+			const PAttr pAttr = rAttrs.at(i);
+			if (NULL == pAttr || NULL == pAttr->getName())
+			{
+				continue;
+			}
+			const wxString sName = pAttr->getName()->getName();
+			if (!sName.IsEmpty() && seenAttrNames.insert(sName).second)
+			{
+				attrAutocompleteOptions.Add(sName);
+			}
 		}
 	}
 	attrAutocompleteOptions.Sort();
@@ -115,7 +126,7 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent)
 	Bind(wxEVT_SHOW, &AttributeCreationForm::OnShow, this);
 	RefreshDialogLayout();
 
-	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
+	m_languageListenerId = Loc().AddLanguageChangedListener(
 		[this]() { UpdateLabels(); });
 	UpdateLabels();
 }
@@ -124,14 +135,14 @@ AttributeCreationForm::~AttributeCreationForm()
 {
 	if (0 != m_languageListenerId)
 	{
-		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
+		Loc().RemoveLanguageChangedListener(m_languageListenerId);
 		m_languageListenerId = 0;
 	}
 }
 
 void AttributeCreationForm::UpdateLabels()
 {
-	const Localization& loc = Localization::instance();
+	const ILocalizationModel& loc = Loc();
 	SetTitle(loc.GetString(STRING_ID::STR_ATTR_CREATION_TITLE));
 	if (NULL != m_pNameLabel)
 	{
@@ -285,8 +296,7 @@ wxTextCtrl* AttributeCreationForm::CreateValueInput(const wxString& sInitial)
 		wxSize(280, -1),
 		wxTE_PROCESS_ENTER);
 	pInput->SetHint(
-		Localization::instance().GetString(
-			STRING_ID::STR_ATTR_CREATION_VALUE_PLACEHOLDER));
+		Loc().GetString(STRING_ID::STR_ATTR_CREATION_VALUE_PLACEHOLDER));
 	if (!m_tagAutocompleteOptions.IsEmpty())
 	{
 		pInput->AutoComplete(m_tagAutocompleteOptions);

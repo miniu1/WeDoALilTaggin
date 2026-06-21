@@ -1,12 +1,11 @@
 #ifndef LIBRARY_EDIT_DIALOG_H
 #define LIBRARY_EDIT_DIALOG_H
 
-#include <wx/dialog.h>
-#include <wx/string.h>
+#include "BaseForm.h"
 
 #include "Localization.h"
 
-/** Forward Declarations */
+class IModelProvider;
 class wxStaticText;
 class wxTextCtrl;
 
@@ -21,10 +20,11 @@ class wxTextCtrl;
    all item kinds so a single dialog covers tags / attributes / entities /
    files until per-kind editing is implemented. */
 /* ========================================================================= */
-class LibraryEditDialog : public wxDialog
+class LibraryEditDialog : public BaseForm
 {
 public:
 	LibraryEditDialog(wxWindow*       pParent,
+	                  IModelProvider* pModels,
 	                  const wxString& sKind,
 	                  const wxString& sName,
 	                  const wxString& sDetails);

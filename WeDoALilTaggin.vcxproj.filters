@@ -18,6 +18,9 @@
     <ClCompile Include="src\DeepDanbooru.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\DeepDanbooruConfig.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\DependencyMapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -168,6 +171,9 @@
     <ClCompile Include="src\TagCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\TagSuggestionDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\ViewControllers\TagDetailsView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -198,6 +204,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\DeepDanbooru.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DeepDanbooruConfig.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\DependencyMapper.h">
@@ -336,6 +345,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\TagCreationForm.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\TagSuggestionDialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\TagDetailsView.h">

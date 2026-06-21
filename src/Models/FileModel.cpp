@@ -1,5 +1,6 @@
 #include "FileModel.h"
 
+#include "DeepDanbooru.h"
 #include "TagManager.h"
 
 const std::vector<PTag>& FileModel::AllTags() const
@@ -19,12 +20,22 @@ const std::vector<PEntity>& FileModel::AllEntities() const
 
 bool FileModel::AddTagToFile(PFile pFile, PTag pTag)
 {
-	return TagManager::instance().AddTagToFile(pFile, pTag);
+	const bool bOk = TagManager::instance().AddTagToFile(pFile, pTag);
+	if (bOk)
+	{
+		CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+	}
+	return bOk;
 }
 
 bool FileModel::RemoveTagFromFile(PFile pFile, PTag pTag)
 {
-	return TagManager::instance().RemoveTagFromFile(pFile, pTag);
+	const bool bOk = TagManager::instance().RemoveTagFromFile(pFile, pTag);
+	if (bOk)
+	{
+		CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+	}
+	return bOk;
 }
 
 bool FileModel::AddAttributeToFile(PFile pFile, PAttr pAttr)

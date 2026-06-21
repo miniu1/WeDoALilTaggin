@@ -34,6 +34,7 @@
     <ClCompile Include="src\Models\ModelProvider.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
+    <ClCompile Include="src\DeepDanbooruConfig.cpp" />
     <ClCompile Include="src\DependencyMapper.cpp" />
     <ClCompile Include="src\Entity.c" />
     <ClCompile Include="src\EntityJson.cpp" />
@@ -68,6 +69,7 @@
     <ClCompile Include="src\ViewControllers\SettingsViewController.cpp" />
     <ClCompile Include="src\Tag.c" />
     <ClCompile Include="src\TagCreationForm.cpp" />
+    <ClCompile Include="src\TagSuggestionDialog.cpp" />
     <ClCompile Include="src\Taggin.cpp" />
     <ClCompile Include="src\TagManager.cpp" />
     <ClCompile Include="src\ViewControllers\TagDetailsView.cpp" />
@@ -102,6 +104,7 @@
     <ClInclude Include="src\Models\ModelProvider.h" />
     <ClInclude Include="src\ViewControllers\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
+    <ClInclude Include="src\DeepDanbooruConfig.h" />
     <ClInclude Include="src\DependencyMapper.h" />
     <ClInclude Include="src\Entity.h" />
     <ClInclude Include="src\EntityJson.h" />
@@ -141,6 +144,7 @@
     <ClInclude Include="src\SearchWidgets.h" />
     <ClInclude Include="src\Tag.h" />
     <ClInclude Include="src\TagCreationForm.h" />
+    <ClInclude Include="src\TagSuggestionDialog.h" />
     <ClInclude Include="src\TagManager.h" />
     <ClInclude Include="src\ViewControllers\TagDetailsView.h" />
     <ClInclude Include="src\ViewControllers\TagDetailsViewController.h" />

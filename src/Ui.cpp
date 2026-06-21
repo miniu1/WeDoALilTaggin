@@ -584,85 +584,11 @@ void TagginFrame::OnCharHook(wxKeyEvent& rEvent)
 
 void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 {
-	// Read a list of filepaths which should be saved to a file
-	// This list should represent all new or updated files that were 
-	// added by the user and not yet added to the deepdanbooru training 
-	// environment
-	std::vector<PFile>* pNewFiles = CDeepDanbooruManager::instance().GetNewFiles();
-
-	if (NULL == pNewFiles)
+	(void)rEvent;
+	if (!CDeepDanbooruManager::instance().SyncAndTrain())
 	{
-		wxLogError("List of new tags for DeepDanbooru is NULL!");
+		wxLogError("DeepDanbooru training could not be started.");
 	}
-	else
-	{
-		// Ensure each new file read exists in the training directory. 
-		// Copy the file over if not. Need to respect the directory rules 
-		// for storing files in the training directory (must be contained 
-		// within "images" directory, and must be directly contained a folder 
-		// containing the first two characters of its filename
-		File* pCurrentNewFile = NULL;
-		for (int i = 0; i < pNewFiles->size(); i++)
-		{
-			pCurrentNewFile = pNewFiles->at(i);
-			if (NULL == pCurrentNewFile)
-			{
-				wxLogError("File returned is NULL!");
-			}
-			else
-			{
-				if (!CopyFileToDeepDanbooruTrainingDirectory(pCurrentNewFile))
-				{
-					wxLogError("Failed to copy file [%s] to DeepDanbooru training directory!", pCurrentNewFile->GetFilePath());
-				}
-			}
-		}
-
-		// Add the file to the deepdanbooru database, this will include 
-		// creating a new record in the "posts" table if the file doesn't 
-		// already exist in the following format:
-		//   id (auto increment), md5 (md5 hash or just the filename), 
-		//     ext (file extension; jpg, png, webp, etc.), tag_string (
-		//       which is just a long string of all tags for the file, 
-		//         delimited by spaces), tag_count_general (not sure)
-		// If the file already exists, simply update the tags_string field
-		for (int i = 0; i < pNewFiles->size(); i++)
-		{
-			DeepDanbooruAddFileToDatabase(pNewFiles->at(i));
-		}
-
-		// After adding new files, clear them from memory
-		pNewFiles->clear();
-	}
-	
-	// Add new tags to the deepdanbooru project tags.txt file if 
-	// needed
-	// TODO: training an existing model file with a different number 
-	//       tags defined in tags.txt will throw an error during 
-	//       training. This is because the dimensions of the old 
-	//       model and the new model to be trained would be different,
-	//       and the current training software does not like that
-	// TODO: Need to find a way to remedy this. Ideally 
-	//       want to be able to take a previously trained model and 
-	//       train it on an additional set of images and tags
-	std::vector<PTag>* pNewTags = CDeepDanbooruManager::instance().GetNewTags();
-	if (NULL == pNewTags)
-	{
-		wxLogError("List of new tags for DeepDanbooru is NULL!");
-	}
-	else
-	{
-		for (int i = 0; i < pNewTags->size(); i++)
-		{
-			DeepDanbooruAddTagToTagsTextFileIfNotExist(pNewTags->at(i));
-		}
-
-		// Clear memory of new tags after adding them to DeepDanbooru environment
-		pNewTags->clear();
-	}
-	
-	// Finally, invoke the training python program
-	DeepDanbooruTrain();
 }
 
 // This is the actual main window frame

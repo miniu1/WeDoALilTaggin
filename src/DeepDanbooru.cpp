@@ -517,6 +517,7 @@ bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
 	return bRet;
 }
 
+// DEPRECATED: Use DeepDanbooruInterrogateCLIPOnImage instead
 wxArrayString InterrogateCLIPOnImage(PFile file)
 {
 	// Gather list of suggested tags from CLIP

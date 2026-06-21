@@ -29,7 +29,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pEntitiesSection(NULL),
 	  m_pJsonText(NULL),
 	  m_pRawCheck(NULL),
-	  m_pOkBtn(NULL)
+	  m_pOkBtn(NULL),
+	  m_bSuppressImageClick(false)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -128,6 +129,15 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 		SetFile(pFileArgs->pFile);
 	}
 	BaseView::Activate(pArgs);
+
+	/* Ignore the trailing LEFT_UP from a catalog thumbnail double-click: navigation
+	   is deferred with CallAfter in FilesPanel, but that still runs before the
+	   final mouse-up, which can land on this view's image at the same screen
+	   position and open the preview dialog immediately. */
+	m_bSuppressImageClick = true;
+	CallAfter([this]() {
+		CallAfter([this]() { m_bSuppressImageClick = false; });
+	});
 }
 
 void FileDetailsView::SetFile(PFile pFile)
@@ -242,8 +252,12 @@ void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 	Dismiss();
 }
 
-void FileDetailsView::OnImageClicked(wxMouseEvent& /*rEvent*/)
+void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 {
+	if (m_bSuppressImageClick || rEvent.GetClickCount() >= 2)
+	{
+		return;
+	}
 	if (m_fnOnImageClick)
 	{
 		m_fnOnImageClick();

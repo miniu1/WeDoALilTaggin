@@ -73,6 +73,7 @@ private:
 	wxTextCtrl*       m_pJsonText;
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;
+	bool              m_bSuppressImageClick;
 };
 
 #endif

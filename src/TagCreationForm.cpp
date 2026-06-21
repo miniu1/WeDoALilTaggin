@@ -5,26 +5,26 @@
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
-#include "Localization.h"
-#include "TagManager.h"
+#include "Models/IModelProvider.h"
+#include "Tag.h"
 #include "UiIds.h"
 
-BEGIN_EVENT_TABLE(TagCreationForm, wxDialog)
+BEGIN_EVENT_TABLE(TagCreationForm, BaseForm)
 	EVT_TEXT_ENTER(GUI_ID_TAG_ENTER, TagCreationForm::OnTagEnter)
 END_EVENT_TABLE()
 
-TagCreationForm::TagCreationForm() : TagCreationForm(NULL, NULL)
+TagCreationForm::TagCreationForm() : TagCreationForm(NULL, NULL, NULL)
 {
 }
 
-TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/)
-	: wxDialog(pParent, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_TITLE)),
+TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/, IModelProvider* pModels)
+	: BaseForm(pParent, pModels, wxID_ANY,
+		LocalizedString(pModels, STRING_ID::STR_TAG_CREATION_TITLE)),
 	  m_pTagInputLabel(NULL),
 	  m_pTagInput(NULL)
 {
 	m_pTagInputLabel = new wxStaticText(this, wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG));
+		Loc().GetString(STRING_ID::STR_TAG_CREATION_ENTER_NEW_TAG));
 	m_pTagInput = new wxTextCtrl(
 		this,
 		GUI_ID_TAG_ENTER,
@@ -33,12 +33,19 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/)
 		wxDefaultSize,
 		wxTE_PROCESS_ENTER);
 
-	wxArrayString options;
-	for (size_t i = 0; i < TagManager::instance().tags().size(); i++)
+	if (NULL != Models())
 	{
-		options.Add(TagManager::instance().tags().at(i)->getName());
+		wxArrayString options;
+		const std::vector<PTag>& rTags = Models()->Files().AllTags();
+		for (size_t i = 0; i < rTags.size(); i++)
+		{
+			if (NULL != rTags.at(i))
+			{
+				options.Add(rTags.at(i)->getName());
+			}
+		}
+		m_pTagInput->AutoComplete(options);
 	}
-	m_pTagInput->AutoComplete(options);
 
 	wxBoxSizer* const pInputSizer = new wxBoxSizer(wxHORIZONTAL);
 	pInputSizer->Add(m_pTagInputLabel, 0, wxALL | wxALIGN_CENTER_VERTICAL, 5);

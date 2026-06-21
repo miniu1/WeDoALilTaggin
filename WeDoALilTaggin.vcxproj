@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="src\Attribute.c" />
     <ClCompile Include="src\AttributeCreationForm.cpp" />
+    <ClCompile Include="src\BaseForm.cpp" />
     <ClCompile Include="src\ViewControllers\AttributeDetailsView.cpp" />
     <ClCompile Include="src\ViewControllers\AttributeDetailsViewController.cpp" />
     <ClCompile Include="src\ViewControllers\BaseView.cpp" />
@@ -28,6 +29,7 @@
     <ClCompile Include="src\ViewControllers\CatalogView.cpp" />
     <ClCompile Include="src\Models\CatalogModel.cpp" />
     <ClCompile Include="src\Models\FileModel.cpp" />
+    <ClCompile Include="src\Models\LocalizationModel.cpp" />
     <ClCompile Include="src\Models\ModelProvider.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
@@ -80,8 +82,10 @@
   <ItemGroup>
     <ClInclude Include="src\Attribute.h" />
     <ClInclude Include="src\AttributeCreationForm.h" />
+    <ClInclude Include="src\BaseForm.h" />
     <ClInclude Include="src\ViewControllers\AttributeDetailsView.h" />
     <ClInclude Include="src\ViewControllers\AttributeDetailsViewController.h" />
+    <ClInclude Include="src\ViewControllers\FormController.h" />
     <ClInclude Include="src\ViewControllers\BaseView.h" />
     <ClInclude Include="src\ViewControllers\Detail\DetailWidgets.h" />
     <ClInclude Include="src\ViewControllers\CatalogView.h" />
@@ -90,6 +94,7 @@
     <ClInclude Include="src\Models\ICatalogModel.h" />
     <ClInclude Include="src\Models\IFileModel.h" />
     <ClInclude Include="src\Models\ILibraryModel.h" />
+    <ClInclude Include="src\Models\ILocalizationModel.h" />
     <ClInclude Include="src\Models\IModelProvider.h" />
     <ClInclude Include="src\Models\ISearchResultsModel.h" />
     <ClInclude Include="src\Models\ModelProvider.h" />
@@ -120,6 +125,7 @@
     <ClInclude Include="src\Localization.h" />
     <ClInclude Include="src\Theme.h" />
     <ClInclude Include="src\Models\LibraryModel.h" />
+    <ClInclude Include="src\Models\LocalizationModel.h" />
     <ClInclude Include="src\ViewControllers\LibraryView.h" />
     <ClInclude Include="src\ViewControllers\LibraryViewController.h" />
     <ClInclude Include="src\LibraryEditDialog.h" />

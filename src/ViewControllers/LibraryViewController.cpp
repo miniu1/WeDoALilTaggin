@@ -206,6 +206,7 @@ void LibraryViewController::OnEdit(int nRow)
 	   so the user sees the modify panel. Persistence is not wired yet. */
 	LibraryEditDialog dlg(
 		pParent,
+		Models(),
 		KindLabel(it.kind),
 		wxString::FromUTF8(it.sLabel.c_str()),
 		wxString::FromUTF8(ItemDetailsJson(it).c_str()));

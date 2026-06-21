@@ -73,7 +73,7 @@ void FileTagsPanelController::HandleAddTagViaForm()
 		return;
 	}
 
-	TagCreationForm* pTagCreateDiag = new TagCreationForm(pPanel, pFile);
+	TagCreationForm* pTagCreateDiag = new TagCreationForm(pPanel, pFile, Models());
 	if (wxID_OK == pTagCreateDiag->ShowModal())
 	{
 		for (int i = 0; i < pTagCreateDiag->GetNumInputTagValues(); i++)

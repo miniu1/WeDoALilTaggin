@@ -69,6 +69,9 @@
     <ClCompile Include="src\Models\FileModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Models\LocalizationModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Models\ModelProvider.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -133,6 +136,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\AttributeCreationForm.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\BaseForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\ViewControllers\AttributeDetailsView.cpp">
@@ -233,6 +239,9 @@
     <ClInclude Include="src\Models\ILibraryModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Models\ILocalizationModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Models\ISearchResultsModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -279,6 +288,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Models\LibraryModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Models\LocalizationModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\LibraryView.h">
@@ -338,6 +350,9 @@
     <ClInclude Include="src\UiHelpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\ViewControllers\FormController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\ViewControllers\ViewController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -360,6 +375,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\AttributeCreationForm.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\BaseForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\AttributeDetailsView.h">

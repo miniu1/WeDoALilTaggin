@@ -1,19 +1,21 @@
 #ifndef ATTRIBUTE_CREATION_FORM_H
 #define ATTRIBUTE_CREATION_FORM_H
 
-#include <wx/wx.h>
+#include "BaseForm.h"
 
 #include <vector>
+
+class IModelProvider;
 
 /* ========================================================================= */
 /* ========================= AttributeCreationForm ========================= */
 /* ========================================================================= */
 /* Modal dialog for creating an attribute (single-line name + value fields). */
-class AttributeCreationForm : public wxDialog
+class AttributeCreationForm : public BaseForm
 {
 public:
 	AttributeCreationForm();
-	explicit AttributeCreationForm(wxWindow* pParent);
+	explicit AttributeCreationForm(wxWindow* pParent, IModelProvider* pModels = NULL);
 
 	wxString GetInputAttrName(void);
 	wxString GetInputAttrValueAtIndex(int nIndex);

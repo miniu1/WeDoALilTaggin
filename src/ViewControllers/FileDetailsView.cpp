@@ -38,6 +38,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pImage = new ImageViewer(this);
+	m_pImage->Bind(wxEVT_LEFT_UP, &FileDetailsView::OnImageClicked, this);
 	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
@@ -239,4 +240,12 @@ void FileDetailsView::OnRawToggled(wxCommandEvent& /*rEvent*/)
 void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 {
 	Dismiss();
+}
+
+void FileDetailsView::OnImageClicked(wxMouseEvent& /*rEvent*/)
+{
+	if (m_fnOnImageClick)
+	{
+		m_fnOnImageClick();
+	}
 }

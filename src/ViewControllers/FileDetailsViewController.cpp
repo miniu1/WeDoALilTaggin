@@ -12,6 +12,7 @@
 #include "FileDetailsView.h"
 #include "FileEntitiesPanelController.h"
 #include "File.h"
+#include "ImagePreviewDialog.h"
 #include "Localization.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
@@ -35,7 +36,26 @@ void FileDetailsViewController::Init()
 	pView->SetOnAddTag([this]() { HandleAddTag(); });
 	pView->SetOnAddAttribute([this]() { HandleAddAttribute(); });
 	pView->SetOnAddEntity([this]() { HandleAddEntity(); });
+	pView->SetOnImageClick([this]() { HandleShowImagePreview(); });
 	pView->SetFile(pView->GetFile());
+}
+
+void FileDetailsViewController::HandleShowImagePreview()
+{
+	FileDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	PFile const pFile = pView->GetFile();
+	if (NULL == pFile)
+	{
+		return;
+	}
+
+	ImagePreviewDialog dlg(pView, pFile);
+	dlg.ShowModal();
 }
 
 void FileDetailsViewController::HandleAddTag()

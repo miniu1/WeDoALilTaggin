@@ -76,6 +76,8 @@ public:
 	    Called by CatalogViewController when the catalog selection changes. */
 	void NotifyFileSelected(const std::vector<PFile>& rFiles);
 
+	void UpdateLabels() override;
+
 protected:
 	/* Builds the model-backed sub-panels with pModels, then defers to
 	   BaseView::FinishInit to create and initialise the controller. */

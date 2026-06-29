@@ -15,6 +15,9 @@ public:
 
 	void Init() override;
 
+protected:
+	void OnLanguageChanged() override;
+
 private:
 	void OnCategoryChanged(int nCategoryIndex);
 	void OnLanguageChanged(int nLanguageOrdinal);

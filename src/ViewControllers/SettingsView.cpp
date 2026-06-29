@@ -21,12 +21,13 @@ namespace {
 wxBoxSizer* AddLabeledField(
 	wxWindow* pParent,
 	const wxString& sLabel,
+	wxStaticText** ppLabel,
 	wxTextCtrl** ppCtrl,
 	int nId)
 {
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
-	pRow->Add(new wxStaticText(pParent, wxID_ANY, sLabel),
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	*ppLabel = new wxStaticText(pParent, wxID_ANY, sLabel);
+	pRow->Add(*ppLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 	*ppCtrl = new wxTextCtrl(pParent, nId, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
 	pRow->Add(*ppCtrl, 1, wxEXPAND);
 	return pRow;
@@ -38,23 +39,36 @@ SettingsView::SettingsView(wxWindow* pParent)
 	: Base(pParent, AppView::Settings),
 	  m_pCategoryList(NULL),
 	  m_pBook(NULL),
+	  m_pLanguageLabel(NULL),
 	  m_pLanguageChoice(NULL),
-	  m_pRestartNote(NULL),
+	  m_pDdRootLabel(NULL),
 	  m_pDdRoot(NULL),
+	  m_pDdProjectLabel(NULL),
 	  m_pDdProject(NULL),
+	  m_pDdPythonLabel(NULL),
 	  m_pDdPython(NULL),
+	  m_pDdDatabaseLabel(NULL),
 	  m_pDdDatabase(NULL),
+	  m_pDdImagesLabel(NULL),
 	  m_pDdImages(NULL),
+	  m_pAiModelStatusLabel(NULL),
 	  m_pDdThreshold(NULL),
+	  m_pDdThresholdLabel(NULL),
 	  m_pDdExpandedThreshold(NULL),
+	  m_pDdExpandedThresholdLabel(NULL),
 	  m_pDdAutoAdd(NULL),
+	  m_pInterrogateBackendLabel(NULL),
 	  m_pInterrogateBackend(NULL),
 	  m_pClipThreshold(NULL),
+	  m_pClipThresholdLabel(NULL),
+	  m_pClipInterrogateDebug(NULL),
+	  m_pClipScriptsLabel(NULL),
 	  m_pClipScripts(NULL),
 	  m_pClipPromoteCount(NULL),
+	  m_pClipPromoteCountLabel(NULL),
 	  m_pClipAutoPromote(NULL),
-	  m_pClipInterrogateDebug(NULL),
 	  m_pClipTrainLora(NULL),
+	  m_pDdNoteLabel(NULL),
 	  m_pAiModelStatus(NULL),
 	  m_pRefreshAiModelStatus(NULL),
 	  m_pResetAiModel(NULL)
@@ -101,11 +115,11 @@ void SettingsView::BuildLanguagePage()
 	wxBoxSizer* const pPageSizer = new wxBoxSizer(wxVERTICAL);
 
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
-	pRow->Add(new wxStaticText(
-			pPage,
-			wxID_ANY,
-			Localization::instance().GetString(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL)),
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	m_pLanguageLabel = new wxStaticText(
+		pPage,
+		wxID_ANY,
+		Localization::instance().GetString(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL));
+	pRow->Add(m_pLanguageLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 
 	m_pLanguageChoice = new wxChoice(pPage, wxID_ANY);
 	const std::vector<Language> langs =
@@ -118,12 +132,6 @@ void SettingsView::BuildLanguagePage()
 	m_pLanguageChoice->Bind(wxEVT_CHOICE, &SettingsView::OnLanguageChoice, this);
 	pRow->Add(m_pLanguageChoice, 0, wxALIGN_CENTER_VERTICAL);
 	pPageSizer->Add(pRow, 0, wxALL, 12);
-
-	m_pRestartNote = new wxStaticText(
-		pPage,
-		wxID_ANY,
-		Localization::instance().GetString(STRING_ID::STR_SETTINGS_RESTART_NOTE));
-	pPageSizer->Add(m_pRestartNote, 0, wxLEFT | wxRIGHT | wxBOTTOM, 12);
 
 	pPage->SetSizer(pPageSizer);
 	m_pBook->AddPage(pPage,
@@ -140,19 +148,22 @@ void SettingsView::BuildAiModelPage()
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_ROOT_LABEL),
+		&m_pDdRootLabel,
 		&m_pDdRoot,
 		GUI_ID_SETTINGS_DD_ROOT), 0, wxEXPAND | wxALL, 8);
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_PROJECT_LABEL),
+		&m_pDdProjectLabel,
 		&m_pDdProject,
 		GUI_ID_SETTINGS_DD_PROJECT), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer* const pStatusHeader = new wxBoxSizer(wxHORIZONTAL);
-	pStatusHeader->Add(new wxStaticText(
+	m_pAiModelStatusLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_LABEL)),
+		loc.GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_LABEL));
+	pStatusHeader->Add(m_pAiModelStatusLabel,
 		1,
 		wxALIGN_CENTER_VERTICAL);
 	m_pRefreshAiModelStatus = new wxButton(
@@ -192,24 +203,28 @@ void SettingsView::BuildAiModelPage()
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_PYTHON_LABEL),
+		&m_pDdPythonLabel,
 		&m_pDdPython,
 		GUI_ID_SETTINGS_DD_PYTHON), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_DATABASE_LABEL),
+		&m_pDdDatabaseLabel,
 		&m_pDdDatabase,
 		GUI_ID_SETTINGS_DD_DATABASE), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_IMAGES_LABEL),
+		&m_pDdImagesLabel,
 		&m_pDdImages,
 		GUI_ID_SETTINGS_DD_IMAGES), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer* const pThresholdRow = new wxBoxSizer(wxHORIZONTAL);
-	pThresholdRow->Add(new wxStaticText(
+	m_pDdThresholdLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_DD_THRESHOLD_LABEL)),
+		loc.GetString(STRING_ID::STR_SETTINGS_DD_THRESHOLD_LABEL));
+	pThresholdRow->Add(m_pDdThresholdLabel,
 		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 	m_pDdThreshold = new wxSpinCtrlDouble(
 		pPage,
@@ -226,10 +241,11 @@ void SettingsView::BuildAiModelPage()
 	pPageSizer->Add(pThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer* const pExpandedThresholdRow = new wxBoxSizer(wxHORIZONTAL);
-	pExpandedThresholdRow->Add(new wxStaticText(
+	m_pDdExpandedThresholdLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL)),
+		loc.GetString(STRING_ID::STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL));
+	pExpandedThresholdRow->Add(m_pDdExpandedThresholdLabel,
 		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 	m_pDdExpandedThreshold = new wxSpinCtrlDouble(
 		pPage,
@@ -252,10 +268,11 @@ void SettingsView::BuildAiModelPage()
 	pPageSizer->Add(m_pDdAutoAdd, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer* const pBackendRow = new wxBoxSizer(wxHORIZONTAL);
-	pBackendRow->Add(new wxStaticText(
+	m_pInterrogateBackendLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_LABEL)),
+		loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_LABEL));
+	pBackendRow->Add(m_pInterrogateBackendLabel,
 		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 	m_pInterrogateBackend = new wxChoice(pPage, GUI_ID_SETTINGS_INTERROGATE_BACKEND);
 	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_BOTH));
@@ -266,10 +283,11 @@ void SettingsView::BuildAiModelPage()
 	pPageSizer->Add(pBackendRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer* const pClipThresholdRow = new wxBoxSizer(wxHORIZONTAL);
-	pClipThresholdRow->Add(new wxStaticText(
+	m_pClipThresholdLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_THRESHOLD_LABEL)),
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_THRESHOLD_LABEL));
+	pClipThresholdRow->Add(m_pClipThresholdLabel,
 		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 	m_pClipThreshold = new wxSpinCtrlDouble(
 		pPage,
@@ -294,14 +312,16 @@ void SettingsView::BuildAiModelPage()
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_SCRIPTS_LABEL),
+		&m_pClipScriptsLabel,
 		&m_pClipScripts,
 		GUI_ID_SETTINGS_CLIP_SCRIPTS), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
 	wxBoxSizer* const pPromoteRow = new wxBoxSizer(wxHORIZONTAL);
-	pPromoteRow->Add(new wxStaticText(
+	m_pClipPromoteCountLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_PROMOTE_COUNT_LABEL)),
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_PROMOTE_COUNT_LABEL));
+	pPromoteRow->Add(m_pClipPromoteCountLabel,
 		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
 	m_pClipPromoteCount = new wxSpinCtrl(
 		pPage,
@@ -334,11 +354,11 @@ void SettingsView::BuildAiModelPage()
 		}
 	});
 
-	pPageSizer->Add(new wxStaticText(
+	m_pDdNoteLabel = new wxStaticText(
 		pPage,
 		wxID_ANY,
-		loc.GetString(STRING_ID::STR_SETTINGS_DD_NOTE)),
-		0, wxALL, 8);
+		loc.GetString(STRING_ID::STR_SETTINGS_DD_NOTE));
+	pPageSizer->Add(m_pDdNoteLabel, 0, wxALL, 8);
 
 	const int aiIds[] = {
 		GUI_ID_SETTINGS_DD_ROOT,
@@ -380,6 +400,162 @@ void SettingsView::SetSelectedLanguageIndex(int nIndex)
 		&& nIndex < static_cast<int>(m_pLanguageChoice->GetCount()))
 	{
 		m_pLanguageChoice->SetSelection(nIndex);
+	}
+}
+
+void SettingsView::UpdateLabels()
+{
+	if (NULL != m_pCategoryList)
+	{
+		const int nCategorySel = m_pCategoryList->GetSelection();
+		m_pCategoryList->Clear();
+		m_pCategoryList->Append(GetString(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE));
+		m_pCategoryList->Append(GetString(STRING_ID::STR_SETTINGS_CATEGORY_AI_MODEL));
+		if (nCategorySel >= 0
+			&& nCategorySel < static_cast<int>(m_pCategoryList->GetCount()))
+		{
+			m_pCategoryList->SetSelection(nCategorySel);
+		}
+	}
+
+	if (NULL != m_pBook)
+	{
+		if (m_pBook->GetPageCount() > CATEGORY_INDEX_LANGUAGE)
+		{
+			m_pBook->SetPageText(
+				CATEGORY_INDEX_LANGUAGE,
+				GetString(STRING_ID::STR_SETTINGS_CATEGORY_LANGUAGE));
+		}
+		if (m_pBook->GetPageCount() > CATEGORY_INDEX_AI_MODEL)
+		{
+			m_pBook->SetPageText(
+				CATEGORY_INDEX_AI_MODEL,
+				GetString(STRING_ID::STR_SETTINGS_CATEGORY_AI_MODEL));
+		}
+	}
+
+	if (NULL != m_pLanguageLabel)
+	{
+		m_pLanguageLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL));
+	}
+
+	if (NULL != m_pLanguageChoice)
+	{
+		const int nLanguageSel = m_pLanguageChoice->GetSelection();
+		m_pLanguageChoice->Clear();
+		const std::vector<Language> langs =
+			Localization::instance().AvailableLanguages();
+		for (size_t i = 0; i < langs.size(); ++i)
+		{
+			m_pLanguageChoice->Append(
+				Localization::instance().LanguageDisplayName(langs[i]));
+		}
+		if (nLanguageSel >= 0
+			&& nLanguageSel < static_cast<int>(m_pLanguageChoice->GetCount()))
+		{
+			m_pLanguageChoice->SetSelection(nLanguageSel);
+		}
+	}
+
+	if (NULL != m_pDdRootLabel)
+	{
+		m_pDdRootLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_ROOT_LABEL));
+	}
+	if (NULL != m_pDdProjectLabel)
+	{
+		m_pDdProjectLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_PROJECT_LABEL));
+	}
+	if (NULL != m_pDdPythonLabel)
+	{
+		m_pDdPythonLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_PYTHON_LABEL));
+	}
+	if (NULL != m_pDdDatabaseLabel)
+	{
+		m_pDdDatabaseLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_DATABASE_LABEL));
+	}
+	if (NULL != m_pDdImagesLabel)
+	{
+		m_pDdImagesLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_IMAGES_LABEL));
+	}
+	if (NULL != m_pAiModelStatusLabel)
+	{
+		m_pAiModelStatusLabel->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_LABEL));
+	}
+	if (NULL != m_pRefreshAiModelStatus)
+	{
+		m_pRefreshAiModelStatus->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_REFRESH_BTN));
+	}
+	if (NULL != m_pResetAiModel)
+	{
+		m_pResetAiModel->SetLabel(GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_BTN));
+	}
+	if (NULL != m_pDdThresholdLabel)
+	{
+		m_pDdThresholdLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_THRESHOLD_LABEL));
+	}
+	if (NULL != m_pDdExpandedThresholdLabel)
+	{
+		m_pDdExpandedThresholdLabel->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL));
+	}
+	if (NULL != m_pDdAutoAdd)
+	{
+		m_pDdAutoAdd->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_AUTO_ADD_LABEL));
+	}
+	if (NULL != m_pInterrogateBackendLabel)
+	{
+		m_pInterrogateBackendLabel->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_LABEL));
+	}
+	if (NULL != m_pInterrogateBackend)
+	{
+		const int nBackendSel = m_pInterrogateBackend->GetSelection();
+		m_pInterrogateBackend->Clear();
+		m_pInterrogateBackend->Append(
+			GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_BOTH));
+		m_pInterrogateBackend->Append(
+			GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_DD));
+		m_pInterrogateBackend->Append(
+			GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_CLIP));
+		if (nBackendSel >= 0
+			&& nBackendSel < static_cast<int>(m_pInterrogateBackend->GetCount()))
+		{
+			m_pInterrogateBackend->SetSelection(nBackendSel);
+		}
+	}
+	if (NULL != m_pClipThresholdLabel)
+	{
+		m_pClipThresholdLabel->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_CLIP_THRESHOLD_LABEL));
+	}
+	if (NULL != m_pClipInterrogateDebug)
+	{
+		m_pClipInterrogateDebug->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL));
+	}
+	if (NULL != m_pClipScriptsLabel)
+	{
+		m_pClipScriptsLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_CLIP_SCRIPTS_LABEL));
+	}
+	if (NULL != m_pClipPromoteCountLabel)
+	{
+		m_pClipPromoteCountLabel->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_CLIP_PROMOTE_COUNT_LABEL));
+	}
+	if (NULL != m_pClipAutoPromote)
+	{
+		m_pClipAutoPromote->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL));
+	}
+	if (NULL != m_pClipTrainLora)
+	{
+		m_pClipTrainLora->SetLabel(GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_BTN));
+	}
+	if (NULL != m_pDdNoteLabel)
+	{
+		m_pDdNoteLabel->SetLabel(GetString(STRING_ID::STR_SETTINGS_DD_NOTE));
 	}
 }
 

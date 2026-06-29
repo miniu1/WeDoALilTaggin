@@ -75,6 +75,8 @@ public:
 	void BindRefreshAiModelStatusHandler(const std::function<void()>& fn);
 	void BindResetAiModelHandler(const std::function<void()>& fn);
 
+	void UpdateLabels() override;
+
 protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
@@ -87,23 +89,36 @@ private:
 
 	wxListBox*          m_pCategoryList;
 	wxSimplebook*       m_pBook;
+	wxStaticText*       m_pLanguageLabel;
 	wxChoice*           m_pLanguageChoice;
-	wxStaticText*       m_pRestartNote;
+	wxStaticText*       m_pDdRootLabel;
 	wxTextCtrl*         m_pDdRoot;
+	wxStaticText*       m_pDdProjectLabel;
 	wxTextCtrl*         m_pDdProject;
+	wxStaticText*       m_pDdPythonLabel;
 	wxTextCtrl*         m_pDdPython;
+	wxStaticText*       m_pDdDatabaseLabel;
 	wxTextCtrl*         m_pDdDatabase;
+	wxStaticText*       m_pDdImagesLabel;
 	wxTextCtrl*         m_pDdImages;
+	wxStaticText*       m_pAiModelStatusLabel;
 	wxSpinCtrlDouble*   m_pDdThreshold;
+	wxStaticText*       m_pDdThresholdLabel;
 	wxSpinCtrlDouble*   m_pDdExpandedThreshold;
+	wxStaticText*       m_pDdExpandedThresholdLabel;
 	wxCheckBox*         m_pDdAutoAdd;
+	wxStaticText*       m_pInterrogateBackendLabel;
 	wxChoice*           m_pInterrogateBackend;
 	wxSpinCtrlDouble*   m_pClipThreshold;
+	wxStaticText*       m_pClipThresholdLabel;
+	wxCheckBox*         m_pClipInterrogateDebug;
+	wxStaticText*       m_pClipScriptsLabel;
 	wxTextCtrl*         m_pClipScripts;
 	wxSpinCtrl*         m_pClipPromoteCount;
+	wxStaticText*       m_pClipPromoteCountLabel;
 	wxCheckBox*         m_pClipAutoPromote;
-	wxCheckBox*         m_pClipInterrogateDebug;
 	wxButton*           m_pClipTrainLora;
+	wxStaticText*       m_pDdNoteLabel;
 	wxTextCtrl*         m_pAiModelStatus;
 	wxButton*           m_pRefreshAiModelStatus;
 	wxButton*           m_pResetAiModel;

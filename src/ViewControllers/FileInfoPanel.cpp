@@ -196,6 +196,22 @@ ViewController* FileInfoPanel::CreateViewController(IModelProvider* pModels)
 	return new FileInfoPanelController(this, pModels);
 }
 
+void FileInfoPanel::UpdateLabels()
+{
+	if (NULL != m_pTagsPanel)
+	{
+		m_pTagsPanel->UpdateLabels();
+	}
+	if (NULL != m_pAttrsPanel)
+	{
+		m_pAttrsPanel->UpdateLabels();
+	}
+	if (NULL != m_pEntitiesPanel)
+	{
+		m_pEntitiesPanel->UpdateLabels();
+	}
+}
+
 FileInfoPanel::~FileInfoPanel()
 {
 }

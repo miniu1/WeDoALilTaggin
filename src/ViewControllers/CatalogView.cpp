@@ -114,6 +114,18 @@ void CatalogView::RefreshSelectedFileInfo()
 	}
 }
 
+void CatalogView::UpdateLabels()
+{
+	if (NULL != m_pFilesPanel)
+	{
+		m_pFilesPanel->UpdateLabels();
+	}
+	if (NULL != m_pFileInfoPanel)
+	{
+		m_pFileInfoPanel->UpdateLabels();
+	}
+}
+
 bool CatalogView::SelectFile(PFile pFile)
 {
 	if (NULL == m_pFilesPanel)

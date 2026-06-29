@@ -50,6 +50,8 @@ public:
 	PFile GetSelectedFile() const;
 	const std::vector<PFile>& GetSelectedFiles() const { return m_selectedFiles; }
 
+	void UpdateLabels() override;
+
 	/* Builds the child panels, threads pModels into each via their own
 	   FinishInit, then defers to BaseView::FinishInit to create and initialise
 	   this panel's controller. Driven by CatalogView after construction. */

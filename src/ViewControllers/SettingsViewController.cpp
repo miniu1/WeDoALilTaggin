@@ -54,6 +54,12 @@ void SettingsViewController::Init()
 	LoadAiModelSettingsIntoView();
 }
 
+void SettingsViewController::OnLanguageChanged()
+{
+	ViewController::OnLanguageChanged();
+	RefreshAiModelStatus();
+}
+
 void SettingsViewController::OnCategoryChanged(int nCategoryIndex)
 {
 	if (nCategoryIndex == SettingsView::CATEGORY_INDEX_AI_MODEL)

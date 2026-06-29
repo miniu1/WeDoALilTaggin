@@ -203,6 +203,8 @@ Good — Meets recommended file and per-tag minimums for the suggested training 
   <string key="STR_SETTINGS_LANGUAGE_LABEL">Language:</string>
   <string key="STR_SETTINGS_RESTART_NOTE">Language changes take effect after you restart the application.</string>
   <string key="STR_SETTINGS_CATEGORY_AI_MODEL">AI model</string>
+  <string key="STR_SETTINGS_DD_SECTION">DeepDanbooru</string>
+  <string key="STR_SETTINGS_CLIP_SECTION">CLIP</string>
   <string key="STR_SETTINGS_DD_ROOT_LABEL">DeepDanbooru root:</string>
   <string key="STR_SETTINGS_DD_PROJECT_LABEL">Project folder:</string>
   <string key="STR_SETTINGS_DD_PYTHON_LABEL">Python executable:</string>

@@ -249,6 +249,8 @@
   <string key="STR_SETTINGS_CATEGORY_LANGUAGE">언어</string>
   <string key="STR_SETTINGS_LANGUAGE_LABEL">언어:</string>
   <string key="STR_SETTINGS_RESTART_NOTE">언어 변경은 애플리케이션을 다시 시작한 후 적용됩니다.</string>
+  <string key="STR_SETTINGS_DD_SECTION">DeepDanbooru</string>
+  <string key="STR_SETTINGS_CLIP_SECTION">CLIP</string>
   <string key="STR_SETTINGS_TITLE">설정</string>
   <string key="STR_STATUS_DEFAULT">태깅을 조금 합니다</string>
   <string key="STR_STATUS_REDO">다시 실행</string>

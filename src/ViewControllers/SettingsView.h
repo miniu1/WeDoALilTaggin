@@ -14,6 +14,7 @@ class wxListBox;
 class wxSimplebook;
 class wxSpinCtrl;
 class wxSpinCtrlDouble;
+class wxStaticBox;
 class wxStaticText;
 class wxTextCtrl;
 class SettingsViewController;
@@ -102,6 +103,8 @@ private:
 	wxStaticText*       m_pDdImagesLabel;
 	wxTextCtrl*         m_pDdImages;
 	wxStaticText*       m_pAiModelStatusLabel;
+	wxStaticBox*        m_pDdSectionBox;
+	wxStaticBox*        m_pClipSectionBox;
 	wxSpinCtrlDouble*   m_pDdThreshold;
 	wxStaticText*       m_pDdThresholdLabel;
 	wxSpinCtrlDouble*   m_pDdExpandedThreshold;

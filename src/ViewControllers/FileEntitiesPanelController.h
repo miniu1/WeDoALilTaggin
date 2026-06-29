@@ -54,6 +54,23 @@ public:
 		const std::vector<wxString>& rTagLines,
 		const std::vector<PAttr>&    rAttrs);
 
+	static bool PersistNewEntity(
+		const wxString&              sEntityName,
+		const std::vector<wxString>& rTagLines,
+		const std::vector<PAttr>&    rAttrs,
+		PEntity*                     pOutEntity);
+
+	static bool PersistNewSubEntityForParent(
+		PEntity                      pParent,
+		const wxString&              sEntityName,
+		const std::vector<wxString>& rTagLines,
+		const std::vector<PAttr>&    rAttrs);
+
+	static bool ShowEntityCreationFormAndPersistSubEntity(
+		wxWindow*       pParent,
+		PEntity         pParentEntity,
+		const wxString& sPrefillName);
+
 	void HandleDeleteEntity(int nSelection);
 
 private:

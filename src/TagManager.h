@@ -76,6 +76,9 @@ public:
 	bool SaveEntityTagsToDatabase(PEntity pEntity);
 	bool SaveEntityAttributesToDatabase(PEntity pEntity);
 
+	/* Persists one (entity_id, sub_entity_id) row in entity_sub_entities. */
+	bool SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEntity);
+
 	/* Removes one (file_id, tag_id) row from `file_tags` only. */
 	bool RemoveFileTagFromDatabase(PFile pFile, PTag pTag);
 

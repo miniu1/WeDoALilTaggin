@@ -9,6 +9,7 @@
 #include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/listbox.h>
+#include <wx/scrolwin.h>
 #include <wx/sizer.h>
 #include <wx/simplebook.h>
 #include <wx/spinctrl.h>
@@ -20,6 +21,7 @@
 namespace {
 
 const int STATIC_BOX_INSET_PX = 10;
+const int AI_MODEL_STATUS_MIN_HEIGHT_PX = 180;
 
 wxBoxSizer* AddLabeledField(
 	wxWindow* pParent,
@@ -146,7 +148,8 @@ void SettingsView::BuildLanguagePage()
 void SettingsView::BuildAiModelPage()
 {
 	Localization& loc = Localization::instance();
-	wxPanel* const pPage = new wxPanel(m_pBook, wxID_ANY);
+	wxScrolledWindow* const pPage = new wxScrolledWindow(m_pBook, wxID_ANY);
+	pPage->SetScrollRate(0, 10);
 	pPage->SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
 
 	wxBoxSizer* const pPageSizer = new wxBoxSizer(wxVERTICAL);
@@ -191,10 +194,11 @@ void SettingsView::BuildAiModelPage()
 		wxID_ANY,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(-1, 220),
+		wxDefaultSize,
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pAiModelStatus->SetFont(wxFont(9, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL));
-	pPageSizer->Add(m_pAiModelStatus, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	m_pAiModelStatus->SetMinSize(wxSize(-1, AI_MODEL_STATUS_MIN_HEIGHT_PX));
+	pPageSizer->Add(m_pAiModelStatus, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 	m_pRefreshAiModelStatus->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
 		if (m_fnRefreshAiModelStatus)
 		{
@@ -411,6 +415,7 @@ void SettingsView::BuildAiModelPage()
 	}
 
 	pPage->SetSizer(pPageSizer);
+	pPage->FitInside();
 	m_pBook->AddPage(pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_CATEGORY_AI_MODEL));
 }
@@ -659,6 +664,13 @@ void SettingsView::SetAiModelStatusReport(const wxString& sReport)
 	if (NULL != m_pAiModelStatus)
 	{
 		m_pAiModelStatus->SetValue(sReport);
+	}
+	wxScrolledWindow* const pScroll =
+		wxDynamicCast(m_pAiModelStatus ? m_pAiModelStatus->GetParent() : NULL,
+			wxScrolledWindow);
+	if (NULL != pScroll)
+	{
+		pScroll->FitInside();
 	}
 }
 

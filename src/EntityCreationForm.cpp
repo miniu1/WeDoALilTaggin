@@ -42,6 +42,7 @@ BEGIN_EVENT_TABLE(EntityCreationForm, wxDialog)
 	EVT_BUTTON(wxID_OK, EntityCreationForm::OnOk)
 	EVT_BUTTON(GUI_ID_ENTITY_ADD_TAG_BTN, EntityCreationForm::OnAddTagBtn)
 	EVT_BUTTON(GUI_ID_ENTITY_ADD_ATTR_BTN, EntityCreationForm::OnAddAttrBtn)
+	EVT_BUTTON(GUI_ID_ENTITY_ADD_SUB_ENTITY_BTN, EntityCreationForm::OnAddSubEntityBtn)
 END_EVENT_TABLE()
 
 EntityCreationForm::EntityCreationForm() : EntityCreationForm(NULL)
@@ -55,7 +56,10 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 	  m_pTagsList(NULL),
 	  m_pTagInput(NULL),
 	  m_pAttrsList(NULL),
-	  m_pAttrInput(NULL)
+	  m_pAttrInput(NULL),
+	  m_pSubsLabel(NULL),
+	  m_pSubsList(NULL),
+	  m_bAllowSubEntities(true)
 {
 	const Localization& loc = Localization::instance();
 
@@ -184,6 +188,24 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 	pAttrRow->Add(pAddAttrBtn, 0, wxALIGN_CENTER_VERTICAL);
 	pRoot->Add(pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
 
+	m_pSubsLabel = new wxStaticText(
+		this, wxID_ANY,
+		loc.GetString(STRING_ID::STR_ENTITY_CREATION_SUBENTITIES_LABEL));
+	pRoot->Add(m_pSubsLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+
+	m_pSubsList = new wxListBox(
+		this, wxID_ANY, wxDefaultPosition, wxSize(320, 72));
+	pRoot->Add(m_pSubsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	m_pSubsList->Bind(wxEVT_KEY_DOWN, &EntityCreationForm::OnSubsListKeyDown, this);
+
+	wxBoxSizer* const pSubRow = new wxBoxSizer(wxHORIZONTAL);
+	wxButton* const pAddSubBtn = MakeIconButton(
+		this, GUI_ID_ENTITY_ADD_SUB_ENTITY_BTN, wxT("icons/add.png"), wxT("+"));
+	pAddSubBtn->SetToolTip(loc.GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
+	pSubRow->AddStretchSpacer(1);
+	pSubRow->Add(pAddSubBtn, 0, wxALIGN_CENTER_VERTICAL);
+	pRoot->Add(pSubRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+
 	wxSizer* const pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
 	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, 8);
 
@@ -209,6 +231,25 @@ void EntityCreationForm::OnShow(wxShowEvent& rEvent)
 void EntityCreationForm::SetAttributeCreateHandler(AttributeCreateFn fnHandler)
 {
 	m_fnCreateAttribute = fnHandler;
+}
+
+void EntityCreationForm::SetAllowSubEntities(bool bAllow)
+{
+	m_bAllowSubEntities = bAllow;
+	if (NULL != m_pSubsLabel)
+	{
+		m_pSubsLabel->Show(bAllow);
+	}
+	if (NULL != m_pSubsList)
+	{
+		m_pSubsList->Show(bAllow);
+	}
+	wxWindow* const pAddSubBtn = FindWindow(GUI_ID_ENTITY_ADD_SUB_ENTITY_BTN);
+	if (NULL != pAddSubBtn)
+	{
+		pAddSubBtn->Show(bAllow);
+	}
+	RefreshDialogLayout();
 }
 
 void EntityCreationForm::OnOk(wxCommandEvent& rEvent)
@@ -267,6 +308,26 @@ void EntityCreationForm::AddStagedAttribute(PAttr pAttr)
 	RefreshAttrsList();
 }
 
+void EntityCreationForm::AddStagedSubEntity(
+	const EntityCreationSubEntityInput& sub)
+{
+	if (sub.name.IsEmpty())
+	{
+		return;
+	}
+
+	for (size_t i = 0; i < m_stagedSubEntities.size(); ++i)
+	{
+		if (m_stagedSubEntities[i].name.IsSameAs(sub.name, false))
+		{
+			return;
+		}
+	}
+
+	m_stagedSubEntities.push_back(sub);
+	RefreshSubsList();
+}
+
 void EntityCreationForm::RefreshTagsList()
 {
 	if (NULL == m_pTagsList)
@@ -290,6 +351,19 @@ void EntityCreationForm::RefreshAttrsList()
 	for (size_t i = 0; i < m_stagedAttrs.size(); ++i)
 	{
 		m_pAttrsList->Append(FormatAttrDisplay(m_stagedAttrs[i]));
+	}
+}
+
+void EntityCreationForm::RefreshSubsList()
+{
+	if (NULL == m_pSubsList)
+	{
+		return;
+	}
+	m_pSubsList->Clear();
+	for (size_t i = 0; i < m_stagedSubEntities.size(); ++i)
+	{
+		m_pSubsList->Append(m_stagedSubEntities[i].name);
 	}
 }
 
@@ -434,6 +508,51 @@ void EntityCreationForm::OnAttrEnter(wxCommandEvent& /*rEvent*/)
 	OpenAttributeCreator(sName, sValue);
 }
 
+EntityCreationSubEntityInput EntityCreationForm::CollectSubEntityFromForm(
+	EntityCreationForm& rForm)
+{
+	EntityCreationSubEntityInput sub;
+	sub.name = rForm.GetInputEntityName();
+
+	for (int i = 0; i < rForm.GetNumInputTags(); ++i)
+	{
+		sub.tags.push_back(rForm.GetInputTagAtIndex(i));
+	}
+	for (int i = 0; i < rForm.GetNumInputAttributes(); ++i)
+	{
+		PAttr const pAttr = rForm.GetInputAttributeAtIndex(i);
+		if (NULL != pAttr)
+		{
+			sub.attributes.push_back(pAttr);
+		}
+	}
+	for (int i = 0; i < rForm.GetNumInputSubEntities(); ++i)
+	{
+		sub.subEntities.push_back(rForm.GetInputSubEntityAtIndex(i));
+	}
+	return sub;
+}
+
+void EntityCreationForm::OnAddSubEntityBtn(wxCommandEvent& /*rEvent*/)
+{
+	if (!m_bAllowSubEntities)
+	{
+		return;
+	}
+
+	EntityCreationForm subForm(this);
+	subForm.SetTitle(
+		Localization::instance().GetString(
+			STRING_ID::STR_ENTITY_CREATION_SUB_TITLE));
+	subForm.SetAllowSubEntities(false);
+	subForm.SetAttributeCreateHandler(m_fnCreateAttribute);
+
+	if (wxID_OK == subForm.ShowModal())
+	{
+		AddStagedSubEntity(CollectSubEntityFromForm(subForm));
+	}
+}
+
 void EntityCreationForm::OnTagsListKeyDown(wxKeyEvent& rEvent)
 {
 	if (NULL == m_pTagsList || rEvent.GetKeyCode() != WXK_DELETE)
@@ -468,6 +587,24 @@ void EntityCreationForm::OnAttrsListKeyDown(wxKeyEvent& rEvent)
 
 	m_stagedAttrs.erase(m_stagedAttrs.begin() + nSel);
 	RefreshAttrsList();
+}
+
+void EntityCreationForm::OnSubsListKeyDown(wxKeyEvent& rEvent)
+{
+	if (NULL == m_pSubsList || rEvent.GetKeyCode() != WXK_DELETE)
+	{
+		rEvent.Skip();
+		return;
+	}
+
+	const int nSel = m_pSubsList->GetSelection();
+	if (wxNOT_FOUND == nSel || nSel < 0 || nSel >= (int)m_stagedSubEntities.size())
+	{
+		return;
+	}
+
+	m_stagedSubEntities.erase(m_stagedSubEntities.begin() + nSel);
+	RefreshSubsList();
 }
 
 wxString EntityCreationForm::GetInputEntityName(void) const
@@ -505,6 +642,21 @@ PAttr EntityCreationForm::GetInputAttributeAtIndex(int nIndex) const
 		return NULL;
 	}
 	return m_stagedAttrs.at(static_cast<size_t>(nIndex));
+}
+
+int EntityCreationForm::GetNumInputSubEntities(void) const
+{
+	return static_cast<int>(m_stagedSubEntities.size());
+}
+
+EntityCreationSubEntityInput EntityCreationForm::GetInputSubEntityAtIndex(
+	int nIndex) const
+{
+	if (nIndex < 0 || nIndex >= (int)m_stagedSubEntities.size())
+	{
+		return EntityCreationSubEntityInput();
+	}
+	return m_stagedSubEntities.at(static_cast<size_t>(nIndex));
 }
 
 void EntityCreationForm::SetInputEntityName(const wxString& sName)

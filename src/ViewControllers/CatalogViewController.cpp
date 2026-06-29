@@ -83,6 +83,14 @@ void CatalogViewController::RefreshFromModel()
 	}
 }
 
+void CatalogViewController::RefreshInfoPanelForCurrentSelection()
+{
+	if (NULL != m_pFilesPanel)
+	{
+		OnFileSelectionChanged(m_pFilesPanel->GetSelectedImageViewer());
+	}
+}
+
 PFile CatalogViewController::AddFile(const wxString& sPath)
 {
 	PFile pFile = Models()->Catalog().AddFromPath(sPath);

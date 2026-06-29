@@ -15,6 +15,47 @@
 #include "TagManager.h"
 #include "UiHelpers.h"
 
+namespace {
+
+std::vector<EntityCreationSubEntityInput> CollectSubEntitiesFromForm(
+	EntityCreationForm* pForm)
+{
+	std::vector<EntityCreationSubEntityInput> subs;
+	if (NULL == pForm)
+	{
+		return subs;
+	}
+	for (int i = 0; i < pForm->GetNumInputSubEntities(); ++i)
+	{
+		subs.push_back(pForm->GetInputSubEntityAtIndex(i));
+	}
+	return subs;
+}
+
+bool PersistSubEntityTree(
+	PEntity                           pParent,
+	const EntityCreationSubEntityInput& sub)
+{
+	PEntity pSubEntity = NULL;
+	if (!FileEntitiesPanelController::PersistNewSubEntityForParent(
+		pParent, sub.name, sub.tags, sub.attributes, &pSubEntity)
+		|| NULL == pSubEntity)
+	{
+		return false;
+	}
+
+	for (size_t i = 0; i < sub.subEntities.size(); ++i)
+	{
+		if (!PersistSubEntityTree(pSubEntity, sub.subEntities.at(i)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+} /* anonymous namespace */
+
 FileEntitiesPanelController::FileEntitiesPanelController(
 	FileEntitiesPanel* pPanel,
 	IModelProvider*    pModels)
@@ -99,7 +140,11 @@ void FileEntitiesPanelController::AddEntityViaForm(const wxString& sPrefillName)
 			}
 		}
 
-		CreateEntityForFile(pForm->GetInputEntityName(), tagLines, attrs);
+		CreateEntityForFile(
+			pForm->GetInputEntityName(),
+			tagLines,
+			attrs,
+			CollectSubEntitiesFromForm(pForm));
 	}
 
 	pForm->Destroy();
@@ -176,7 +221,8 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 			pFile,
 			pForm->GetInputEntityName(),
 			tagLines,
-			attrs);
+			attrs,
+			CollectSubEntitiesFromForm(pForm));
 	}
 
 	pForm->Destroy();
@@ -247,11 +293,27 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
 			}
 		}
 
+		PEntity pCreatedSub = NULL;
 		bSaved = PersistNewSubEntityForParent(
 			pParentEntity,
 			pForm->GetInputEntityName(),
 			tagLines,
-			attrs);
+			attrs,
+			&pCreatedSub);
+
+		if (bSaved && NULL != pCreatedSub)
+		{
+			const std::vector<EntityCreationSubEntityInput> nestedSubs =
+				CollectSubEntitiesFromForm(pForm);
+			for (size_t i = 0; i < nestedSubs.size(); ++i)
+			{
+				if (!PersistSubEntityTree(pCreatedSub, nestedSubs.at(i)))
+				{
+					bSaved = false;
+					break;
+				}
+			}
+		}
 	}
 
 	pForm->Destroy();
@@ -316,7 +378,8 @@ void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 bool FileEntitiesPanelController::CreateEntityForFile(
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs)
+	const std::vector<PAttr>&    rAttrs,
+	const std::vector<EntityCreationSubEntityInput>& rSubEntities)
 {
 	FileEntitiesPanel* const pPanel = GetView();
 	if (NULL == pPanel)
@@ -330,7 +393,7 @@ bool FileEntitiesPanelController::CreateEntityForFile(
 	}
 
 	const bool bSaved = PersistNewEntityForFile(
-		Models(), pFile, sEntityName, rTagLines, rAttrs);
+		Models(), pFile, sEntityName, rTagLines, rAttrs, rSubEntities);
 	if (bSaved)
 	{
 		pPanel->PopulateEntities(pFile);
@@ -440,7 +503,8 @@ bool FileEntitiesPanelController::PersistNewSubEntityForParent(
 	PEntity                      pParent,
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs)
+	const std::vector<PAttr>&    rAttrs,
+	PEntity*                     pOutEntity)
 {
 	if (NULL == pParent)
 	{
@@ -464,6 +528,12 @@ bool FileEntitiesPanelController::PersistNewSubEntityForParent(
 	}
 
 	pParent->AddSubEntity(pSubEntity);
+
+	if (NULL != pOutEntity)
+	{
+		*pOutEntity = pSubEntity;
+	}
+
 	return true;
 }
 
@@ -472,7 +542,8 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 	PFile                        pFile,
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs)
+	const std::vector<PAttr>&    rAttrs,
+	const std::vector<EntityCreationSubEntityInput>& rSubEntities)
 {
 	if (NULL == pModels || NULL == pFile)
 	{
@@ -483,6 +554,14 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 	if (!PersistNewEntity(sEntityName, rTagLines, rAttrs, &pNewEntity))
 	{
 		return false;
+	}
+
+	for (size_t i = 0; i < rSubEntities.size(); ++i)
+	{
+		if (!PersistSubEntityTree(pNewEntity, rSubEntities.at(i)))
+		{
+			return false;
+		}
 	}
 
 	if (!pModels->Files().AddEntityToFile(pFile, pNewEntity))

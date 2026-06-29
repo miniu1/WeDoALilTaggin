@@ -131,6 +131,17 @@ void CatalogView::SetTagInfoBasedOnFile(File* pFile)
 	}
 }
 
+void CatalogView::Activate(const ViewArgs* pArgs)
+{
+	BaseView::Activate(pArgs);
+
+	CatalogViewController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->RefreshInfoPanelForCurrentSelection();
+	}
+}
+
 void CatalogView::NotifyFileSelected(PFile pFile)
 {
 	if (m_fnOnFileSelected)

@@ -27,11 +27,12 @@ Settings → **Python executable** overrides this. If the saved path no longer e
 
 | Package | Purpose |
 |---------|---------|
-| `torch`, `open_clip_torch`, `pillow`, `peft` | CLIP sidecar (`scripts/taggin_clip/`) |
+| `torch`, `open_clip_torch`, `pillow` | CLIP sidecar (`scripts/taggin_clip/`) |
+| `peft`, `transformers` | CLIP LoRA training (pinned to match torch ~2.1 from open_clip) |
 | `deepdanbooru` | `python -m deepdanbooru` training/interrogation |
-| `tensorflow-intel` | DeepDanbooru backend (CPU on native Windows) |
+| `tensorflow-intel`, `tensorflow-io` | DeepDanbooru backend (CPU on native Windows) |
 
-`pip` resolves current `peft` and `transformers` in the dedicated `.venv`; no SD WebUI version pins apply.
+`peft` and `transformers` are pinned so a fresh `pip install` does not pull transformers 5.x (requires torch ≥2.4) while `open_clip_torch` still installs torch ~2.1.
 
 ## GPU / TensorFlow notes
 

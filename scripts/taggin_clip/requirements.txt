@@ -1,4 +1,6 @@
 torch
 open_clip_torch
 pillow
-peft
+# open_clip_torch currently installs torch ~2.1; unpinned peft pulls transformers 5.x (needs torch>=2.4).
+peft>=0.13,<0.14
+transformers>=4.36,<4.46

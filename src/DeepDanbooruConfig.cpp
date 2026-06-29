@@ -225,12 +225,16 @@ bool FileExistsAtPath(const std::string& sPath)
 
 std::string VenvPythonRelativeToDir(const wxString& sDir)
 {
+	wxFileName fn;
+	fn.AssignDir(sDir);
+	fn.AppendDir(wxT(".venv"));
 #if defined(_WIN32)
-	const wxString sRel = wxT(".venv\\Scripts\\python.exe");
+	fn.AppendDir(wxT("Scripts"));
+	fn.SetFullName(wxT("python.exe"));
 #else
-	const wxString sRel = wxT(".venv/bin/python");
+	fn.AppendDir(wxT("bin"));
+	fn.SetFullName(wxT("python"));
 #endif
-	wxFileName fn(sDir, sRel);
 	return std::string(fn.GetFullPath(wxPATH_NATIVE).utf8_str());
 }
 

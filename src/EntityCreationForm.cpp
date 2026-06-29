@@ -508,6 +508,7 @@ void EntityCreationForm::OnAttrEnter(wxCommandEvent& /*rEvent*/)
 	OpenAttributeCreator(sName, sValue);
 }
 
+// TODO: this function is also defined in the FileEntitiesPanelController.cpp file, should consolidate
 EntityCreationSubEntityInput EntityCreationForm::CollectSubEntityFromForm(
 	EntityCreationForm& rForm)
 {
@@ -544,6 +545,7 @@ void EntityCreationForm::OnAddSubEntityBtn(wxCommandEvent& /*rEvent*/)
 	subForm.SetTitle(
 		Localization::instance().GetString(
 			STRING_ID::STR_ENTITY_CREATION_SUB_TITLE));
+	// TODO: may want to consider allowing recursive sub entity creation
 	subForm.SetAllowSubEntities(false);
 	subForm.SetAttributeCreateHandler(m_fnCreateAttribute);
 

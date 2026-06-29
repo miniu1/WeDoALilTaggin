@@ -33,20 +33,20 @@ std::vector<EntityCreationSubEntityInput> CollectSubEntitiesFromForm(
 }
 
 bool PersistSubEntityTree(
-	PEntity                           pParent,
-	const EntityCreationSubEntityInput& sub)
+	PEntity                             pParent,
+	const EntityCreationSubEntityInput& rSub)
 {
 	PEntity pSubEntity = NULL;
 	if (!FileEntitiesPanelController::PersistNewSubEntityForParent(
-		pParent, sub.name, sub.tags, sub.attributes, &pSubEntity)
+		pParent, rSub.name, rSub.tags, rSub.attributes, &pSubEntity)
 		|| NULL == pSubEntity)
 	{
 		return false;
 	}
 
-	for (size_t i = 0; i < sub.subEntities.size(); ++i)
+	for (size_t i = 0; i < rSub.subEntities.size(); ++i)
 	{
-		if (!PersistSubEntityTree(pSubEntity, sub.subEntities.at(i)))
+		if (!PersistSubEntityTree(pSubEntity, rSub.subEntities.at(i)))
 		{
 			return false;
 		}

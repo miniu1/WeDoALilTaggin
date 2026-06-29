@@ -69,6 +69,7 @@ Tags.db
 __pycache__/
 *.py[cod]
 *$py.class
+.venv/
 
 # Local scratch / agent temp files
 tmp_*.txt

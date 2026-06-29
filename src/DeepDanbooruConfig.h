@@ -58,6 +58,9 @@ public:
 	void Save();
 	void EnsureDefaults();
 
+	/* App-local venv interpreter: <exe_dir>/.venv or <exe_parent>/.venv (repo root when running from Debug/). */
+	static std::string DefaultPythonPath();
+
 	const std::string& RootDir() const { return m_sRootDir; }
 	const std::string& ProjectName() const { return m_sProjectName; }
 	const std::string& PythonPath() const { return m_sPythonPath; }

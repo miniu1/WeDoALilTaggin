@@ -1,5 +1,4 @@
 torch
 open_clip_torch
 pillow
-# Pin peft for SD-webui-style stacks (transformers 4.30.x). Newer peft needs transformers>=4.36.
-peft==0.10.0
+peft

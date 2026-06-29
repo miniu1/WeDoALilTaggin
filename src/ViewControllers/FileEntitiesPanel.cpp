@@ -4,6 +4,8 @@
 #include <wx/bmpbuttn.h>
 #include <wx/statline.h>
 
+#include <algorithm>
+#include <set>
 #include <vector>
 
 #include "Attribute.h"
@@ -32,6 +34,69 @@ static wxString EntityDisplayName(PEntity pEntity)
 		return wxEmptyString;
 	}
 	return wxString(pNameTag->getName());
+}
+
+std::set<wxString> EntityNamesOnFile(PFile pFile)
+{
+	std::set<wxString> names;
+	if (NULL == pFile)
+	{
+		return names;
+	}
+	const std::vector<PEntity>& rEntities = pFile->getEntities();
+	for (size_t i = 0; i < rEntities.size(); ++i)
+	{
+		const wxString sName = EntityDisplayName(rEntities[i]);
+		if (!sName.IsEmpty())
+		{
+			names.insert(sName);
+		}
+	}
+	return names;
+}
+
+std::vector<wxString> IntersectEntityNames(const std::vector<PFile>& rFiles)
+{
+	if (rFiles.empty())
+	{
+		return std::vector<wxString>();
+	}
+
+	std::set<wxString> intersection = EntityNamesOnFile(rFiles[0]);
+	for (size_t f = 1; f < rFiles.size(); ++f)
+	{
+		const std::set<wxString> onFile = EntityNamesOnFile(rFiles[f]);
+		std::set<wxString> next;
+		for (std::set<wxString>::const_iterator it = intersection.begin();
+			it != intersection.end();
+			++it)
+		{
+			if (onFile.find(*it) != onFile.end())
+			{
+				next.insert(*it);
+			}
+		}
+		intersection.swap(next);
+	}
+
+	return std::vector<wxString>(intersection.begin(), intersection.end());
+}
+
+PEntity FindEntityOnFileByName(PFile pFile, const wxString& sName)
+{
+	if (NULL == pFile)
+	{
+		return NULL;
+	}
+	const std::vector<PEntity>& rEntities = pFile->getEntities();
+	for (size_t i = 0; i < rEntities.size(); ++i)
+	{
+		if (EntityDisplayName(rEntities[i]) == sName)
+		{
+			return rEntities[i];
+		}
+	}
+	return NULL;
 }
 
 } /* anonymous namespace */
@@ -150,12 +215,29 @@ void FileEntitiesPanel::ClearQuickInput()
 
 PFile FileEntitiesPanel::GetSelectedFile(void)
 {
-	return m_pSelectedFile;
+	const std::vector<PFile> files = GetSelectedFiles();
+	if (files.empty())
+	{
+		return NULL;
+	}
+	return files.front();
+}
+
+void FileEntitiesPanel::SetSelectedFiles(const std::vector<PFile>& rFiles)
+{
+	m_selectedFiles = rFiles;
 }
 
 void FileEntitiesPanel::SetSelectedFile(PFile file)
 {
-	m_pSelectedFile = file;
+	if (NULL == file)
+	{
+		SetSelectedFiles(std::vector<PFile>());
+	}
+	else
+	{
+		SetSelectedFiles(std::vector<PFile>(1, file));
+	}
 }
 
 void FileEntitiesPanel::OnEntityQuickInputEnter(wxCommandEvent& rEvent)
@@ -194,8 +276,20 @@ void FileEntitiesPanel::OnEntityListKeyDown(wxKeyEvent& rEvent)
 
 void FileEntitiesPanel::PopulateEntities(PFile file)
 {
-	m_pEntitiesList->Clear();
 	if (NULL == file)
+	{
+		PopulateEntities(std::vector<PFile>());
+	}
+	else
+	{
+		PopulateEntities(std::vector<PFile>(1, file));
+	}
+}
+
+void FileEntitiesPanel::PopulateEntities(const std::vector<PFile>& rFiles)
+{
+	m_pEntitiesList->Clear();
+	if (rFiles.empty())
 	{
 		if (NULL != m_pEntityInput)
 		{
@@ -205,26 +299,32 @@ void FileEntitiesPanel::PopulateEntities(PFile file)
 		return;
 	}
 
-	wxArrayString EntityNamesArray;
-	const std::vector<PEntity> entities = file->getEntities();
-	for (int i = 0; i < (int)entities.size(); i++)
+	std::vector<wxString> names = IntersectEntityNames(rFiles);
+	std::sort(names.begin(), names.end());
+	wxArrayString entityNamesArray;
+	for (size_t i = 0; i < names.size(); ++i)
 	{
-		const wxString sName = EntityDisplayName(entities.at(i));
-		if (!sName.IsEmpty())
-		{
-			EntityNamesArray.Add(sName);
-		}
+		entityNamesArray.Add(names[i]);
 	}
 
-	if (EntityNamesArray.size() > 0)
+	if (!entityNamesArray.IsEmpty())
 	{
-		m_pEntitiesList->InsertItems(EntityNamesArray, 0);
+		m_pEntitiesList->InsertItems(entityNamesArray, 0);
 	}
 	if (NULL != m_pEntityInput)
 	{
 		m_pEntityInput->Clear();
 	}
 	RefreshEntityInputAutocomplete();
+}
+
+wxString FileEntitiesPanel::GetEntitiesListString(int nSelection) const
+{
+	if (NULL == m_pEntitiesList || wxNOT_FOUND == nSelection)
+	{
+		return wxEmptyString;
+	}
+	return m_pEntitiesList->GetString(static_cast<unsigned int>(nSelection));
 }
 
 void FileEntitiesPanel::OnSize(wxSizeEvent& event)

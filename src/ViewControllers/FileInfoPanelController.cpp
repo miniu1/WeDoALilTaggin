@@ -5,6 +5,7 @@
 #include "FileInfoPanel.h"
 #include "File.h"
 #include "Tag.h"
+#include "UiHelpers.h"
 
 FileInfoPanelController::FileInfoPanelController(FileInfoPanel* pPanel, IModelProvider* pModels)
 	: Base(pPanel, pModels)
@@ -19,8 +20,8 @@ void FileInfoPanelController::HandleAddTagRequest()
 		return;
 	}
 
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
 		return;
 	}
@@ -32,6 +33,16 @@ void FileInfoPanelController::HandleAddTagRequest()
 		return;
 	}
 
-	pFile->addTag(new Tag(sTagValue.ToStdString()));
-	pPanel->DisplayTagsInfoBasedOnFile(pFile);
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		if (NULL != rFiles[i])
+		{
+			Tag* const pTag = CreateTag(sTagValue.ToStdString());
+			if (NULL != pTag)
+			{
+				Models()->Files().AddTagToFile(rFiles[i], pTag);
+			}
+		}
+	}
+	pPanel->DisplayTagsInfoBasedOnFiles(rFiles);
 }

@@ -4,8 +4,60 @@
 #include <wx/bmpbuttn.h>
 #include <wx/statline.h>
 
+#include <algorithm>
+#include <set>
+
 #include "FileTagsPanelController.h"
 #include "UiIds.h"
+
+namespace {
+
+std::set<std::string> TagNamesOnFile(PFile pFile)
+{
+	std::set<std::string> names;
+	if (NULL == pFile)
+	{
+		return names;
+	}
+	const std::vector<PTag>& rTags = pFile->getTags();
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		if (NULL != rTags[i])
+		{
+			names.insert(rTags[i]->getName());
+		}
+	}
+	return names;
+}
+
+std::vector<std::string> IntersectTagNames(const std::vector<PFile>& rFiles)
+{
+	if (rFiles.empty())
+	{
+		return std::vector<std::string>();
+	}
+
+	std::set<std::string> intersection = TagNamesOnFile(rFiles[0]);
+	for (size_t f = 1; f < rFiles.size(); ++f)
+	{
+		const std::set<std::string> onFile = TagNamesOnFile(rFiles[f]);
+		std::set<std::string> next;
+		for (std::set<std::string>::const_iterator it = intersection.begin();
+			it != intersection.end();
+			++it)
+		{
+			if (onFile.find(*it) != onFile.end())
+			{
+				next.insert(*it);
+			}
+		}
+		intersection.swap(next);
+	}
+
+	return std::vector<std::string>(intersection.begin(), intersection.end());
+}
+
+} /* anonymous namespace */
 
 namespace
 {
@@ -120,9 +172,31 @@ void FileTagsPanel::FinishInit(IModelProvider* pModels)
 	Update();
 }
 
+void FileTagsPanel::SetSelectedFiles(const std::vector<PFile>& rFiles)
+{
+	m_selectedFiles = rFiles;
+}
+
 void FileTagsPanel::SetSelectedFile(PFile file)
 {
-	m_pSelectedFile = file;
+	if (NULL == file)
+	{
+		SetSelectedFiles(std::vector<PFile>());
+	}
+	else
+	{
+		SetSelectedFiles(std::vector<PFile>(1, file));
+	}
+}
+
+PFile FileTagsPanel::GetSelectedFile() const
+{
+	const std::vector<PFile> files = GetSelectedFiles();
+	if (files.empty())
+	{
+		return NULL;
+	}
+	return files.front();
 }
 
 void FileTagsPanel::ClearQuickInput()
@@ -193,8 +267,20 @@ void FileTagsPanel::OnTagListKeyDown(wxKeyEvent& rEvent)
 
 void FileTagsPanel::PopulateTags(PFile pFile)
 {
-	m_pTagsList->Clear();
 	if (NULL == pFile)
+	{
+		PopulateTags(std::vector<PFile>());
+	}
+	else
+	{
+		PopulateTags(std::vector<PFile>(1, pFile));
+	}
+}
+
+void FileTagsPanel::PopulateTags(const std::vector<PFile>& rFiles)
+{
+	m_pTagsList->Clear();
+	if (rFiles.empty())
 	{
 		if (NULL != m_pTagInput)
 		{
@@ -204,14 +290,15 @@ void FileTagsPanel::PopulateTags(PFile pFile)
 		return;
 	}
 
+	std::vector<std::string> names = IntersectTagNames(rFiles);
+	std::sort(names.begin(), names.end());
 	wxArrayString tagsArray;
-	const std::vector<PTag> tags = pFile->getTags();
-	for (int i = 0; i < (int)tags.size(); i++)
+	for (size_t i = 0; i < names.size(); ++i)
 	{
-		tagsArray.Add(tags.at(i)->getName());
+		tagsArray.Add(names[i]);
 	}
 
-	if (tagsArray.size() > 0)
+	if (!tagsArray.IsEmpty())
 	{
 		m_pTagsList->InsertItems(tagsArray, 0);
 	}
@@ -220,6 +307,15 @@ void FileTagsPanel::PopulateTags(PFile pFile)
 		m_pTagInput->Clear();
 	}
 	RefreshTagInputAutocomplete();
+}
+
+wxString FileTagsPanel::GetTagsListString(int nSelection) const
+{
+	if (NULL == m_pTagsList || wxNOT_FOUND == nSelection)
+	{
+		return wxEmptyString;
+	}
+	return m_pTagsList->GetString(static_cast<unsigned int>(nSelection));
 }
 
 void FileTagsPanel::OnSize(wxSizeEvent& event)

@@ -53,8 +53,20 @@ private:
 	/* Create/register/deep-danbooru a single tag value and attach it to the
 	   selected file. Does NOT persist or repopulate (the caller batches that).
 	   Returns the attached tag, or NULL on failure. */
-	Tag* AddTagValueToFile(const wxString& sTagValue);
-	void ApplySuggestions(PFile pFile, const std::vector<DeepDanbooruTagSuggestion>& rSuggestions);
+	Tag* AddTagValueToFile(PFile pFile, const wxString& sTagValue);
+	void ApplySuggestions(
+		PFile pFile,
+		const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
+		const std::vector<DeepDanbooruTagSuggestion>* pAllForFeedback = NULL);
+	void ApplyInterrogationSession(
+		PFile pFile,
+		const std::vector<DeepDanbooruTagSuggestion>& rAll,
+		const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew);
+	static bool IsTagOnFile(PFile pFile, const std::string& sTag);
+	void LogInterrogationFeedback(
+		PFile pFile,
+		const std::vector<DeepDanbooruTagSuggestion>& rAll,
+		const std::vector<DeepDanbooruTagSuggestion>& rSelected);
 };
 
 #endif

@@ -27,6 +27,7 @@
 #include <wx/dcbuffer.h>
 #include <wx/artprov.h>
 #include <wx/bmpbuttn.h>
+#include <wx/busyinfo.h>
 
 #include <algorithm>
 #include <vector>
@@ -44,6 +45,7 @@
 #include "File.h"
 
 #include "DeepDanbooru.h"
+#include "DeepDanbooruTrainDialog.h"
 
 #include "HistoryManager.h"
 #include "Localization.h"
@@ -68,6 +70,7 @@
 #include "FilesPanel.h"
 #include "FileInfoPanel.h"
 #include "CatalogView.h"
+#include "FileDetailsView.h"
 #include "ImageViewer.h"
 
 /* ========================================================================= */
@@ -412,6 +415,9 @@ public:
 	    frame, not the catalog. */
 	void SetSelectedImageViewer(ImageViewer* pViewer);
 
+	/** Route a thumbnail click with modifier keys into the catalog view. */
+	void HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bShift);
+
 	/** Same as a successful File -> Add File for one path (used from menu and
 	    drag-and-drop). Forwards to the catalog view. */
 	void AddFileFromPath(const wxString& path);
@@ -439,6 +445,9 @@ private:
 
 	/* Refresh frame chrome (title, menus, tooltips) for the active language. */
 	void UpdateFrameLabels();
+
+	/* Sync visible file panels after Undo/Redo mutates in-memory state. */
+	void RefreshAfterHistoryChange();
 
 	/* Switch to the single-tag detail view (TagDetailsView) for pTag. No-op for
 	   a NULL tag. Used by both the global search bar's suggestion popup and
@@ -503,6 +512,15 @@ void TagginFrame::SetSelectedImageViewer(ImageViewer* pViewer)
 	if (NULL != pCatalog)
 	{
 		pCatalog->SetSelectedImageViewer(pViewer);
+	}
+}
+
+void TagginFrame::HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bShift)
+{
+	CatalogView* const pCatalog = Catalog();
+	if (NULL != pCatalog)
+	{
+		pCatalog->HandleThumbnailClick(pViewer, bCtrl, bShift);
 	}
 }
 
@@ -585,7 +603,24 @@ void TagginFrame::OnCharHook(wxKeyEvent& rEvent)
 void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 {
 	(void)rEvent;
-	if (!CDeepDanbooruManager::instance().SyncAndTrain())
+
+	const DeepDanbooruTrainPreview preview = BuildDeepDanbooruTrainPreview();
+	DeepDanbooruTrainDialog dialog(this, preview);
+	if (wxID_OK != dialog.ShowModal())
+	{
+		return;
+	}
+
+	if (dialog.IsTrainingBlocked())
+	{
+		return;
+	}
+
+	wxBusyInfo busy(
+		Localization::instance().GetString(STRING_ID::STR_DD_TRAIN_BUSY),
+		this);
+
+	if (!CDeepDanbooruManager::instance().SyncAndTrain(dialog.GetTrainParams()))
 	{
 		wxLogError("DeepDanbooru training could not be started.");
 	}
@@ -706,10 +741,16 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	if (NULL != pCatalog)
 	{
 		pCatalog->SetOnFileSelected(
-			[this](PFile pFile) {
-				if (NULL != pFile)
+			[this, &loc](const std::vector<PFile>& rFiles) {
+				if (rFiles.size() == 1u)
 				{
-					SetStatusText(wxString::FromUTF8(pFile->GetBaseName().c_str()));
+					SetStatusText(wxString::FromUTF8(rFiles[0]->GetBaseName().c_str()));
+				}
+				else if (rFiles.size() > 1u)
+				{
+					SetStatusText(wxString::Format(
+						loc.GetString(STRING_ID::STR_CATALOG_MULTI_SELECT_STATUS_FMT),
+						static_cast<unsigned long>(rFiles.size())));
 				}
 				else
 				{
@@ -840,11 +881,11 @@ void TagginFrame::UpdateFrameLabels()
 			wxMenuItem* const pRedo = pMenuEdit->FindItem(wxID_REDO);
 			if (NULL != pUndo)
 			{
-				pUndo->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_UNDO));
+				pUndo->SetItemLabel(HistoryManager::instance().GetUndoMenuLabel());
 			}
 			if (NULL != pRedo)
 			{
-				pRedo->SetItemLabel(loc.GetString(STRING_ID::STR_MENU_REDO));
+				pRedo->SetItemLabel(HistoryManager::instance().GetRedoMenuLabel());
 			}
 		}
 
@@ -931,11 +972,7 @@ void TagginFrame::OnUndo(wxCommandEvent& rEvent)
 	(void)rEvent;
 	if (HistoryManager::instance().Undo())
 	{
-		CatalogView* const pCatalog = Catalog();
-		if (NULL != pCatalog)
-		{
-			pCatalog->RefreshThumbnails();
-		}
+		RefreshAfterHistoryChange();
 		SetStatusText(Localization::instance().GetString(STRING_ID::STR_STATUS_UNDO));
 	}
 }
@@ -945,13 +982,28 @@ void TagginFrame::OnRedo(wxCommandEvent& rEvent)
 	(void)rEvent;
 	if (HistoryManager::instance().Redo())
 	{
-		// TODO: Ideally the frame doesn't access the catalog view object directly, but rather a message or notification is sent from either here or from history manager
-		CatalogView* const pCatalog = Catalog();
-		if (NULL != pCatalog)
-		{
-			pCatalog->RefreshThumbnails();
-		}
+		RefreshAfterHistoryChange();
 		SetStatusText(Localization::instance().GetString(STRING_ID::STR_STATUS_REDO));
+	}
+}
+
+void TagginFrame::RefreshAfterHistoryChange()
+{
+	CatalogView* const pCatalog = Catalog();
+	if (NULL != pCatalog)
+	{
+		pCatalog->RefreshThumbnails();
+		pCatalog->RefreshSelectedFileInfo();
+	}
+
+	if (NULL != m_pLayout
+		&& ViewManager::instance().CurrentView() == AppView::FileDetails)
+	{
+		FileDetailsView* const pDetails = m_pLayout->GetFileDetailsView();
+		if (NULL != pDetails)
+		{
+			pDetails->Rebuild();
+		}
 	}
 }
 
@@ -1006,12 +1058,16 @@ void TagginFrame::OnToggleSearchBar(wxCommandEvent& rEvent)
 
 void TagginFrame::OnUpdateUndo(wxUpdateUIEvent& rEvent)
 {
-	rEvent.Enable(HistoryManager::instance().CanUndo());
+	HistoryManager& history = HistoryManager::instance();
+	rEvent.Enable(history.CanUndo());
+	rEvent.SetText(history.GetUndoMenuLabel());
 }
 
 void TagginFrame::OnUpdateRedo(wxUpdateUIEvent& rEvent)
 {
-	rEvent.Enable(HistoryManager::instance().CanRedo());
+	HistoryManager& history = HistoryManager::instance();
+	rEvent.Enable(history.CanRedo());
+	rEvent.SetText(history.GetRedoMenuLabel());
 }
 
 /* ========================================================================= */
@@ -1038,7 +1094,10 @@ void TagginApp::OnClick(wxMouseEvent& rEvent)
 	if (pClassName == L"ImageViewer")
 	{
 		ImageViewer* image = wxDynamicCast(pObject, ImageViewer);
-		m_pFrame->SetSelectedImageViewer(image);
+		m_pFrame->HandleThumbnailClick(
+			image,
+			rEvent.ControlDown(),
+			rEvent.ShiftDown());
 	}
 	else
 	{
@@ -1060,7 +1119,10 @@ bool TagginApp::OnInit()
 	   wxImage::LoadFile in ImageViewer::SetImage can decode PNG/JPEG/WebP/etc. */
 	wxInitAllImageHandlers();
 
+	// TODO: these guys should all have init functions, and we should be calling that instead.
+	//       perhaps we can loop through all managers and just call init() on them?
 	TagManager::instance().LoadAllFromDatabase();
+	CDeepDanbooruManager::instance().LoadPendingFromDisk();
 	Localization::instance().Init();
 	Theme::instance().Load();
 

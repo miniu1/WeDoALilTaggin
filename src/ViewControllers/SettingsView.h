@@ -7,10 +7,12 @@
 #include <functional>
 #include <string>
 
+class wxButton;
 class wxCheckBox;
 class wxChoice;
 class wxListBox;
 class wxSimplebook;
+class wxSpinCtrl;
 class wxSpinCtrlDouble;
 class wxStaticText;
 class wxTextCtrl;
@@ -44,7 +46,15 @@ public:
 	void SetDeepDanbooruDatabase(const std::string& s);
 	void SetDeepDanbooruImagesDir(const std::string& s);
 	void SetDeepDanbooruThreshold(float f);
+	void SetDeepDanbooruExpandedThreshold(float f);
 	void SetDeepDanbooruAutoAdd(bool b);
+	void SetAiModelStatusReport(const wxString& sReport);
+	void SetInterrogateBackendIndex(int nIndex);
+	void SetClipThreshold(float f);
+	void SetClipScriptsDir(const std::string& s);
+	void SetClipPromoteAcceptCount(int n);
+	void SetClipAutoPromote(bool b);
+	void SetClipInterrogateDebug(bool b);
 
 	std::string GetDeepDanbooruRoot() const;
 	std::string GetDeepDanbooruProject() const;
@@ -52,7 +62,18 @@ public:
 	std::string GetDeepDanbooruDatabase() const;
 	std::string GetDeepDanbooruImagesDir() const;
 	float       GetDeepDanbooruThreshold() const;
+	float       GetDeepDanbooruExpandedThreshold() const;
 	bool        GetDeepDanbooruAutoAdd() const;
+	int         GetInterrogateBackendIndex() const;
+	float       GetClipThreshold() const;
+	std::string GetClipScriptsDir() const;
+	int         GetClipPromoteAcceptCount() const;
+	bool        GetClipAutoPromote() const;
+	bool        GetClipInterrogateDebug() const;
+
+	void BindTrainClipLoraHandler(const std::function<void()>& fn);
+	void BindRefreshAiModelStatusHandler(const std::function<void()>& fn);
+	void BindResetAiModelHandler(const std::function<void()>& fn);
 
 protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
@@ -74,11 +95,25 @@ private:
 	wxTextCtrl*         m_pDdDatabase;
 	wxTextCtrl*         m_pDdImages;
 	wxSpinCtrlDouble*   m_pDdThreshold;
+	wxSpinCtrlDouble*   m_pDdExpandedThreshold;
 	wxCheckBox*         m_pDdAutoAdd;
+	wxChoice*           m_pInterrogateBackend;
+	wxSpinCtrlDouble*   m_pClipThreshold;
+	wxTextCtrl*         m_pClipScripts;
+	wxSpinCtrl*         m_pClipPromoteCount;
+	wxCheckBox*         m_pClipAutoPromote;
+	wxCheckBox*         m_pClipInterrogateDebug;
+	wxButton*           m_pClipTrainLora;
+	wxTextCtrl*         m_pAiModelStatus;
+	wxButton*           m_pRefreshAiModelStatus;
+	wxButton*           m_pResetAiModel;
 
 	IndexCb m_fnOnCategoryChanged;
 	IndexCb m_fnOnLanguageChanged;
 	std::function<void()> m_fnOnAiModelChanged;
+	std::function<void()> m_fnTrainClipLora;
+	std::function<void()> m_fnRefreshAiModelStatus;
+	std::function<void()> m_fnResetAiModel;
 };
 
 #endif

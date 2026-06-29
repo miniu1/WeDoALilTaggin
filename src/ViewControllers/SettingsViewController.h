@@ -21,6 +21,13 @@ private:
 	void OnAiModelChanged();
 	void LoadAiModelSettingsIntoView();
 	void SaveAiModelSettingsFromView();
+	void RefreshInterrogationModelSummary();
+	void RefreshAiModelStatus();
+	void OnRefreshAiModelStatus();
+	void OnResetAiModel();
+	void OnTrainClipLora();
+
+	bool m_bLoadingAiModelSettings = false;
 };
 
 #endif

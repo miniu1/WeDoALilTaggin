@@ -45,8 +45,8 @@ void CatalogViewController::Init()
 		   controller is the single mediator that decides what to do with it
 		   (here: refresh the sibling info panel). */
 		m_pFilesPanel->SetOnSelectionChanged(
-			[this](ImageViewer* pSelected) {
-				OnFileSelectionChanged(pSelected);
+			[this](const std::vector<PFile>& rSelected) {
+				OnFileSelectionChanged(rSelected);
 			}
 		);
 
@@ -71,7 +71,7 @@ void CatalogViewController::Init()
 	{
 		/* Sync the info panel to whatever is selected after the initial
 		   population (RefreshFromModel clears selection). */
-		OnFileSelectionChanged(m_pFilesPanel->GetSelectedImageViewer());
+		OnFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
 	}
 }
 
@@ -80,6 +80,14 @@ void CatalogViewController::RefreshFromModel()
 	if (NULL != m_pFilesPanel)
 	{
 		m_pFilesPanel->RefreshFromFiles(Models()->Catalog().Files());
+	}
+}
+
+void CatalogViewController::RefreshSelectedFileInfo()
+{
+	if (NULL != m_pFilesPanel)
+	{
+		OnFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
 	}
 }
 
@@ -93,20 +101,17 @@ PFile CatalogViewController::AddFile(const wxString& sPath)
 	return pFile;
 }
 
-void CatalogViewController::OnFileSelectionChanged(ImageViewer* pSelected)
+void CatalogViewController::OnFileSelectionChanged(const std::vector<PFile>& rFiles)
 {
-	PFile pFile = (NULL != pSelected) ? pSelected->GetFile() : NULL;
-
 	if (NULL != m_pFileInfoPanel)
 	{
-		m_pFileInfoPanel->DisplayTagsInfoBasedOnFile(pFile);
+		m_pFileInfoPanel->DisplayTagsInfoBasedOnFiles(rFiles);
 	}
 
-	/* Surface the selection to the embedder (e.g. frame status bar). */
 	CatalogView* const pCatalog = GetView();
 	if (NULL != pCatalog)
 	{
-		pCatalog->NotifyFileSelected(pFile);
+		pCatalog->NotifyFileSelected(rFiles);
 	}
 }
 
@@ -152,17 +157,27 @@ bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 		return false;
 	}
 
-	PFile pFile = m_pFilesPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile> selected = m_pFilesPanel->GetSelectedFiles();
+	if (selected.empty())
 	{
 		wxLogWarning("%s", Tr(STRING_ID::STR_CATALOG_NO_FILE_SELECTED));
 		return false;
 	}
 
-	const wxString pathMsg = wxString::FromUTF8(pFile->GetFilePath());
-	const wxString msg = wxString::Format(
-		Tr(STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT),
-		pathMsg);
+	wxString msg;
+	if (selected.size() == 1u)
+	{
+		const wxString pathMsg = wxString::FromUTF8(selected[0]->GetFilePath());
+		msg = wxString::Format(
+			Tr(STRING_ID::STR_CATALOG_REMOVE_FILE_CONFIRM_FMT),
+			pathMsg);
+	}
+	else
+	{
+		msg = wxString::Format(
+			Tr(STRING_ID::STR_CATALOG_REMOVE_FILES_CONFIRM_FMT),
+			static_cast<unsigned long>(selected.size()));
+	}
 	wxMessageDialog dlg(
 		dialogParent,
 		msg,
@@ -175,7 +190,15 @@ bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 		return false;
 	}
 
-	return Models()->Catalog().Remove(pFile);
+	bool bAllRemoved = true;
+	for (size_t i = 0; i < selected.size(); ++i)
+	{
+		if (!Models()->Catalog().Remove(selected[i]))
+		{
+			bAllRemoved = false;
+		}
+	}
+	return bAllRemoved;
 }
 
 bool CatalogViewController::HandleCharHook(wxKeyEvent& rEvent)

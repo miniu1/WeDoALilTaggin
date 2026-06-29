@@ -3,6 +3,8 @@
 
 #include <wx/wx.h>
 
+#include <vector>
+
 #include "BaseView.h"
 #include "File.h"
 
@@ -40,8 +42,13 @@ public:
 	void OnTagListKeyDown(wxKeyEvent& rEvent);
 
 	void SetSelectedFile(PFile pFile);
-	PFile GetSelectedFile() const { return m_pSelectedFile; }
+	void SetSelectedFiles(const std::vector<PFile>& rFiles);
+	PFile GetSelectedFile() const;
+	const std::vector<PFile>& GetSelectedFiles() const { return m_selectedFiles; }
 	void PopulateTags(PFile pFile);
+	void PopulateTags(const std::vector<PFile>& rFiles);
+
+	wxString GetTagsListString(int nSelection) const;
 
 	void UpdateLabels() override;
 
@@ -60,7 +67,7 @@ protected:
 private:
 	void RefreshTagInputAutocomplete();
 
-	PFile m_pSelectedFile;
+	std::vector<PFile> m_selectedFiles;
 	wxSizer* m_pSizer;
 	wxListBox* m_pTagsList;
 	wxTextCtrl* m_pTagInput;

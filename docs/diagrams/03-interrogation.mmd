@@ -1,0 +1,19 @@
+flowchart TD
+  Btn[Interrogate button] --> Async[Background thread]
+  Async --> Router{Settings: backend}
+
+  Router -->|Hybrid default| Both[Both paths]
+  Router -->|Danbooru only| DDOnly[ResNet only]
+  Router -->|CLIP only| ClipOnly[CLIP only]
+
+  Both --> DD["deepdanbooru evaluate\n(base tags only in hybrid)"]
+  Both --> CLIP["interrogate.py\n(expanded + custom tags)"]
+  DDOnly --> DD
+  ClipOnly --> CLIP
+
+  DD --> Merge[Merge + rank by score]
+  CLIP --> Merge
+  Merge --> Dialog[Suggestion dialog\nscore · source · tag]
+  Dialog -->|accept/reject| Feedback["feedback.sqlite"]
+  Dialog -->|accept| TagsDb[Tags.db]
+  Feedback -->|optional| LoRA["Train CLIP LoRA\n(Settings button)"]

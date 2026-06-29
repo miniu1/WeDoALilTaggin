@@ -5,6 +5,7 @@
 #include "Theme.h"
 #include "UiIds.h"
 
+#include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/listbox.h>
@@ -45,7 +46,18 @@ SettingsView::SettingsView(wxWindow* pParent)
 	  m_pDdDatabase(NULL),
 	  m_pDdImages(NULL),
 	  m_pDdThreshold(NULL),
-	  m_pDdAutoAdd(NULL)
+	  m_pDdExpandedThreshold(NULL),
+	  m_pDdAutoAdd(NULL),
+	  m_pInterrogateBackend(NULL),
+	  m_pClipThreshold(NULL),
+	  m_pClipScripts(NULL),
+	  m_pClipPromoteCount(NULL),
+	  m_pClipAutoPromote(NULL),
+	  m_pClipInterrogateDebug(NULL),
+	  m_pClipTrainLora(NULL),
+	  m_pAiModelStatus(NULL),
+	  m_pRefreshAiModelStatus(NULL),
+	  m_pResetAiModel(NULL)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -135,6 +147,48 @@ void SettingsView::BuildAiModelPage()
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_PROJECT_LABEL),
 		&m_pDdProject,
 		GUI_ID_SETTINGS_DD_PROJECT), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	wxBoxSizer* const pStatusHeader = new wxBoxSizer(wxHORIZONTAL);
+	pStatusHeader->Add(new wxStaticText(
+		pPage,
+		wxID_ANY,
+		loc.GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_LABEL)),
+		1,
+		wxALIGN_CENTER_VERTICAL);
+	m_pRefreshAiModelStatus = new wxButton(
+		pPage,
+		GUI_ID_SETTINGS_REFRESH_AI_MODEL_STATUS,
+		loc.GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_REFRESH_BTN));
+	m_pResetAiModel = new wxButton(
+		pPage,
+		GUI_ID_SETTINGS_AI_MODEL_RESET,
+		loc.GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_BTN));
+	pStatusHeader->Add(m_pRefreshAiModelStatus, 0, wxLEFT, 8);
+	pStatusHeader->Add(m_pResetAiModel, 0, wxLEFT, 6);
+	pPageSizer->Add(pStatusHeader, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+
+	m_pAiModelStatus = new wxTextCtrl(
+		pPage,
+		wxID_ANY,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxSize(-1, 220),
+		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
+	m_pAiModelStatus->SetFont(wxFont(9, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL));
+	pPageSizer->Add(m_pAiModelStatus, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	m_pRefreshAiModelStatus->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
+		if (m_fnRefreshAiModelStatus)
+		{
+			m_fnRefreshAiModelStatus();
+		}
+	});
+	m_pResetAiModel->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
+		if (m_fnResetAiModel)
+		{
+			m_fnResetAiModel();
+		}
+	});
+
 	pPageSizer->Add(AddLabeledField(
 		pPage,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_PYTHON_LABEL),
@@ -171,11 +225,114 @@ void SettingsView::BuildAiModelPage()
 	pThresholdRow->Add(m_pDdThreshold, 0, wxALIGN_CENTER_VERTICAL);
 	pPageSizer->Add(pThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
 
+	wxBoxSizer* const pExpandedThresholdRow = new wxBoxSizer(wxHORIZONTAL);
+	pExpandedThresholdRow->Add(new wxStaticText(
+		pPage,
+		wxID_ANY,
+		loc.GetString(STRING_ID::STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL)),
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	m_pDdExpandedThreshold = new wxSpinCtrlDouble(
+		pPage,
+		GUI_ID_SETTINGS_DD_EXPANDED_THRESHOLD,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxSize(100, -1),
+		wxSP_ARROW_KEYS,
+		0.0,
+		1.0,
+		0.65,
+		0.01);
+	pExpandedThresholdRow->Add(m_pDdExpandedThreshold, 0, wxALIGN_CENTER_VERTICAL);
+	pPageSizer->Add(pExpandedThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
 	m_pDdAutoAdd = new wxCheckBox(
 		pPage,
 		GUI_ID_SETTINGS_DD_AUTO_ADD,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_AUTO_ADD_LABEL));
 	pPageSizer->Add(m_pDdAutoAdd, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	wxBoxSizer* const pBackendRow = new wxBoxSizer(wxHORIZONTAL);
+	pBackendRow->Add(new wxStaticText(
+		pPage,
+		wxID_ANY,
+		loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_LABEL)),
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	m_pInterrogateBackend = new wxChoice(pPage, GUI_ID_SETTINGS_INTERROGATE_BACKEND);
+	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_BOTH));
+	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_DD));
+	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_CLIP));
+	m_pInterrogateBackend->SetSelection(0);
+	pBackendRow->Add(m_pInterrogateBackend, 1, wxEXPAND);
+	pPageSizer->Add(pBackendRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	wxBoxSizer* const pClipThresholdRow = new wxBoxSizer(wxHORIZONTAL);
+	pClipThresholdRow->Add(new wxStaticText(
+		pPage,
+		wxID_ANY,
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_THRESHOLD_LABEL)),
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	m_pClipThreshold = new wxSpinCtrlDouble(
+		pPage,
+		GUI_ID_SETTINGS_CLIP_THRESHOLD,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxSize(100, -1),
+		wxSP_ARROW_KEYS,
+		0.0,
+		1.0,
+		0.22,
+		0.01);
+	pClipThresholdRow->Add(m_pClipThreshold, 0, wxALIGN_CENTER_VERTICAL);
+	pPageSizer->Add(pClipThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	m_pClipInterrogateDebug = new wxCheckBox(
+		pPage,
+		GUI_ID_SETTINGS_CLIP_INTERROGATE_DEBUG,
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL));
+	pPageSizer->Add(m_pClipInterrogateDebug, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	pPageSizer->Add(AddLabeledField(
+		pPage,
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_SCRIPTS_LABEL),
+		&m_pClipScripts,
+		GUI_ID_SETTINGS_CLIP_SCRIPTS), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	wxBoxSizer* const pPromoteRow = new wxBoxSizer(wxHORIZONTAL);
+	pPromoteRow->Add(new wxStaticText(
+		pPage,
+		wxID_ANY,
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_PROMOTE_COUNT_LABEL)),
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	m_pClipPromoteCount = new wxSpinCtrl(
+		pPage,
+		GUI_ID_SETTINGS_CLIP_PROMOTE_COUNT,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxSize(100, -1),
+		wxSP_ARROW_KEYS,
+		1,
+		1000,
+		25);
+	pPromoteRow->Add(m_pClipPromoteCount, 0, wxALIGN_CENTER_VERTICAL);
+	pPageSizer->Add(pPromoteRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	m_pClipAutoPromote = new wxCheckBox(
+		pPage,
+		GUI_ID_SETTINGS_CLIP_AUTO_PROMOTE,
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL));
+	pPageSizer->Add(m_pClipAutoPromote, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+
+	m_pClipTrainLora = new wxButton(
+		pPage,
+		GUI_ID_SETTINGS_CLIP_TRAIN_LORA,
+		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_BTN));
+	pPageSizer->Add(m_pClipTrainLora, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	m_pClipTrainLora->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
+		if (m_fnTrainClipLora)
+		{
+			m_fnTrainClipLora();
+		}
+	});
 
 	pPageSizer->Add(new wxStaticText(
 		pPage,
@@ -190,7 +347,14 @@ void SettingsView::BuildAiModelPage()
 		GUI_ID_SETTINGS_DD_DATABASE,
 		GUI_ID_SETTINGS_DD_IMAGES,
 		GUI_ID_SETTINGS_DD_THRESHOLD,
-		GUI_ID_SETTINGS_DD_AUTO_ADD
+		GUI_ID_SETTINGS_DD_EXPANDED_THRESHOLD,
+		GUI_ID_SETTINGS_DD_AUTO_ADD,
+		GUI_ID_SETTINGS_INTERROGATE_BACKEND,
+		GUI_ID_SETTINGS_CLIP_THRESHOLD,
+		GUI_ID_SETTINGS_CLIP_SCRIPTS,
+		GUI_ID_SETTINGS_CLIP_PROMOTE_COUNT,
+		GUI_ID_SETTINGS_CLIP_AUTO_PROMOTE,
+		GUI_ID_SETTINGS_CLIP_INTERROGATE_DEBUG
 	};
 	for (size_t i = 0; i < sizeof(aiIds) / sizeof(aiIds[0]); ++i)
 	{
@@ -200,6 +364,8 @@ void SettingsView::BuildAiModelPage()
 			pWnd->Bind(wxEVT_TEXT, &SettingsView::OnAiModelFieldChanged, this);
 			pWnd->Bind(wxEVT_CHECKBOX, &SettingsView::OnAiModelFieldChanged, this);
 			pWnd->Bind(wxEVT_SPINCTRLDOUBLE, &SettingsView::OnAiModelFieldChanged, this);
+			pWnd->Bind(wxEVT_SPINCTRL, &SettingsView::OnAiModelFieldChanged, this);
+			pWnd->Bind(wxEVT_CHOICE, &SettingsView::OnAiModelFieldChanged, this);
 		}
 	}
 
@@ -241,9 +407,64 @@ void SettingsView::SetDeepDanbooruThreshold(float f)
 {
 	if (NULL != m_pDdThreshold) { m_pDdThreshold->SetValue(f); }
 }
+void SettingsView::SetDeepDanbooruExpandedThreshold(float f)
+{
+	if (NULL != m_pDdExpandedThreshold) { m_pDdExpandedThreshold->SetValue(f); }
+}
 void SettingsView::SetDeepDanbooruAutoAdd(bool b)
 {
 	if (NULL != m_pDdAutoAdd) { m_pDdAutoAdd->SetValue(b); }
+}
+void SettingsView::SetInterrogateBackendIndex(int nIndex)
+{
+	if (NULL != m_pInterrogateBackend && nIndex >= 0
+		&& nIndex < static_cast<int>(m_pInterrogateBackend->GetCount()))
+	{
+		m_pInterrogateBackend->SetSelection(nIndex);
+	}
+}
+void SettingsView::SetClipThreshold(float f)
+{
+	if (NULL != m_pClipThreshold) { m_pClipThreshold->SetValue(f); }
+}
+void SettingsView::SetClipScriptsDir(const std::string& s)
+{
+	if (NULL != m_pClipScripts) { m_pClipScripts->SetValue(wxString(s.c_str(), wxConvUTF8)); }
+}
+void SettingsView::SetClipPromoteAcceptCount(int n)
+{
+	if (NULL != m_pClipPromoteCount) { m_pClipPromoteCount->SetValue(n); }
+}
+void SettingsView::SetClipAutoPromote(bool b)
+{
+	if (NULL != m_pClipAutoPromote) { m_pClipAutoPromote->SetValue(b); }
+}
+void SettingsView::SetClipInterrogateDebug(bool b)
+{
+	if (NULL != m_pClipInterrogateDebug) { m_pClipInterrogateDebug->SetValue(b); }
+}
+
+void SettingsView::BindTrainClipLoraHandler(const std::function<void()>& fn)
+{
+	m_fnTrainClipLora = fn;
+}
+
+void SettingsView::SetAiModelStatusReport(const wxString& sReport)
+{
+	if (NULL != m_pAiModelStatus)
+	{
+		m_pAiModelStatus->SetValue(sReport);
+	}
+}
+
+void SettingsView::BindRefreshAiModelStatusHandler(const std::function<void()>& fn)
+{
+	m_fnRefreshAiModelStatus = fn;
+}
+
+void SettingsView::BindResetAiModelHandler(const std::function<void()>& fn)
+{
+	m_fnResetAiModel = fn;
 }
 
 std::string SettingsView::GetDeepDanbooruRoot() const
@@ -270,9 +491,37 @@ float SettingsView::GetDeepDanbooruThreshold() const
 {
 	return (NULL != m_pDdThreshold) ? static_cast<float>(m_pDdThreshold->GetValue()) : 0.5f;
 }
+float SettingsView::GetDeepDanbooruExpandedThreshold() const
+{
+	return (NULL != m_pDdExpandedThreshold) ? static_cast<float>(m_pDdExpandedThreshold->GetValue()) : 0.65f;
+}
 bool SettingsView::GetDeepDanbooruAutoAdd() const
 {
 	return (NULL != m_pDdAutoAdd) && m_pDdAutoAdd->GetValue();
+}
+int SettingsView::GetInterrogateBackendIndex() const
+{
+	return (NULL != m_pInterrogateBackend) ? m_pInterrogateBackend->GetSelection() : 0;
+}
+float SettingsView::GetClipThreshold() const
+{
+	return (NULL != m_pClipThreshold) ? static_cast<float>(m_pClipThreshold->GetValue()) : 0.22f;
+}
+std::string SettingsView::GetClipScriptsDir() const
+{
+	return (NULL != m_pClipScripts) ? m_pClipScripts->GetValue().ToStdString() : std::string();
+}
+int SettingsView::GetClipPromoteAcceptCount() const
+{
+	return (NULL != m_pClipPromoteCount) ? m_pClipPromoteCount->GetValue() : 25;
+}
+bool SettingsView::GetClipAutoPromote() const
+{
+	return (NULL != m_pClipAutoPromote) && m_pClipAutoPromote->GetValue();
+}
+bool SettingsView::GetClipInterrogateDebug() const
+{
+	return (NULL != m_pClipInterrogateDebug) && m_pClipInterrogateDebug->GetValue();
 }
 
 void SettingsView::OnCategorySelected(wxCommandEvent& rEvent)

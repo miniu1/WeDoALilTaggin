@@ -42,7 +42,7 @@ public:
 	void SetFile(PFile newFile);
 	PFile GetFile();
 
-	/** When true, a highlight border is drawn (only one panel viewer should be selected at a time). */
+	/** When true, a highlight border is drawn around this thumbnail. */
 	void SetSelected(bool bSelected);
 	bool IsSelected() const { return m_bSelected; }
 

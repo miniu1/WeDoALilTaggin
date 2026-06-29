@@ -105,6 +105,15 @@ void CatalogView::RefreshThumbnails()
 	}
 }
 
+void CatalogView::RefreshSelectedFileInfo()
+{
+	CatalogViewController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->RefreshSelectedFileInfo();
+	}
+}
+
 bool CatalogView::SelectFile(PFile pFile)
 {
 	if (NULL == m_pFilesPanel)
@@ -122,6 +131,14 @@ void CatalogView::SetSelectedImageViewer(ImageViewer* pViewer)
 	}
 }
 
+void CatalogView::HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bShift)
+{
+	if (NULL != m_pFilesPanel)
+	{
+		m_pFilesPanel->HandleThumbnailClick(pViewer, bCtrl, bShift);
+	}
+}
+
 void CatalogView::SetTagInfoBasedOnFile(File* pFile)
 {
 	if (NULL != m_pFileInfoPanel)
@@ -131,11 +148,11 @@ void CatalogView::SetTagInfoBasedOnFile(File* pFile)
 	}
 }
 
-void CatalogView::NotifyFileSelected(PFile pFile)
+void CatalogView::NotifyFileSelected(const std::vector<PFile>& rFiles)
 {
 	if (m_fnOnFileSelected)
 	{
-		m_fnOnFileSelected(pFile);
+		m_fnOnFileSelected(rFiles);
 	}
 }
 

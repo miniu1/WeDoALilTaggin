@@ -1,0 +1,5 @@
+flowchart LR
+  Feedback["feedback.sqlite\naccepted image-tag pairs"] --> Export["Export CSV"]
+  Export --> TrainLora["train_lora.py\n(peft LoRA on CLIP)"]
+  TrainLora --> LoraFile["clip_lora.pt in project folder"]
+  LoraFile --> Interrogate["Next CLIP interrogation\nloads adapter"]

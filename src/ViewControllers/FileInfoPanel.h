@@ -3,6 +3,8 @@
 
 #include <wx/wx.h>
 
+#include <vector>
+
 #include "BaseView.h"
 #include "File.h"
 #include "Tag.h"
@@ -41,9 +43,12 @@ public:
 	void AddEntity(PEntity entity);
 
 	void DisplayTagsInfoBasedOnFile(PFile pFile);
+	void DisplayTagsInfoBasedOnFiles(const std::vector<PFile>& rFiles);
 
 	void SetSelectedFile(PFile pFile);
-	PFile GetSelectedFile() const { return m_pSelectedFile; }
+	void SetSelectedFiles(const std::vector<PFile>& rFiles);
+	PFile GetSelectedFile() const;
+	const std::vector<PFile>& GetSelectedFiles() const { return m_selectedFiles; }
 
 	/* Builds the child panels, threads pModels into each via their own
 	   FinishInit, then defers to BaseView::FinishInit to create and initialise
@@ -66,7 +71,7 @@ private:
 	FileAttributesPanel* m_pAttrsPanel;
 	FileEntitiesPanel* m_pEntitiesPanel;
 
-	PFile m_pSelectedFile;
+	std::vector<PFile> m_selectedFiles;
 
 	DECLARE_EVENT_TABLE();
 };

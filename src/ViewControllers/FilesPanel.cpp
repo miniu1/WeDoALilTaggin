@@ -23,7 +23,7 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_nThumbStridePx(FILES_PANEL_THUMB_STRIDE_FROM_LENGTH(FILES_PANEL_THUMB_LENGTH_MEDIUM_PX)),
 	m_pPrevPageBtn(NULL), m_pPageCounter(NULL), m_pNextPageBtn(NULL),
 	m_pThumbArea(NULL),
-	m_pSelectedImageViewer(NULL), m_nCurrentPage(0)
+	m_pAnchorViewer(NULL), m_nCurrentPage(0)
 {
 	m_pText = new wxStaticText(
 		this,
@@ -279,14 +279,33 @@ void FilesPanel::ApplyThumbnailPageChange()
 	Layout();
 	LayoutThumbnailGrid();
 	Refresh();
-	if (m_pSelectedImageViewer != NULL && !IsImageViewerSelectable(m_pSelectedImageViewer))
+	if (m_selectedViewers.empty())
+	{
+		return;
+	}
+	std::vector<ImageViewer*> stillSelectable;
+	stillSelectable.reserve(m_selectedViewers.size());
+	for (size_t i = 0; i < m_selectedViewers.size(); ++i)
+	{
+		ImageViewer* const pViewer = m_selectedViewers[i];
+		if (NULL != pViewer && IsImageViewerSelectable(pViewer))
+		{
+			stillSelectable.push_back(pViewer);
+		}
+	}
+	if (stillSelectable.size() != m_selectedViewers.size())
+	{
+		SetSelection(stillSelectable);
+	}
+	else if (stillSelectable.empty())
 	{
 		const unsigned nCap = GetThumbnailGridPageCapacity();
-		const unsigned nNumImages = (unsigned)m_Images.size();
+		const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+		const unsigned nNumImages = static_cast<unsigned>(rVisible.size());
 		const unsigned pageStart = m_nCurrentPage * nCap;
 		if (pageStart < nNumImages)
 		{
-			SetSelectedImageViewer(m_Images[pageStart]);
+			SetSelectedImageViewer(rVisible[pageStart]);
 		}
 		else
 		{
@@ -376,11 +395,132 @@ bool FilesPanel::DoesFileExist(const File* pFile)
 	return false;
 }
 
+void FilesPanel::ClearSelection()
+{
+	for (size_t i = 0; i < m_selectedViewers.size(); ++i)
+	{
+		if (NULL != m_selectedViewers[i])
+		{
+			m_selectedViewers[i]->SetSelected(false);
+		}
+	}
+	m_selectedViewers.clear();
+}
+
+void FilesPanel::SyncSelectionVisuals()
+{
+	for (size_t i = 0; i < m_Images.size(); ++i)
+	{
+		ImageViewer* const pViewer = m_Images[i];
+		if (NULL == pViewer)
+		{
+			continue;
+		}
+		const bool bSelected =
+			std::find(m_selectedViewers.begin(), m_selectedViewers.end(), pViewer)
+			!= m_selectedViewers.end();
+		pViewer->SetSelected(bSelected);
+	}
+}
+
+void FilesPanel::SetSelection(const std::vector<ImageViewer*>& rViewers)
+{
+	ClearSelection();
+	for (size_t i = 0; i < rViewers.size(); ++i)
+	{
+		ImageViewer* const pViewer = rViewers[i];
+		if (NULL == pViewer || !IsImageViewerSelectable(pViewer))
+		{
+			continue;
+		}
+		if (std::find(m_selectedViewers.begin(), m_selectedViewers.end(), pViewer)
+			== m_selectedViewers.end())
+		{
+			m_selectedViewers.push_back(pViewer);
+		}
+	}
+	SyncSelectionVisuals();
+	if (!m_selectedViewers.empty())
+	{
+		m_selectedViewers.back()->SetFocus();
+	}
+	NotifySelectionChanged();
+}
+
+void FilesPanel::ToggleViewerInSelection(ImageViewer* pViewer)
+{
+	if (NULL == pViewer || !IsImageViewerSelectable(pViewer))
+	{
+		return;
+	}
+	const std::vector<ImageViewer*>::iterator it =
+		std::find(m_selectedViewers.begin(), m_selectedViewers.end(), pViewer);
+	if (it != m_selectedViewers.end())
+	{
+		(*it)->SetSelected(false);
+		m_selectedViewers.erase(it);
+	}
+	else
+	{
+		pViewer->SetSelected(true);
+		m_selectedViewers.push_back(pViewer);
+		pViewer->SetFocus();
+	}
+	NotifySelectionChanged();
+}
+
+void FilesPanel::HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bShift)
+{
+	if (NULL == pViewer || !IsImageViewerSelectable(pViewer))
+	{
+		return;
+	}
+
+	const std::vector<ImageViewer*> rVisible = GetVisibleImageViewers();
+	if (bShift && NULL != m_pAnchorViewer)
+	{
+		const std::vector<ImageViewer*>::const_iterator itAnchor =
+			std::find(rVisible.begin(), rVisible.end(), m_pAnchorViewer);
+		const std::vector<ImageViewer*>::const_iterator itClick =
+			std::find(rVisible.begin(), rVisible.end(), pViewer);
+		if (itAnchor != rVisible.end() && itClick != rVisible.end())
+		{
+			const int nLo = static_cast<int>(
+				std::min(itAnchor - rVisible.begin(), itClick - rVisible.begin()));
+			const int nHi = static_cast<int>(
+				std::max(itAnchor - rVisible.begin(), itClick - rVisible.begin()));
+			std::vector<ImageViewer*> range;
+			range.reserve(static_cast<size_t>(nHi - nLo + 1));
+			for (int i = nLo; i <= nHi; ++i)
+			{
+				ImageViewer* const pCandidate = rVisible[static_cast<size_t>(i)];
+				if (NULL != pCandidate && IsImageViewerSelectable(pCandidate))
+				{
+					range.push_back(pCandidate);
+				}
+			}
+			SetSelection(range);
+			m_pAnchorViewer = pViewer;
+			return;
+		}
+	}
+
+	if (bCtrl)
+	{
+		ToggleViewerInSelection(pViewer);
+		m_pAnchorViewer = pViewer;
+		return;
+	}
+
+	m_pAnchorViewer = pViewer;
+	SetSelectedImageViewer(pViewer);
+}
+
 void FilesPanel::NotifySelectionChanged()
 {
 	if (m_onSelectionChanged)
 	{
-		m_onSelectionChanged(m_pSelectedImageViewer);
+		m_onSelectionChanged(GetSelectedFiles());
 	}
 }
 
@@ -444,25 +584,24 @@ bool FilesPanel::IsImageViewerSelectable(ImageViewer* pViewer) const
 
 void FilesPanel::SetSelectedImageViewer(ImageViewer* pViewer)
 {
-	if (m_pSelectedImageViewer == pViewer)
+	if (NULL == pViewer)
+	{
+		if (!m_selectedViewers.empty())
+		{
+			ClearSelection();
+			NotifySelectionChanged();
+		}
+		return;
+	}
+	if (!IsImageViewerSelectable(pViewer))
 	{
 		return;
 	}
-	if (pViewer != NULL && !IsImageViewerSelectable(pViewer))
+	if (m_selectedViewers.size() == 1u && m_selectedViewers[0] == pViewer)
 	{
 		return;
 	}
-	if (m_pSelectedImageViewer != NULL)
-	{
-		m_pSelectedImageViewer->SetSelected(false);
-	}
-	m_pSelectedImageViewer = pViewer;
-	if (m_pSelectedImageViewer != NULL)
-	{
-		m_pSelectedImageViewer->SetSelected(true);
-		m_pSelectedImageViewer->SetFocus();
-	}
-	NotifySelectionChanged();
+	SetSelection(std::vector<ImageViewer*>(1, pViewer));
 }
 
 bool FilesPanel::SelectFile(PFile pFile)
@@ -477,7 +616,7 @@ bool FilesPanel::SelectFile(PFile pFile)
 		if (NULL != rVisible[i] && rVisible[i]->GetFile() == pFile)
 		{
 			SetSelectedImageViewer(rVisible[i]);
-			return GetSelectedImageViewer() == rVisible[i];
+			return !m_selectedViewers.empty() && m_selectedViewers[0] == rVisible[i];
 		}
 	}
 	return false;
@@ -485,9 +624,10 @@ bool FilesPanel::SelectFile(PFile pFile)
 
 void FilesPanel::OnDeselectClick(wxMouseEvent& rEvent)
 {
-	if (m_pSelectedImageViewer != NULL)
+	if (!m_selectedViewers.empty())
 	{
-		SetSelectedImageViewer(NULL);
+		ClearSelection();
+		NotifySelectionChanged();
 	}
 	/* Park focus on the thumb area so a subsequent arrow-key press still
 	   reaches our nav handler (otherwise focus would stay on the now-
@@ -518,7 +658,7 @@ bool FilesPanel::HandleThumbnailNavKey(wxKeyEvent& rEvent)
 
 	/* No selection yet - first arrow press picks the first visible image
 	   (jumping to page 0 if needed). Useful right after a deselect click. */
-	if (m_pSelectedImageViewer == NULL)
+	if (m_selectedViewers.empty())
 	{
 		if (m_nCurrentPage != 0u)
 		{
@@ -531,7 +671,8 @@ bool FilesPanel::HandleThumbnailNavKey(wxKeyEvent& rEvent)
 		return true;
 	}
 
-	const auto it = std::find(rVisible.begin(), rVisible.end(), m_pSelectedImageViewer);
+	ImageViewer* const pPrimary = GetSelectedImageViewer();
+	const auto it = std::find(rVisible.begin(), rVisible.end(), pPrimary);
 	if (it == rVisible.end())
 	{
 		/* Selected image is no longer in the visible set (e.g. filter
@@ -609,9 +750,15 @@ void FilesPanel::RemoveImageViewer(ImageViewer* pView)
 	{
 		return;
 	}
-	if (m_pSelectedImageViewer == pView)
+	if (m_selectedViewers.end() != std::find(m_selectedViewers.begin(), m_selectedViewers.end(), pView))
 	{
-		m_pSelectedImageViewer = NULL;
+		m_selectedViewers.erase(
+			std::remove(m_selectedViewers.begin(), m_selectedViewers.end(), pView),
+			m_selectedViewers.end());
+	}
+	if (m_pAnchorViewer == pView)
+	{
+		m_pAnchorViewer = NULL;
 	}
 	m_Images.erase(it);
 	pView->Destroy();
@@ -650,7 +797,8 @@ void FilesPanel::RefreshFromFiles(const std::vector<PFile>& rFiles)
 	   may have been deleted by the catalog mutation that triggered this
 	   refresh (e.g. an Undo of a FileAdded). Reading from a dangling
 	   pointer below would be undefined behaviour. */
-	m_pSelectedImageViewer = NULL;
+	m_selectedViewers.clear();
+	m_pAnchorViewer = NULL;
 
 	for (size_t i = 0; i < m_Images.size(); ++i)
 	{
@@ -720,13 +868,42 @@ bool FilesPanel::AddFile(PFile pFile)
 	return bAdded;
 }
 
-PFile FilesPanel::GetSelectedFile() const
+ImageViewer* FilesPanel::GetSelectedImageViewer() const
 {
-	if (NULL == m_pSelectedImageViewer)
+	if (m_selectedViewers.empty())
 	{
 		return NULL;
 	}
-	return m_pSelectedImageViewer->GetFile();
+	return m_selectedViewers.back();
+}
+
+std::vector<PFile> FilesPanel::GetSelectedFiles() const
+{
+	std::vector<PFile> files;
+	files.reserve(m_selectedViewers.size());
+	for (size_t i = 0; i < m_selectedViewers.size(); ++i)
+	{
+		if (NULL == m_selectedViewers[i])
+		{
+			continue;
+		}
+		const PFile pFile = m_selectedViewers[i]->GetFile();
+		if (NULL != pFile)
+		{
+			files.push_back(pFile);
+		}
+	}
+	return files;
+}
+
+PFile FilesPanel::GetSelectedFile() const
+{
+	const std::vector<PFile> files = GetSelectedFiles();
+	if (files.empty())
+	{
+		return NULL;
+	}
+	return files.front();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -874,7 +1051,7 @@ void FilesPanel::ApplyThumbnailStride(int nStridePx)
 
 	/* Changing tile size changes how many fit per page, so keep the current
 	   selection visible by snapping back to its page (or page 0). */
-	ImageViewer* const pSelected = m_pSelectedImageViewer;
+	ImageViewer* const pSelected = GetSelectedImageViewer();
 	m_nCurrentPage = 0u;
 	if (NULL != m_pThumbArea)
 	{

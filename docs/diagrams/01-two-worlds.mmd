@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph taggin [Taggin app]
+    TagsDb["Tags.db\n(catalog: files, tags)"]
+    Pending["settings.ini\npending files/tags queue"]
+    Feedback["feedback.sqlite\nCLIP accept/reject log"]
+  end
+
+  subgraph dd [DeepDanbooru project]
+    TrainDb["training.sqlite\nposts table"]
+    Images["training/images/\nMD5 folders"]
+    TagsTxt["tags.txt"]
+    Model["model-resnet_custom_v3.h5"]
+    Backup["tags.txt.model_backup"]
+  end
+
+  TagsDb -->|"sync on Train"| TrainDb
+  TagsDb -->|"sync on Train"| Images
+  Pending -->|"drives what syncs"| TrainDb

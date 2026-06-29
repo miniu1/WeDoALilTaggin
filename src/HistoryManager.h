@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include <wx/string.h>
+
 /* ========================================================================= */
 /* ============================= HistoryManager ============================ */
 /* ========================================================================= */
@@ -39,7 +41,47 @@ enum class ChangeKind
 	AttributeAddedToFile,
 	AttributeRemovedFromFile,
 	EntityAddedToFile,
-	EntityRemovedFromFile
+	EntityRemovedFromFile,
+
+	/* DeepDanbooru sync+train completed successfully. Undo restores the pre-train
+	   snapshot; redo restores the post-train snapshot. */
+	DeepDanbooruTrain
+};
+
+struct DeepDanbooruTrainDbRowSnapshot
+{
+	std::string sMd5;
+	bool        bRowExisted;
+	std::string sTagString;
+	int         nTagCountGeneral;
+	std::string sFileExt;
+};
+
+struct DeepDanbooruTrainFileSnapshot
+{
+	std::string                    sCatalogFilePath;
+	std::string                    sTrainingImagePath;
+	bool                           bCopiedTrainingImage;
+	DeepDanbooruTrainDbRowSnapshot dbRow;
+};
+
+struct DeepDanbooruTrainSnapshot
+{
+	std::string                         sModelBackupPath;
+	std::string                         sTagsBackupPath;
+	bool                                bHadModelBeforeTrain;
+	std::vector<DeepDanbooruTrainFileSnapshot> files;
+	std::vector<std::string>            tagsAddedToTagsTxt;
+	std::vector<std::string>            pendingFilePaths;
+	std::vector<std::string>            pendingTagNames;
+	std::string                         sLastDdTrainAt;
+	bool                                bLastTrainHeadOnly;
+};
+
+struct DeepDanbooruTrainHistoryPayload
+{
+	DeepDanbooruTrainSnapshot before;
+	DeepDanbooruTrainSnapshot after;
 };
 
 /* Snapshot of a File at the moment a change is recorded. Captures everything
@@ -71,9 +113,10 @@ struct FileLinkChange
    `link`. */
 struct ChangeRecord
 {
-	ChangeKind     kind;
-	FileSnapshot   file;
-	FileLinkChange link;
+	ChangeKind                      kind;
+	FileSnapshot                    file;
+	FileLinkChange                  link;
+	DeepDanbooruTrainHistoryPayload ddTrain;
 };
 
 class HistoryManager
@@ -116,6 +159,8 @@ public:
 	void RecordEntityAddedToFile     (const File* pFile, const Entity* pEntity);
 	void RecordEntityRemovedFromFile (const File* pFile, const Entity* pEntity);
 
+	void RecordDeepDanbooruTrain(const DeepDanbooruTrainHistoryPayload& payload);
+
 	/* Pop the most recent record and apply its inverse via TagManager.
 	   The popped record is moved onto the redo stack so a subsequent
 	   Redo() call can replay it. Returns true if a record was undone.
@@ -133,6 +178,10 @@ public:
 	bool   CanRedo() const;
 	size_t Size()    const;
 	void   Clear();
+
+	/* Localized menu labels including the next action name when available. */
+	wxString GetUndoMenuLabel() const;
+	wxString GetRedoMenuLabel() const;
 
 	/* Read-only view of the recorded changes (oldest first). Useful for
 	   future debug / inspection UI. */
@@ -161,6 +210,9 @@ private:
 	   Used by Undo/Redo to invert or replay a …ToFile / …FromFile record. */
 	bool ApplyLinkAdd   (const ChangeRecord& rec);
 	bool ApplyLinkRemove(const ChangeRecord& rec);
+	bool ApplyDeepDanbooruTrainSnapshot(const DeepDanbooruTrainSnapshot& snapshot);
+
+	wxString ActionLabelForKind(ChangeKind kind) const;
 
 	std::vector<ChangeRecord> m_records;
 	std::vector<ChangeRecord> m_redo;

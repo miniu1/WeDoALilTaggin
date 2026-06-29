@@ -65,12 +65,19 @@ public:
 	    are notified so the file info panel reflects "no selection". */
 	void RefreshFromFiles(const std::vector<PFile>& rFiles);
 
-	/** At most one image viewer in this panel is selected; used for the highlight border. */
+	/** Replace the selection with a single thumbnail (or clear when NULL). */
 	void SetSelectedImageViewer(ImageViewer* pViewer);
 
-	ImageViewer* GetSelectedImageViewer() const { return m_pSelectedImageViewer; }
+	/** Click on a thumbnail with modifier keys (Ctrl toggles, Shift ranges). */
+	void HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bShift);
 
-	/** The File backing the currently selected thumbnail, or NULL. */
+	/** Primary/focus thumbnail, or NULL when nothing is selected. */
+	ImageViewer* GetSelectedImageViewer() const;
+
+	/** All currently selected files (empty when nothing is selected). */
+	std::vector<PFile> GetSelectedFiles() const;
+
+	/** First selected file, or NULL when nothing is selected. */
 	PFile GetSelectedFile() const;
 
 	/** Select the thumbnail backing pFile, if it is currently on the
@@ -87,11 +94,10 @@ public:
 	typedef std::function<bool(PFile)> FileFilterPredicate;
 	void SetFileFilter(const FileFilterPredicate& pred);
 
-	/** Mediation hook fired whenever the selected thumbnail changes (the
-	    argument is NULL when the selection is cleared). The owning view's
-	    controller installs this to route selection to sibling panels (e.g.
-	    FileInfoPanel); the FilesPanel itself stays unaware of them. */
-	typedef std::function<void(ImageViewer*)> SelectionChangedCb;
+	/** Mediation hook fired whenever the selected file set changes. The owning
+	    view's controller installs this to route selection to sibling panels
+	    (e.g. FileInfoPanel); the FilesPanel itself stays unaware of them. */
+	typedef std::function<void(const std::vector<PFile>&)> SelectionChangedCb;
 	void SetOnSelectionChanged(const SelectionChangedCb& cb) { m_onSelectionChanged = cb; }
 
 	/** Mediation hook fired when the user double-clicks a thumbnail to open
@@ -119,6 +125,10 @@ private:
 	void RemoveImageViewer(ImageViewer* pView);
 	void LayoutThumbnailGrid();
 	void NotifySelectionChanged();
+	void ClearSelection();
+	void SetSelection(const std::vector<ImageViewer*>& rViewers);
+	void ToggleViewerInSelection(ImageViewer* pViewer);
+	void SyncSelectionVisuals();
 	void ApplyThumbnailPageChange();
 	void UpdateFilesPanelPageNavControls();
 	/* Lazy-builds m_pInlineSearchBar inside the toolbar. Defined out-of-line
@@ -161,7 +171,8 @@ private:
 	FileActivatedCb           m_onFileActivated;
 	FilterQueryCb             m_onFilterQueryChanged;
 	wxBoxSizer*   m_pRootSizer;
-	ImageViewer*  m_pSelectedImageViewer;
+	std::vector<ImageViewer*> m_selectedViewers;
+	ImageViewer*              m_pAnchorViewer;
 	FileFilterPredicate       m_fileFilter;
 
 	unsigned int m_nCurrentPage;

@@ -35,6 +35,15 @@
     <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
     <ClCompile Include="src\DeepDanbooru.cpp" />
     <ClCompile Include="src\DeepDanbooruConfig.cpp" />
+    <ClCompile Include="src\AiModelStatus.cpp" />
+    <ClCompile Include="src\AiModelReset.cpp" />
+    <ClCompile Include="src\ClipInterrogator.cpp" />
+    <ClCompile Include="src\ClipManualTags.cpp" />
+    <ClCompile Include="src\ClipProfiles.cpp" />
+    <ClCompile Include="src\SuggestionRouter.cpp" />
+    <ClCompile Include="src\TagFeedbackStore.cpp" />
+    <ClCompile Include="src\DeepDanbooruTrainDialog.cpp" />
+    <ClCompile Include="src\ClipTrainLoraDialog.cpp" />
     <ClCompile Include="src\DependencyMapper.cpp" />
     <ClCompile Include="src\Entity.c" />
     <ClCompile Include="src\EntityJson.cpp" />
@@ -105,6 +114,15 @@
     <ClInclude Include="src\ViewControllers\CatalogViewController.h" />
     <ClInclude Include="src\DeepDanbooru.h" />
     <ClInclude Include="src\DeepDanbooruConfig.h" />
+    <ClInclude Include="src\AiModelStatus.h" />
+    <ClInclude Include="src\AiModelReset.h" />
+    <ClInclude Include="src\ClipInterrogator.h" />
+    <ClInclude Include="src\ClipManualTags.h" />
+    <ClInclude Include="src\ClipProfiles.h" />
+    <ClInclude Include="src\SuggestionRouter.h" />
+    <ClInclude Include="src\TagFeedbackStore.h" />
+    <ClInclude Include="src\DeepDanbooruTrainDialog.h" />
+    <ClInclude Include="src\ClipTrainLoraDialog.h" />
     <ClInclude Include="src\DependencyMapper.h" />
     <ClInclude Include="src\Entity.h" />
     <ClInclude Include="src\EntityJson.h" />
@@ -253,7 +271,9 @@
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
 xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
-xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
+if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -277,7 +297,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
 xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
-xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
+if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -297,7 +319,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
 xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
-xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
+if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -321,7 +345,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
       <Command>if not exist "$(OutDir)lang" mkdir "$(OutDir)lang"
 xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
-xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"</Command>
+xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
+if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

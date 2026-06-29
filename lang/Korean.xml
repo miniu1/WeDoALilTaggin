@@ -12,7 +12,9 @@
   <string key="STR_ATTR_CREATION_ADD_VALUE_TOOLTIP">값 추가</string>
   <string key="STR_CATALOG_NO_FILE_SELECTED">삭제할 파일이 선택되지 않았습니다.</string>
   <string key="STR_CATALOG_REMOVE_FILE_CONFIRM_FMT">카탈로그에서 이 파일을 제거하시겠습니까?\n\n%s\n\n파일 행과 이 파일의 모든 태그, 속성, 엔티티 연결이 데이터베이스에서 제거됩니다. 기존 태그, 속성, 엔티티는 삭제되지 않습니다.</string>
+  <string key="STR_CATALOG_REMOVE_FILES_CONFIRM_FMT">카탈로그에서 %u개 파일을 제거하시겠습니까?\n\n파일 행과 해당 파일들의 모든 태그, 속성, 엔티티 연결이 데이터베이스에서 제거됩니다. 기존 태그, 속성, 엔티티는 삭제되지 않습니다.</string>
   <string key="STR_CATALOG_REMOVE_FILE_TITLE">파일 제거 확인</string>
+  <string key="STR_CATALOG_MULTI_SELECT_STATUS_FMT">%u개 파일 선택됨</string>
   <string key="STR_DETAILS_DELETE">삭제</string>
   <string key="STR_DETAILS_MODIFY">수정</string>
   <string key="STR_DETAIL_ID_LABEL">ID: </string>
@@ -64,6 +66,11 @@
   <string key="STR_LIBRARY_DELETE_CONFIRM_FMT">이 %s을(를) 삭제하시겠습니까?\n\n%s\n\n삭제 기능은 아직 구현되지 않았습니다. 실제로 제거되지 않습니다.</string>
   <string key="STR_LIBRARY_DELETE_CONFIRM_TITLE">삭제 확인</string>
   <string key="STR_LIBRARY_DELETE_NOT_IMPLEMENTED">삭제 기능은 아직 구현되지 않았습니다. 아무 것도 제거되지 않았습니다.</string>
+  <string key="STR_LIBRARY_DELETE_ALL">전체 삭제...</string>
+  <string key="STR_LIBRARY_DELETE_ALL_CONFIRM">카탈로그의 모든 항목을 삭제하시겠습니까?\n\n모든 태그, 속성, 엔티티, 파일이 데이터베이스에서 영구적으로 제거됩니다. 이 작업은 되돌릴 수 없습니다.</string>
+  <string key="STR_LIBRARY_DELETE_ALL_CONFIRM_TITLE">전체 삭제</string>
+  <string key="STR_LIBRARY_DELETE_ALL_DONE">모든 카탈로그 데이터가 삭제되었습니다.</string>
+  <string key="STR_LIBRARY_DELETE_ALL_FAILED">전체 삭제에 실패했습니다.</string>
   <string key="STR_LIBRARY_EDIT">편집...</string>
   <string key="STR_LIBRARY_EDIT_DETAILS">세부 정보:</string>
   <string key="STR_LIBRARY_EDIT_NAME">이름:</string>
@@ -99,7 +106,129 @@
   <string key="STR_MENU_SETTINGS">설정(&amp;S)</string>
   <string key="STR_MENU_TRAIN">학습(&amp;T)</string>
   <string key="STR_MENU_TRAIN_DEEPDANBOORU">DeepDanbooru 학습(&amp;T)</string>
+  <string key="STR_DD_TRAIN_TITLE">DeepDanbooru 학습</string>
+  <string key="STR_DD_TRAIN_INTRO">아래 프로젝트와 대기 중인 변경 사항을 확인한 뒤 학습을 시작하세요.</string>
+  <string key="STR_DD_TRAIN_PROJECT_SECTION">프로젝트</string>
+  <string key="STR_DD_TRAIN_PATHS_SECTION">학습 경로</string>
+  <string key="STR_DD_TRAIN_PENDING_SECTION">대기 중인 변경</string>
+  <string key="STR_DD_TRAIN_MODEL_LABEL">모델 파일:</string>
+  <string key="STR_DD_TRAIN_MODEL_EXISTS">(증분 미세 조정)</string>
+  <string key="STR_DD_TRAIN_MODEL_MISSING">(없음 — 처음부터 학습)</string>
+  <string key="STR_DD_TRAIN_FILES_LABEL">동기화할 파일:</string>
+  <string key="STR_DD_TRAIN_TAGS_LABEL">tags.txt에 추가할 새 태그:</string>
+  <string key="STR_DD_TRAIN_PENDING_SUMMARY_FMT">학습 전에 파일 %d개와 새 태그 %d개가 동기화됩니다.</string>
+  <string key="STR_DD_TRAIN_NO_PENDING">대기 중인 파일/태그 변경이 없습니다.</string>
+  <string key="STR_DD_TRAIN_BLOCKED">대기 중인 파일/태그 변경이 없습니다. 학습 전에 새 파일이나 태그를 동기화하세요.</string>
+  <string key="STR_DD_TRAIN_PARAMS_SECTION">학습 매개변수</string>
+  <string key="STR_DD_TRAIN_PARAMS_RATIONALE_FMT">대기 파일 %d개, 새 태그 %d개, 학습 DB 이미지 %d개 — 아래 권장 설정.</string>
+  <string key="STR_DD_TRAIN_EPOCHS_LABEL">에폭:</string>
+  <string key="STR_DD_TRAIN_LR_LABEL">학습률:</string>
+  <string key="STR_DD_TRAIN_HEAD_ONLY_LABEL">헤드만 학습 (백본 고정)</string>
+  <string key="STR_DD_TRAIN_NEW_IMAGES_ONLY_LABEL">대기 중인 이미지만 학습</string>
+  <string key="STR_DD_TRAIN_RESET_PARAMS_BTN">권장값으로 재설정</string>
+  <string key="STR_DD_TRAIN_STEPS_NOTE">학습 시 대기 중인 이미지를 복사하고, 데이터베이스와 tags.txt를 갱신한 뒤 필요하면 모델을 확장하고 train-project를 실행합니다. 소량 피드백 배치에서는 헤드만 학습 모드가 태그 분류기만 갱신하고 이전 체크포인트를 건너뜁니다. 시간이 오래 걸리며 완료될 때까지 앱이 사용 중 상태가 됩니다.</string>
+  <string key="STR_DD_TRAIN_START_BTN">학습 시작</string>
+  <string key="STR_DD_TRAIN_BUSY">DeepDanbooru 모델 학습 중...</string>
+  <string key="STR_DD_TRAIN_FILE_STATUS_NO_DATA">학습 데이터 없음 (태그 없음)</string>
+  <string key="STR_DD_TRAIN_FILE_STATUS_BLOCKED_FMT">커버리지 부족: %s</string>
+  <string key="STR_DD_TRAIN_OVERRIDE_SAFEGUARDS_LABEL">부적격 파일 허용</string>
+  <string key="STR_DD_TRAIN_OVERRIDE_SAFEGUARDS_TOOLTIP">숙련 사용자 전용. 태그 없는 파일과 배치에서 새 태그 예시가 부족한 파일을 선택할 수 있습니다. 유용한 레이블이 없거나 학습을 약화시킬 수 있어 기본적으로 제외됩니다.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_SECTION">학습 결과</string>
+  <string key="STR_DD_TRAIN_OUTCOME_INTRO">선택한 파일 기준으로 이번 실행은 다음을 수행합니다:</string>
+  <string key="STR_DD_TRAIN_OUTCOME_SUMMARY_FMT">tags.txt에 새 태그 %d개 추가; 선택한 %d개 파일에서 기존 태그 %d개 미세 조정.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NONE">학습 또는 업데이트될 태그를 보려면 위에서 파일을 선택하세요.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_EXPAND_NOTE">새 태그는 tags.txt가 현재 분류기보다 커지면 모델 헤드를 자동으로 확장합니다.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NEW_LABEL">새 태그 (tags.txt에 추가):</string>
+  <string key="STR_DD_TRAIN_OUTCOME_FINETUNE_LABEL">기존 태그 (분류기 미세 조정):</string>
+  <string key="STR_DD_TRAIN_OUTCOME_TAG_ROW_FMT">%s — 선택한 이미지 %d개</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NO_NEW">이 선택에 새 태그가 없습니다.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NO_FINETUNE">이 선택에 기존 태그가 없습니다.</string>
+  <string key="STR_DD_TRAIN_READINESS_BLOCKED">대기 중인 파일 또는 태그 변경이 없습니다.</string>
+  <string key="STR_DD_TRAIN_READINESS_INSUFFICIENT_FMT">안전하게 학습하기에 샘플이 부족합니다. 새 태그 "%s"의 선택 배치 내 긍정 예시가 %d개뿐입니다(헤드 전용에는 %d개 이상 필요). 더 많은 파일을 선택하거나 이미지에 태그를 추가하세요.</string>
+  <string key="STR_DD_TRAIN_READINESS_INSUFFICIENT_FILES_FMT">파인튜닝에 선택된 파일이 부족합니다(최소 %d개 필요, 현재 %d개). 태그가 있는 파일을 더 선택하세요.</string>
+  <string key="STR_DD_TRAIN_READINESS_INSUFFICIENT_EXISTING_FMT">안전하게 파인튜닝하기에 샘플이 부족합니다. 기존 태그 "%s"가 선택된 이미지 %d개에만 있습니다(%d개 이상 필요). 이 태그가 있는 파일을 더 선택하세요.</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_FMT">%d개 파일 선택 — 헤드 전용 권장. 이 배치 크기에는 부분 파인튜닝이 적합하지만 아직 지원되지 않습니다.</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_SMALL_FMT">%d개 파일 선택 — 확실한 헤드 전용 파인튜닝 권장 배치 크기(%d+) 미만입니다.</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_NEW_TAG_FMT">%d개 파일 선택; 가장 부족한 새 태그 "%s"의 긍정 예시가 %d개뿐입니다(권장 %d+).</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_EXISTING_FMT">%d개 파일 선택; 가장 부족한 기존 태그 "%s"가 이미지 %d개에만 있습니다(파인튜닝 권장 %d+).</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_DB_FMT">%d개 파일 선택 — 학습 DB가 아직 작습니다(%d개 이미지). 헤드 전용을 강력히 권장합니다.</string>
+  <string key="STR_DD_TRAIN_READINESS_GOOD_FMT">%d개 파일 선택; 가장 부족한 새 태그의 긍정 예시 %d개 — 점진적 학습에 적합합니다.</string>
+  <string key="STR_DD_TRAIN_READINESS_GOOD_FINETUNE_FMT">%d개 파일 선택; 가장 부족한 기존 태그가 %d개 이미지에 있음 — 어휘 파인튜닝에 적합합니다.</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_BLOCKED">차단됨</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_INSUFFICIENT">부족</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_MARGINAL">주의</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_GOOD">양호</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_HELP_BTN">?</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_HELP_GUIDE">학습 준비 상태는 현재 파일 선택이 학습에 얼마나 적합한지 보여 줍니다.
+
+차단됨 — 학습할 항목이 없거나 파일이 선택되지 않았습니다. 시작이 비활성화됩니다.
+
+부족 — 파일이 너무 적거나 태그당 예시가 부족합니다. 더 많은 파일을 선택하거나 태그를 추가할 때까지 시작이 비활성화됩니다.
+
+주의 — 학습은 가능하지만 배치가 작거나 일부 태그의 예시가 적습니다. 결과가 약할 수 있으니 가능하면 예시를 더 추가하세요.
+
+양호 — 권장 파일 수 및 태그당 최소 기준을 충족합니다.</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_HELP_CURRENT_FMT">현재 상태: %s — %s</string>
+  <string key="STR_DD_TRAIN_SUPERVISION_WARNING">참고: 선택한 파일의 레이블은 수락된 심문 제안에서만 왔습니다(수동 태그나 거부 없음). 학습은 새로운 신호를 거의 추가하지 않을 수 있으며 모델이 이미 예측하는 내용을 강화할 수 있습니다. 학습 전에 수동으로 수정하거나 제안을 검토해 보세요.</string>
+  <string key="STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL">안정된 CLIP 태그를 Danbooru 어휘로 자동 승격</string>
+  <string key="STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL">제안 대화상자에 임계값 미만 CLIP 점수 표시</string>
+  <string key="STR_SETTINGS_AI_MODEL_STATUS_LABEL">모델 상태 및 어휘:</string>
+  <string key="STR_SETTINGS_AI_MODEL_STATUS_REFRESH_BTN">새로고침</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_BTN">모델 재설정...</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_CONFIRM_FMT">프로젝트 "%s"의 DeepDanbooru 모델을 재설정하시겠습니까?
+
+다음 작업이 수행됩니다:
+- 현재 모델, 체크포인트, tags 파일 제거
+- 모든 학습 이미지 삭제 및 학습 데이터베이스 초기화
+- "%s"의 기준 모델 및 tags 복사
+- 대기 중인 학습 대기열 비우기
+
+이 작업은 되돌릴 수 없습니다.</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_CONFIRM_TITLE">AI 모델 재설정</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_OK">AI 모델이 기준 상태로 재설정되었습니다.</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_FAIL_FMT">AI 모델 재설정 실패: %s</string>
+  <string key="STR_SETTINGS_CLIP_TRAIN_LORA_BTN">피드백으로 CLIP LoRA 학습...</string>
+  <string key="STR_CLIP_TRAIN_TITLE">CLIP LoRA 학습</string>
+  <string key="STR_CLIP_TRAIN_INTRO">아래 학습 쌍을 확인하세요. 수동 태그 이미지와 수락된 interrogation 피드백을 함께 사용해 CLIP LoRA 어댑터를 미세 조정합니다.</string>
+  <string key="STR_CLIP_TRAIN_PATHS_SECTION">환경</string>
+  <string key="STR_CLIP_TRAIN_FEEDBACK_DB_LABEL">피드백 데이터베이스:</string>
+  <string key="STR_CLIP_TRAIN_PYTHON_LABEL">Python 실행 파일:</string>
+  <string key="STR_CLIP_TRAIN_SCRIPT_LABEL">학습 스크립트:</string>
+  <string key="STR_CLIP_TRAIN_OUTPUT_LABEL">출력 가중치:</string>
+  <string key="STR_CLIP_TRAIN_MODEL_LABEL">CLIP 모델:</string>
+  <string key="STR_CLIP_TRAIN_DATA_SECTION">학습 데이터</string>
+  <string key="STR_CLIP_TRAIN_SUMMARY_FMT">%d개의 수락된 이미지-태그 쌍, %d개 이미지, %d개 태그.</string>
+  <string key="STR_CLIP_TRAIN_BLOCKED_FMT">수락된 쌍 %d개 발견; 기존 이미지 파일이 있는 쌍이 최소 %d개 필요합니다.</string>
+  <string key="STR_CLIP_TRAIN_SCRIPT_MISSING">CLIP 스크립트 폴더에서 train_lora.py를 찾을 수 없습니다.</string>
+  <string key="STR_CLIP_TRAIN_SKIPPED_FMT">학습에서 제외: 거부된 행 %d개, 이미지 파일 없는 행 %d개.</string>
+  <string key="STR_CLIP_TRAIN_PAIRS_LABEL">학습 쌍:</string>
+  <string key="STR_CLIP_TRAIN_TAGS_LABEL">태그:</string>
+  <string key="STR_CLIP_TRAIN_NO_PAIRS">(수락된 쌍 없음)</string>
+  <string key="STR_CLIP_TRAIN_NO_TAGS">(태그 없음)</string>
+  <string key="STR_CLIP_TRAIN_PARAMS_SECTION">학습 매개변수</string>
+  <string key="STR_CLIP_TRAIN_PARAMS_FMT">에폭: %d, 학습률: %.2g</string>
+  <string key="STR_CLIP_TRAIN_STEPS_NOTE">시작하면 피드백이 임시 CSV로 내보내지고 train_lora.py가 open_clip + peft LoRA 학습을 실행합니다. 결과는 프로젝트 폴더의 clip_lora.pt로 저장됩니다. 시간이 걸리며 완료될 때까지 앱이 사용 중 상태가 됩니다.</string>
+  <string key="STR_CLIP_TRAIN_START_BTN">학습 시작</string>
+  <string key="STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL">새 태그 임계값 (확장 후):</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_LABEL">심문(Interrogation) 모델 (project.json 기준):</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_TYPE_FMT">유형: %s</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_EXISTS">(파일 있음)</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_MISSING">(파일 없음 — 심문이 실패할 수 있음)</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_NO_PROJECT_JSON">project.json 없음; 기본 유형 resnet_custom_v2 사용</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_UNCONFIGURED">위에서 DeepDanbooru 루트와 프로젝트 폴더를 설정하세요.</string>
   <string key="STR_MENU_UNDO">실행 취소(&amp;U)\tCtrl+Z</string>
+  <string key="STR_MENU_REDO">다시 실행(&amp;R)\tCtrl+Y</string>
+  <string key="STR_MENU_UNDO_ACTION_FMT">%s 실행 취소(&amp;U)\tCtrl+Z</string>
+  <string key="STR_MENU_REDO_ACTION_FMT">%s 다시 실행(&amp;R)\tCtrl+Y</string>
+  <string key="STR_HISTORY_ACTION_ADD_FILE">파일 추가</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_FILE">파일 제거</string>
+  <string key="STR_HISTORY_ACTION_ADD_TAG">태그 추가</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_TAG">태그 제거</string>
+  <string key="STR_HISTORY_ACTION_ADD_ATTRIBUTE">속성 추가</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_ATTRIBUTE">속성 제거</string>
+  <string key="STR_HISTORY_ACTION_ADD_ENTITY">엔티티 추가</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_ENTITY">엔티티 제거</string>
+  <string key="STR_HISTORY_ACTION_TRAIN_DEEPDANBOORU">DeepDanbooru 학습</string>
   <string key="STR_MENU_VIEW">보기(&amp;V)</string>
   <string key="STR_SEARCH_CLOSE">✕ 검색 닫기</string>
   <string key="STR_SEARCH_DESCRIPTIVE">파일, 태그, 속성 검색...</string>
@@ -110,6 +239,7 @@
   <string key="STR_TAG_CREATE_FAILED_FMT">값에 대한 태그를 만들지 못했습니다: %s</string>
   <string key="STR_TAG_NO_SELECTED_FILE_ADD">선택된 파일이 없습니다 - 존재하지 않는 파일에는 태그를 추가할 수 없습니다.</string>
   <string key="STR_TAG_NO_SELECTED_FILE_INTERROGATE">선택된 파일이 없습니다 - 존재하지 않는 파일은 분석할 수 없습니다.</string>
+  <string key="STR_TAG_NO_MULTI_FILE_INTERROGATE">분석하려면 파일을 하나만 선택하세요.</string>
   <string key="STR_TAG_NO_SELECTED_FILE_REMOVE">선택된 파일이 없습니다 - 태그를 제거할 수 없습니다.</string>
   <string key="STR_TAG_SELECTION_OUT_OF_RANGE">태그 선택이 범위를 벗어났습니다.</string>
   <string key="STR_TAG_NULL_AT_INDEX">선택한 인덱스의 태그가 NULL입니다.</string>
@@ -136,4 +266,6 @@
   <string key="STR_TAG_CREATION_SUGGESTED_TAGS">추천 태그</string>
   <string key="STR_TAG_CREATION_TITLE">태그 만들기</string>
   <string key="STR_TAG_DETAILS_LABEL_PREFIX">태그: </string>
+  <string key="STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER">CLIP 점수는 있으나 제안되지 않음 (디버그, 선택 불가):</string>
+  <string key="STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER_FMT">CLIP 점수는 있으나 제안되지 않음 (통과 기준 ≥ %.2f; 디버그, 선택 불가):</string>
 </translations>

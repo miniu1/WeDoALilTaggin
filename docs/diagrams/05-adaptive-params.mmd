@@ -1,0 +1,16 @@
+flowchart TD
+  Start[ComputeRecommendedTrainParams] --> Blocked{pending files = 0\nAND pending tags = 0?}
+  Blocked -->|yes| NoTrain["bBlocked = true\nStart disabled"]
+  Blocked -->|no| Count["Count images in training.sqlite"]
+
+  Count --> Tier{DB images + pending scale}
+
+  Tier -->|"< 100 images + model exists"| Small["1 epoch · LR ×0.01\nhead-only ON\npending-images ON\nskip-checkpoints ON"]
+  Tier -->|"≤10 files, ≤3 tags"| Tiny["2 epochs · LR ×0.05\nhead-only ON"]
+  Tier -->|"≤50 files or ≤10 tags"| Medium["5 epochs · LR ×0.2\nhead-only ON"]
+  Tier -->|larger| Large["8 epochs · LR ×0.5\nfull model possible"]
+
+  Small --> Dialog[Shown in train dialog\noverridable before Start]
+  Tiny --> Dialog
+  Medium --> Dialog
+  Large --> Dialog

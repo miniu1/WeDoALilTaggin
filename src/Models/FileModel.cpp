@@ -1,5 +1,6 @@
 #include "FileModel.h"
 
+#include "ClipManualTags.h"
 #include "DeepDanbooru.h"
 #include "TagManager.h"
 
@@ -24,6 +25,9 @@ bool FileModel::AddTagToFile(PFile pFile, PTag pTag)
 	if (bOk)
 	{
 		CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+		/* TODO(TAG-49): skip when tag came from interrogation accept — duplicates clip row
+		   and shadows the interrogation session in CollectClipTrainSamples. */
+		LogManualClipTagIfCandidate(pFile, pTag);
 	}
 	return bOk;
 }
@@ -34,6 +38,7 @@ bool FileModel::RemoveTagFromFile(PFile pFile, PTag pTag)
 	if (bOk)
 	{
 		CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+		CDeepDanbooruManager::instance().RemoveNewTagIfUnused(pTag);
 	}
 	return bOk;
 }

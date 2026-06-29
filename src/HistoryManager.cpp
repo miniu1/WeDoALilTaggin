@@ -1,9 +1,11 @@
 #include "HistoryManager.h"
 
+#include "DeepDanbooru.h"
 #include "File.h"
 #include "Tag.h"
 #include "Attribute.h"
 #include "Entity.h"
+#include "Localization.h"
 #include "TagManager.h"
 
 namespace {
@@ -27,6 +29,24 @@ PFile ResolveFile(ENTITY_ID_T id, const std::string& sFilePath)
 		}
 	}
 	return NULL;
+}
+
+/* Prefer the tag pointer already on the file so removeTag() matches by
+   pointer equality (File::removeTag compares addresses, not ids). */
+PTag ResolveTagOnFile(PFile pFile, ENTITY_ID_T tagId)
+{
+	if (NULL != pFile)
+	{
+		const std::vector<PTag>& tags = pFile->getTags();
+		for (size_t i = 0; i < tags.size(); ++i)
+		{
+			if (NULL != tags[i] && tags[i]->GetId() == tagId)
+			{
+				return tags[i];
+			}
+		}
+	}
+	return TagManager::instance().getTagById(tagId);
 }
 
 } /* anonymous namespace */
@@ -174,6 +194,66 @@ void HistoryManager::RecordEntityRemovedFromFile(const File* pFile, const Entity
 {
 	if (NULL == pEntity) { return; }
 	RecordFileLink(ChangeKind::EntityRemovedFromFile, pFile, pEntity->GetId());
+}
+
+void HistoryManager::RecordDeepDanbooruTrain(const DeepDanbooruTrainHistoryPayload& payload)
+{
+	ChangeRecord rec;
+	rec.kind    = ChangeKind::DeepDanbooruTrain;
+	rec.ddTrain = payload;
+	PushUserRecord(rec);
+}
+
+wxString HistoryManager::ActionLabelForKind(ChangeKind kind) const
+{
+	Localization& loc = Localization::instance();
+	switch (kind)
+	{
+	case ChangeKind::FileAdded:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_ADD_FILE);
+	case ChangeKind::FileDeleted:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_REMOVE_FILE);
+	case ChangeKind::TagAddedToFile:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_ADD_TAG);
+	case ChangeKind::TagRemovedFromFile:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_REMOVE_TAG);
+	case ChangeKind::AttributeAddedToFile:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_ADD_ATTRIBUTE);
+	case ChangeKind::AttributeRemovedFromFile:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_REMOVE_ATTRIBUTE);
+	case ChangeKind::EntityAddedToFile:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_ADD_ENTITY);
+	case ChangeKind::EntityRemovedFromFile:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_REMOVE_ENTITY);
+	case ChangeKind::DeepDanbooruTrain:
+		return loc.GetString(STRING_ID::STR_HISTORY_ACTION_TRAIN_DEEPDANBOORU);
+	default:
+		return wxString();
+	}
+}
+
+wxString HistoryManager::GetUndoMenuLabel() const
+{
+	Localization& loc = Localization::instance();
+	if (!CanUndo())
+	{
+		return loc.GetString(STRING_ID::STR_MENU_UNDO);
+	}
+	return wxString::Format(
+		loc.GetString(STRING_ID::STR_MENU_UNDO_ACTION_FMT),
+		ActionLabelForKind(m_records.back().kind));
+}
+
+wxString HistoryManager::GetRedoMenuLabel() const
+{
+	Localization& loc = Localization::instance();
+	if (!CanRedo())
+	{
+		return loc.GetString(STRING_ID::STR_MENU_REDO);
+	}
+	return wxString::Format(
+		loc.GetString(STRING_ID::STR_MENU_REDO_ACTION_FMT),
+		ActionLabelForKind(m_redo.back().kind));
 }
 
 bool HistoryManager::CanUndo() const { return !m_records.empty(); }
@@ -326,7 +406,7 @@ bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
 	case ChangeKind::TagAddedToFile:
 	case ChangeKind::TagRemovedFromFile:
 	{
-		Tag* const pTag = TagManager::instance().getTagById(rec.link.linkId);
+		Tag* const pTag = ResolveTagOnFile(pFile, rec.link.linkId);
 		if (NULL == pTag) { return false; }
 		pFile->removeTag(pTag);
 		return TagManager::instance().RemoveFileTagFromDatabase(pFile, pTag);
@@ -350,6 +430,11 @@ bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
 	default:
 		return false;
 	}
+}
+
+bool HistoryManager::ApplyDeepDanbooruTrainSnapshot(const DeepDanbooruTrainSnapshot& snapshot)
+{
+	return DeepDanbooruApplyTrainSnapshot(snapshot);
 }
 
 bool HistoryManager::Undo()
@@ -378,6 +463,9 @@ bool HistoryManager::Undo()
 	case ChangeKind::AttributeRemovedFromFile:
 	case ChangeKind::EntityRemovedFromFile:
 		bOk = ApplyLinkAdd(rec); 
+		break;
+	case ChangeKind::DeepDanbooruTrain:
+		bOk = ApplyDeepDanbooruTrainSnapshot(rec.ddTrain.before);
 		break;
 	}
 
@@ -416,6 +504,9 @@ bool HistoryManager::Redo()
 	case ChangeKind::AttributeRemovedFromFile:
 	case ChangeKind::EntityRemovedFromFile:
 		bOk = ApplyLinkRemove(rec); 
+		break;
+	case ChangeKind::DeepDanbooruTrain:
+		bOk = ApplyDeepDanbooruTrainSnapshot(rec.ddTrain.after);
 		break;
 	}
 

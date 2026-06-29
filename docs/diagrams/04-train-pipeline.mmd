@@ -1,0 +1,24 @@
+flowchart TD
+  Menu["Menu: Train DeepDanbooru"] --> Preview["BuildDeepDanbooruTrainPreview()\ncount pending + recommend params"]
+  Preview --> Dialog["Train dialog\nepochs, LR, head-only,\npending-images-only"]
+  Dialog -->|Cancel| Stop[No-op]
+  Dialog -->|Start| Sync["SyncAndTrain(params)"]
+
+  subgraph SyncPhase [1. Sync pending → DeepDanbooru]
+    Sync --> Copy["Copy images → training/images/"]
+    Copy --> DbInsert["INSERT/UPDATE training.sqlite\nposts.tag_string"]
+    DbInsert --> AppendTags["Append new tags → tags.txt"]
+    AppendTags --> ClearPending["Clear pending queue"]
+  end
+
+  SyncPhase --> Expand{"tags.txt longer\nthan model head?"}
+  Expand -->|yes| ExpandCmd["deepdanbooru expand-model\nnew columns ≈ random ~0.5"]
+  Expand -->|no / already aligned| Train
+  ExpandCmd -->|fail| Abort["Abort — no train"]
+  ExpandCmd -->|ok| Train
+
+  subgraph TrainPhase [2. Fine-tune]
+    Train["deepdanbooru train-project\n--source-model existing .h5"]
+    Train --> Flags["+ --epoch-count\n+ --learning-rate\n+ --head-only (optional)\n+ --new-images-file (optional)\n+ --skip-checkpoints (optional)"]
+    Flags --> NewModel["Updated model-*.h5"]
+  end

@@ -2,6 +2,8 @@
 
 #include <wx/wx.h>
 
+#include <vector>
+
 #include "ImageViewer.h"
 #include "FileTagsPanel.h"
 #include "FileAttributesPanel.h"
@@ -22,12 +24,34 @@ BEGIN_EVENT_TABLE(FileInfoPanel, wxPanel)
 
 END_EVENT_TABLE()
 
+void FileInfoPanel::SetSelectedFiles(const std::vector<PFile>& rFiles)
+{
+	m_selectedFiles = rFiles;
+	m_pTagsPanel->SetSelectedFiles(rFiles);
+	m_pAttrsPanel->SetSelectedFiles(rFiles);
+	m_pEntitiesPanel->SetSelectedFiles(rFiles);
+}
+
 void FileInfoPanel::SetSelectedFile(PFile pFile)
 {
-	m_pSelectedFile = pFile;
-	m_pTagsPanel->SetSelectedFile(pFile);
-	m_pAttrsPanel->SetSelectedFile(pFile);
-	m_pEntitiesPanel->SetSelectedFile(pFile);
+	if (NULL == pFile)
+	{
+		SetSelectedFiles(std::vector<PFile>());
+	}
+	else
+	{
+		SetSelectedFiles(std::vector<PFile>(1, pFile));
+	}
+}
+
+PFile FileInfoPanel::GetSelectedFile() const
+{
+	const std::vector<PFile> files = GetSelectedFiles();
+	if (files.empty())
+	{
+		return NULL;
+	}
+	return files.front();
 }
 
 void FileInfoPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
@@ -46,18 +70,28 @@ void FileInfoPanel::DisplayTagsInfoBasedOnFile(PFile pFile)
 {
 	if (NULL == pFile)
 	{
-		SetSelectedFile(NULL);
-		m_pTagsPanel->PopulateTags(NULL);
-		m_pAttrsPanel->PopulateAttributes(NULL);
-		m_pEntitiesPanel->PopulateEntities(NULL);
+		DisplayTagsInfoBasedOnFiles(std::vector<PFile>());
 	}
 	else
 	{
-		SetSelectedFile(pFile);
-		m_pTagsPanel->PopulateTags(pFile);
-		m_pAttrsPanel->PopulateAttributes(pFile);
-		m_pEntitiesPanel->PopulateEntities(pFile);
+		DisplayTagsInfoBasedOnFiles(std::vector<PFile>(1, pFile));
 	}
+}
+
+void FileInfoPanel::DisplayTagsInfoBasedOnFiles(const std::vector<PFile>& rFiles)
+{
+	SetSelectedFiles(rFiles);
+	if (rFiles.empty())
+	{
+		m_pTagsPanel->PopulateTags(std::vector<PFile>());
+		m_pAttrsPanel->PopulateAttributes(std::vector<PFile>());
+		m_pEntitiesPanel->PopulateEntities(std::vector<PFile>());
+		return;
+	}
+
+	m_pTagsPanel->PopulateTags(rFiles);
+	m_pAttrsPanel->PopulateAttributes(rFiles);
+	m_pEntitiesPanel->PopulateEntities(rFiles);
 }
 
 void FileInfoPanel::Render(wxDC& dc)
@@ -106,8 +140,7 @@ FileInfoPanel::FileInfoPanel(wxWindow* pParent)
 	  m_pEntitiesList(NULL),
 	  m_pTagsPanel(NULL),
 	  m_pAttrsPanel(NULL),
-	  m_pEntitiesPanel(NULL),
-	  m_pSelectedFile(NULL)
+	  m_pEntitiesPanel(NULL)
 {
 	/* The model-backed child panels are built in FinishInit, once the
 	   provider is available. */

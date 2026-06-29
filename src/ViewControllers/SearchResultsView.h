@@ -25,7 +25,7 @@
    controller hook navigation (drill into tag, file, etc.). */
 
 #include "BaseView.h"
-#include "ISearchResultsModel.h"
+#include "../Models/ISearchResultsModel.h"
 #include "ViewManager.h" /* ViewArgs (base of SearchResultsArgs) */
 
 #include <wx/panel.h>

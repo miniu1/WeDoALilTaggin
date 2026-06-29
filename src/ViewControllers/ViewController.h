@@ -1,8 +1,8 @@
 #ifndef VIEW_CONTROLLER_H
 #define VIEW_CONTROLLER_H
 
-#include "IModelProvider.h"
-#include "ILocalizationModel.h"
+#include "../Models/IModelProvider.h"
+#include "../Models/ILocalizationModel.h"
 
 class BaseView;
 

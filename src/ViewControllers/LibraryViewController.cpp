@@ -6,6 +6,11 @@
 #include "EntityJson.h"
 #include "LocalizationModel.h"
 
+#include "DeepDanbooru.h"
+#include "HistoryManager.h"
+#include "TagFeedbackStore.h"
+#include "TagManager.h"
+
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
 #include "EntityDetailsView.h"    /* EntityDetailsArgs    */
@@ -68,6 +73,7 @@ void LibraryViewController::Init()
 	pView->SetOnViewDetails([this](int n) { OnViewDetails(n); });
 	pView->SetOnEdit([this](int n) { OnEdit(n); });
 	pView->SetOnDelete([this](int n) { OnDelete(n); });
+	pView->SetOnDeleteAll([this]() { OnDeleteAll(); });
 
 	RefreshView();
 }
@@ -85,6 +91,8 @@ void LibraryViewController::RefreshView()
 	{
 		return;
 	}
+
+	TagManager::instance().ReconcileTagsFromDatabase();
 
 	Models()->Library().Recompute();
 	m_pageItems = Models()->Library().ItemsOnPage();
@@ -253,4 +261,41 @@ void LibraryViewController::OnDelete(int nRow)
 		wxLogStatus("%s",
 			Tr(STRING_ID::STR_LIBRARY_DELETE_NOT_IMPLEMENTED));
 	}
+}
+
+void LibraryViewController::OnDeleteAll()
+{
+	LibraryView* const pView = GetView();
+	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;
+
+	wxMessageDialog confirm(
+		pParent,
+		Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_CONFIRM),
+		Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_CONFIRM_TITLE),
+		wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+
+	if (confirm.ShowModal() != wxID_YES)
+	{
+		return;
+	}
+
+	if (!TagManager::instance().DeleteAllFromDatabase())
+	{
+		wxLogError("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED));
+		wxLogStatus("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED));
+		return;
+	}
+
+	/* TODO(TAG-48): route wipe side effects through IModelProvider (not singleton
+	   managers). Today the controller must know History, DD pending queue, and
+	   feedback store all need clearing after DeleteAllFromDatabase. */
+	HistoryManager::instance().Clear();
+	CDeepDanbooruManager::instance().ClearPendingQueue();
+	TagFeedbackStore::instance().ClearAll();
+
+	Models()->Library().SetCurrentPage(0u);
+	Models()->Catalog().NotifyChanged();
+	RefreshView();
+
+	wxLogStatus("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_DONE));
 }

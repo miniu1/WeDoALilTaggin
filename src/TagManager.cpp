@@ -82,13 +82,45 @@ bool TagManager::addTag(PTag pTag)
 	{
 		return false;
 	}
+
 	const ENTITY_ID_T id = pTag->GetId();
-	if (m_tagById.find(id) != m_tagById.end())
+	std::unordered_map<ENTITY_ID_T, PTag>::iterator it = m_tagById.find(id);
+	if (it != m_tagById.end())
 	{
-		return false;
+		if (it->second == pTag)
+		{
+			return false;
+		}
+		if (id == INVALID_ID)
+		{
+			if (it->second->GetId() != INVALID_ID)
+			{
+				ReindexTag(it->second);
+				it = m_tagById.find(id);
+			}
+			else
+			{
+				/* Two pending tags share INVALID_ID; keep both in the catalog vector
+				   but only one map slot until SaveTagToDatabase assigns real ids. */
+				if (std::find(m_tags.begin(), m_tags.end(), pTag) == m_tags.end())
+				{
+					m_tags.push_back(pTag);
+				}
+				return true;
+			}
+		}
+		if (it != m_tagById.end() && it->second != pTag)
+		{
+			return false;
+		}
 	}
-	m_tags.push_back(pTag);
+
+	if (std::find(m_tags.begin(), m_tags.end(), pTag) == m_tags.end())
+	{
+		m_tags.push_back(pTag);
+	}
 	m_tagById.insert({ id, pTag });
+
 	return true;
 }
 
@@ -160,6 +192,40 @@ void TagManager::ReindexFile(PFile pFile)
 		}
 	}
 	m_fileById.insert({ pFile->GetId(), pFile });
+}
+
+void TagManager::ReindexTag(PTag pTag)
+{
+	if (NULL == pTag)
+	{
+		return;
+	}
+
+	// Find and remove the tag from the map
+	for (auto it = m_tagById.begin(); it != m_tagById.end(); )
+	{
+		if (it->second == pTag)
+		{
+			it = m_tagById.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	// Add the tag to the vector if it's not already there
+	if (std::find(m_tags.begin(), m_tags.end(), pTag) == m_tags.end())
+	{
+		m_tags.push_back(pTag);
+	}
+
+	// Add the tag to the map if it has a valid id
+	const ENTITY_ID_T id = pTag->GetId();
+	if (id > INVALID_ID)
+	{
+		m_tagById.insert({ id, pTag });
+	}
 }
 
 bool TagManager::removeFile(PFile pFile)
@@ -846,6 +912,7 @@ void TagManager::SaveTagToDatabase(PTag pTag)
 			{
 				pTag->SetId(static_cast<ENTITY_ID_T>(sqlite3_column_int(pSqlStmt, 0)));
 				wxLogDebug("Tag [%s] already in database (id = %d)", sName.c_str(), (int)pTag->GetId());
+				ReindexTag(pTag);
 			}
 			else if (nSqlite3Ret != SQLITE_DONE)
 			{
@@ -880,6 +947,7 @@ void TagManager::SaveTagToDatabase(PTag pTag)
 				else
 				{
 					pTag->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pTagsDatabase)));
+					ReindexTag(pTag);
 				}
 			}
 		}
@@ -2720,4 +2788,128 @@ bool TagManager::DeleteFile(PFile pFile)
 	}
 	HistoryManager::instance().RecordFileDeleted(snap);
 	return true;
+}
+
+bool TagManager::DeleteAllFromDatabase()
+{
+	int      nSqlRet            = SQLITE_ERROR;
+	sqlite3* pTagsDatabase      = NULL;
+	const char* szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
+
+	if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		wxLogError(
+			"Failed to open database (%s): %d",
+			szDatabaseFilePath,
+			nSqlRet
+		);
+		return false;
+	}
+
+	nSqlRet = sqlite3_exec(pTagsDatabase, "BEGIN IMMEDIATE;", NULL, NULL, NULL);
+	if (nSqlRet != SQLITE_OK)
+	{
+		wxLogError("DeleteAllFromDatabase: BEGIN TRANSACTION failed: %d", nSqlRet);
+		sqlite3_close(pTagsDatabase);
+		return false;
+	}
+
+	static const char* const aDeleteSql[] = {
+		"DELETE FROM file_tags;",
+		"DELETE FROM file_attributes;",
+		"DELETE FROM file_entities;",
+		"DELETE FROM entity_tags;",
+		"DELETE FROM entity_attributes;",
+		"DELETE FROM entity_sub_entities;",
+		"DELETE FROM attribute_values;",
+		"DELETE FROM files;",
+		"DELETE FROM attributes;",
+		"DELETE FROM entities;",
+		"DELETE FROM tags;",
+		"DELETE FROM sqlite_sequence;",
+	};
+
+	bool bOk = true;
+	for (size_t i = 0; i < sizeof(aDeleteSql) / sizeof(aDeleteSql[0]); ++i)
+	{
+		char* pszErr = NULL;
+		nSqlRet = sqlite3_exec(pTagsDatabase, aDeleteSql[i], NULL, NULL, &pszErr);
+		if (nSqlRet != SQLITE_OK)
+		{
+			wxLogError(
+				"DeleteAllFromDatabase: statement failed (%s): %s",
+				aDeleteSql[i],
+				(NULL != pszErr) ? pszErr : "unknown error"
+			);
+			if (NULL != pszErr)
+			{
+				sqlite3_free(pszErr);
+			}
+			bOk = false;
+			break;
+		}
+	}
+
+	if (bOk)
+	{
+		nSqlRet = sqlite3_exec(pTagsDatabase, "COMMIT;", NULL, NULL, NULL);
+		if (nSqlRet != SQLITE_OK)
+		{
+			wxLogError("DeleteAllFromDatabase: COMMIT failed: %d", nSqlRet);
+			bOk = false;
+		}
+	}
+	else
+	{
+		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
+	}
+
+	sqlite3_close(pTagsDatabase);
+
+	if (bOk)
+	{
+		clear();
+	}
+	return bOk;
+}
+
+void TagManager::ReconcileTagsFromDatabase()
+{
+	sqlite3*      pDatabase = NULL;
+	sqlite3_stmt* pStmt     = NULL;
+	int           nRet      = SQLITE_ERROR;
+
+	if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pDatabase) != SQLITE_OK)
+	{
+		return;
+	}
+
+	static const char szSelect[] = "SELECT id, val FROM tags;";
+	if ((nRet = sqlite3_prepare_v2(pDatabase, szSelect, -1, &pStmt, NULL)) != SQLITE_OK)
+	{
+		sqlite3_close(pDatabase);
+		return;
+	}
+
+	while (sqlite3_step(pStmt) == SQLITE_ROW)
+	{
+		const ENTITY_ID_T nTagId =
+			static_cast<ENTITY_ID_T>(sqlite3_column_int(pStmt, 0));
+		const unsigned char* pszName = sqlite3_column_text(pStmt, 1);
+		if (nTagId <= INVALID_ID || NULL == pszName)
+		{
+			continue;
+		}
+		if (NULL != getTagById(nTagId))
+		{
+			continue;
+		}
+
+		PTag pTag = new Tag(nTagId, pszName);
+		m_tags.push_back(pTag);
+		ReindexTag(pTag);
+	}
+
+	sqlite3_finalize(pStmt);
+	sqlite3_close(pDatabase);
 }

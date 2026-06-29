@@ -2,12 +2,10 @@
 #include "CatalogModel.h"
 
 #include "DeepDanbooru.h"
+#include "TagFeedbackStore.h"
 #include "TagManager.h"
-#include "UiIds.h"
 
 #include <wx/log.h>
-
-#include <cstdio>
 
 const std::vector<PFile>& CatalogModel::Files() const
 {
@@ -29,17 +27,6 @@ PFile CatalogModel::AddFromPath(const wxString& sPath)
 		return NULL;
 	}
 
-	FILE* pNewFilesTextFile = fopen(NEW_FILES_FILEPATH, "a");
-	if (NULL == pNewFilesTextFile)
-	{
-		wxLogError("Failed to open file: %s", NEW_FILES_FILEPATH);
-	}
-	else
-	{
-		fprintf(pNewFilesTextFile, "%s\n", pFile->GetFilePath().c_str());
-		fclose(pNewFilesTextFile);
-	}
-
 	CDeepDanbooruManager::instance().AddNewFile(pFile);
 	FireChanged();
 	return pFile;
@@ -52,10 +39,19 @@ bool CatalogModel::Remove(PFile pFile)
 		return false;
 	}
 
+	CDeepDanbooruManager::instance().RemoveNewFile(pFile);
+
+	const std::string sFilePath = pFile->GetFilePath();
+
 	if (!TagManager::instance().DeleteFile(pFile))
 	{
 		wxLogError("Could not remove the file from the catalog.");
 		return false;
+	}
+
+	if (!sFilePath.empty())
+	{
+		TagFeedbackStore::instance().DeleteFeedbackForPath(sFilePath);
 	}
 
 	FireChanged();

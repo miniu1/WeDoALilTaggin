@@ -3,6 +3,8 @@
 
 #include "ViewController.h"
 
+#include "DeepDanbooru.h"
+
 #include <wx/arrstr.h>
 #include <wx/string.h>
 
@@ -31,9 +33,7 @@ public:
 	   tag(s) to the selected file. */
 	void HandleAddTagViaForm();
 
-	/* CLIP-interrogate button: run the CLIP interrogator on the selected
-	   file's image and attach every suggested tag the file does not already
-	   carry. */
+	/* AI interrogate button: suggest tags and optionally add them. */
 	void HandleInterrogate();
 
 	/* Enter in the quick-input field: validate sTagValue, reject a value
@@ -53,7 +53,20 @@ private:
 	/* Create/register/deep-danbooru a single tag value and attach it to the
 	   selected file. Does NOT persist or repopulate (the caller batches that).
 	   Returns the attached tag, or NULL on failure. */
-	Tag* AddTagValueToFile(const wxString& sTagValue);
+	Tag* AddTagValueToFile(PFile pFile, const wxString& sTagValue);
+	void ApplySuggestions(
+		PFile pFile,
+		const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
+		const std::vector<DeepDanbooruTagSuggestion>* pAllForFeedback = NULL);
+	void ApplyInterrogationSession(
+		PFile pFile,
+		const std::vector<DeepDanbooruTagSuggestion>& rAll,
+		const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew);
+	static bool IsTagOnFile(PFile pFile, const std::string& sTag);
+	void LogInterrogationFeedback(
+		PFile pFile,
+		const std::vector<DeepDanbooruTagSuggestion>& rAll,
+		const std::vector<DeepDanbooruTagSuggestion>& rSelected);
 };
 
 #endif

@@ -14,6 +14,46 @@
 #include "TagManager.h"
 #include "UiHelpers.h"
 
+namespace {
+
+wxString EntityDisplayName(PEntity pEntity)
+{
+	if (NULL == pEntity)
+	{
+		return wxEmptyString;
+	}
+	PAttr pNameAttr = pEntity->GetAttribute("name");
+	if (NULL == pNameAttr || pNameAttr->getVals().empty())
+	{
+		return wxEmptyString;
+	}
+	const PTag pNameTag = pNameAttr->getVals().front();
+	if (NULL == pNameTag)
+	{
+		return wxEmptyString;
+	}
+	return wxString(pNameTag->getName());
+}
+
+PEntity FindEntityOnFileByName(PFile pFile, const wxString& sName)
+{
+	if (NULL == pFile)
+	{
+		return NULL;
+	}
+	const std::vector<PEntity>& rEntities = pFile->getEntities();
+	for (size_t i = 0; i < rEntities.size(); ++i)
+	{
+		if (EntityDisplayName(rEntities[i]) == sName)
+		{
+			return rEntities[i];
+		}
+	}
+	return NULL;
+}
+
+} /* anonymous namespace */
+
 FileEntitiesPanelController::FileEntitiesPanelController(
 	FileEntitiesPanel* pPanel,
 	IModelProvider*    pModels)
@@ -41,7 +81,7 @@ void FileEntitiesPanelController::HandleQuickInputSubmit(const wxString& sEntity
 	{
 		return;
 	}
-	if (NULL == pPanel->GetSelectedFile())
+	if (pPanel->GetSelectedFiles().empty())
 	{
 		wxLogError("There is no selected file - cannot add an entity.");
 		return;
@@ -63,7 +103,7 @@ void FileEntitiesPanelController::HandleQuickInputSubmit(const wxString& sEntity
 void FileEntitiesPanelController::AddEntityViaForm(const wxString& sPrefillName)
 {
 	FileEntitiesPanel* const pPanel = GetView();
-	if (NULL == pPanel || NULL == pPanel->GetSelectedFile())
+	if (NULL == pPanel || pPanel->GetSelectedFiles().empty())
 	{
 		return;
 	}
@@ -217,24 +257,19 @@ PAttr FileEntitiesPanelController::CreateAttributeViaForm(
 void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 {
 	FileEntitiesPanel* const pPanel = GetView();
-	if (NULL == pPanel)
+	if (NULL == pPanel || NULL == pEntity)
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pEntity || NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	for (size_t f = 0; f < rFiles.size(); ++f)
 	{
-		return;
+		if (NULL != rFiles[f])
+		{
+			Models()->Files().AddEntityToFile(rFiles[f], pEntity);
+		}
 	}
-	if (!Models()->Files().AddEntityToFile(pFile, pEntity))
-	{
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return;
-	}
-	pPanel->PopulateEntities(pFile);
+	pPanel->PopulateEntities(rFiles);
 }
 
 bool FileEntitiesPanelController::CreateEntityForFile(
@@ -247,19 +282,41 @@ bool FileEntitiesPanelController::CreateEntityForFile(
 	{
 		return false;
 	}
-	PFile const pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
 		return false;
 	}
 
-	const bool bSaved = PersistNewEntityForFile(
-		Models(), pFile, sEntityName, rTagLines, rAttrs);
-	if (bSaved)
+	bool bAnySaved = false;
+	PEntity pSharedEntity = NULL;
+	for (size_t f = 0; f < rFiles.size(); ++f)
 	{
-		pPanel->PopulateEntities(pFile);
+		if (NULL == rFiles[f])
+		{
+			continue;
+		}
+		if (NULL == pSharedEntity)
+		{
+			PEntity pCreated = NULL;
+			if (PersistNewEntityForFile(
+				Models(), rFiles[f], sEntityName, rTagLines, rAttrs, &pCreated)
+				&& NULL != pCreated)
+			{
+				pSharedEntity = pCreated;
+				bAnySaved = true;
+			}
+		}
+		else if (Models()->Files().AddEntityToFile(rFiles[f], pSharedEntity))
+		{
+			bAnySaved = true;
+		}
 	}
-	return bSaved;
+	if (bAnySaved)
+	{
+		pPanel->PopulateEntities(rFiles);
+	}
+	return bAnySaved;
 }
 
 bool FileEntitiesPanelController::PersistNewEntityForFile(
@@ -267,8 +324,13 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 	PFile                        pFile,
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs)
+	const std::vector<PAttr>&    rAttrs,
+	PEntity*                     ppCreatedEntity)
 {
+	if (NULL != ppCreatedEntity)
+	{
+		*ppCreatedEntity = NULL;
+	}
 	if (NULL == pModels || NULL == pFile)
 	{
 		return false;
@@ -323,6 +385,7 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 		}
 	}
 
+	// TODO: we shouldn't be accessing the tag manager directly here, we should be using the model provider.
 	TagManager& rMgr = TagManager::instance();
 	if (!rMgr.SaveEntityToDatabase(pNewEntity))
 	{
@@ -366,6 +429,11 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 		return false;
 	}
 
+	if (NULL != ppCreatedEntity)
+	{
+		*ppCreatedEntity = pNewEntity;
+	}
+
 	return true;
 }
 
@@ -376,8 +444,8 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
 		wxLogError("There is no selected file - cannot remove an entity.");
 		return;
@@ -388,27 +456,29 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 		return;
 	}
 
-	const std::vector<PEntity>& entities = pFile->getEntities();
-	if (nSelection < 0 || nSelection >= (int)entities.size())
+	const wxString sEntityName = pPanel->GetEntitiesListString(nSelection);
+	if (sEntityName.IsEmpty())
 	{
 		wxLogError("Entity selection is out of range.");
 		return;
 	}
 
-	PEntity pEntity = entities.at(nSelection);
-	if (NULL == pEntity)
+	for (size_t f = 0; f < rFiles.size(); ++f)
 	{
-		wxLogError("Entity is NULL at selected index.");
-		return;
+		PEntity pEntity = FindEntityOnFileByName(rFiles[f], sEntityName);
+		if (NULL == pEntity)
+		{
+			continue;
+		}
+		if (!Models()->Files().RemoveEntityFromFile(rFiles[f], pEntity))
+		{
+			// TODO: localization
+			wxLogError(
+				"Entity was removed from the file in memory, but removing it from the database failed."
+			);
+		}
 	}
-
-	if (!Models()->Files().RemoveEntityFromFile(pFile, pEntity))
-	{
-		wxLogError(
-			"Entity was removed from the file in memory, but removing it from the database failed."
-		);
-	}
-	pPanel->PopulateEntities(pFile);
+	pPanel->PopulateEntities(rFiles);
 }
 
 const std::vector<PEntity>& FileEntitiesPanelController::GetAllEntities() const

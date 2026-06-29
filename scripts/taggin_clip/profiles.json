@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "default": {
+    "description": "Fallback when no model-specific profile exists. Conservative for anime-heavy catalogs.",
+    "prototype_floor": 0.72,
+    "relative_margin": 0.08,
+    "ambiguity_spread": 0.05
+  },
+  "profiles": {
+    "ViT-B-32": {
+      "description": "OpenCLIP ViT-B-32 (openai). Profiled for prototype matching on anime / illustration catalogs.",
+      "pretrained": "openai",
+      "prototype_floor": 0.72,
+      "relative_margin": 0.08,
+      "ambiguity_spread": 0.05,
+      "calibration_notes": {
+        "true_match_prototype_min": 0.75,
+        "anime_false_positive_typical": "0.55-0.70",
+        "unrelated_photo_typical": "0.20-0.50"
+      }
+    },
+    "ViT-L-14": {
+      "description": "OpenCLIP ViT-L-14 (openai). Placeholder — re-run profiling before relying on these cutoffs.",
+      "pretrained": "openai",
+      "prototype_floor": 0.70,
+      "relative_margin": 0.08,
+      "ambiguity_spread": 0.05
+    },
+    "ViT-B-16": {
+      "description": "OpenCLIP ViT-B-16 (openai). Placeholder — re-run profiling before relying on these cutoffs.",
+      "pretrained": "openai",
+      "prototype_floor": 0.71,
+      "relative_margin": 0.08,
+      "ambiguity_spread": 0.05
+    }
+  }
+}

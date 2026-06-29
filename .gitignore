@@ -31,6 +31,10 @@
 *.out
 *.app
 
+# VS Code / Cursor local IDE settings (machine-specific)
+.vscode/
+compile_commands.json
+
 # VS Code Copilot
 .vs/
 
@@ -40,10 +44,16 @@ CodeGraphData/
 # Debug builds
 Debug/
 
-# wxWidgets
-wxWidgets-3.2.2.1/
+# wxWidgets (ignore build artifacts; keep headers for IDE/clangd)
+wxWidgets-3.2.2.1/*
+!wxWidgets-3.2.2.1/include/
+!wxWidgets-3.2.2.1/include/**
+!wxWidgets-3.2.2.1/wxwidgets.props
+!wxWidgets-3.2.2.1/build/
+!wxWidgets-3.2.2.1/build/**
+!wxWidgets-3.2.2.1/lib/vc_lib/
+!wxWidgets-3.2.2.1/lib/vc_lib/**
 
-compile_commands.json
 index.scip
 lsif.json
 new_tags.txt
@@ -54,3 +64,11 @@ Tags.db
 
 # Logs
 *.log
+
+# Python (CLIP sidecar scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local scratch / agent temp files
+tmp_*.txt

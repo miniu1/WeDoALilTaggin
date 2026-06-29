@@ -106,6 +106,13 @@ public:
 	/* Captures history, deletes from DB and memory. */
 	bool DeleteFile(PFile pFile);
 
+	/* Wipes every row from Tags.db (transactional) and clears in-memory state. */
+	bool DeleteAllFromDatabase();
+
+	/* Loads tag rows from Tags.db that are missing from the in-memory catalog
+	   (e.g. after addTag() left a stale INVALID_ID map slot). */
+	void ReconcileTagsFromDatabase();
+
 private:
 	TagManager() = default;
 	void releaseAll();
@@ -113,6 +120,8 @@ private:
 	   receive a real id from SaveFileToDatabase. Re-key the id map and
 	   drop any stale INVALID_ID entry for this pointer. */
 	void ReindexFile(PFile pFile);
+	/* Same as ReindexFile for tags created via CreateTag() -> SaveTagToDatabase(). */
+	void ReindexTag(PTag pTag);
 
 	std::vector<PTag>    m_tags;
 	std::vector<PAttr>   m_attributes;

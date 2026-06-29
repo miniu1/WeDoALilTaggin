@@ -52,7 +52,8 @@ public:
 		PFile                        pFile,
 		const wxString&              sEntityName,
 		const std::vector<wxString>& rTagLines,
-		const std::vector<PAttr>&    rAttrs);
+		const std::vector<PAttr>&    rAttrs,
+		PEntity*                     ppCreatedEntity = NULL);
 
 	void HandleDeleteEntity(int nSelection);
 

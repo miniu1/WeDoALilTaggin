@@ -4,11 +4,64 @@
 #include <wx/statline.h>
 #include <wx/bmpbuttn.h>
 
+#include <algorithm>
+#include <set>
 #include <vector>
 
 #include "Attribute.h"
 #include "FileAttributesPanelController.h"
 #include "UiIds.h"
+
+namespace {
+
+std::set<wxString> AttributeDisplaysOnFile(PFile pFile)
+{
+	std::set<wxString> displays;
+	if (NULL == pFile)
+	{
+		return displays;
+	}
+	const std::vector<PAttr>& rAttrs = pFile->getAttributes();
+	for (size_t i = 0; i < rAttrs.size(); ++i)
+	{
+		const wxString sDisplay =
+			FileAttributesPanelController::FormatAttrDisplay(rAttrs[i]);
+		if (!sDisplay.IsEmpty())
+		{
+			displays.insert(sDisplay);
+		}
+	}
+	return displays;
+}
+
+std::vector<wxString> IntersectAttributeDisplays(const std::vector<PFile>& rFiles)
+{
+	if (rFiles.empty())
+	{
+		return std::vector<wxString>();
+	}
+
+	std::set<wxString> intersection = AttributeDisplaysOnFile(rFiles[0]);
+	for (size_t f = 1; f < rFiles.size(); ++f)
+	{
+		const std::set<wxString> onFile = AttributeDisplaysOnFile(rFiles[f]);
+		std::set<wxString> next;
+		for (std::set<wxString>::const_iterator it = intersection.begin();
+			it != intersection.end();
+			++it)
+		{
+			if (onFile.find(*it) != onFile.end())
+			{
+				next.insert(*it);
+			}
+		}
+		intersection.swap(next);
+	}
+
+	return std::vector<wxString>(intersection.begin(), intersection.end());
+}
+
+} /* anonymous namespace */
 
 BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
 	EVT_SIZE(FileAttributesPanel::OnSize)
@@ -92,9 +145,31 @@ void FileAttributesPanel::FinishInit(IModelProvider* pModels)
 	Update();
 }
 
+void FileAttributesPanel::SetSelectedFiles(const std::vector<PFile>& rFiles)
+{
+	m_selectedFiles = rFiles;
+}
+// TODO: curious as to why we're not just using the SetSelectedFiles function here.
 void FileAttributesPanel::SetSelectedFile(PFile file)
 {
-	m_pSelectedFile = file;
+	if (NULL == file)
+	{
+		SetSelectedFiles(std::vector<PFile>());
+	}
+	else
+	{
+		SetSelectedFiles(std::vector<PFile>(1, file));
+	}
+}
+
+PFile FileAttributesPanel::GetSelectedFile() const
+{
+	const std::vector<PFile> files = GetSelectedFiles();
+	if (files.empty())
+	{
+		return NULL;
+	}
+	return files.front();
 }
 
 void FileAttributesPanel::ClearQuickInput()
@@ -156,8 +231,20 @@ void FileAttributesPanel::OnAttrListKeyDown(wxKeyEvent& rEvent)
 
 void FileAttributesPanel::PopulateAttributes(PFile pFile)
 {
-	m_pAttrsList->Clear();
 	if (NULL == pFile)
+	{
+		PopulateAttributes(std::vector<PFile>());
+	}
+	else
+	{
+		PopulateAttributes(std::vector<PFile>(1, pFile));
+	}
+}
+
+void FileAttributesPanel::PopulateAttributes(const std::vector<PFile>& rFiles)
+{
+	m_pAttrsList->Clear();
+	if (rFiles.empty())
 	{
 		if (NULL != m_pAttrInput)
 		{
@@ -167,16 +254,12 @@ void FileAttributesPanel::PopulateAttributes(PFile pFile)
 		return;
 	}
 
+	std::vector<wxString> displays = IntersectAttributeDisplays(rFiles);
+	std::sort(displays.begin(), displays.end());
 	wxArrayString attrsArray;
-	const std::vector<PAttr> attrs = pFile->getAttributes();
-	for (int i = 0; i < (int)attrs.size(); i++)
+	for (size_t i = 0; i < displays.size(); ++i)
 	{
-		const wxString attrStr =
-			FileAttributesPanelController::FormatAttrDisplay(attrs.at(i));
-		if (!attrStr.IsEmpty())
-		{
-			attrsArray.Add(attrStr);
-		}
+		attrsArray.Add(displays[i]);
 	}
 
 	if (!attrsArray.IsEmpty())
@@ -188,6 +271,15 @@ void FileAttributesPanel::PopulateAttributes(PFile pFile)
 		m_pAttrInput->Clear();
 	}
 	RefreshAttrInputAutocomplete();
+}
+
+wxString FileAttributesPanel::GetAttrsListString(int nSelection) const
+{
+	if (NULL == m_pAttrsList || wxNOT_FOUND == nSelection)
+	{
+		return wxEmptyString;
+	}
+	return m_pAttrsList->GetString(static_cast<unsigned int>(nSelection));
 }
 
 void FileAttributesPanel::OnSize(wxSizeEvent& rEvent)

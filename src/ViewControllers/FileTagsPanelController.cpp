@@ -1,20 +1,25 @@
 #include "FileTagsPanelController.h"
 
 #include <wx/wx.h>
+#include <wx/busyinfo.h>
 
-#include <fstream>
+#include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "DeepDanbooru.h"
+#include "DeepDanbooruConfig.h"
 #include "FileTagsPanel.h"
 #include "File.h"
+#include "Localization.h"
+#include "SuggestionRouter.h"
 #include "Tag.h"
 #include "TagCreationForm.h"
+#include "TagFeedbackStore.h"
 #include "TagManager.h"
+#include "TagSuggestionDialog.h"
 #include "UiHelpers.h"
-
-#define NEW_TAGS_FILEPATH "new_tags.txt"
 
 FileTagsPanelController::FileTagsPanelController(
 	FileTagsPanel*  pPanel,
@@ -23,14 +28,8 @@ FileTagsPanelController::FileTagsPanelController(
 {
 }
 
-Tag* FileTagsPanelController::AddTagValueToFile(const wxString& sTagValue)
+Tag* FileTagsPanelController::AddTagValueToFile(PFile pFile, const wxString& sTagValue)
 {
-	FileTagsPanel* const pPanel = GetView();
-	if (NULL == pPanel)
-	{
-		return NULL;
-	}
-	PFile pFile = pPanel->GetSelectedFile();
 	if (NULL == pFile)
 	{
 		return NULL;
@@ -40,12 +39,11 @@ Tag* FileTagsPanelController::AddTagValueToFile(const wxString& sTagValue)
 	if (NULL == pTag)
 	{
 		wxLogError(
-			Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
+			Localization::instance().GetString(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
 			sTagValue);
 		return NULL;
 	}
 
-	/* Register newly-seen tags with the catalog-side bookkeeping. */
 	if (NULL == GetTag(pTag))
 	{
 		RecordNewTag(pTag);
@@ -58,6 +56,140 @@ Tag* FileTagsPanelController::AddTagValueToFile(const wxString& sTagValue)
 	return pTag;
 }
 
+bool FileTagsPanelController::IsTagOnFile(PFile pFile, const std::string& sTag)
+{
+	if (NULL == pFile)
+	{
+		return false;
+	}
+	const std::vector<PTag>& rTags = pFile->getTags();
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		if (NULL != rTags[i] && rTags[i]->getName() == sTag)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void FileTagsPanelController::LogInterrogationFeedback(
+	PFile pFile,
+	const std::vector<DeepDanbooruTagSuggestion>& rAll,
+	const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew)
+{
+	if (NULL == pFile)
+	{
+		return;
+	}
+
+	std::set<std::string> selectedNewTags;
+	for (size_t i = 0; i < rSelectedNew.size(); ++i)
+	{
+		selectedNewTags.insert(rSelectedNew[i].sTag);
+	}
+
+	std::set<std::string> onFileBeforeApply;
+	for (size_t i = 0; i < rAll.size(); ++i)
+	{
+		if (IsTagOnFile(pFile, rAll[i].sTag))
+		{
+			onFileBeforeApply.insert(rAll[i].sTag);
+		}
+	}
+
+	TagFeedbackStore& store = TagFeedbackStore::instance();
+	const int nSession = store.BeginFeedbackSession();
+	const std::string sFingerprint = DeepDanbooruConfig::instance().ModelFingerprint();
+	const std::string sPath = pFile->GetFilePath();
+
+	for (size_t i = 0; i < rAll.size(); ++i)
+	{
+		const DeepDanbooruTagSuggestion& item = rAll[i];
+		const std::string sSource = item.sSource.empty() ? "danbooru" : item.sSource;
+		const bool bAccepted = (onFileBeforeApply.find(item.sTag) != onFileBeforeApply.end())
+			|| (selectedNewTags.find(item.sTag) != selectedNewTags.end());
+		store.Log(sPath, item.sTag, item.fScore, sSource, bAccepted, nSession, sFingerprint);
+	}
+}
+
+void FileTagsPanelController::ApplyInterrogationSession(
+	PFile pFile,
+	const std::vector<DeepDanbooruTagSuggestion>& rAll,
+	const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew)
+{
+	FileTagsPanel* const pPanel = GetView();
+	if (NULL == pPanel || NULL == pFile)
+	{
+		return;
+	}
+
+	LogInterrogationFeedback(pFile, rAll, rSelectedNew);
+
+	bool bChanged = false;
+	for (size_t i = 0; i < rSelectedNew.size(); ++i)
+	{
+		const wxString sTagValue(rSelectedNew[i].sTag.c_str(), wxConvUTF8);
+		if (IsTagOnFile(pFile, rSelectedNew[i].sTag))
+		{
+			continue;
+		}
+
+		const Tag* const pAdded = AddTagValueToFile(pFile, sTagValue);
+		if (NULL != pAdded && Models()->Files().AddTagToFile(pFile, const_cast<Tag*>(pAdded)))
+		{
+			bChanged = true;
+		}
+	}
+
+	if (bChanged)
+	{
+		pPanel->PopulateTags(pPanel->GetSelectedFiles());
+	}
+
+	MaybePromoteClipTags(rSelectedNew);
+	CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+}
+
+void FileTagsPanelController::ApplySuggestions(
+	PFile pFile,
+	const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
+	const std::vector<DeepDanbooruTagSuggestion>* pAllForFeedback)
+{
+	if (NULL != pAllForFeedback)
+	{
+		ApplyInterrogationSession(pFile, *pAllForFeedback, rSuggestions);
+		return;
+	}
+
+	FileTagsPanel* const pPanel = GetView();
+	if (NULL == pPanel || NULL == pFile)
+	{
+		return;
+	}
+
+	bool bChanged = false;
+	for (size_t i = 0; i < rSuggestions.size(); ++i)
+	{
+		const wxString sTagValue(rSuggestions[i].sTag.c_str(), wxConvUTF8);
+		if (IsTagOnFile(pFile, rSuggestions[i].sTag))
+		{
+			continue;
+		}
+
+		const Tag* const pAdded = AddTagValueToFile(pFile, sTagValue);
+		if (NULL != pAdded && Models()->Files().AddTagToFile(pFile, const_cast<Tag*>(pAdded)))
+		{
+			bChanged = true;
+		}
+	}
+
+	if (bChanged)
+	{
+		pPanel->PopulateTags(pPanel->GetSelectedFiles());
+	}
+}
+
 void FileTagsPanelController::HandleAddTagViaForm()
 {
 	FileTagsPanel* const pPanel = GetView();
@@ -65,14 +197,15 @@ void FileTagsPanelController::HandleAddTagViaForm()
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
 		return;
 	}
 
-	TagCreationForm* pTagCreateDiag = new TagCreationForm(pPanel, pFile, Models());
+	PFile pFormFile = rFiles.front();
+	TagCreationForm* pTagCreateDiag = new TagCreationForm(pPanel, pFormFile);
 	if (wxID_OK == pTagCreateDiag->ShowModal())
 	{
 		for (int i = 0; i < pTagCreateDiag->GetNumInputTagValues(); i++)
@@ -80,14 +213,17 @@ void FileTagsPanelController::HandleAddTagViaForm()
 			const wxString sTagValue = pTagCreateDiag->GetInputTagValueAtIndex(i);
 			if (sTagValue != wxEmptyString)
 			{
-				Tag* const pAdded = AddTagValueToFile(sTagValue);
-				if (NULL != pAdded)
+				for (size_t f = 0; f < rFiles.size(); ++f)
 				{
-					Models()->Files().AddTagToFile(pFile, pAdded);
+					Tag* const pAdded = AddTagValueToFile(rFiles[f], sTagValue);
+					if (NULL != pAdded)
+					{
+						Models()->Files().AddTagToFile(rFiles[f], pAdded);
+					}
 				}
 			}
 		}
-		pPanel->PopulateTags(pFile);
+		pPanel->PopulateTags(rFiles);
 	}
 
 	pTagCreateDiag->Destroy();
@@ -100,34 +236,104 @@ void FileTagsPanelController::HandleInterrogate()
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
+		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
+		return;
+	}
+	if (rFiles.size() != 1u)
+	{
+		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_MULTI_FILE_INTERROGATE));
+		return;
+	}
+	PFile pFile = rFiles.front();
+
+	std::shared_ptr<wxBusyInfo> pBusy = std::make_shared<wxBusyInfo>(
+		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_BUSY),
+		pPanel);
+
+	DeepDanbooruInterrogateImageAsync(
+		pFile,
+		[this, pPanel, pFile, pBusy](const InterrogateImageResult& result) mutable
+		{
+			pBusy.reset();
+
+			const bool bHasSuggestions = !result.suggestions.empty();
+			const bool bHasDebug = !result.clipBelowThreshold.empty();
+			if (!bHasSuggestions && !bHasDebug)
+			{
+				wxLogMessage(
+					"%s",
+					Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_NONE));
+				return;
+			}
+
+			if (DeepDanbooruConfig::instance().AutoAddInterrogation())
+			{
+				std::vector<DeepDanbooruTagSuggestion> selectedNew;
+				for (size_t i = 0; i < result.suggestions.size(); ++i)
+				{
+					if (!IsTagOnFile(pFile, result.suggestions[i].sTag))
+					{
+						selectedNew.push_back(result.suggestions[i]);
+					}
+				}
+				ApplyInterrogationSession(pFile, result.suggestions, selectedNew);
+				return;
+			}
+
+			const float fClipThreshold = DeepDanbooruConfig::instance().ClipThreshold();
+			TagSuggestionDialog dialog(
+				pPanel,
+				pFile,
+				result.suggestions,
+				result.clipBelowThreshold,
+				bHasDebug ? fClipThreshold : 0.0f);
+			if (wxID_OK == dialog.ShowModal())
+			{
+				const std::vector<DeepDanbooruTagSuggestion> selected =
+					dialog.SelectedSuggestions();
+				ApplyInterrogationSession(pFile, result.suggestions, selected);
+			}
+		});
+}
+
+void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
+{
+	FileTagsPanel* const pPanel = GetView();
+	if (NULL == pPanel)
+	{
 		return;
 	}
 
-	// TODO: run this on a worker thread - interrogation is slow and freezes the UI.
-	const wxArrayString suggestedTags = DeepDanbooruInterrogateCLIPOnImage(pFile);
+	TagManager::instance().ReconcileTagsFromDatabase();
 
-	bool bChanged = false;
-	for (size_t i = 0; i < suggestedTags.GetCount(); ++i)
+	wxString sTrimmed = sTagValue;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
 	{
-		wxString sTagValue = suggestedTags.Item(i);
-		sTagValue.Trim(true);
-		sTagValue.Trim(false);
-		if (sTagValue.IsEmpty())
-		{
-			continue;
-		}
+		return;
+	}
 
-		/* Skip suggestions the file already carries. */
-		const std::string sNew = sTagValue.ToStdString();
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
+	{
+		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		return;
+	}
+
+	const std::string sNew = sTrimmed.ToStdString();
+	bool bAnyAdded = false;
+	for (size_t f = 0; f < rFiles.size(); ++f)
+	{
+		PFile pFile = rFiles[f];
 		bool bAlreadyOnFile = false;
 		const std::vector<PTag>& rFileTags = pFile->getTags();
-		for (size_t j = 0; j < rFileTags.size(); ++j)
+		for (size_t i = 0; i < rFileTags.size(); ++i)
 		{
-			const PTag pExisting = rFileTags[j];
+			const PTag pExisting = rFileTags[i];
 			if (NULL != pExisting && pExisting->getName() == sNew)
 			{
 				bAlreadyOnFile = true;
@@ -139,61 +345,22 @@ void FileTagsPanelController::HandleInterrogate()
 			continue;
 		}
 
-		Tag* const pAdded = AddTagValueToFile(sTagValue);
+		Tag* const pAdded = AddTagValueToFile(pFile, sTrimmed);
 		if (NULL != pAdded && Models()->Files().AddTagToFile(pFile, pAdded))
 		{
-			bChanged = true;
+			bAnyAdded = true;
 		}
 	}
 
-	if (bChanged)
+	if (!bAnyAdded && rFiles.size() == 1u)
 	{
-		pPanel->PopulateTags(pFile);
+		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_TAG_ALREADY_ON_FILE));
 	}
-}
-
-void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
-{
-	FileTagsPanel* const pPanel = GetView();
-	if (NULL == pPanel)
+	if (bAnyAdded)
 	{
-		return;
+		pPanel->PopulateTags(rFiles);
 	}
-
-	wxString sTrimmed = sTagValue;
-	sTrimmed.Trim(true);
-	sTrimmed.Trim(false);
-	if (sTrimmed.IsEmpty())
-	{
-		return;
-	}
-
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
-	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
-		return;
-	}
-
-	/* Reject a tag the file already carries. */
-	const std::string sNew = sTrimmed.ToStdString();
-	const std::vector<PTag>& rFileTags = pFile->getTags();
-	for (size_t i = 0; i < rFileTags.size(); ++i)
-	{
-		const PTag pExisting = rFileTags[i];
-		if (NULL != pExisting && pExisting->getName() == sNew)
-		{
-			wxLogWarning("%s", Tr(STRING_ID::STR_TAG_ALREADY_ON_FILE));
-			pPanel->ClearQuickInput();
-			return;
-		}
-	}
-
-	Tag* const pAdded = AddTagValueToFile(sTrimmed);
-	if (NULL != pAdded && Models()->Files().AddTagToFile(pFile, pAdded))
-	{
-		pPanel->PopulateTags(pFile);
-	}
+	pPanel->ClearQuickInput();
 }
 
 void FileTagsPanelController::HandleRemoveTag(int nSelection)
@@ -203,37 +370,44 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE));
+		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE));
 		return;
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("%s", Tr(STRING_ID::STR_SELECT_TAG_TO_REMOVE));
+		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_TAG_TO_REMOVE));
 		return;
 	}
 
-	const std::vector<PTag>& tags = pFile->getTags();
-	if (nSelection < 0 || nSelection >= (int)tags.size())
+	const wxString sTagName = pPanel->GetTagsListString(nSelection);
+	if (sTagName.IsEmpty())
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE));
+		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE));
 		return;
 	}
 
-	PTag pTag = tags.at(nSelection);
-	if (NULL == pTag)
+	const std::string sTarget = sTagName.ToStdString();
+	for (size_t f = 0; f < rFiles.size(); ++f)
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NULL_AT_INDEX));
-		return;
+		PFile pFile = rFiles[f];
+		const std::vector<PTag>& tags = pFile->getTags();
+		for (size_t i = 0; i < tags.size(); ++i)
+		{
+			PTag pTag = tags[i];
+			if (NULL != pTag && pTag->getName() == sTarget)
+			{
+				if (!Models()->Files().RemoveTagFromFile(pFile, pTag))
+				{
+					wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_REMOVE_DB_FAILED));
+				}
+				break;
+			}
+		}
 	}
-
-	if (!Models()->Files().RemoveTagFromFile(pFile, pTag))
-	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_REMOVE_DB_FAILED));
-	}
-	pPanel->PopulateTags(pFile);
+	pPanel->PopulateTags(rFiles);
 }
 
 wxArrayString FileTagsPanelController::BuildTagAutocompleteOptions() const
@@ -250,11 +424,7 @@ wxArrayString FileTagsPanelController::BuildTagAutocompleteOptions() const
 	return options;
 }
 
-/* Declared in UiHelpers.h; lives here now that the tag-creation flow that uses
-   it is owned by the controller rather than the panel view. */
-   // TODO: this should be defined somewhere else...
-void RecordNewTag(PTag pTag)
+void RecordNewTag(PTag /*pTag*/)
 {
-	std::ofstream newTagsFile(NEW_TAGS_FILEPATH);
-	newTagsFile << pTag << "\n";
+	/* Pending DeepDanbooru tags are persisted via CDeepDanbooruManager::AddNewTag. */
 }

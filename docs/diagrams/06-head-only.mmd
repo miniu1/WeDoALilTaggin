@@ -1,0 +1,12 @@
+flowchart LR
+  Image[Training image] --> Conv[Conv layers\nImage → features]
+  Conv --> Gap[conv_gap classifier\none weight per tag in tags.txt]
+  Gap --> Scores["9181 sigmoid scores"]
+
+  subgraph ResNet [Frozen backbone]
+    Conv
+  end
+
+  subgraph Head [Trainable only in head-only mode]
+    Gap
+  end

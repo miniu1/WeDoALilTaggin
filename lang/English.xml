@@ -12,7 +12,9 @@
   <string key="STR_ATTR_CREATION_ADD_VALUE_TOOLTIP">Add another value</string>
   <string key="STR_CATALOG_NO_FILE_SELECTED">No file selected for deletion.</string>
   <string key="STR_CATALOG_REMOVE_FILE_CONFIRM_FMT">Remove this file from the catalog?\n\n%s\n\nThe file row and all tag, attribute, and entity links for this file will be removed from the database. Existing tags, attributes, and entities are not deleted.</string>
+  <string key="STR_CATALOG_REMOVE_FILES_CONFIRM_FMT">Remove %u files from the catalog?\n\nThe file rows and all tag, attribute, and entity links for these files will be removed from the database. Existing tags, attributes, and entities are not deleted.</string>
   <string key="STR_CATALOG_REMOVE_FILE_TITLE">Confirm remove file</string>
+  <string key="STR_CATALOG_MULTI_SELECT_STATUS_FMT">%u files selected</string>
   <string key="STR_DETAILS_DELETE">Delete</string>
   <string key="STR_DETAILS_MODIFY">Modify</string>
   <string key="STR_DETAIL_ID_LABEL">ID: </string>
@@ -48,7 +50,7 @@
   <string key="STR_ATTR_ADD_TOOLTIP">Create a new attribute</string>
   <string key="STR_ENTITY_ADD_TOOLTIP">Create a new entity</string>
   <string key="STR_TAG_ADD_TOOLTIP">Create a new tag</string>
-  <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with CLIP interrogation</string>
+  <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with AI model</string>
   <string key="STR_FILE_TAGS_PANEL_TITLE">Tags</string>
   <string key="STR_FILTER_ICON_TOOLTIP">Filter</string>
   <string key="STR_THUMB_SIZE_SMALL_TOOLTIP">Small thumbnails</string>
@@ -64,6 +66,11 @@
   <string key="STR_LIBRARY_DELETE_CONFIRM_FMT">Delete this %s?\n\n%s\n\nDeletion is not yet implemented - nothing will actually be removed.</string>
   <string key="STR_LIBRARY_DELETE_CONFIRM_TITLE">Confirm delete</string>
   <string key="STR_LIBRARY_DELETE_NOT_IMPLEMENTED">Delete is not yet implemented - nothing was removed.</string>
+  <string key="STR_LIBRARY_DELETE_ALL">Delete All...</string>
+  <string key="STR_LIBRARY_DELETE_ALL_CONFIRM">Delete everything from the catalog?\n\nAll tags, attributes, entities, and files will be permanently removed from the database. This cannot be undone.</string>
+  <string key="STR_LIBRARY_DELETE_ALL_CONFIRM_TITLE">Delete everything</string>
+  <string key="STR_LIBRARY_DELETE_ALL_DONE">All catalog data has been deleted.</string>
+  <string key="STR_LIBRARY_DELETE_ALL_FAILED">Failed to delete all catalog data.</string>
   <string key="STR_LIBRARY_EDIT">Edit...</string>
   <string key="STR_LIBRARY_EDIT_DETAILS">Details:</string>
   <string key="STR_LIBRARY_EDIT_NAME">Name:</string>
@@ -99,7 +106,82 @@
   <string key="STR_MENU_SETTINGS">&amp;Settings</string>
   <string key="STR_MENU_TRAIN">&amp;Train</string>
   <string key="STR_MENU_TRAIN_DEEPDANBOORU">&amp;Train DeepDanbooru</string>
+  <string key="STR_DD_TRAIN_TITLE">Train DeepDanbooru</string>
+  <string key="STR_DD_TRAIN_INTRO">Review the project and pending changes below, then start training when ready.</string>
+  <string key="STR_DD_TRAIN_PROJECT_SECTION">Project</string>
+  <string key="STR_DD_TRAIN_PATHS_SECTION">Training paths</string>
+  <string key="STR_DD_TRAIN_PENDING_SECTION">Pending changes</string>
+  <string key="STR_DD_TRAIN_MODEL_LABEL">Model file:</string>
+  <string key="STR_DD_TRAIN_MODEL_EXISTS">(incremental fine-tune)</string>
+  <string key="STR_DD_TRAIN_MODEL_MISSING">(not found — train from scratch)</string>
+  <string key="STR_DD_TRAIN_FILES_LABEL">Files to sync:</string>
+  <string key="STR_DD_TRAIN_TAGS_LABEL">New tags for tags.txt:</string>
+  <string key="STR_DD_TRAIN_PENDING_SUMMARY_FMT">%d file(s) and %d new tag(s) will be synced before training.</string>
+  <string key="STR_DD_TRAIN_NO_PENDING">No pending file or tag changes.</string>
+  <string key="STR_DD_TRAIN_BLOCKED">No pending file or tag changes. Sync new files or tags before training.</string>
+  <string key="STR_DD_TRAIN_PARAMS_SECTION">Training parameters</string>
+  <string key="STR_DD_TRAIN_PARAMS_RATIONALE_FMT">%d pending file(s), %d new tag(s), %d images in training DB — recommended settings below.</string>
+  <string key="STR_DD_TRAIN_EPOCHS_LABEL">Epochs:</string>
+  <string key="STR_DD_TRAIN_LR_LABEL">Learning rate:</string>
+  <string key="STR_DD_TRAIN_HEAD_ONLY_LABEL">Head-only training (freeze backbone)</string>
+  <string key="STR_DD_TRAIN_NEW_IMAGES_ONLY_LABEL">Train on pending images only</string>
+  <string key="STR_DD_TRAIN_RESET_PARAMS_BTN">Reset to recommended</string>
+  <string key="STR_DD_TRAIN_STEPS_NOTE">Training will copy queued images, update the database and tags.txt, expand the model if needed, then run train-project. For small feedback batches, head-only mode updates just the tag classifier and skips old checkpoints. This may take a long time and the app will be busy until it finishes.</string>
+  <string key="STR_DD_TRAIN_START_BTN">Start training</string>
+  <string key="STR_DD_TRAIN_BUSY">Training DeepDanbooru model...</string>
+  <string key="STR_DD_TRAIN_FILE_STATUS_NO_DATA">no training data (untagged)</string>
+  <string key="STR_DD_TRAIN_FILE_STATUS_BLOCKED_FMT">insufficient coverage: %s</string>
+  <string key="STR_DD_TRAIN_OVERRIDE_SAFEGUARDS_LABEL">Allow ineligible files</string>
+  <string key="STR_DD_TRAIN_OVERRIDE_SAFEGUARDS_TOOLTIP">For experienced users only. Allows selecting untagged files and files whose new tags lack enough examples in the batch. Excluded by default because they provide no useful labels or can weaken training.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_SECTION">Training outcome</string>
+  <string key="STR_DD_TRAIN_OUTCOME_INTRO">Based on your file selection, this run will:</string>
+  <string key="STR_DD_TRAIN_OUTCOME_SUMMARY_FMT">%d new tag(s) added to tags.txt; %d existing tag(s) fine-tuned from %d selected file(s).</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NONE">Select files above to preview which tags will be learned or updated.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_EXPAND_NOTE">New tags expand the model head automatically when tags.txt outgrows the current classifier.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NEW_LABEL">New tags (added to tags.txt):</string>
+  <string key="STR_DD_TRAIN_OUTCOME_FINETUNE_LABEL">Existing tags (classifier fine-tuned):</string>
+  <string key="STR_DD_TRAIN_OUTCOME_TAG_ROW_FMT">%s — %d selected image(s)</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NO_NEW">No new tags on this selection.</string>
+  <string key="STR_DD_TRAIN_OUTCOME_NO_FINETUNE">No existing tags on this selection.</string>
+  <string key="STR_DD_TRAIN_READINESS_BLOCKED">No pending file or tag changes.</string>
+  <string key="STR_DD_TRAIN_READINESS_INSUFFICIENT_FMT">Not enough samples to train safely. New tag "%s" has only %d positive example(s) in the selected batch (need %d+ for head-only). Select more files or tag more images first.</string>
+  <string key="STR_DD_TRAIN_READINESS_INSUFFICIENT_FILES_FMT">Not enough selected files for fine-tune (need at least %d; you have %d). Select more tagged files first.</string>
+  <string key="STR_DD_TRAIN_READINESS_INSUFFICIENT_EXISTING_FMT">Not enough samples to fine-tune safely. Existing tag "%s" appears on only %d selected image(s) (need %d+). Select more files that share this tag.</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_FMT">%d selected file(s) — head-only recommended. Partial fine-tune would suit this batch size but is not supported yet.</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_SMALL_FMT">%d selected file(s) — below the recommended batch size (%d+) for confident head-only fine-tune.</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_NEW_TAG_FMT">%d selected file(s); scarcest new tag "%s" has only %d positive example(s) (recommended %d+).</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_EXISTING_FMT">%d selected file(s); scarcest existing tag "%s" appears on only %d image(s) (recommended %d+ for fine-tune).</string>
+  <string key="STR_DD_TRAIN_READINESS_MARGINAL_DB_FMT">%d selected file(s) — training DB is still small (%d images). Head-only is strongly recommended.</string>
+  <string key="STR_DD_TRAIN_READINESS_GOOD_FMT">%d selected file(s); scarcest new tag has %d positive example(s) — adequate for incremental training.</string>
+  <string key="STR_DD_TRAIN_READINESS_GOOD_FINETUNE_FMT">%d selected file(s); scarcest existing tag appears on %d image(s) — adequate for vocabulary fine-tune.</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_BLOCKED">Blocked</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_INSUFFICIENT">Insufficient</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_MARGINAL">Marginal</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_TIER_GOOD">Good</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_HELP_BTN">?</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_HELP_GUIDE">Training readiness estimates how suitable your current file selection is.
+
+Blocked — Nothing to train, or no files selected. Start is disabled.
+
+Insufficient — Too few files or too little per-tag coverage. Start is disabled until you select more files or add tags to more images.
+
+Marginal — Training is allowed, but the batch is small or some tags are thinly represented. Results may be weak; add more examples if you can.
+
+Good — Meets recommended file and per-tag minimums for the suggested training mode.</string>
+  <string key="STR_DD_TRAIN_ASSESSMENT_HELP_CURRENT_FMT">Your status: %s — %s</string>
+  <string key="STR_DD_TRAIN_SUPERVISION_WARNING">Note: Labels on the selected files come only from accepted interrogation suggestions (no manual tags or rejections). Training may add little new signal and can reinforce what the model already predicts. Consider manual corrections or reviewing suggestions before training.</string>
   <string key="STR_MENU_UNDO">&amp;Undo\tCtrl+Z</string>
+  <string key="STR_MENU_UNDO_ACTION_FMT">&amp;Undo %s\tCtrl+Z</string>
+  <string key="STR_MENU_REDO_ACTION_FMT">&amp;Redo %s\tCtrl+Y</string>
+  <string key="STR_HISTORY_ACTION_ADD_FILE">Add File</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_FILE">Remove File</string>
+  <string key="STR_HISTORY_ACTION_ADD_TAG">Add Tag</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_TAG">Remove Tag</string>
+  <string key="STR_HISTORY_ACTION_ADD_ATTRIBUTE">Add Attribute</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_ATTRIBUTE">Remove Attribute</string>
+  <string key="STR_HISTORY_ACTION_ADD_ENTITY">Add Entity</string>
+  <string key="STR_HISTORY_ACTION_REMOVE_ENTITY">Remove Entity</string>
+  <string key="STR_HISTORY_ACTION_TRAIN_DEEPDANBOORU">Train DeepDanbooru</string>
   <string key="STR_MENU_VIEW">&amp;View</string>
   <string key="STR_SEARCH_CLOSE">✕ Close Search</string>
   <string key="STR_SEARCH_DESCRIPTIVE">Search files, tags, attributes...</string>
@@ -110,6 +192,7 @@
   <string key="STR_TAG_CREATE_FAILED_FMT">Failed to create tag for value: %s</string>
   <string key="STR_TAG_NO_SELECTED_FILE_ADD">There is no selected file - cannot add a tag to a non-existent file.</string>
   <string key="STR_TAG_NO_SELECTED_FILE_INTERROGATE">There is no selected file - cannot interrogate a non-existent file.</string>
+  <string key="STR_TAG_NO_MULTI_FILE_INTERROGATE">Select exactly one file to interrogate.</string>
   <string key="STR_TAG_NO_SELECTED_FILE_REMOVE">There is no selected file - cannot remove a tag.</string>
   <string key="STR_TAG_SELECTION_OUT_OF_RANGE">Tag selection is out of range.</string>
   <string key="STR_TAG_NULL_AT_INDEX">Tag is NULL at the selected index.</string>
@@ -117,6 +200,79 @@
   <string key="STR_SETTINGS_CATEGORY_LANGUAGE">Language</string>
   <string key="STR_SETTINGS_LANGUAGE_LABEL">Language:</string>
   <string key="STR_SETTINGS_RESTART_NOTE">Language changes take effect after you restart the application.</string>
+  <string key="STR_SETTINGS_CATEGORY_AI_MODEL">AI model</string>
+  <string key="STR_SETTINGS_DD_ROOT_LABEL">DeepDanbooru root:</string>
+  <string key="STR_SETTINGS_DD_PROJECT_LABEL">Project folder:</string>
+  <string key="STR_SETTINGS_DD_PYTHON_LABEL">Python executable:</string>
+  <string key="STR_SETTINGS_DD_DATABASE_LABEL">Training database:</string>
+  <string key="STR_SETTINGS_DD_IMAGES_LABEL">Training images folder:</string>
+  <string key="STR_SETTINGS_DD_THRESHOLD_LABEL">Default tag threshold:</string>
+  <string key="STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL">New tag threshold (post-expand):</string>
+  <string key="STR_SETTINGS_DD_AUTO_ADD_LABEL">Auto-add all interrogation suggestions</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_LABEL">Interrogation model (from project.json):</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_TYPE_FMT">Type: %s</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_EXISTS">(file found)</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_MODEL_MISSING">(file not found — interrogation may fail)</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_NO_PROJECT_JSON">project.json not found; defaulting to type resnet_custom_v2</string>
+  <string key="STR_SETTINGS_DD_INTERROGATE_UNCONFIGURED">Set DeepDanbooru root and project folder above.</string>
+  <string key="STR_SETTINGS_DD_NOTE">For personal training sets, set minimum_tag_count to 1 in project.json.</string>
+  <string key="STR_SETTINGS_INTERROGATE_BACKEND_LABEL">Interrogation backend:</string>
+  <string key="STR_SETTINGS_INTERROGATE_BACKEND_BOTH">Hybrid (Danbooru + CLIP)</string>
+  <string key="STR_SETTINGS_INTERROGATE_BACKEND_DD">Danbooru only</string>
+  <string key="STR_SETTINGS_INTERROGATE_BACKEND_CLIP">CLIP only</string>
+  <string key="STR_SETTINGS_CLIP_THRESHOLD_LABEL">CLIP similarity threshold:</string>
+  <string key="STR_SETTINGS_CLIP_SCRIPTS_LABEL">CLIP scripts folder (optional):</string>
+  <string key="STR_SETTINGS_CLIP_PROMOTE_COUNT_LABEL">Promote CLIP tag after accepts:</string>
+  <string key="STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL">Auto-promote stable CLIP tags to Danbooru vocabulary</string>
+  <string key="STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL">Show CLIP scores below threshold in suggestion dialog</string>
+  <string key="STR_SETTINGS_AI_MODEL_STATUS_LABEL">Model status and vocabulary:</string>
+  <string key="STR_SETTINGS_AI_MODEL_STATUS_REFRESH_BTN">Refresh</string>
+  <string key="STR_SETTINGS_CLIP_TRAIN_LORA_BTN">Train CLIP LoRA from feedback...</string>
+  <string key="STR_SETTINGS_CLIP_TRAIN_LORA_BUSY">Training CLIP LoRA from feedback export...</string>
+  <string key="STR_SETTINGS_CLIP_TRAIN_LORA_OK">CLIP LoRA training finished.</string>
+  <string key="STR_SETTINGS_CLIP_TRAIN_LORA_FAIL">CLIP LoRA training failed.</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_BTN">Reset model...</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_CONFIRM_FMT">Reset the DeepDanbooru model for project "%s"?
+
+This will:
+- Remove the current model, checkpoints, and tags files
+- Clear all training images and blank the training database
+- Copy the baseline model and tags from "%s"
+- Clear the pending training queue
+
+This cannot be undone.</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_CONFIRM_TITLE">Reset AI model</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_OK">AI model reset to baseline.</string>
+  <string key="STR_SETTINGS_AI_MODEL_RESET_FAIL_FMT">AI model reset failed: %s</string>
+  <string key="STR_CLIP_TRAIN_TITLE">Train CLIP LoRA</string>
+  <string key="STR_CLIP_TRAIN_INTRO">Review the training pairs below. Training uses your manually tagged images plus any accepted interrogation feedback to fine-tune a CLIP LoRA adapter.</string>
+  <string key="STR_CLIP_TRAIN_PATHS_SECTION">Environment</string>
+  <string key="STR_CLIP_TRAIN_FEEDBACK_DB_LABEL">Feedback database:</string>
+  <string key="STR_CLIP_TRAIN_PYTHON_LABEL">Python executable:</string>
+  <string key="STR_CLIP_TRAIN_SCRIPT_LABEL">Training script:</string>
+  <string key="STR_CLIP_TRAIN_OUTPUT_LABEL">Output weights:</string>
+  <string key="STR_CLIP_TRAIN_MODEL_LABEL">CLIP model:</string>
+  <string key="STR_CLIP_TRAIN_DATA_SECTION">Training data</string>
+  <string key="STR_CLIP_TRAIN_SUMMARY_FMT">%d accepted image-tag pair(s) from %d image(s) across %d tag(s).</string>
+  <string key="STR_CLIP_TRAIN_BLOCKED_FMT">Found %d accepted pair(s); at least %d with existing image files are required.</string>
+  <string key="STR_CLIP_TRAIN_SCRIPT_MISSING">train_lora.py was not found in the CLIP scripts folder.</string>
+  <string key="STR_CLIP_TRAIN_SKIPPED_FMT">Excluded from training: %d rejected row(s), %d row(s) with missing image files.</string>
+  <string key="STR_CLIP_TRAIN_PAIRS_LABEL">Training pairs:</string>
+  <string key="STR_CLIP_TRAIN_TAGS_LABEL">Tags:</string>
+  <string key="STR_CLIP_TRAIN_NO_PAIRS">(no accepted pairs)</string>
+  <string key="STR_CLIP_TRAIN_NO_TAGS">(no tags)</string>
+  <string key="STR_CLIP_TRAIN_PARAMS_SECTION">Training parameters</string>
+  <string key="STR_CLIP_TRAIN_PARAMS_FMT">Epochs: %d, learning rate: %.2g</string>
+  <string key="STR_CLIP_TRAIN_STEPS_NOTE">On start, feedback is exported to a temporary CSV and train_lora.py runs open_clip + peft LoRA training. The result is saved as clip_lora.pt in your project folder. This may take a while and the app will be busy until it finishes.</string>
+  <string key="STR_CLIP_TRAIN_START_BTN">Start training</string>
+  <string key="STR_TAG_SUGGESTION_TITLE">Suggested tags</string>
+  <string key="STR_TAG_SUGGESTION_PROMPT">Select tags to add to this file:</string>
+  <string key="STR_TAG_SUGGESTION_SELECT_ALL">Select all</string>
+  <string key="STR_TAG_SUGGESTION_SELECT_NONE">Select none</string>
+  <string key="STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER">CLIP scored but not suggested (debug, not selectable):</string>
+  <string key="STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER_FMT">CLIP scored but not suggested (pass ≥ %.2f; debug, not selectable):</string>
+  <string key="STR_TAG_INTERROGATE_BUSY">Analyzing image...</string>
+  <string key="STR_TAG_INTERROGATE_NONE">No tag suggestions met the current threshold.</string>
   <string key="STR_SETTINGS_TITLE">Settings</string>
   <string key="STR_STATUS_DEFAULT">We do a lil&apos; Taggin</string>
   <string key="STR_STATUS_REDO">Redo</string>

@@ -4,6 +4,7 @@
 #include <wx/wx.h>
 
 #include <functional>
+#include <vector>
 
 #include "BaseView.h"
 #include "File.h"
@@ -30,10 +31,10 @@ public:
 	using Base = TypedView<CatalogViewController>;
 
 	// TODO: ideally views don't signal or notify other views or the frame directly, the view controller should be involved in this.
-	/** Fired by the controller whenever the selected file changes. pFile is
-	    NULL when the selection is cleared. The embedder (e.g. TagginFrame)
-	    uses this for chrome that lives outside the view, like the status bar. */
-	using OnFileSelectedCb = std::function<void(PFile)>;
+	/** Fired by the controller whenever the selected file set changes. Empty
+	    when the selection is cleared. The embedder (e.g. TagginFrame) uses
+	    this for chrome that lives outside the view, like the status bar. */
+	using OnFileSelectedCb = std::function<void(const std::vector<PFile>&)>;
 
 	explicit CatalogView(wxWindow* pParent);
 
@@ -47,11 +48,17 @@ public:
 	/** Rebuild the thumbnail grid from the catalog (after Undo / Redo). */
 	void RefreshThumbnails();
 
+	/** Refresh tags/attributes/entities for the current file selection. */
+	void RefreshSelectedFileInfo();
+
 	/** Select the thumbnail backing pFile when it is on the visible page. */
 	bool SelectFile(PFile pFile);
 
 	/** Highlight a thumbnail (e.g. from the application-wide click handler). */
 	void SetSelectedImageViewer(ImageViewer* pViewer);
+
+	/** Multi-select click routing (Ctrl toggles, Shift ranges). */
+	void HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bShift);
 
 	/** Push a file's tag/attribute/entity info into the side info panel. */
 	void SetTagInfoBasedOnFile(File* pFile);
@@ -65,7 +72,7 @@ public:
 
 	/** Invoke the registered selection-changed handler (no-op if none set).
 	    Called by CatalogViewController when the catalog selection changes. */
-	void NotifyFileSelected(PFile pFile);
+	void NotifyFileSelected(const std::vector<PFile>& rFiles);
 
 protected:
 	/* Builds the model-backed sub-panels with pModels, then defers to

@@ -1,0 +1,19 @@
+flowchart TD
+  User[You tag files in Taggin] --> Actions
+
+  subgraph Actions [What queues training data]
+    NewFile[Add file to catalog]
+    EditTags[Add/remove tags on a file]
+    NewTag[Create tag not in tags.txt]
+    ClipPromote[CLIP auto-promote after N accepts]
+  end
+
+  NewFile --> AddFile["CDeepDanbooruManager::AddNewFile"]
+  EditTags --> MarkDirty["FileModel::MarkFileDirty → AddNewFile"]
+  NewTag --> AddTag["AddNewTag (if not in tags.txt)"]
+  ClipPromote --> AddTag
+
+  AddFile --> Queue["Pending queue\nm_NewFiles + m_NewTags"]
+  AddTag --> Queue
+  MarkDirty --> Queue
+  Queue --> Persist["Saved to settings.ini\n(survives restart)"]

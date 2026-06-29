@@ -100,6 +100,7 @@ public:
 	void SetOnViewDetails(RowCb fn)      { m_fnOnViewDetails = std::move(fn); }
 	void SetOnEdit(RowCb fn)             { m_fnOnEdit        = std::move(fn); }
 	void SetOnDelete(RowCb fn)           { m_fnOnDelete      = std::move(fn); }
+	void SetOnDeleteAll(SimpleCb fn)     { m_fnOnDeleteAll   = std::move(fn); }
 
 protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
@@ -121,6 +122,7 @@ private:
 	void OnViewDetailsClicked(wxCommandEvent& rEvent);
 	void OnEditClicked(wxCommandEvent& rEvent);
 	void OnDeleteClicked(wxCommandEvent& rEvent);
+	void OnDeleteAllClicked(wxCommandEvent& rEvent);
 	void OnItemActivated(wxCommandEvent& rEvent);
 
 	wxStaticText*     m_pKindLabel;
@@ -142,6 +144,7 @@ private:
 	wxButton*         m_pViewDetailsBtn;
 	wxButton*         m_pEditBtn;
 	wxButton*         m_pDeleteBtn;
+	wxButton*         m_pDeleteAllBtn;
 
 	IndexCb  m_fnOnKindChanged;
 	IndexCb  m_fnOnSortChanged;
@@ -152,6 +155,7 @@ private:
 	RowCb    m_fnOnViewDetails;
 	RowCb    m_fnOnEdit;
 	RowCb    m_fnOnDelete;
+	SimpleCb m_fnOnDeleteAll;
 };
 
 #endif

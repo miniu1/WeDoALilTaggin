@@ -1,25 +1,562 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include "DeepDanbooru.h"
 
+#include "DeepDanbooruConfig.h"
+#include "HistoryManager.h"
+#include "SuggestionRouter.h"
+#include "TagFeedbackStore.h"
+#include "TagManager.h"
+#include "Top.h"
+#include "UiIds.h"
+#include "Util.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
-#include <cerrno>
 #include <direct.h>
 #include <fstream>
+#include <limits>
+#include <map>
+#include <set>
+#include <sstream>
+#include <vector>
 
-#include <wx/string.h>
-#include <wx/utils.h>
+#include <wx/app.h>
+#include <wx/arrstr.h>
+#include <wx/datetime.h>
+#include <wx/fileconf.h>
 #include <wx/log.h>
+#include <wx/string.h>
+#include <wx/thread.h>
+#include <wx/utils.h>
+
+#if defined(_WIN32)
+#include <windows.h>
+#endif
 
 #include "sqlite3.h"
 
 using namespace std;
 
-#define DEEPDANBOORU_TAG_FILE_BUFFER 128
+#define DEEPDANBOORU_TAG_FILE_BUFFER 512
 
-#define PYTHON_PATH "G:\\SD\\stable-diffusion-webui\\venv\\Scripts\\python.exe"
+namespace {
 
+const wxChar* const SETTINGS_PATH   = wxT("settings.ini");
+const wxChar* const PENDING_GROUP   = wxT("deepdanbooru_pending");
+const wxChar* const KEY_FILE_COUNT  = wxT("file_count");
+const wxChar* const KEY_TAG_COUNT   = wxT("tag_count");
+
+PFile FindFileByPath(const string& sPath)
+{
+	if (sPath.empty())
+	{
+		return NULL;
+	}
+	const vector<PFile>& rFiles = TagManager::instance().files();
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		if (NULL != rFiles[i] && rFiles[i]->GetFilePath() == sPath)
+		{
+			return rFiles[i];
+		}
+	}
+	return NULL;
+}
+
+PTag FindTagByName(const string& sName)
+{
+	if (sName.empty())
+	{
+		return NULL;
+	}
+	const vector<PTag>& rTags = TagManager::instance().tags();
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		if (NULL != rTags[i] && rTags[i]->getName() == sName)
+		{
+			return rTags[i];
+		}
+	}
+	return NULL;
+}
+
+bool ContainsPendingFilePath(const vector<PFile>& rFiles, const string& sPath)
+{
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		if (NULL != rFiles[i] && rFiles[i]->GetFilePath() == sPath)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool ContainsPendingTagName(const vector<PTag>& rTags, const string& sName)
+{
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		if (NULL != rTags[i] && rTags[i]->getName() == sName)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void TrimTagLineEnding(string& sLine)
+{
+	while (!sLine.empty()
+		&& ('\r' == sLine.back() || ' ' == sLine.back() || '\t' == sLine.back()))
+	{
+		sLine.pop_back();
+	}
+}
+
+bool EnsureTrainingDatabaseSchema(sqlite3* pDb)
+{
+	if (NULL == pDb)
+	{
+		return false;
+	}
+
+	const char* pszCreateSql =
+		"CREATE TABLE IF NOT EXISTS posts ("
+		"id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,"
+		"md5 TEXT,"
+		"file_ext TEXT,"
+		"tag_string TEXT,"
+		"tag_count_general INTEGER);";
+	char* pszErr = NULL;
+	const int nRc = sqlite3_exec(pDb, pszCreateSql, NULL, NULL, &pszErr);
+	if (SQLITE_OK != nRc)
+	{
+		if (NULL != pszErr)
+		{
+			wxLogError(
+				"DeepDanbooru: Failed to create training database schema: %s",
+				pszErr);
+			sqlite3_free(pszErr);
+		}
+		return false;
+	}
+	return true;
+}
+
+int CountTagsInTagsFile(const string& sTagsPath)
+{
+	ifstream tagsFile(sTagsPath.c_str());
+	if (!tagsFile)
+	{
+		return 0;
+	}
+
+	int nCount = 0;
+	string sLine;
+	while (getline(tagsFile, sLine))
+	{
+		TrimTagLineEnding(sLine);
+		if (!sLine.empty())
+		{
+			++nCount;
+		}
+	}
+	return nCount;
+}
+
+bool TagNameExistsInTagsFile(const string& sName)
+{
+	if (sName.empty())
+	{
+		return false;
+	}
+
+	const string sTagsPath = DeepDanbooruConfig::instance().TagsFilePath();
+	ifstream tagsFile(sTagsPath.c_str());
+	if (!tagsFile)
+	{
+		return false;
+	}
+
+	string sLine;
+	while (getline(tagsFile, sLine))
+	{
+		TrimTagLineEnding(sLine);
+		if (sLine == sName)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool TagIsUsedOnAnyFile(PTag pTag)
+{
+	if (NULL == pTag)
+	{
+		return false;
+	}
+
+	const string& sName = pTag->getName();
+	const vector<PFile>& rFiles = TagManager::instance().files();
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		PFile pFile = rFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+		const vector<PTag>& rTags = pFile->getTags();
+		for (size_t j = 0; j < rTags.size(); ++j)
+		{
+			if (NULL != rTags[j] && rTags[j]->getName() == sName)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool FilePointerIsRegistered(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return false;
+	}
+
+	const vector<PFile>& rFiles = TagManager::instance().files();
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		if (rFiles[i] == pFile)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void LoadPendingLinesFromFile(
+	const char* pszPath,
+	vector<string>& outLines)
+{
+	ifstream in(pszPath);
+	if (!in)
+	{
+		return;
+	}
+	string sLine;
+	while (getline(in, sLine))
+	{
+		TrimTagLineEnding(sLine);
+		if (!sLine.empty())
+		{
+			outLines.push_back(sLine);
+		}
+	}
+}
+
+} // namespace
 #define DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN 2
+
+namespace {
+
+std::string PendingImagesManifestPath(const std::string& sDatabasePath)
+{
+	return JoinPath(ParentDirectoryOfFile(sDatabasePath), "pending_images.txt");
+}
+
+bool WritePendingImagesManifest(
+	const std::vector<PFile>& rFiles,
+	const std::string& sManifestPath)
+{
+	std::ofstream out(sManifestPath.c_str(), std::ios::trunc);
+	if (!out)
+	{
+		wxLogError(
+			"DeepDanbooru: Failed to write pending images manifest [%s]",
+			sManifestPath.c_str());
+		return false;
+	}
+
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		if (NULL == rFiles[i])
+		{
+			continue;
+		}
+		out << rFiles[i]->GetFileName() << '\n';
+	}
+	return true;
+}
+
+std::string StripTrailingPathSeparators(std::string sPath)
+{
+	while (!sPath.empty())
+	{
+		const char c = sPath[sPath.size() - 1];
+		if ('\\' != c && '/' != c)
+		{
+			break;
+		}
+		sPath.erase(sPath.size() - 1);
+	}
+	return sPath;
+}
+
+std::string QuotePathForCmd(const std::string& sPath)
+{
+	const std::string sClean = StripTrailingPathSeparators(sPath);
+	std::string sQuoted = "\"";
+	for (size_t i = 0; i < sClean.size(); ++i)
+	{
+		if ('\"' == sClean[i])
+		{
+			sQuoted += "\"\"";
+		}
+		else
+		{
+			sQuoted += sClean[i];
+		}
+	}
+	sQuoted += "\"";
+	return sQuoted;
+}
+
+#if defined(_WIN32)
+std::wstring Utf8ToWide(const std::string& sText)
+{
+	if (sText.empty())
+	{
+		return std::wstring();
+	}
+	const int nLen = MultiByteToWideChar(CP_UTF8, 0, sText.c_str(), -1, NULL, 0);
+	if (nLen <= 0)
+	{
+		return std::wstring();
+	}
+	std::wstring sWide(static_cast<size_t>(nLen - 1), L'\0');
+	MultiByteToWideChar(CP_UTF8, 0, sText.c_str(), -1, &sWide[0], nLen);
+	return sWide;
+}
+
+void AppendTextAsOutputLines(const std::string& sText, wxArrayString& outLines)
+{
+	size_t nStart = 0;
+	for (size_t i = 0; i <= sText.size(); ++i)
+	{
+		if (i == sText.size() || '\n' == sText[i])
+		{
+			std::string sLine = sText.substr(nStart, i - nStart);
+			if (!sLine.empty() && '\r' == sLine[sLine.size() - 1])
+			{
+				sLine.erase(sLine.size() - 1);
+			}
+			if (!sLine.empty())
+			{
+				outLines.Add(wxString(sLine.c_str(), wxConvUTF8));
+			}
+			nStart = i + 1;
+		}
+	}
+}
+
+long RunProcessCaptureStdoutHidden(
+	const std::string& sExe,
+	const std::string& sArgs,
+	const std::string& sCwd,
+	wxArrayString& outLines)
+{
+	SECURITY_ATTRIBUTES sa;
+	ZeroMemory(&sa, sizeof(sa));
+	sa.nLength = sizeof(sa);
+	sa.bInheritHandle = TRUE;
+
+	HANDLE hStdoutRead = NULL;
+	HANDLE hStdoutWrite = NULL;
+	if (!CreatePipe(&hStdoutRead, &hStdoutWrite, &sa, 0))
+	{
+		return -1;
+	}
+	SetHandleInformation(hStdoutRead, HANDLE_FLAG_INHERIT, 0);
+
+	STARTUPINFOW si;
+	ZeroMemory(&si, sizeof(si));
+	si.cb = sizeof(si);
+	si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+	si.wShowWindow = SW_HIDE;
+	si.hStdOutput = hStdoutWrite;
+	si.hStdError = hStdoutWrite;
+	si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+
+	PROCESS_INFORMATION pi;
+	ZeroMemory(&pi, sizeof(pi));
+
+	const std::wstring wExe = Utf8ToWide(sExe);
+	const std::wstring wArgs = Utf8ToWide(sArgs);
+	const std::wstring wCwd = Utf8ToWide(sCwd);
+	std::wstring wCmdLine = L"\"" + wExe + L"\" " + wArgs;
+	std::vector<wchar_t> cmdBuffer(wCmdLine.begin(), wCmdLine.end());
+	cmdBuffer.push_back(L'\0');
+
+	const BOOL bOk = CreateProcessW(
+		wExe.c_str(),
+		cmdBuffer.data(),
+		NULL,
+		NULL,
+		TRUE,
+		CREATE_NO_WINDOW,
+		NULL,
+		wCwd.empty() ? NULL : wCwd.c_str(),
+		&si,
+		&pi);
+	CloseHandle(hStdoutWrite);
+	if (!bOk)
+	{
+		CloseHandle(hStdoutRead);
+		return -1;
+	}
+
+	std::string sCaptured;
+	char szChunk[4096];
+	for (;;)
+	{
+		DWORD dwAvail = 0;
+		if (PeekNamedPipe(hStdoutRead, NULL, 0, NULL, &dwAvail, NULL) && dwAvail > 0)
+		{
+			const DWORD nToRead = (dwAvail < sizeof(szChunk) ? dwAvail : sizeof(szChunk));
+			DWORD nRead = 0;
+			if (ReadFile(hStdoutRead, szChunk, nToRead, &nRead, NULL) && nRead > 0)
+			{
+				sCaptured.append(szChunk, szChunk + nRead);
+			}
+		}
+
+		const DWORD nWait = WaitForSingleObject(pi.hProcess, 50);
+		if (WAIT_OBJECT_0 == nWait)
+		{
+			break;
+		}
+	}
+
+	DWORD nRead = 0;
+	while (ReadFile(hStdoutRead, szChunk, sizeof(szChunk), &nRead, NULL) && nRead > 0)
+	{
+		sCaptured.append(szChunk, szChunk + nRead);
+	}
+	AppendTextAsOutputLines(sCaptured, outLines);
+	CloseHandle(hStdoutRead);
+
+	WaitForSingleObject(pi.hProcess, INFINITE);
+	DWORD dwExit = 1;
+	GetExitCodeProcess(pi.hProcess, &dwExit);
+	CloseHandle(pi.hProcess);
+	CloseHandle(pi.hThread);
+	return static_cast<long>(dwExit);
+}
+#endif
+
+long RunDeepDanbooruModule(const std::string& sModuleArgs, wxArrayString& outLines)
+{
+	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	cfg.EnsureDefaults();
+
+	const std::string sExe = cfg.PythonPath();
+	const std::string sCwd = StripTrailingPathSeparators(cfg.RootDir());
+	const std::string sArgs = std::string("-m deepdanbooru ") + sModuleArgs;
+
+#if defined(_WIN32)
+	return RunProcessCaptureStdoutHidden(sExe, sArgs, sCwd, outLines);
+#else
+	std::ostringstream oss;
+	oss << QuotePathForCmd(sExe) << " " << sArgs;
+	wxString wxCmd(oss.str().c_str(), wxMBConvUTF8());
+	return wxExecute(wxCmd, outLines, wxEXEC_HIDE_CONSOLE);
+#endif
+}
+
+std::string BuildTagStringForFile(PFile pFile)
+{
+	string sAllTags;
+	const vector<PTag>& rFileTags = pFile->getTags();
+	const int nNumTags = (int)rFileTags.size();
+	for (int i = 0; i < nNumTags; i++)
+	{
+		if (NULL == rFileTags[i])
+		{
+			continue;
+		}
+		if (!sAllTags.empty())
+		{
+			sAllTags += " ";
+		}
+		sAllTags += rFileTags[i]->getName();
+	}
+	return sAllTags;
+}
+
+float ParseScoreToken(const std::string& sToken)
+{
+	return static_cast<float>(atof(sToken.c_str()));
+}
+
+bool ParseEvaluateLine(const std::string& sLine, DeepDanbooruTagSuggestion& outSuggestion)
+{
+	const size_t nOpen = sLine.find('(');
+	const size_t nClose = sLine.find(')');
+	if (nOpen == string::npos || nClose == string::npos || nClose <= nOpen + 1)
+	{
+		return false;
+	}
+
+	const string sScore = sLine.substr(nOpen + 1, nClose - nOpen - 1);
+	string sTag = sLine.substr(nClose + 1);
+	while (!sTag.empty() && isspace(static_cast<unsigned char>(sTag[0])))
+	{
+		sTag.erase(0, 1);
+	}
+	if (sTag.empty())
+	{
+		return false;
+	}
+
+	outSuggestion.fScore = ParseScoreToken(sScore);
+	outSuggestion.sTag = sTag;
+	outSuggestion.sSource = "danbooru";
+	return true;
+}
+
+class InterrogateWorker : public wxThread
+{
+public:
+	InterrogateWorker(PFile pFile, DeepDanbooruInterrogateCallback fnCallback)
+		: wxThread(wxTHREAD_DETACHED),
+		  m_pFile(pFile),
+		  m_fnCallback(std::move(fnCallback))
+	{
+	}
+
+	virtual ExitCode Entry() override
+	{
+		const InterrogateImageResult results = InterrogateImageFull(m_pFile);
+
+		if (m_fnCallback)
+		{
+			wxTheApp->CallAfter([results, fn = m_fnCallback]() {
+				fn(results);
+			});
+		}
+		return static_cast<ExitCode>(0);
+	}
+
+private:
+	PFile m_pFile;
+	DeepDanbooruInterrogateCallback m_fnCallback;
+};
+
+} // namespace
 
 CDeepDanbooruManager& CDeepDanbooruManager::instance()
 {
@@ -27,186 +564,1947 @@ CDeepDanbooruManager& CDeepDanbooruManager::instance()
 	return s;
 }
 
+bool CDeepDanbooruManager::ContainsFile(PFile pFile) const
+{
+	if (NULL == pFile)
+	{
+		return false;
+	}
+	for (size_t i = 0; i < m_NewFiles.size(); ++i)
+	{
+		if (NULL != m_NewFiles[i]
+			&& m_NewFiles[i]->GetFilePath() == pFile->GetFilePath())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool CDeepDanbooruManager::ContainsTag(PTag pTag) const
+{
+	if (NULL == pTag)
+	{
+		return false;
+	}
+	for (size_t i = 0; i < m_NewTags.size(); ++i)
+	{
+		if (NULL != m_NewTags[i]
+			&& m_NewTags[i]->getName() == pTag->getName())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void CDeepDanbooruManager::MarkFileDirty(PFile pFile)
+{
+	AddNewFile(pFile);
+}
+
 void CDeepDanbooruManager::AddNewFile(PFile pFile)
 {
-	(void)pFile;
+	if (NULL == pFile || ContainsFile(pFile))
+	{
+		return;
+	}
+	m_NewFiles.push_back(pFile);
+	if (!m_bLoadingPending)
+	{
+		SavePendingToDisk();
+	}
+}
+
+void CDeepDanbooruManager::RemoveNewFile(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return;
+	}
+	for (size_t i = m_NewFiles.size(); i > 0; --i)
+	{
+		if (m_NewFiles[i - 1] == pFile)
+		{
+			m_NewFiles.erase(m_NewFiles.begin() + static_cast<ptrdiff_t>(i - 1));
+			if (!m_bLoadingPending)
+			{
+				SavePendingToDisk();
+			}
+			return;
+		}
+	}
 }
 
 void CDeepDanbooruManager::AddNewTag(PTag pTag)
 {
-	(void)pTag;
+	if (NULL == pTag || ContainsTag(pTag) || DoesTagExist(pTag))
+	{
+		return;
+	}
+	m_NewTags.push_back(pTag);
+	if (!m_bLoadingPending)
+	{
+		SavePendingToDisk();
+	}
 }
 
-vector<PFile>* CDeepDanbooruManager::GetNewFiles(void) const
+void CDeepDanbooruManager::RemoveNewTag(PTag pTag)
 {
-	return NULL;
+	if (NULL == pTag)
+	{
+		return;
+	}
+	for (size_t i = m_NewTags.size(); i > 0; --i)
+	{
+		if (NULL != m_NewTags[i - 1]
+			&& m_NewTags[i - 1]->getName() == pTag->getName())
+		{
+			m_NewTags.erase(m_NewTags.begin() + static_cast<ptrdiff_t>(i - 1));
+			if (!m_bLoadingPending)
+			{
+				SavePendingToDisk();
+			}
+			return;
+		}
+	}
 }
 
-vector<PTag>* CDeepDanbooruManager::GetNewTags(void) const
+void CDeepDanbooruManager::RemoveNewTagIfUnused(PTag pTag)
 {
-	return NULL;
+	if (NULL == pTag || !ContainsTag(pTag))
+	{
+		return;
+	}
+	if (TagIsUsedOnAnyFile(pTag))
+	{
+		return;
+	}
+	RemoveNewTag(pTag);
+}
+
+void CDeepDanbooruManager::RefreshPending(void)
+{
+	PruneStalePendingFiles();
+	PruneUnusedNewTags();
+}
+
+void CDeepDanbooruManager::ClearPendingQueue(void)
+{
+	m_NewFiles.clear();
+	m_NewTags.clear();
+	if (!m_bLoadingPending)
+	{
+		SavePendingToDisk();
+	}
+}
+
+void CDeepDanbooruManager::RestorePendingQueue(
+	const vector<string>& filePaths,
+	const vector<string>& tagNames)
+{
+	m_NewFiles.clear();
+	m_NewTags.clear();
+
+	for (size_t i = 0; i < filePaths.size(); ++i)
+	{
+		PFile pFile = FindFileByPath(filePaths[i]);
+		if (NULL != pFile && !ContainsFile(pFile))
+		{
+			m_NewFiles.push_back(pFile);
+		}
+	}
+	for (size_t i = 0; i < tagNames.size(); ++i)
+	{
+		PTag pTag = FindTagByName(tagNames[i]);
+		if (NULL != pTag && !ContainsTag(pTag))
+		{
+			m_NewTags.push_back(pTag);
+		}
+	}
+
+	if (!m_bLoadingPending)
+	{
+		SavePendingToDisk();
+	}
+}
+
+void CDeepDanbooruManager::PruneStalePendingFiles(void)
+{
+	bool bChanged = false;
+	for (size_t i = m_NewFiles.size(); i > 0; --i)
+	{
+		if (!FilePointerIsRegistered(m_NewFiles[i - 1]))
+		{
+			m_NewFiles.erase(m_NewFiles.begin() + static_cast<ptrdiff_t>(i - 1));
+			bChanged = true;
+		}
+	}
+	if (bChanged && !m_bLoadingPending)
+	{
+		SavePendingToDisk();
+	}
+}
+
+void CDeepDanbooruManager::PruneUnusedNewTags(void)
+{
+	bool bChanged = false;
+	for (size_t i = m_NewTags.size(); i > 0; --i)
+	{
+		PTag pTag = m_NewTags[i - 1];
+		if (NULL == pTag || !TagIsUsedOnAnyFile(pTag))
+		{
+			m_NewTags.erase(m_NewTags.begin() + static_cast<ptrdiff_t>(i - 1));
+			bChanged = true;
+		}
+	}
+	if (bChanged && !m_bLoadingPending)
+	{
+		SavePendingToDisk();
+	}
+}
+
+void CDeepDanbooruManager::SavePendingToDisk(void) const
+{
+	wxFileConfig config(
+		wxEmptyString,
+		wxEmptyString,
+		SETTINGS_PATH,
+		wxEmptyString,
+		wxCONFIG_USE_LOCAL_FILE);
+	config.DeleteGroup(PENDING_GROUP);
+	config.SetPath(PENDING_GROUP);
+
+	long nFileCount = 0;
+	for (size_t i = 0; i < m_NewFiles.size(); ++i)
+	{
+		if (NULL == m_NewFiles[i])
+		{
+			continue;
+		}
+		wxString sKey;
+		sKey.Printf(wxT("file_%ld"), nFileCount);
+		config.Write(
+			sKey,
+			wxString::FromUTF8(m_NewFiles[i]->GetFilePath().c_str()));
+		++nFileCount;
+	}
+	config.Write(KEY_FILE_COUNT, nFileCount);
+
+	long nTagCount = 0;
+	for (size_t i = 0; i < m_NewTags.size(); ++i)
+	{
+		if (NULL == m_NewTags[i])
+		{
+			continue;
+		}
+		wxString sKey;
+		sKey.Printf(wxT("tag_%ld"), nTagCount);
+		config.Write(
+			sKey,
+			wxString::FromUTF8(m_NewTags[i]->getName().c_str()));
+		++nTagCount;
+	}
+	config.Write(KEY_TAG_COUNT, nTagCount);
+	config.Flush();
+}
+
+void CDeepDanbooruManager::MergeLegacySidecarFiles(void)
+{
+	vector<string> legacyFiles;
+	LoadPendingLinesFromFile(NEW_FILES_FILEPATH, legacyFiles);
+	for (size_t i = 0; i < legacyFiles.size(); ++i)
+	{
+		if (ContainsPendingFilePath(m_NewFiles, legacyFiles[i]))
+		{
+			continue;
+		}
+		PFile pFile = FindFileByPath(legacyFiles[i]);
+		if (NULL != pFile)
+		{
+			m_NewFiles.push_back(pFile);
+		}
+	}
+	if (!legacyFiles.empty())
+	{
+		wxRemoveFile(wxString::FromUTF8(NEW_FILES_FILEPATH));
+	}
+
+	vector<string> legacyTags;
+	LoadPendingLinesFromFile(NEW_TAGS_FILEPATH, legacyTags);
+	for (size_t i = 0; i < legacyTags.size(); ++i)
+	{
+		if (ContainsPendingTagName(m_NewTags, legacyTags[i]))
+		{
+			continue;
+		}
+		if (TagNameExistsInTagsFile(legacyTags[i]))
+		{
+			continue;
+		}
+		PTag pTag = FindTagByName(legacyTags[i]);
+		if (NULL != pTag && !ContainsTag(pTag) && !DoesTagExist(pTag))
+		{
+			m_NewTags.push_back(pTag);
+		}
+	}
+	if (!legacyTags.empty())
+	{
+		wxRemoveFile(wxString::FromUTF8(NEW_TAGS_FILEPATH));
+	}
+}
+
+void CDeepDanbooruManager::LoadPendingFromDisk(void)
+{
+	m_bLoadingPending = true;
+	m_NewFiles.clear();
+	m_NewTags.clear();
+
+	wxFileConfig config(
+		wxEmptyString,
+		wxEmptyString,
+		SETTINGS_PATH,
+		wxEmptyString,
+		wxCONFIG_USE_LOCAL_FILE);
+	config.SetPath(PENDING_GROUP);
+
+	long nFileCount = 0;
+	config.Read(KEY_FILE_COUNT, &nFileCount, 0L);
+	for (long i = 0; i < nFileCount; ++i)
+	{
+		wxString sKey;
+		sKey.Printf(wxT("file_%ld"), i);
+		wxString sPath;
+		if (!config.Read(sKey, &sPath) || sPath.empty())
+		{
+			continue;
+		}
+		PFile pFile = FindFileByPath(sPath.ToStdString());
+		if (NULL != pFile && !ContainsFile(pFile))
+		{
+			m_NewFiles.push_back(pFile);
+		}
+	}
+
+	long nTagCount = 0;
+	config.Read(KEY_TAG_COUNT, &nTagCount, 0L);
+	for (long i = 0; i < nTagCount; ++i)
+	{
+		wxString sKey;
+		sKey.Printf(wxT("tag_%ld"), i);
+		wxString sName;
+		if (!config.Read(sKey, &sName) || sName.empty())
+		{
+			continue;
+		}
+		PTag pTag = FindTagByName(sName.ToStdString());
+		if (NULL != pTag && !ContainsTag(pTag) && !DoesTagExist(pTag))
+		{
+			m_NewTags.push_back(pTag);
+		}
+	}
+
+	MergeLegacySidecarFiles();
+
+	for (size_t i = m_NewTags.size(); i > 0; --i)
+	{
+		PTag pTag = m_NewTags[i - 1];
+		if (NULL != pTag && DoesTagExist(pTag))
+		{
+			m_NewTags.erase(m_NewTags.begin() + static_cast<ptrdiff_t>(i - 1));
+		}
+	}
+
+	PruneUnusedNewTags();
+
+	PruneStalePendingFiles();
+
+	m_bLoadingPending = false;
+	SavePendingToDisk();
+}
+
+vector<PFile>* CDeepDanbooruManager::GetNewFiles(void)
+{
+	return &m_NewFiles;
+}
+
+vector<PTag>* CDeepDanbooruManager::GetNewTags(void)
+{
+	return &m_NewTags;
+}
+
+int CDeepDanbooruManager::PendingFileCount(void) const
+{
+	return static_cast<int>(m_NewFiles.size());
+}
+
+int CDeepDanbooruManager::PendingTagCount(void) const
+{
+	return static_cast<int>(m_NewTags.size());
 }
 
 bool CDeepDanbooruManager::DoesTagExist(PTag pTag) const
 {
-	(void)pTag;
-	return false;
+	return DeepDanbooruDoesTagExist(pTag);
 }
 
-void CDeepDanbooruManager::Train(void)
+namespace {
+
+void ApplyTrainParamTiers(
+	DeepDanbooruTrainParams&              params,
+	int                                   nPendingFiles,
+	int                                   nPendingTags,
+	bool                                  bModelExists,
+	const DeepDanbooruTrainReadiness&     readiness)
 {
+	if (readiness.recommendedMode == DeepDanbooruTrainMode::HeadOnly
+		|| readiness.recommendedMode == DeepDanbooruTrainMode::PartialIdealButUnavailable)
+	{
+		params.bHeadOnly = true;
+	}
+	else if (readiness.recommendedMode == DeepDanbooruTrainMode::FullFinetune)
+	{
+		params.bHeadOnly = false;
+	}
+
+	int nTierMaxEpochs = 2;
+	float fLrMult      = 0.05f;
+
+	if (bModelExists && params.nTrainingDbImages < 100)
+	{
+		nTierMaxEpochs          = 1;
+		fLrMult                 = 0.01f;
+		params.bHeadOnly        = true;
+		params.bNewImagesOnly   = (nPendingFiles > 0);
+		params.bSkipCheckpoints = true;
+	}
+	else if (nPendingFiles <= 10 && nPendingTags <= 3)
+	{
+		nTierMaxEpochs = 2;
+		fLrMult        = 0.05f;
+		if (bModelExists && params.bHeadOnly)
+		{
+			params.bNewImagesOnly   = (nPendingFiles > 0);
+			params.bSkipCheckpoints = true;
+		}
+	}
+	else if (nPendingFiles <= 50 || nPendingTags <= 10)
+	{
+		nTierMaxEpochs = 5;
+		fLrMult        = 0.2f;
+		if (bModelExists && params.bHeadOnly)
+		{
+			params.bNewImagesOnly   = (nPendingFiles > 0);
+			params.bSkipCheckpoints = true;
+		}
+	}
+	else
+	{
+		nTierMaxEpochs = 8;
+		fLrMult        = 0.5f;
+		if (!params.bHeadOnly && nPendingFiles < DD_FULL_BATCH_MIN)
+		{
+			fLrMult = 0.2f;
+		}
+	}
+
+	if (nPendingTags > 0 && !(bModelExists && params.nTrainingDbImages < 100))
+	{
+		++nTierMaxEpochs;
+	}
+
+	int nEpochs = nTierMaxEpochs;
+	if (nEpochs > params.nMaxEpochCount)
+	{
+		nEpochs = params.nMaxEpochCount;
+	}
+	if (params.nTrainingDbImages < 100 && nEpochs > 3 && !params.bHeadOnly)
+	{
+		nEpochs = 3;
+	}
+	if (nEpochs < 1)
+	{
+		nEpochs = 1;
+	}
+
+	params.nEpochCount = nEpochs;
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const DeepDanbooruProjectTrainingContext ctx = cfg.LoadProjectTrainingContext();
+	params.fLearningRate = ctx.fBaseLearningRate * fLrMult;
+	if (params.fLearningRate <= 0.0f)
+	{
+		params.fLearningRate = 0.0001f;
+	}
+}
+
+} // namespace
+
+void BuildPendingTagCoverage(
+	const std::vector<PFile>&        rPendingFiles,
+	const std::vector<std::string>&  rPendingNewTags,
+	std::vector<PendingTagCoverage>& rOutCoverage)
+{
+	rOutCoverage.clear();
+	std::map<std::string, int> tagCounts;
+	std::set<std::string> newTags(rPendingNewTags.begin(), rPendingNewTags.end());
+
+	for (size_t i = 0; i < rPendingFiles.size(); ++i)
+	{
+		PFile pFile = rPendingFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+		const std::vector<PTag>& rTags = pFile->getTags();
+		for (size_t j = 0; j < rTags.size(); ++j)
+		{
+			if (NULL != rTags[j])
+			{
+				++tagCounts[rTags[j]->getName()];
+			}
+		}
+	}
+
+	for (std::set<std::string>::const_iterator it = newTags.begin();
+		it != newTags.end(); ++it)
+	{
+		if (tagCounts.find(*it) == tagCounts.end())
+		{
+			tagCounts[*it] = 0;
+		}
+	}
+
+	for (std::map<std::string, int>::const_iterator it = tagCounts.begin();
+		it != tagCounts.end(); ++it)
+	{
+		PendingTagCoverage row;
+		row.sTag                   = it->first;
+		row.nPositivePendingFiles  = it->second;
+		row.bIsNewTag              = (newTags.find(it->first) != newTags.end());
+		rOutCoverage.push_back(row);
+	}
+
+	std::sort(
+		rOutCoverage.begin(),
+		rOutCoverage.end(),
+		[](const PendingTagCoverage& a, const PendingTagCoverage& b)
+		{
+			if (a.bIsNewTag != b.bIsNewTag)
+			{
+				return a.bIsNewTag > b.bIsNewTag;
+			}
+			if (a.nPositivePendingFiles != b.nPositivePendingFiles)
+			{
+				return a.nPositivePendingFiles < b.nPositivePendingFiles;
+			}
+			return a.sTag < b.sTag;
+		});
+}
+
+DeepDanbooruTrainReadiness AssessDeepDanbooruTrainReadiness(
+	const DeepDanbooruTrainPreview& rPreview,
+	const std::vector<PFile>&       rSelectedFiles,
+	bool                            bUserWantsFullFinetune)
+{
+	DeepDanbooruTrainReadiness readiness;
+	readiness.level                   = DeepDanbooruTrainReadinessLevel::Good;
+	readiness.recommendedMode         = DeepDanbooruTrainMode::HeadOnly;
+	readiness.bPartialModeUnavailable = true;
+	readiness.nPendingFiles           = static_cast<int>(rSelectedFiles.size());
+	readiness.nPendingTags            = 0;
+	readiness.nTrainingDbImages       = rPreview.recommended.nTrainingDbImages;
+	readiness.nWorstTagPositives      = readiness.nPendingFiles;
+	readiness.sWorstTagName.clear();
+	readiness.nPendingExistingTags    = 0;
+	readiness.nWorstExistingTagPositives = 0;
+	readiness.sWorstExistingTagName.clear();
+	readiness.bModelExists            = rPreview.bModelExists;
+	readiness.sModelType              = DeepDanbooruConfig::instance().ResolveProjectModel().sModelType;
+
+	std::vector<PendingTagCoverage> selectionCoverage;
+	BuildPendingTagCoverage(
+		rSelectedFiles,
+		rPreview.pendingTagNames,
+		selectionCoverage);
+
+	std::set<std::string> pendingNewTags(
+		rPreview.pendingTagNames.begin(),
+		rPreview.pendingTagNames.end());
+
+	for (size_t i = 0; i < selectionCoverage.size(); ++i)
+	{
+		const PendingTagCoverage& row = selectionCoverage[i];
+		if (row.bIsNewTag && row.nPositivePendingFiles > 0)
+		{
+			++readiness.nPendingTags;
+		}
+	}
+
+	int nWorstNewTag = std::numeric_limits<int>::max();
+	for (size_t i = 0; i < selectionCoverage.size(); ++i)
+	{
+		const PendingTagCoverage& row = selectionCoverage[i];
+		if (!row.bIsNewTag || row.nPositivePendingFiles <= 0)
+		{
+			continue;
+		}
+		if (row.nPositivePendingFiles < nWorstNewTag)
+		{
+			nWorstNewTag            = row.nPositivePendingFiles;
+			readiness.sWorstTagName = row.sTag;
+		}
+	}
+	if (nWorstNewTag != std::numeric_limits<int>::max())
+	{
+		readiness.nWorstTagPositives = nWorstNewTag;
+	}
+	else if (0 == readiness.nPendingFiles)
+	{
+		readiness.nWorstTagPositives = 0;
+	}
+
+	int nWorstExistingTag = std::numeric_limits<int>::max();
+	for (size_t i = 0; i < selectionCoverage.size(); ++i)
+	{
+		const PendingTagCoverage& row = selectionCoverage[i];
+		if (row.bIsNewTag || row.nPositivePendingFiles <= 0)
+		{
+			continue;
+		}
+		++readiness.nPendingExistingTags;
+		if (row.nPositivePendingFiles < nWorstExistingTag)
+		{
+			nWorstExistingTag                = row.nPositivePendingFiles;
+			readiness.sWorstExistingTagName  = row.sTag;
+		}
+	}
+	if (nWorstExistingTag != std::numeric_limits<int>::max())
+	{
+		readiness.nWorstExistingTagPositives = nWorstExistingTag;
+	}
+
+	const int nTotalPendingFiles = static_cast<int>(rPreview.pendingFiles.size());
+	const int nTotalPendingTags  = static_cast<int>(rPreview.pendingTagNames.size());
+	if (0 == nTotalPendingFiles && 0 == nTotalPendingTags)
+	{
+		readiness.level           = DeepDanbooruTrainReadinessLevel::Blocked;
+		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+		return readiness;
+	}
+
+	if (0 == readiness.nPendingFiles)
+	{
+		readiness.level           = DeepDanbooruTrainReadinessLevel::Blocked;
+		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+		return readiness;
+	}
+
+	if (!readiness.bModelExists)
+	{
+		readiness.recommendedMode = DeepDanbooruTrainMode::FullFinetune;
+	}
+	else if (readiness.nPendingFiles < DD_HEAD_ONLY_BATCH_MAX)
+	{
+		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+	}
+	else if (readiness.nPendingFiles < DD_FULL_BATCH_MIN)
+	{
+		readiness.recommendedMode = DeepDanbooruTrainMode::PartialIdealButUnavailable;
+	}
+	else if (readiness.nPendingFiles >= DD_FULL_BATCH_MIN
+		&& readiness.nTrainingDbImages >= 100
+		&& (readiness.nPendingTags > 0
+			? readiness.nWorstTagPositives >= DD_FULL_MIN_POSITIVES_PER_TAG
+			: (0 == readiness.nPendingExistingTags
+				|| readiness.nWorstExistingTagPositives
+					>= DD_FINETUNE_FULL_MIN_POSITIVES_PER_TAG)))
+	{
+		readiness.recommendedMode = DeepDanbooruTrainMode::FullFinetune;
+	}
+	else
+	{
+		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+	}
+
+	bool bInsufficient = false;
+	if (readiness.bModelExists && readiness.nPendingFiles < DD_MIN_PENDING_FILES_FINETUNE)
+	{
+		bInsufficient = true;
+	}
+	if (readiness.nPendingTags > 0
+		&& readiness.nWorstTagPositives < DD_HEAD_ONLY_MIN_POSITIVES_PER_TAG)
+	{
+		bInsufficient = true;
+	}
+	if (readiness.nPendingTags > 0
+		&& readiness.nPendingFiles < readiness.nPendingTags * DD_MIN_FILES_PER_NEW_TAG)
+	{
+		bInsufficient = true;
+	}
+	if (0 == readiness.nPendingTags
+		&& readiness.nPendingExistingTags > 0
+		&& readiness.nWorstExistingTagPositives < DD_FINETUNE_MIN_POSITIVES_PER_TAG)
+	{
+		bInsufficient = true;
+	}
+	if (!readiness.bModelExists
+		&& (readiness.nTrainingDbImages + readiness.nPendingFiles) < DD_MIN_TRAINING_DB_IMAGES)
+	{
+		bInsufficient = true;
+	}
+	if (bUserWantsFullFinetune)
+	{
+		if (readiness.nPendingFiles < DD_FULL_BATCH_MIN)
+		{
+			bInsufficient = true;
+		}
+		if (readiness.nPendingTags > 0
+			&& readiness.nWorstTagPositives < DD_FULL_MIN_POSITIVES_PER_TAG)
+		{
+			bInsufficient = true;
+		}
+		if (0 == readiness.nPendingTags
+			&& readiness.nPendingExistingTags > 0
+			&& readiness.nWorstExistingTagPositives
+				< DD_FINETUNE_FULL_MIN_POSITIVES_PER_TAG)
+		{
+			bInsufficient = true;
+		}
+	}
+
+	if (bInsufficient)
+	{
+		readiness.level = DeepDanbooruTrainReadinessLevel::Insufficient;
+		return readiness;
+	}
+
+	bool bMarginal = false;
+	if (readiness.nPendingFiles < DD_RECOMMENDED_PENDING_FILES)
+	{
+		bMarginal = true;
+	}
+	if (readiness.nPendingTags > 0
+		&& readiness.nWorstTagPositives < DD_HEAD_ONLY_GOOD_POSITIVES_PER_TAG)
+	{
+		bMarginal = true;
+	}
+	if (0 == readiness.nPendingTags
+		&& readiness.nPendingExistingTags > 0
+		&& readiness.nWorstExistingTagPositives < DD_FINETUNE_GOOD_POSITIVES_PER_TAG)
+	{
+		bMarginal = true;
+	}
+	if (readiness.nPendingFiles >= DD_PARTIAL_BATCH_MIN
+		&& readiness.nPendingFiles < DD_FULL_BATCH_MIN)
+	{
+		bMarginal = true;
+	}
+	if (readiness.bModelExists && readiness.nTrainingDbImages < 100)
+	{
+		bMarginal = true;
+	}
+
+	readiness.level = bMarginal
+		? DeepDanbooruTrainReadinessLevel::Marginal
+		: DeepDanbooruTrainReadinessLevel::Good;
+	return readiness;
+}
+
+namespace {
+
+int FeedbackSessionKey(int nSessionId, int nRowId)
+{
+	return nSessionId > 0 ? nSessionId : nRowId;
+}
+
+bool IsInterrogationFeedbackSource(const std::string& sSource)
+{
+	return sSource == "danbooru" || sSource == "clip";
+}
+
+} // namespace
+
+DeepDanbooruTrainSupervision AssessDeepDanbooruTrainSupervision(
+	const std::vector<PFile>& rSelectedFiles)
+{
+	DeepDanbooruTrainSupervision supervision;
+	supervision.bWeakModelOnlyLabels = false;
+
+	if (rSelectedFiles.empty())
+	{
+		return supervision;
+	}
+
+	std::vector<std::string> filePaths;
+	filePaths.reserve(rSelectedFiles.size());
+	for (size_t i = 0; i < rSelectedFiles.size(); ++i)
+	{
+		PFile pFile = rSelectedFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+		const std::string sPath = pFile->GetFilePath();
+		if (!sPath.empty())
+		{
+			filePaths.push_back(sPath);
+		}
+	}
+
+	std::vector<FileFeedbackRow> feedbackRows;
+	TagFeedbackStore::instance().LoadFeedbackForFiles(filePaths, feedbackRows);
+
+	std::map<std::string, std::vector<const FileFeedbackRow*> > rowsByPath;
+	for (size_t i = 0; i < feedbackRows.size(); ++i)
+	{
+		rowsByPath[feedbackRows[i].sImagePath].push_back(&feedbackRows[i]);
+	}
+
+	bool bAnyTaggedFile = false;
+	for (size_t i = 0; i < rSelectedFiles.size(); ++i)
+	{
+		PFile pFile = rSelectedFiles[i];
+		if (NULL == pFile || pFile->getTags().empty())
+		{
+			continue;
+		}
+		bAnyTaggedFile = true;
+
+		const std::string sPath = pFile->GetFilePath();
+		const std::map<std::string, std::vector<const FileFeedbackRow*> >::const_iterator itRows =
+			rowsByPath.find(sPath);
+		if (itRows == rowsByPath.end() || itRows->second.empty())
+		{
+			return supervision;
+		}
+
+		const std::vector<const FileFeedbackRow*>& rRows = itRows->second;
+		for (size_t j = 0; j < rRows.size(); ++j)
+		{
+			const FileFeedbackRow& row = *rRows[j];
+			if (row.sSource == "manual" && row.bAccepted)
+			{
+				return supervision;
+			}
+		}
+
+		int nLatestInterrogateSession = 0;
+		for (size_t j = 0; j < rRows.size(); ++j)
+		{
+			const FileFeedbackRow& row = *rRows[j];
+			if (!IsInterrogationFeedbackSource(row.sSource))
+			{
+				continue;
+			}
+			nLatestInterrogateSession = std::max(
+				nLatestInterrogateSession,
+				FeedbackSessionKey(row.nSessionId, row.nRowId));
+		}
+		if (0 == nLatestInterrogateSession)
+		{
+			return supervision;
+		}
+
+		std::set<std::string> acceptedTags;
+		for (size_t j = 0; j < rRows.size(); ++j)
+		{
+			const FileFeedbackRow& row = *rRows[j];
+			if (!IsInterrogationFeedbackSource(row.sSource))
+			{
+				continue;
+			}
+			if (FeedbackSessionKey(row.nSessionId, row.nRowId) != nLatestInterrogateSession)
+			{
+				continue;
+			}
+			if (!row.bAccepted)
+			{
+				return supervision;
+			}
+			if (!row.sTag.empty())
+			{
+				acceptedTags.insert(row.sTag);
+			}
+		}
+
+		const std::vector<PTag>& rTags = pFile->getTags();
+		for (size_t j = 0; j < rTags.size(); ++j)
+		{
+			if (NULL == rTags[j])
+			{
+				continue;
+			}
+			if (acceptedTags.find(rTags[j]->getName()) == acceptedTags.end())
+			{
+				return supervision;
+			}
+		}
+	}
+
+	supervision.bWeakModelOnlyLabels = bAnyTaggedFile;
+	return supervision;
+}
+
+bool IsPendingFileEligibleForTraining(
+	PFile                                    pFile,
+	const std::vector<PendingTagCoverage>&   rCoverage,
+	const std::vector<std::string>&          rPendingNewTags,
+	std::string*                             pStatusNoteOut)
+{
+	if (NULL != pStatusNoteOut)
+	{
+		pStatusNoteOut->clear();
+	}
+	if (NULL == pFile || pFile->getTags().empty())
+	{
+		return false;
+	}
+
+	std::map<std::string, int> tagCounts;
+	for (size_t i = 0; i < rCoverage.size(); ++i)
+	{
+		tagCounts[rCoverage[i].sTag] = rCoverage[i].nPositivePendingFiles;
+	}
+
+	std::set<std::string> newTags(rPendingNewTags.begin(), rPendingNewTags.end());
+	const std::vector<PTag>& rTags = pFile->getTags();
+	std::string sBlockingTag;
+	int nBlockingCount = std::numeric_limits<int>::max();
+
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		if (NULL == rTags[i])
+		{
+			continue;
+		}
+		const std::string sName = rTags[i]->getName();
+		if (newTags.find(sName) == newTags.end())
+		{
+			continue;
+		}
+		const int nCount = tagCounts[sName];
+		if (nCount < DD_HEAD_ONLY_MIN_POSITIVES_PER_TAG
+			&& nCount < nBlockingCount)
+		{
+			nBlockingCount = nCount;
+			sBlockingTag   = sName;
+		}
+	}
+
+	if (!sBlockingTag.empty())
+	{
+		if (NULL != pStatusNoteOut)
+		{
+			char szNote[256];
+			snprintf(
+				szNote,
+				sizeof(szNote),
+				"%s %d/%d in selection",
+				sBlockingTag.c_str(),
+				nBlockingCount,
+				DD_HEAD_ONLY_MIN_POSITIVES_PER_TAG);
+			*pStatusNoteOut = szNote;
+		}
+		return false;
+	}
+
+	return true;
+}
+
+PendingFileTrainStatus ComputePendingFileTrainStatus(
+	PFile                                    pFile,
+	bool                                     bSelected,
+	const std::vector<PendingTagCoverage>&   rCoverage,
+	const std::vector<std::string>&          rPendingNewTags,
+	std::string*                             pStatusNoteOut)
+{
+	if (NULL != pStatusNoteOut)
+	{
+		pStatusNoteOut->clear();
+	}
+	if (NULL == pFile)
+	{
+		return PendingFileTrainStatus::NotSelected;
+	}
+	if (pFile->getTags().empty())
+	{
+		return PendingFileTrainStatus::NoTrainingData;
+	}
+
+	std::string sBlockingNote;
+	if (!IsPendingFileEligibleForTraining(
+			pFile,
+			rCoverage,
+			rPendingNewTags,
+			&sBlockingNote))
+	{
+		if (NULL != pStatusNoteOut)
+		{
+			*pStatusNoteOut = sBlockingNote;
+		}
+		return PendingFileTrainStatus::BlockedNewTagCoverage;
+	}
+
+	if (!bSelected)
+	{
+		return PendingFileTrainStatus::NotSelected;
+	}
+
+	return PendingFileTrainStatus::Ready;
+}
+
+void UpdatePendingFileTrainEntries(
+	std::vector<PendingFileTrainEntry>&    rEntries,
+	const std::set<std::string>&           rSelectedPaths,
+	const std::vector<PendingTagCoverage>& rCoverage,
+	const std::vector<std::string>&        rPendingNewTags)
+{
+	for (size_t i = 0; i < rEntries.size(); ++i)
+	{
+		PendingFileTrainEntry& entry = rEntries[i];
+		const bool bSelected = (rSelectedPaths.find(entry.sFilePath) != rSelectedPaths.end());
+		entry.status = ComputePendingFileTrainStatus(
+			entry.file,
+			bSelected,
+			rCoverage,
+			rPendingNewTags,
+			&entry.sStatusNote);
+	}
+}
+
+std::vector<std::string> CollectNewTagsOnFiles(
+	const std::vector<PFile>&       rSelectedFiles,
+	const std::vector<std::string>& rPendingNewTags)
+{
+	std::set<std::string> newTags(rPendingNewTags.begin(), rPendingNewTags.end());
+	std::set<std::string> tagsOnFiles;
+
+	for (size_t i = 0; i < rSelectedFiles.size(); ++i)
+	{
+		PFile pFile = rSelectedFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+		const std::vector<PTag>& rTags = pFile->getTags();
+		for (size_t j = 0; j < rTags.size(); ++j)
+		{
+			if (NULL == rTags[j])
+			{
+				continue;
+			}
+			const std::string sName = rTags[j]->getName();
+			if (newTags.find(sName) != newTags.end())
+			{
+				tagsOnFiles.insert(sName);
+			}
+		}
+	}
+
+	return std::vector<std::string>(tagsOnFiles.begin(), tagsOnFiles.end());
+}
+
+void BuildDeepDanbooruTrainOutcome(
+	const std::vector<PFile>&       rSelectedFiles,
+	const std::vector<std::string>& rPendingNewTags,
+	DeepDanbooruTrainOutcome&         rOut)
+{
+	rOut.newTags.clear();
+	rOut.fineTunedTags.clear();
+	rOut.bWillAppendTagsTxt = false;
+
+	if (rSelectedFiles.empty())
+	{
+		return;
+	}
+
+	const std::vector<std::string> tagsToAdd =
+		CollectNewTagsOnFiles(rSelectedFiles, rPendingNewTags);
+	std::set<std::string> newTagSet(tagsToAdd.begin(), tagsToAdd.end());
+
+	std::vector<PendingTagCoverage> coverage;
+	BuildPendingTagCoverage(rSelectedFiles, rPendingNewTags, coverage);
+
+	std::map<std::string, int> imageCounts;
+	for (size_t i = 0; i < coverage.size(); ++i)
+	{
+		imageCounts[coverage[i].sTag] = coverage[i].nPositivePendingFiles;
+	}
+
+	for (std::set<std::string>::const_iterator it = newTagSet.begin();
+		it != newTagSet.end(); ++it)
+	{
+		DeepDanbooruTrainTagOutcomeRow row;
+		row.sTag              = *it;
+		row.nSelectedImages   = imageCounts[*it];
+		rOut.newTags.push_back(row);
+	}
+
+	for (size_t i = 0; i < coverage.size(); ++i)
+	{
+		const PendingTagCoverage& cov = coverage[i];
+		if (newTagSet.find(cov.sTag) != newTagSet.end())
+		{
+			continue;
+		}
+		if (cov.nPositivePendingFiles <= 0)
+		{
+			continue;
+		}
+		if (!TagNameExistsInTagsFile(cov.sTag))
+		{
+			continue;
+		}
+
+		DeepDanbooruTrainTagOutcomeRow row;
+		row.sTag            = cov.sTag;
+		row.nSelectedImages = cov.nPositivePendingFiles;
+		rOut.fineTunedTags.push_back(row);
+	}
+
+	std::sort(
+		rOut.newTags.begin(),
+		rOut.newTags.end(),
+		[](const DeepDanbooruTrainTagOutcomeRow& a, const DeepDanbooruTrainTagOutcomeRow& b)
+		{
+			if (a.nSelectedImages != b.nSelectedImages)
+			{
+				return a.nSelectedImages < b.nSelectedImages;
+			}
+			return a.sTag < b.sTag;
+		});
+	std::sort(
+		rOut.fineTunedTags.begin(),
+		rOut.fineTunedTags.end(),
+		[](const DeepDanbooruTrainTagOutcomeRow& a, const DeepDanbooruTrainTagOutcomeRow& b)
+		{
+			if (a.nSelectedImages != b.nSelectedImages)
+			{
+				return a.nSelectedImages < b.nSelectedImages;
+			}
+			return a.sTag < b.sTag;
+		});
+
+	rOut.bWillAppendTagsTxt = !tagsToAdd.empty();
+}
+
+DeepDanbooruTrainParams ComputeRecommendedTrainParams(
+	int nPendingFiles,
+	int nPendingTags)
+{
+	DeepDanbooruTrainPreview preview;
+	preview.bModelExists = false;
+	{
+		const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+		ifstream modelFile(cfg.ModelPath().c_str());
+		preview.bModelExists = modelFile.good();
+	}
+	preview.recommended.nTrainingDbImages = 0;
+	preview.recommended.bBlocked            = (0 == nPendingFiles && 0 == nPendingTags);
+	if (!preview.recommended.bBlocked)
+	{
+		const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+		const DeepDanbooruProjectTrainingContext ctx = cfg.LoadProjectTrainingContext();
+		preview.recommended.nTrainingDbImages = DeepDanbooruConfig::CountTrainingDbImages(
+			ctx.sTrainingDatabasePath,
+			ctx.nMinimumTagCount);
+	}
+	preview.recommended.bBlocked = (0 == nPendingFiles && 0 == nPendingTags);
+	preview.readiness.nPendingFiles     = nPendingFiles;
+	preview.readiness.nPendingTags      = nPendingTags;
+	preview.readiness.bModelExists      = preview.bModelExists;
+	preview.readiness.nTrainingDbImages = preview.recommended.nTrainingDbImages;
+	preview.readiness.level = preview.recommended.bBlocked
+		? DeepDanbooruTrainReadinessLevel::Blocked
+		: DeepDanbooruTrainReadinessLevel::Good;
+	return ComputeRecommendedTrainParams(preview);
+}
+
+DeepDanbooruTrainParams ComputeRecommendedTrainParams(
+	const DeepDanbooruTrainPreview& rPreview)
+{
+	DeepDanbooruTrainParams params;
+	params.nEpochCount       = 1;
+	params.fLearningRate     = 0.001f;
+	params.bBlocked          = (DeepDanbooruTrainReadinessLevel::Blocked == rPreview.readiness.level);
+	params.nTrainingDbImages = rPreview.recommended.nTrainingDbImages;
+	params.nMaxEpochCount    = 10;
+	params.bHeadOnly         = false;
+	params.bNewImagesOnly    = false;
+	params.bSkipCheckpoints  = false;
+
+	if (params.bBlocked)
+	{
+		return params;
+	}
+
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const DeepDanbooruProjectTrainingContext ctx = cfg.LoadProjectTrainingContext();
+	params.nMaxEpochCount = (ctx.nProjectEpochCount > 0) ? ctx.nProjectEpochCount : 10;
+	if (params.nTrainingDbImages <= 0)
+	{
+		params.nTrainingDbImages = DeepDanbooruConfig::CountTrainingDbImages(
+			ctx.sTrainingDatabasePath,
+			ctx.nMinimumTagCount);
+	}
+
+	ifstream modelFile(cfg.ModelPath().c_str());
+	const bool bModelExists = modelFile.good();
+
+	ApplyTrainParamTiers(
+		params,
+		rPreview.readiness.nPendingFiles,
+		rPreview.readiness.nPendingTags,
+		bModelExists,
+		rPreview.readiness);
+	return params;
+}
+
+DeepDanbooruTrainPreview BuildDeepDanbooruTrainPreview()
+{
+	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	cfg.EnsureDefaults();
+
+	DeepDanbooruTrainPreview preview;
+	preview.sProjectPath  = cfg.ProjectPath();
+	preview.sModelPath    = cfg.ModelPath();
+	preview.sDatabasePath = cfg.DatabasePath();
+	preview.sImagesDir    = cfg.ImagesDir();
+	preview.sPythonPath   = cfg.PythonPath();
+
+	ifstream modelFile(preview.sModelPath.c_str());
+	preview.bModelExists = modelFile.good();
+
+	CDeepDanbooruManager& mgr = CDeepDanbooruManager::instance();
+	mgr.RefreshPending();
+
+	std::vector<PFile> pendingFiles;
+	vector<PFile>* pFiles = mgr.GetNewFiles();
+	if (NULL != pFiles)
+	{
+		for (size_t i = 0; i < pFiles->size(); ++i)
+		{
+			PFile pFile = (*pFiles)[i];
+			if (NULL == pFile)
+			{
+				continue;
+			}
+			pendingFiles.push_back(pFile);
+
+			PendingFileTrainEntry entry;
+			entry.file      = pFile;
+			entry.sFilePath = pFile->GetFilePath();
+			char szLine[512];
+			snprintf(
+				szLine,
+				sizeof(szLine),
+				"%s (%d tags)",
+				pFile->GetBaseName().c_str(),
+				static_cast<int>(pFile->getTags().size()));
+			entry.sDisplayLine = szLine;
+			preview.pendingFiles.push_back(entry);
+
+			preview.pendingFileLines.push_back(szLine);
+		}
+	}
+
+	vector<PTag>* pTags = mgr.GetNewTags();
+	if (NULL != pTags)
+	{
+		for (size_t i = 0; i < pTags->size(); ++i)
+		{
+			PTag pTag = (*pTags)[i];
+			if (NULL != pTag)
+			{
+				preview.pendingTagNames.push_back(pTag->getName());
+			}
+		}
+	}
+
+	BuildPendingTagCoverage(pendingFiles, preview.pendingTagNames, preview.pendingTagCoverage);
+
+	std::set<std::string> allSelectedPaths;
+	for (size_t i = 0; i < preview.pendingFiles.size(); ++i)
+	{
+		allSelectedPaths.insert(preview.pendingFiles[i].sFilePath);
+	}
+	UpdatePendingFileTrainEntries(
+		preview.pendingFiles,
+		allSelectedPaths,
+		preview.pendingTagCoverage,
+		preview.pendingTagNames);
+
+	const DeepDanbooruProjectTrainingContext ctx = cfg.LoadProjectTrainingContext();
+	preview.recommended.nTrainingDbImages = DeepDanbooruConfig::CountTrainingDbImages(
+		ctx.sTrainingDatabasePath,
+		ctx.nMinimumTagCount);
+	preview.recommended.bBlocked = (pendingFiles.empty() && preview.pendingTagNames.empty());
+
+	preview.ddFeedback = TagFeedbackStore::instance().CollectDanbooruFeedbackSummary(
+		cfg.LastDdTrainAt());
+
+	std::map<std::string, int> feedbackAccepts;
+	std::map<std::string, int> feedbackRejects;
+	for (size_t i = 0; i < preview.ddFeedback.latestSessionRows.size(); ++i)
+	{
+		const DanbooruFeedbackRow& row = preview.ddFeedback.latestSessionRows[i];
+		if (row.bAccepted)
+		{
+			++feedbackAccepts[row.sImagePath];
+		}
+		else
+		{
+			++feedbackRejects[row.sImagePath];
+		}
+	}
+
+	for (size_t i = 0; i < pendingFiles.size(); ++i)
+	{
+		PFile pFile = pendingFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+		const std::string sPath = pFile->GetFilePath();
+		char szLine[768];
+		const int nAccepts = feedbackAccepts[sPath];
+		const int nRejects = feedbackRejects[sPath];
+		if (nAccepts > 0 || nRejects > 0)
+		{
+			snprintf(
+				szLine,
+				sizeof(szLine),
+				"%s - sync %d catalog tags; last session %d accept, %d reject",
+				pFile->GetBaseName().c_str(),
+				static_cast<int>(pFile->getTags().size()),
+				nAccepts,
+				nRejects);
+		}
+		else
+		{
+			snprintf(
+				szLine,
+				sizeof(szLine),
+				"%s - sync %d catalog tags",
+				pFile->GetBaseName().c_str(),
+				static_cast<int>(pFile->getTags().size()));
+		}
+		preview.ddFeedbackFileLines.push_back(szLine);
+	}
+
+	preview.readiness = AssessDeepDanbooruTrainReadiness(preview, pendingFiles, false);
+	preview.recommended = ComputeRecommendedTrainParams(preview);
+	return preview;
+}
+
+namespace {
+
+std::vector<PFile> ResolveSelectedPendingFiles(
+	const std::vector<std::string>& rSelectedPaths,
+	const std::vector<PFile>&       rPendingFiles)
+{
+	std::vector<PFile> selected;
+	for (size_t i = 0; i < rSelectedPaths.size(); ++i)
+	{
+		const std::string& sPath = rSelectedPaths[i];
+		for (size_t j = 0; j < rPendingFiles.size(); ++j)
+		{
+			PFile pFile = rPendingFiles[j];
+			if (NULL != pFile && pFile->GetFilePath() == sPath)
+			{
+				selected.push_back(pFile);
+				break;
+			}
+		}
+	}
+	return selected;
+}
+
+const char* const TRAIN_UNDO_PRE_SUFFIX  = ".taggin_undo_pre";
+const char* const TRAIN_UNDO_POST_SUFFIX = ".taggin_undo_post";
+
+bool FileExistsOnDisk(const string& sPath)
+{
+	ifstream f(sPath.c_str(), ios::binary);
+	return f.good();
+}
+
+bool CopyFileOnDisk(const string& sSrc, const string& sDest)
+{
+	ifstream src(sSrc.c_str(), ios::binary);
+	ofstream dst(sDest.c_str(), ios::binary);
+	if (!src || !dst)
+	{
+		return false;
+	}
+	dst << src.rdbuf();
+	return dst.good();
+}
+
+string ResolveTrainingImageDestPath(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return string();
+	}
+
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const string sFilePath = pFile->GetFilePath();
+	const string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+
+	char cszPrefix[DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN + 1] = { '\0' };
+	strncpy_s(
+		cszPrefix,
+		sizeof(cszPrefix),
+		sFileName.c_str(),
+		(sFileName.size() >= DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN
+			? DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN
+			: sFileName.size()));
+
+	return JoinPath(JoinPath(cfg.ImagesDir(), string(cszPrefix)), sFileName);
+}
+
+bool ReadTrainingDbRow(const string& sMd5, DeepDanbooruTrainDbRowSnapshot& outRow)
+{
+	outRow.sMd5              = sMd5;
+	outRow.bRowExisted       = false;
+	outRow.sTagString        = string();
+	outRow.nTagCountGeneral  = 0;
+	outRow.sFileExt          = string();
+
+	if (sMd5.empty())
+	{
+		return false;
+	}
+
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	sqlite3* pDb = NULL;
+	if (sqlite3_open(cfg.DatabasePath().c_str(), &pDb) != SQLITE_OK)
+	{
+		return false;
+	}
+
+	if (!EnsureTrainingDatabaseSchema(pDb))
+	{
+		sqlite3_close(pDb);
+		return false;
+	}
+
+	const char* pszSql =
+		"SELECT tag_string, tag_count_general, file_ext FROM posts WHERE md5 = ?;";
+	sqlite3_stmt* pStmt = NULL;
+	if (sqlite3_prepare_v2(pDb, pszSql, -1, &pStmt, NULL) != SQLITE_OK)
+	{
+		sqlite3_close(pDb);
+		return false;
+	}
+
+	sqlite3_bind_text(pStmt, 1, sMd5.c_str(), -1, SQLITE_TRANSIENT);
+	if (sqlite3_step(pStmt) == SQLITE_ROW)
+	{
+		outRow.bRowExisted = true;
+		const unsigned char* pszTags = sqlite3_column_text(pStmt, 0);
+		outRow.sTagString = (NULL != pszTags)
+			? string(reinterpret_cast<const char*>(pszTags))
+			: string();
+		outRow.nTagCountGeneral = sqlite3_column_int(pStmt, 1);
+		const unsigned char* pszExt = sqlite3_column_text(pStmt, 2);
+		outRow.sFileExt = (NULL != pszExt)
+			? string(reinterpret_cast<const char*>(pszExt))
+			: string();
+	}
+
+	sqlite3_finalize(pStmt);
+	sqlite3_close(pDb);
+	return true;
+}
+
+bool ApplyTrainingDbRow(const DeepDanbooruTrainDbRowSnapshot& row)
+{
+	if (row.sMd5.empty())
+	{
+		return false;
+	}
+
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	sqlite3* pDb = NULL;
+	if (sqlite3_open(cfg.DatabasePath().c_str(), &pDb) != SQLITE_OK)
+	{
+		return false;
+	}
+
+	if (!EnsureTrainingDatabaseSchema(pDb))
+	{
+		sqlite3_close(pDb);
+		return false;
+	}
+
+	if (!row.bRowExisted)
+	{
+		const char* pszDelete = "DELETE FROM posts WHERE md5 = ?;";
+		sqlite3_stmt* pDelete = NULL;
+		if (sqlite3_prepare_v2(pDb, pszDelete, -1, &pDelete, NULL) == SQLITE_OK)
+		{
+			sqlite3_bind_text(pDelete, 1, row.sMd5.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_step(pDelete);
+		}
+		sqlite3_finalize(pDelete);
+	}
+	else
+	{
+		char szTagCount[32];
+		snprintf(szTagCount, sizeof(szTagCount), "%d", row.nTagCountGeneral);
+
+		const char* pszUpdate =
+			"UPDATE posts SET tag_string = ?, tag_count_general = ?, file_ext = ? "
+			"WHERE md5 = ?;";
+		sqlite3_stmt* pUpdate = NULL;
+		bool bUpdated = false;
+		if (sqlite3_prepare_v2(pDb, pszUpdate, -1, &pUpdate, NULL) == SQLITE_OK)
+		{
+			sqlite3_bind_text(pUpdate, 1, row.sTagString.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pUpdate, 2, szTagCount, -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pUpdate, 3, row.sFileExt.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pUpdate, 4, row.sMd5.c_str(), -1, SQLITE_TRANSIENT);
+			bUpdated = (sqlite3_step(pUpdate) == SQLITE_DONE && sqlite3_changes(pDb) > 0);
+		}
+		sqlite3_finalize(pUpdate);
+
+		if (!bUpdated)
+		{
+			const char* pszInsert =
+				"INSERT INTO posts (md5, file_ext, tag_string, tag_count_general) "
+				"VALUES (?, ?, ?, ?);";
+			sqlite3_stmt* pInsert = NULL;
+			if (sqlite3_prepare_v2(pDb, pszInsert, -1, &pInsert, NULL) == SQLITE_OK)
+			{
+				sqlite3_bind_text(pInsert, 1, row.sMd5.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_bind_text(pInsert, 2, row.sFileExt.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_bind_text(pInsert, 3, row.sTagString.c_str(), -1, SQLITE_TRANSIENT);
+				sqlite3_bind_text(pInsert, 4, szTagCount, -1, SQLITE_TRANSIENT);
+				sqlite3_step(pInsert);
+			}
+			sqlite3_finalize(pInsert);
+		}
+	}
+
+	sqlite3_close(pDb);
+	return true;
+}
+
+void CapturePendingState(
+	const vector<PFile>& pendingFiles,
+	const vector<PTag>&  pendingTags,
+	vector<string>&      outPaths,
+	vector<string>&      outTagNames)
+{
+	outPaths.clear();
+	outTagNames.clear();
+	for (size_t i = 0; i < pendingFiles.size(); ++i)
+	{
+		if (NULL != pendingFiles[i])
+		{
+			outPaths.push_back(pendingFiles[i]->GetFilePath());
+		}
+	}
+	for (size_t i = 0; i < pendingTags.size(); ++i)
+	{
+		if (NULL != pendingTags[i])
+		{
+			outTagNames.push_back(pendingTags[i]->getName());
+		}
+	}
+}
+
+void FillPreTrainSnapshot(
+	const vector<PFile>&          selectedFiles,
+	const vector<string>&         tagsToAdd,
+	const vector<PFile>&          allPendingFiles,
+	const vector<PTag>&           allPendingTags,
+	DeepDanbooruTrainSnapshot&    outSnap)
+{
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	outSnap.sLastDdTrainAt     = cfg.LastDdTrainAt();
+	outSnap.bLastTrainHeadOnly = cfg.LastTrainHeadOnly();
+	CapturePendingState(
+		allPendingFiles,
+		allPendingTags,
+		outSnap.pendingFilePaths,
+		outSnap.pendingTagNames);
+	outSnap.tagsAddedToTagsTxt = tagsToAdd;
+
+	const string sModelPath = cfg.ModelPath();
+	const string sTagsPath  = cfg.TagsFilePath();
+	outSnap.bHadModelBeforeTrain = FileExistsOnDisk(sModelPath);
+	outSnap.sModelBackupPath     = sModelPath + TRAIN_UNDO_PRE_SUFFIX;
+	outSnap.sTagsBackupPath      = sTagsPath + TRAIN_UNDO_PRE_SUFFIX;
+
+	if (outSnap.bHadModelBeforeTrain)
+	{
+		CopyFileOnDisk(sModelPath, outSnap.sModelBackupPath);
+	}
+	if (FileExistsOnDisk(sTagsPath))
+	{
+		CopyFileOnDisk(sTagsPath, outSnap.sTagsBackupPath);
+	}
+
+	outSnap.files.clear();
+	outSnap.files.reserve(selectedFiles.size());
+	for (size_t i = 0; i < selectedFiles.size(); ++i)
+	{
+		PFile pFile = selectedFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+
+		DeepDanbooruTrainFileSnapshot fileSnap;
+		fileSnap.sCatalogFilePath     = pFile->GetFilePath();
+		fileSnap.sTrainingImagePath   = ResolveTrainingImageDestPath(pFile);
+		fileSnap.bCopiedTrainingImage = false;
+		ReadTrainingDbRow(pFile->GetFileName(), fileSnap.dbRow);
+		outSnap.files.push_back(fileSnap);
+	}
+}
+
+void FillPostTrainSnapshot(
+	CDeepDanbooruManager&            mgr,
+	const DeepDanbooruTrainSnapshot& beforeSnap,
+	DeepDanbooruTrainSnapshot&       outSnap)
+{
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	outSnap.sLastDdTrainAt     = cfg.LastDdTrainAt();
+	outSnap.bLastTrainHeadOnly = cfg.LastTrainHeadOnly();
+	CapturePendingState(
+		*mgr.GetNewFiles(),
+		*mgr.GetNewTags(),
+		outSnap.pendingFilePaths,
+		outSnap.pendingTagNames);
+	outSnap.tagsAddedToTagsTxt = beforeSnap.tagsAddedToTagsTxt;
+
+	const string sModelPath = cfg.ModelPath();
+	const string sTagsPath  = cfg.TagsFilePath();
+	outSnap.bHadModelBeforeTrain = FileExistsOnDisk(sModelPath);
+	outSnap.sModelBackupPath     = sModelPath + TRAIN_UNDO_POST_SUFFIX;
+	outSnap.sTagsBackupPath      = sTagsPath + TRAIN_UNDO_POST_SUFFIX;
+
+	if (outSnap.bHadModelBeforeTrain)
+	{
+		CopyFileOnDisk(sModelPath, outSnap.sModelBackupPath);
+	}
+	if (FileExistsOnDisk(sTagsPath))
+	{
+		CopyFileOnDisk(sTagsPath, outSnap.sTagsBackupPath);
+	}
+
+	outSnap.files.clear();
+	outSnap.files.reserve(beforeSnap.files.size());
+	for (size_t i = 0; i < beforeSnap.files.size(); ++i)
+	{
+		DeepDanbooruTrainFileSnapshot fileSnap = beforeSnap.files[i];
+		PFile pFile = FindFileByPath(fileSnap.sCatalogFilePath);
+		if (NULL != pFile)
+		{
+			ReadTrainingDbRow(pFile->GetFileName(), fileSnap.dbRow);
+		}
+		outSnap.files.push_back(fileSnap);
+	}
+}
+
+bool ApplyDeepDanbooruTrainSnapshotImpl(const DeepDanbooruTrainSnapshot& snapshot)
+{
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const string sModelPath = cfg.ModelPath();
+	const string sTagsPath  = cfg.TagsFilePath();
+
+	if (snapshot.bHadModelBeforeTrain)
+	{
+		if (!FileExistsOnDisk(snapshot.sModelBackupPath)
+			|| !CopyFileOnDisk(snapshot.sModelBackupPath, sModelPath))
+		{
+			wxLogError("DeepDanbooru undo: failed to restore model from backup.");
+			return false;
+		}
+	}
+	else if (FileExistsOnDisk(sModelPath))
+	{
+		remove(sModelPath.c_str());
+	}
+
+	if (!FileExistsOnDisk(snapshot.sTagsBackupPath)
+		|| !CopyFileOnDisk(snapshot.sTagsBackupPath, sTagsPath))
+	{
+		wxLogError("DeepDanbooru undo: failed to restore tags.txt from backup.");
+		return false;
+	}
+
+	const bool bPostTrainState =
+		snapshot.sModelBackupPath.size() >= strlen(TRAIN_UNDO_POST_SUFFIX)
+		&& 0 == snapshot.sModelBackupPath.compare(
+			snapshot.sModelBackupPath.size() - strlen(TRAIN_UNDO_POST_SUFFIX),
+			string::npos,
+			TRAIN_UNDO_POST_SUFFIX);
+
+	for (size_t i = 0; i < snapshot.files.size(); ++i)
+	{
+		const DeepDanbooruTrainFileSnapshot& fileSnap = snapshot.files[i];
+		if (!ApplyTrainingDbRow(fileSnap.dbRow))
+		{
+			wxLogWarning(
+				"DeepDanbooru undo: failed to restore training DB row for [%s].",
+				fileSnap.sCatalogFilePath.c_str());
+		}
+
+		if (bPostTrainState)
+		{
+			if (fileSnap.bCopiedTrainingImage && !fileSnap.sCatalogFilePath.empty())
+			{
+				PFile pFile = FindFileByPath(fileSnap.sCatalogFilePath);
+				if (NULL != pFile)
+				{
+					CopyFileToDeepDanbooruTrainingDirectory(pFile);
+				}
+			}
+		}
+		else if (fileSnap.bCopiedTrainingImage
+			&& !fileSnap.sTrainingImagePath.empty()
+			&& FileExistsOnDisk(fileSnap.sTrainingImagePath))
+		{
+			remove(fileSnap.sTrainingImagePath.c_str());
+		}
+	}
+
+	CDeepDanbooruManager::instance().RestorePendingQueue(
+		snapshot.pendingFilePaths,
+		snapshot.pendingTagNames);
+
+	DeepDanbooruConfig& cfgMut = DeepDanbooruConfig::instance();
+	cfgMut.SetLastTrainHeadOnly(snapshot.bLastTrainHeadOnly);
+	cfgMut.SetLastDdTrainAt(snapshot.sLastDdTrainAt);
+	cfgMut.InvalidateModelBackupCache();
+	cfgMut.Save();
+	return true;
+}
+
+} // namespace
+
+bool DeepDanbooruApplyTrainSnapshot(const DeepDanbooruTrainSnapshot& snapshot)
+{
+	return ApplyDeepDanbooruTrainSnapshotImpl(snapshot);
+}
+
+bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
+{
+	if (params.bBlocked)
+	{
+		wxLogWarning("DeepDanbooru training blocked: no pending file or tag changes.");
+		return false;
+	}
+
+	RefreshPending();
+
+	if (params.selectedFilePaths.empty())
+	{
+		wxLogWarning("DeepDanbooru training blocked: no files selected.");
+		return false;
+	}
+
+	std::vector<PFile> selectedFiles = ResolveSelectedPendingFiles(
+		params.selectedFilePaths,
+		m_NewFiles);
+	if (selectedFiles.empty())
+	{
+		wxLogWarning("DeepDanbooru training blocked: selected files are missing or stale.");
+		return false;
+	}
+
+	const std::vector<std::string> tagsToAdd = [&]() -> std::vector<std::string>
+	{
+		std::vector<std::string> pendingNewTagNames;
+		for (size_t i = 0; i < m_NewTags.size(); ++i)
+		{
+			if (NULL != m_NewTags[i])
+			{
+				pendingNewTagNames.push_back(m_NewTags[i]->getName());
+			}
+		}
+		return CollectNewTagsOnFiles(selectedFiles, pendingNewTagNames);
+	}();
+
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const string sPendingManifest = PendingImagesManifestPath(cfg.DatabasePath());
+	if (params.bNewImagesOnly)
+	{
+		WritePendingImagesManifest(selectedFiles, sPendingManifest);
+	}
+
+	DeepDanbooruTrainHistoryPayload historyPayload;
+	FillPreTrainSnapshot(
+		selectedFiles,
+		tagsToAdd,
+		m_NewFiles,
+		m_NewTags,
+		historyPayload.before);
+
+	for (size_t i = 0; i < selectedFiles.size(); ++i)
+	{
+		PFile pFile = selectedFiles[i];
+		if (NULL == pFile)
+		{
+			continue;
+		}
+
+		DeepDanbooruTrainFileSnapshot* pFileSnap = NULL;
+		for (size_t j = 0; j < historyPayload.before.files.size(); ++j)
+		{
+			if (historyPayload.before.files[j].sCatalogFilePath == pFile->GetFilePath())
+			{
+				pFileSnap = &historyPayload.before.files[j];
+				break;
+			}
+		}
+		if (NULL == pFileSnap)
+		{
+			continue;
+		}
+
+		const bool bImageExistedBefore = FileExistsOnDisk(pFileSnap->sTrainingImagePath);
+
+		if (!CopyFileToDeepDanbooruTrainingDirectory(pFile))
+		{
+			wxLogError(
+				"Failed to copy file [%s] to DeepDanbooru training directory.",
+				pFile->GetFilePath().c_str());
+			continue;
+		}
+
+		pFileSnap->bCopiedTrainingImage =
+			!bImageExistedBefore && FileExistsOnDisk(pFileSnap->sTrainingImagePath);
+		DeepDanbooruAddFileToDatabase(pFile);
+	}
+
+	for (size_t i = 0; i < tagsToAdd.size(); ++i)
+	{
+		PTag pTag = FindTagByName(tagsToAdd[i]);
+		if (NULL != pTag)
+		{
+			DeepDanbooruAddTagToTagsTextFileIfNotExist(pTag);
+		}
+	}
+
+	if (!DeepDanbooruExpandModel())
+	{
+		wxLogError(
+			"DeepDanbooru model expansion failed. Training aborted to keep "
+			"tags.txt and model output dimensions aligned.");
+		return false;
+	}
+
+	const bool bTrained = DeepDanbooruTrain(params);
+	if (bTrained)
+	{
+		for (size_t i = 0; i < selectedFiles.size(); ++i)
+		{
+			RemoveNewFile(selectedFiles[i]);
+		}
+		for (size_t i = 0; i < tagsToAdd.size(); ++i)
+		{
+			PTag pTag = FindTagByName(tagsToAdd[i]);
+			if (NULL != pTag)
+			{
+				RemoveNewTag(pTag);
+			}
+		}
+		SavePendingToDisk();
+
+		DeepDanbooruConfig& cfgMut = DeepDanbooruConfig::instance();
+		cfgMut.SetLastTrainHeadOnly(params.bHeadOnly);
+		cfgMut.SetLastDdTrainAt(wxDateTime::UNow().FormatISOCombined().ToStdString());
+		cfgMut.Save();
+
+		FillPostTrainSnapshot(*this, historyPayload.before, historyPayload.after);
+		HistoryManager::instance().RecordDeepDanbooruTrain(historyPayload);
+	}
+	return bTrained;
 }
 
 bool DeepDanbooruDoesTagExist(Tag* pTag)
 {
-	bool bTagFound = false;
-
 	if (NULL == pTag)
 	{
-		fprintf(stderr, "DeepDanbooru: Incoming tag is NULL\n");
+		return false;
 	}
-	else
+
+	return TagNameExistsInTagsFile(pTag->getName());
+}
+
+void DeepDanbooruBackupTagsFileIfNeeded(void)
+{
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const string sTagsPath = cfg.TagsFilePath();
+	const string sBackupPath = sTagsPath + ".model_backup";
+
+	ifstream existingBackup(sBackupPath.c_str());
+	if (existingBackup.good())
 	{
-		// TODO: just use streams instead
-		FILE* pDeepDanbooruTagsFile = fopen(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH, "a+");
-		if (pDeepDanbooruTagsFile == NULL)
-		{
-			fprintf(
-				stderr,
-				"DeepDanbooru: Failed to open file [%s] for appending!\n",
-				DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-			);
-		}
-		else
-		{
-			char pszTagsBuffer[DEEPDANBOORU_TAG_FILE_BUFFER];
-			// TODO: Could simply check if the tag exists in the program's list of tags, would have
-			// to make sure that if a tag is added to this list then it was also added to the tags.txt
-			// file.
-			// Check to see if the new tags exist in the DeepDanbooru's tags.txt file
-			while (fgets(pszTagsBuffer, sizeof(pszTagsBuffer), pDeepDanbooruTagsFile))
-			{
-				REMOVE_NEWLINE_FROM_END_OF_STR(pszTagsBuffer);
-				if (strncmp(pszTagsBuffer, pTag->getName().c_str(), ARRAY_ELEMENT_COUNT(pszTagsBuffer)) == STRNCMP_MATCH_OK)
-				{
-					bTagFound = true;
-					break;
-				}
-			}
-
-			fclose(pDeepDanbooruTagsFile);
-		}
+		return;
 	}
 
-	return bTagFound;
+	ifstream tagsFile(sTagsPath.c_str());
+	if (!tagsFile.good())
+	{
+		return;
+	}
+
+	ofstream backupFile(sBackupPath.c_str(), ios::binary);
+	if (!backupFile.good())
+	{
+		return;
+	}
+
+	backupFile << tagsFile.rdbuf();
 }
 
 void DeepDanbooruAddTagtoTagsTextFile(PTag pTag)
 {
 	if (NULL == pTag)
 	{
-		fprintf(stderr, "DeepDanbooru: Incoming tag is NULL\n");
 		return;
 	}
 
-	FILE* pTagsFile = fopen(DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH, "a+");
+	DeepDanbooruBackupTagsFileIfNeeded();
+
+	const string sTagsPath = DeepDanbooruConfig::instance().TagsFilePath();
+	FILE* pTagsFile = fopen(sTagsPath.c_str(), "a+");
 	if (NULL == pTagsFile)
 	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to open file [%s] for appending!\n",
-			DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-		);
+		wxLogError("DeepDanbooru: Failed to open tags file [%s]", sTagsPath.c_str());
 		return;
 	}
 
-	/* If the file is non-empty and does not end with a newline, insert one
-	   before appending the new tag line (one tag per line). */
 	bool bNeedsNewline = false;
-
-	if (fseek(pTagsFile, 0, SEEK_END) != 0)
+	if (fseek(pTagsFile, 0, SEEK_END) == 0)
 	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to seek in file [%s]\n",
-			DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-		);
-		fclose(pTagsFile);
-		return;
-	}
-
-	const long nSize = ftell(pTagsFile);
-	if (nSize < 0)
-	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to determine size of file [%s]\n",
-			DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-		);
-		fclose(pTagsFile);
-		return;
-	}
-
-	if (nSize > 0)
-	{
-		if (fseek(pTagsFile, -1L, SEEK_END) != 0)
+		const long nSize = ftell(pTagsFile);
+		if (nSize > 0 && fseek(pTagsFile, -1L, SEEK_END) == 0)
 		{
-			fprintf(
-				stderr,
-				"DeepDanbooru: Failed to seek in file [%s]\n",
-				DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-			);
-			fclose(pTagsFile);
-			return;
-		}
-
-		const int nLast = fgetc(pTagsFile);
-		if (EOF == nLast)
-		{
-			fprintf(
-				stderr,
-				"DeepDanbooru: Failed to read last byte of file [%s]\n",
-				DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-			);
-			fclose(pTagsFile);
-			return;
-		}
-
-		if ('\n' != nLast)
-		{
-			bNeedsNewline = true;
+			const int nLast = fgetc(pTagsFile);
+			if (EOF != nLast && '\n' != nLast)
+			{
+				bNeedsNewline = true;
+			}
 		}
 	}
 
-	if (bNeedsNewline && EOF == fputc('\n', pTagsFile))
+	if (bNeedsNewline)
 	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to write newline to file [%s]\n",
-			DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-		);
-		fclose(pTagsFile);
-		return;
+		fputc('\n', pTagsFile);
 	}
 
-	if (fprintf(pTagsFile, "%s\n", pTag->getName().c_str()) < 0)
-	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to append tag to file [%s]\n",
-			DEEPDANBOORU_PROJECT_TAGS_TXT_FILEPATH
-		);
-		fclose(pTagsFile);
-		return;
-	}
-
+	fprintf(pTagsFile, "%s\n", pTag->getName().c_str());
 	fclose(pTagsFile);
 }
 
-/**
- * Adds a new tag entry in the tags.txt file in the deepdanbooru project directory
- * WARNING: in doing so will change the dimension of the model for the project
- */
 void DeepDanbooruAddTagToTagsTextFileIfNotExist(PTag pTag)
 {
 	if (!DeepDanbooruDoesTagExist(pTag))
@@ -215,348 +2513,292 @@ void DeepDanbooruAddTagToTagsTextFileIfNotExist(PTag pTag)
 	}
 }
 
-void DeepDanbooruAddAllNewFilesToDatabase(const string& rNewFilesListFilePath)
-{
-	FILE* pNewFilesTextFile = POPEN(rNewFilesListFilePath.c_str(), "r");
-	if (NULL == pNewFilesTextFile)
-	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to open file [%s] containing all new files\n",
-			rNewFilesListFilePath.c_str()
-		);
-	}
-	else
-	{
-		char pszFilePathBuffer[DEEPDANBOORU_TAG_FILE_BUFFER];
-		while (fgets(pszFilePathBuffer, ARRAY_ELEMENT_COUNT(pszFilePathBuffer), pNewFilesTextFile))
-		{
-
-		}
-		PCLOSE(pNewFilesTextFile);
-	}
-}
-
 void DeepDanbooruAddFileToDatabase(PFile pFile)
 {
-	//       anymore. This will be done on some explicit action to train the CLIP model
-	// Need to make sure that the tags added to the file here are also added to the DeepDanbooru database
-	sqlite3* pDeepDanbooruDb = NULL;
-	/* DeepDanbooru's `posts.md5` column is the bare stem (no extension).
-	   `sFileName` (basename with extension) is kept around because the
-	   INSERT branch below splits it again to populate `file_ext`. */
-	const string sFileName     = pFile->GetBaseName();
-	const string sFileNameOnly = pFile->GetFileName();
-	/* All user-controlled values (file name, extension, tag names) are bound
-	   via sqlite3_bind_*() rather than concatenated into the SQL text, so a
-	   name/tag containing a quote cannot break out of a literal or inject
-	   additional statements. */
-	const char* const pszSelectSql = "SELECT * FROM posts WHERE md5 = ?;";
-	struct sqlite3_stmt* pSelectStatement = NULL;
-	int nRet = RET_OK;
-	if (sqlite3_open(DEEPDANBOORU_DATABASE_FILEPATH, &pDeepDanbooruDb) != SQLITE_OK)
+	if (NULL == pFile)
 	{
-		fprintf(
-			stderr,
-			"DeepDanbooru: Failed to open database file (%s)\n",
-			DEEPDANBOORU_DATABASE_FILEPATH
-		);
+		return;
 	}
-	else if ((nRet = sqlite3_prepare_v2(pDeepDanbooruDb, pszSelectSql, -1, &pSelectStatement, NULL)) != SQLITE_OK)
+
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const string sFileName = pFile->GetBaseName();
+	const string sMd5 = pFile->GetFileName();
+	const string sAllTags = BuildTagStringForFile(pFile);
+	const int nTagCount = (int)pFile->getTags().size();
+
+	sqlite3* pDb = NULL;
+	if (sqlite3_open(cfg.DatabasePath().c_str(), &pDb) != SQLITE_OK)
 	{
-		fprintf(stderr, "DeepDanbooru: Failed to prepare sql statement: %d\n", nRet);
+		wxLogError("DeepDanbooru: Failed to open database [%s]", cfg.DatabasePath().c_str());
+		return;
+	}
+
+	if (!EnsureTrainingDatabaseSchema(pDb))
+	{
+		sqlite3_close(pDb);
+		return;
+	}
+
+	const char* pszSelectSql = "SELECT id FROM posts WHERE md5 = ?;";
+	sqlite3_stmt* pSelect = NULL;
+	if (sqlite3_prepare_v2(pDb, pszSelectSql, -1, &pSelect, NULL) != SQLITE_OK)
+	{
+		wxLogError(
+			"DeepDanbooru: Failed to prepare database query: %s",
+			sqlite3_errmsg(pDb));
+		sqlite3_close(pDb);
+		return;
+	}
+
+	sqlite3_bind_text(pSelect, 1, sMd5.c_str(), -1, SQLITE_TRANSIENT);
+	const bool bExists = (sqlite3_step(pSelect) == SQLITE_ROW);
+	sqlite3_finalize(pSelect);
+
+	const string sExt = sFileName.substr(sFileName.rfind(".") + 1);
+	char szTagCount[32];
+	snprintf(szTagCount, sizeof(szTagCount), "%d", nTagCount);
+
+	if (bExists)
+	{
+		const char* pszUpdateSql =
+			"UPDATE posts SET tag_string = ?, tag_count_general = ? WHERE md5 = ?;";
+		sqlite3_stmt* pUpdate = NULL;
+		if (sqlite3_prepare_v2(pDb, pszUpdateSql, -1, &pUpdate, NULL) == SQLITE_OK)
+		{
+			sqlite3_bind_text(pUpdate, 1, sAllTags.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pUpdate, 2, szTagCount, -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pUpdate, 3, sMd5.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_step(pUpdate);
+		}
+		sqlite3_finalize(pUpdate);
 	}
 	else
 	{
-		sqlite3_bind_text(pSelectStatement, 1, sFileNameOnly.c_str(), -1, SQLITE_TRANSIENT);
-
-		// Concatenate all tags into a single string
-		// This is needed because the deepdanbooru database
-		// requires all tags to be entered as a single string,
-		// delimited by spaces
-		const vector<PTag>& rFileTags = pFile->getTags();
-		string sAllNewTags = "";
-		const int nNumTags = (int)rFileTags.size();
-		for (int i = 0; i < nNumTags; i++)
+		const char* pszInsertSql =
+			"INSERT INTO posts (md5, file_ext, tag_string, tag_count_general) "
+			"VALUES (?, ?, ?, ?);";
+		sqlite3_stmt* pInsert = NULL;
+		if (sqlite3_prepare_v2(pDb, pszInsertSql, -1, &pInsert, NULL) == SQLITE_OK)
 		{
-			sAllNewTags += rFileTags[i]->getName() +
-				(i < (nNumTags - 1) ? " " : "");
+			sqlite3_bind_text(pInsert, 1, sMd5.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pInsert, 2, sExt.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pInsert, 3, sAllTags.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_text(pInsert, 4, szTagCount, -1, SQLITE_TRANSIENT);
+			sqlite3_step(pInsert);
 		}
-
-		if (sqlite3_step(pSelectStatement) == SQLITE_ROW)
-		{
-			/* Preserves the original tag_string + <value> expression; only
-			   the appended value and the md5 filter are bound. */
-			const char* const pszUpdateSql =
-				"UPDATE posts SET tag_string = tag_string + ? WHERE md5 = ?;";
-			struct sqlite3_stmt* pUpdateStatement = NULL;
-			if (sqlite3_prepare_v2(pDeepDanbooruDb, pszUpdateSql, -1, &pUpdateStatement, NULL) == SQLITE_OK)
-			{
-				const string sTagValue = " " + sAllNewTags;
-				sqlite3_bind_text(pUpdateStatement, 1, sTagValue.c_str(), -1, SQLITE_TRANSIENT);
-				sqlite3_bind_text(pUpdateStatement, 2, sFileNameOnly.c_str(), -1, SQLITE_TRANSIENT);
-				fprintf(stderr, "DeepDanbooru: Record found\n");
-				sqlite3_step(pUpdateStatement);
-			}
-			else
-			{
-				fprintf(stderr, "DeepDanbooru: Failed to prepare update statement\n");
-			}
-			sqlite3_finalize(pUpdateStatement);
-		}
-		else
-		{
-			fprintf(stderr, "DeepDanbooru: Record not found\n");
-			sqlite3_reset(pSelectStatement);
-
-			const string sFileExtOnly = sFileName.substr(
-				sFileName.rfind(".") + 1
-			);
-			const char* const pszInsertSql =
-				"INSERT INTO posts "
-				"(md5, file_ext, tag_string, tag_count_general) VALUES "
-				"(?, ?, ?, '1');";
-			struct sqlite3_stmt* pInsertStatement = NULL;
-			if (sqlite3_prepare_v2(pDeepDanbooruDb, pszInsertSql, -1, &pInsertStatement, NULL) == SQLITE_OK)
-			{
-				sqlite3_bind_text(pInsertStatement, 1, sFileNameOnly.c_str(), -1, SQLITE_TRANSIENT);
-				sqlite3_bind_text(pInsertStatement, 2, sFileExtOnly.c_str(), -1, SQLITE_TRANSIENT);
-				sqlite3_bind_text(pInsertStatement, 3, sAllNewTags.c_str(), -1, SQLITE_TRANSIENT);
-				sqlite3_step(pInsertStatement);
-			}
-			else
-			{
-				fprintf(stderr, "DeepDanbooru: Failed to prepare insert statement\n");
-			}
-			sqlite3_finalize(pInsertStatement);
-		}
+		sqlite3_finalize(pInsert);
 	}
 
-	sqlite3_finalize(pSelectStatement);
+	sqlite3_close(pDb);
+}
 
-	if (NULL != pDeepDanbooruDb)
+bool DeepDanbooruExpandModel(void)
+{
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	ostringstream oss;
+	oss << "expand-model "
+		<< QuotePathForCmd(cfg.ProjectPath());
+
+	wxArrayString outLines;
+	const long nExit = RunDeepDanbooruModule(oss.str(), outLines);
+	if (nExit < 0)
 	{
-		sqlite3_close(pDeepDanbooruDb);
+		wxLogError("Failed to start DeepDanbooru expand-model process.");
+		return false;
 	}
-}
-
-/* Runs a shell one-liner, captures stdout (line-wise), and avoids flashing a
-   console on Windows (unlike _popen).
-
-   On Windows, wxExecute uses CreateProcess, which does not run through the
-   shell, so a line starting with "CD" or using "&&" is invalid (the first
-   token must be a real .exe), producing Win32 error 2. The legacy _popen
-   path used cmd.exe implicitly; we run "cmd.exe /C \"...\"" with inner quotes
-   doubled per cmd rules. */
-static long RunCommandCaptureStdoutLinesHidden(const std::string& command, wxArrayString& outLines)
-{
-	wxString inner(command.c_str(), wxMBConvUTF8());
-#if defined(_WIN32)
-	wxString safe = inner;
-	safe.Replace(wxS("\""), wxS("\"\""));
-	const wxString wxCmd = wxString(wxS("cmd.exe /C \"")) + safe + wxS("\"");
-	return wxExecute(wxCmd, outLines, wxEXEC_HIDE_CONSOLE);
-#else
-	return wxExecute(inner, outLines, wxEXEC_HIDE_CONSOLE);
-#endif
-}
-
-bool DeepDanbooruTrain(void)
-{
-	const std::string sCommand =
-		// In order to use DeepDanbooru without weird problems, must CD to its directory first
-		"CD /D " DEEPDANBOORU_ROOT_DIR " && "
-		// Python interpreter
-		PYTHON_PATH " "
-		// Python interpreter flags
-		"-m "
-		// DeepDanbooru module to execute
-		"deepdanbooru "
-		// DeepDanbooru command to execute
-		"train-project " 
-		// Command arguments
-		DEEPDANBOORU_PROJECT_NAME;
-
-	wxArrayString dummy;
-	const long nRc = RunCommandCaptureStdoutLinesHidden(sCommand, dummy);
-	if (nRc < 0)
+	if (0 != nExit)
 	{
-		wxLogError("Failed to start DeepDanbooru training process.");
+		wxLogError(
+			"DeepDanbooru expand-model exited with code %ld. "
+			"Check that tags.txt matches the model head size.",
+			nExit);
 		return false;
 	}
 	return true;
 }
 
-wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
+bool DeepDanbooruTrain(const DeepDanbooruTrainParams& params)
 {
-	// Gather list of suggested tags from CLIP
-	wxArrayString tagsArray;
-	std::string interrogatedTags   = "";
-	std::string interrogatedTag    = "";
-	std::string interrogatedTagConfidence = "";
-	std::string temp;
-
-	const std::string command =
-		// In order to use DeepDanbooru without weird problems, must CD to its directory first
-		"CD /D " DEEPDANBOORU_ROOT_DIR " && "
-		// Python interpreter
-		PYTHON_PATH " "
-		// Python interpreter flags
-		"-m "
-		// DeepDanbooru module to execute
-		"deepdanbooru "
-		// DeepDanbooru command to execute
-		"evaluate " +
-		// Command arguments
-		// Path to image file
-		file->GetFilePath() + " " +
-		// Path to project
-		"--project-path " DEEPDANBOORU_PROJECT_NAME " "
-		"--allow-folder";
-
-	wxArrayString outLines;
-	if (RunCommandCaptureStdoutLinesHidden(command, outLines) < 0)
+	if (params.bBlocked)
 	{
-		wxLogError("Failed to start DeepDanbooru to interrogate image.");
-		return tagsArray;
+		wxLogWarning("DeepDanbooru training blocked: no pending file or tag changes.");
+		return false;
 	}
 
-	/* Match previous fgets/ pipe behaviour: ignore the first 4 output lines. */
-	for (size_t nLine = 4; nLine < outLines.GetCount(); nLine++)
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	ostringstream oss;
+	oss << "train-project "
+		<< QuotePathForCmd(cfg.ProjectPath());
+
+	ifstream modelFile(cfg.ModelPath().c_str());
+	if (modelFile.good())
 	{
-		temp = std::string(outLines[nLine].utf8_str());
-		if (temp.empty())
+		oss << " --source-model " << QuotePathForCmd(cfg.ModelPath());
+	}
+
+	oss << " --epoch-count " << params.nEpochCount;
+	oss.precision(9);
+	oss << " --learning-rate " << params.fLearningRate;
+
+	if (params.bHeadOnly)
+	{
+		oss << " --head-only";
+	}
+	if (params.bNewImagesOnly)
+	{
+		const string sManifest = PendingImagesManifestPath(cfg.DatabasePath());
+		oss << " --new-images-file " << QuotePathForCmd(sManifest);
+	}
+	if (params.bSkipCheckpoints || params.bHeadOnly)
+	{
+		oss << " --skip-checkpoints";
+	}
+
+	wxArrayString outLines;
+	const long nExit = RunDeepDanbooruModule(oss.str(), outLines);
+	if (nExit < 0)
+	{
+		wxLogError("Failed to start DeepDanbooru training process.");
+		return false;
+	}
+	if (0 != nExit)
+	{
+		wxLogError("DeepDanbooru train-project exited with code %ld.", nExit);
+		return false;
+	}
+	return true;
+}
+
+vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
+{
+	vector<DeepDanbooruTagSuggestion> suggestions;
+	if (NULL == pFile)
+	{
+		return suggestions;
+	}
+
+	DeepDanbooruConfig::instance().EnsureDefaults();
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	ostringstream oss;
+	oss << "evaluate "
+		<< QuotePathForCmd(pFile->GetFilePath())
+		<< " --project-path "
+		<< QuotePathForCmd(cfg.ProjectPath())
+		<< " --threshold 0.0"
+		<< " --allow-gpu";
+
+	wxArrayString outLines;
+	const long nRc = RunDeepDanbooruModule(oss.str(), outLines);
+	if (nRc < 0)
+	{
+		wxLogError("Failed to start DeepDanbooru evaluate process.");
+		return suggestions;
+	}
+	if (0 != nRc)
+	{
+		wxLogError(
+			"DeepDanbooru evaluate exited with code %ld. "
+			"If tags.txt has more entries than the model output, run expand-model.",
+			nRc);
+		return suggestions;
+	}
+
+	for (size_t nLine = 0; nLine < outLines.GetCount(); ++nLine)
+	{
+		const string sLine = string(outLines[nLine].utf8_str());
+		DeepDanbooruTagSuggestion suggestion;
+		if (!ParseEvaluateLine(sLine, suggestion))
 		{
 			continue;
 		}
-		interrogatedTag = temp.substr(temp.find(")") + 2);
-		interrogatedTags += interrogatedTag;
-		// TODO: Want to create an explict association between a file's tag and its confidence value
-		// TODO: trim whitespace and then convert to float
-		// TODO: move this over to tag creation
-		interrogatedTagConfidence = temp.substr(temp.find("(") + 1, temp.find(")") - 1);
-		tagsArray.Add(wxString(interrogatedTag.c_str(), wxMBConvUTF8()));
-	}
-	wxString newStr(interrogatedTags);
-	wxLogMessage("interrogation results: %s", newStr);
 
+		const float fThreshold = cfg.ThresholdForTag(suggestion.sTag);
+		if (suggestion.fScore >= fThreshold)
+		{
+			suggestions.push_back(suggestion);
+		}
+	}
+
+	return suggestions;
+}
+
+vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateImage(PFile pFile)
+{
+	return InterrogateImageHybrid(pFile);
+}
+
+wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
+{
+	wxArrayString tagsArray;
+	const vector<DeepDanbooruTagSuggestion> suggestions = DeepDanbooruInterrogateImage(file);
+	for (size_t i = 0; i < suggestions.size(); ++i)
+	{
+		tagsArray.Add(wxString(suggestions[i].sTag.c_str(), wxConvUTF8));
+	}
 	return tagsArray;
+}
+
+void DeepDanbooruInterrogateImageAsync(
+	PFile pFile,
+	DeepDanbooruInterrogateCallback fnCallback)
+{
+	if (NULL == pFile || !fnCallback)
+	{
+		return;
+	}
+
+	InterrogateWorker* pWorker = new InterrogateWorker(pFile, fnCallback);
+	if (pWorker->Create() != wxTHREAD_NO_ERROR
+		|| pWorker->Run() != wxTHREAD_NO_ERROR)
+	{
+		delete pWorker;
+		fnCallback(InterrogateImageFull(pFile));
+	}
 }
 
 bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
 {
-	bool bRet = false;
-	// Check to see if the file needs to be added to the DeepDanbooru database images directory
-	// Take the first two letters of the filename
-	char cszTwoLetterPrefix[DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN + 1] = { '\0' };
-	const std::string sFilePath = pFile->GetFilePath();
-	const std::string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+	if (NULL == pFile)
+	{
+		return false;
+	}
 
-	// This will only copy, at most, the first 2 characters of the filename into a temporary buffer
+	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	const string sFilePath = pFile->GetFilePath();
+	const string sFileName = sFilePath.substr(sFilePath.rfind(PATH_DELIMITOR) + 1);
+
+	char cszPrefix[DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN + 1] = { '\0' };
 	strncpy_s(
-		cszTwoLetterPrefix, 
-		sizeof(cszTwoLetterPrefix), 
+		cszPrefix,
+		sizeof(cszPrefix),
 		sFileName.c_str(),
-		(sFileName.size() >= DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN ? DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN : sFileName.size())
-	);
+		(sFileName.size() >= DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN
+			? DEEPDANBOORU_IMAGE_FOLDER_NAME_LEN
+			: sFileName.size()));
 
-	std::string sDeepDanbooruImageFilePath = "C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\images\\" + 
-		std::string(cszTwoLetterPrefix) + "\\" + sFileName;
-	FILE* pDeepDanbooruImageFile = fopen(sDeepDanbooruImageFilePath.c_str(), "r");
-	if (NULL == pDeepDanbooruImageFile)
+	const string sDestDir = JoinPath(cfg.ImagesDir(), string(cszPrefix));
+	const string sDestPath = JoinPath(sDestDir, sFileName);
+
+	ifstream existing(sDestPath.c_str());
+	if (existing.good())
 	{
-		// Need to copy the image over to the DeepDanbooru project directory then
-		std::ifstream src(sFilePath, std::ios::binary);
-
-		// This seems like windows specific code
-		// TODO: make linux code for this as well
-		if (_mkdir(
-			sDeepDanbooruImageFilePath.substr(
-				0, sDeepDanbooruImageFilePath.rfind(PATH_DELIMITOR)
-			).c_str())
-		)
-		{
-			switch (errno)
-			{
-				case ENOENT:
-					wxLogError(
-						"Failed to create directory for file [%s]", 
-						sDeepDanbooruImageFilePath
-					);
-					break;
-
-				case EEXIST:
-					bRet = true;
-
-				default:
-					break;
-			}
-		}
-		
-		{
-			std::ofstream dst(sDeepDanbooruImageFilePath, std::ios::binary);
-			if (!dst)
-			{
-				wxLogError("Failed to open output stream for file %s", sDeepDanbooruImageFilePath);
-			}
-			else
-			{
-				dst << src.rdbuf();
-				bRet = true;
-			}
-			
-		}
-		
-	}
-	else
-	{
-		fclose(pDeepDanbooruImageFile);
-		bRet = true;
+		return true;
 	}
 
-	return bRet;
-}
+#if defined(_WIN32)
+	_mkdir(sDestDir.c_str());
+#else
+	mkdir(sDestDir.c_str(), 0755);
+#endif
 
-// DEPRECATED: Use DeepDanbooruInterrogateCLIPOnImage instead
-wxArrayString InterrogateCLIPOnImage(PFile file)
-{
-	// Gather list of suggested tags from CLIP
-	wxArrayString tagsArray;
-	std::string interrogatedTags = "";
-	std::string interrogatedTag = "";
-	std::string interrogatedTagConfidence = "";
-	std::string temp;
-
-	const std::string command =
-		// Python interpreter
-		"G:\\SD\\stable-diffusion-webui\\venv\\Scripts\\python.exe "
-		// Python source file to execute
-		"C:\\Users\\nil\\PycharmProjects\\ai_adven\\clip_interrogator.py "
-		// Program arguments
-		"--action interrogate --image_path " +
-		// Path to image file
-		file->GetFilePath();
-
-	wxArrayString outLines;
-	if (RunCommandCaptureStdoutLinesHidden(command, outLines) < 0)
+	ifstream src(sFilePath.c_str(), ios::binary);
+	ofstream dst(sDestPath.c_str(), ios::binary);
+	if (!src || !dst)
 	{
-		wxLogError("Failed to start CLIP interrogator for image.");
-		return tagsArray;
+		wxLogError("Failed to copy image to [%s]", sDestPath.c_str());
+		return false;
 	}
 
-	for (size_t nLine = 0; nLine < outLines.GetCount(); nLine++)
-	{
-		temp = std::string(outLines[nLine].utf8_str());
-		interrogatedTag = temp.substr(0, temp.find(" |"));
-		interrogatedTags += temp.substr(0, temp.find(" |"));
-		// TODO: Want to create an explict association between a file's tag and its confidence value
-		// TODO: trim whitespace and then convert to float
-		// TODO: move this over to tag creation
-		interrogatedTagConfidence = temp.substr(temp.find("|"), temp.size());
-		tagsArray.Add(wxString(interrogatedTag.c_str(), wxMBConvUTF8()));
-	}
-	wxString newStr(interrogatedTags);
-	wxLogMessage("interrogation results: %s", newStr);
-
-	return tagsArray;
+	dst << src.rdbuf();
+	return true;
 }

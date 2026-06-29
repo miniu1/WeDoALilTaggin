@@ -40,6 +40,24 @@ static void ParseAttrNameValue(
 	rValue.Trim(false);
 }
 
+static PAttr FindAttributeOnFile(PFile pFile, const wxString& sDisplay)
+{
+	if (NULL == pFile)
+	{
+		return NULL;
+	}
+	const std::vector<PAttr>& rAttrs = pFile->getAttributes();
+	for (size_t i = 0; i < rAttrs.size(); ++i)
+	{
+		if (NULL != rAttrs[i]
+			&& FileAttributesPanelController::FormatAttrDisplay(rAttrs[i]) == sDisplay)
+		{
+			return rAttrs[i];
+		}
+	}
+	return NULL;
+}
+
 } /* anonymous namespace */
 
 FileAttributesPanelController::FileAttributesPanelController(
@@ -52,7 +70,7 @@ FileAttributesPanelController::FileAttributesPanelController(
 void FileAttributesPanelController::HandleAddAttrViaForm()
 {
 	FileAttributesPanel* const pPanel = GetView();
-	if (NULL == pPanel || NULL == pPanel->GetSelectedFile())
+	if (NULL == pPanel || pPanel->GetSelectedFiles().empty())
 	{
 		return;
 	}
@@ -74,7 +92,7 @@ void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttr
 	{
 		return;
 	}
-	if (NULL == pPanel->GetSelectedFile())
+	if (pPanel->GetSelectedFiles().empty())
 	{
 		wxLogError("There is no selected file - cannot add an attribute.");
 		return;
@@ -101,17 +119,19 @@ void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttr
 void FileAttributesPanelController::AddExistingAttributeToFile(PAttr pAttr)
 {
 	FileAttributesPanel* const pPanel = GetView();
-	if (NULL == pPanel)
+	if (NULL == pPanel || NULL == pAttr)
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pAttr || NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	for (size_t f = 0; f < rFiles.size(); ++f)
 	{
-		return;
+		if (NULL != rFiles[f])
+		{
+			Models()->Files().AddAttributeToFile(rFiles[f], pAttr);
+		}
 	}
-	Models()->Files().AddAttributeToFile(pFile, pAttr);
-	pPanel->PopulateAttributes(pFile);
+	pPanel->PopulateAttributes(rFiles);
 }
 
 void FileAttributesPanelController::AddAttributeViaForm(
@@ -123,8 +143,8 @@ void FileAttributesPanelController::AddAttributeViaForm(
 	{
 		return;
 	}
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
 		return;
 	}
@@ -151,8 +171,14 @@ void FileAttributesPanelController::AddAttributeViaForm(
 		}
 
 		PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
-		Models()->Files().AddAttributeToFile(pFile, pNewAttribute);
-		pPanel->PopulateAttributes(pFile);
+		for (size_t f = 0; f < rFiles.size(); ++f)
+		{
+			if (NULL != rFiles[f])
+			{
+				Models()->Files().AddAttributeToFile(rFiles[f], pNewAttribute);
+			}
+		}
+		pPanel->PopulateAttributes(rFiles);
 	}
 
 	pAttrForm->Destroy();
@@ -165,9 +191,8 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 	{
 		return;
 	}
-	// TODO: should create a model to hold the file.
-	PFile pFile = pPanel->GetSelectedFile();
-	if (NULL == pFile)
+	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+	if (rFiles.empty())
 	{
 		wxLogError("There is no selected file - cannot remove an attribute.");
 		return;
@@ -178,27 +203,28 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 		return;
 	}
 
-	const std::vector<PAttr>& attrs = pFile->getAttributes();
-	if (nSelection < 0 || nSelection >= (int)attrs.size())
+	const wxString sDisplay = pPanel->GetAttrsListString(nSelection);
+	if (sDisplay.IsEmpty())
 	{
 		wxLogError("Attribute selection is out of range.");
 		return;
 	}
 
-	PAttr pAttr = attrs.at(nSelection);
-	if (NULL == pAttr)
+	for (size_t f = 0; f < rFiles.size(); ++f)
 	{
-		wxLogError("Attribute is NULL at selected index.");
-		return;
+		PAttr pAttr = FindAttributeOnFile(rFiles[f], sDisplay);
+		if (NULL == pAttr)
+		{
+			continue;
+		}
+		if (!Models()->Files().RemoveAttributeFromFile(rFiles[f], pAttr))
+		{
+			wxLogError(
+				"Attribute was removed from the file in memory, but removing it from the database failed."
+			);
+		}
 	}
-
-	if (!Models()->Files().RemoveAttributeFromFile(pFile, pAttr))
-	{
-		wxLogError(
-			"Attribute was removed from the file in memory, but removing it from the database failed."
-		);
-	}
-	pPanel->PopulateAttributes(pFile);
+	pPanel->PopulateAttributes(rFiles);
 }
 
 wxString FileAttributesPanelController::FormatAttrDisplay(PAttr pAttr)

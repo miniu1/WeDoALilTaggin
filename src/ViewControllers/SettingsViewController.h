@@ -6,12 +6,6 @@
 class SettingsView;
 class IModelProvider;
 
-/* ========================================================================= */
-/* ========================= SettingsViewController ======================== */
-/* ========================================================================= */
-/* Controller for SettingsView. Wires category navigation and persists the
-   user's language choice through Localization (applied on next launch). */
-/* ========================================================================= */
 class SettingsViewController : public TypedController<SettingsView>
 {
 public:
@@ -24,6 +18,16 @@ public:
 private:
 	void OnCategoryChanged(int nCategoryIndex);
 	void OnLanguageChanged(int nLanguageOrdinal);
+	void OnAiModelChanged();
+	void LoadAiModelSettingsIntoView();
+	void SaveAiModelSettingsFromView();
+	void RefreshInterrogationModelSummary();
+	void RefreshAiModelStatus();
+	void OnRefreshAiModelStatus();
+	void OnResetAiModel();
+	void OnTrainClipLora();
+
+	bool m_bLoadingAiModelSettings = false;
 };
 
 #endif

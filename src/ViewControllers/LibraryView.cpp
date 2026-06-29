@@ -31,7 +31,8 @@ LibraryView::LibraryView(wxWindow* pParent)
 	  m_pNextBtn(NULL),
 	  m_pViewDetailsBtn(NULL),
 	  m_pEditBtn(NULL),
-	  m_pDeleteBtn(NULL)
+	  m_pDeleteBtn(NULL),
+	  m_pDeleteAllBtn(NULL)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -69,7 +70,10 @@ LibraryView::LibraryView(wxWindow* pParent)
 	m_pDeleteBtn->Bind(wxEVT_BUTTON, &LibraryView::OnDeleteClicked, this);
 	pActions->Add(m_pViewDetailsBtn, 0, wxRIGHT, 6);
 	pActions->Add(m_pEditBtn,        0, wxRIGHT, 6);
-	pActions->Add(m_pDeleteBtn,      0);
+	pActions->Add(m_pDeleteBtn,      0, wxRIGHT, 6);
+	m_pDeleteAllBtn = new wxButton(this, GUI_ID_LIBRARY_DELETE_ALL, wxEmptyString);
+	m_pDeleteAllBtn->Bind(wxEVT_BUTTON, &LibraryView::OnDeleteAllClicked, this);
+	pActions->Add(m_pDeleteAllBtn, 0);
 	pRoot->Add(pActions, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
 	SetSizer(pRoot);
@@ -209,6 +213,10 @@ void LibraryView::UpdateLabels()
 	if (NULL != m_pDeleteBtn)
 	{
 		m_pDeleteBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_DELETE));
+	}
+	if (NULL != m_pDeleteAllBtn)
+	{
+		m_pDeleteAllBtn->SetLabel(GetString(STRING_ID::STR_LIBRARY_DELETE_ALL));
 	}
 	if (NULL != m_pFilterIcon)
 	{
@@ -361,6 +369,14 @@ void LibraryView::OnEditClicked(wxCommandEvent& /*rEvent*/)
 void LibraryView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
 {
 	FireRowAction(m_fnOnDelete);
+}
+
+void LibraryView::OnDeleteAllClicked(wxCommandEvent& /*rEvent*/)
+{
+	if (m_fnOnDeleteAll)
+	{
+		m_fnOnDeleteAll();
+	}
 }
 
 void LibraryView::OnItemActivated(wxCommandEvent& /*rEvent*/)

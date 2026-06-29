@@ -1,7 +1,7 @@
 #ifndef FORM_CONTROLLER_H
 #define FORM_CONTROLLER_H
 
-#include "IModelProvider.h"
+#include "../Models/IModelProvider.h"
 
 class BaseForm;
 

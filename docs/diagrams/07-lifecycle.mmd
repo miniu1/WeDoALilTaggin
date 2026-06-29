@@ -1,0 +1,29 @@
+sequenceDiagram
+  participant You
+  participant Taggin
+  participant TagsDb
+  participant Pending
+  participant DD as DeepDanbooru Python
+  participant Model as model.h5
+
+  You->>Taggin: Tag images (gondola, etc.)
+  Taggin->>TagsDb: Save tags
+  Taggin->>Pending: Queue file/tag changes
+
+  You->>Taggin: Interrogate (hybrid)
+  Taggin->>DD: evaluate (base tags)
+  Taggin->>DD: interrogate.py (custom tags)
+  Taggin-->>You: Suggestions dialog
+  You->>Taggin: Accept/reject
+  Taggin->>TagsDb: Apply accepted tags
+
+  You->>Taggin: Train DeepDanbooru
+  Taggin->>Pending: Read queue
+  Taggin->>DD: Copy images + update training.sqlite + tags.txt
+  Taggin->>DD: expand-model (if new tags)
+  Taggin->>DD: train-project --head-only ...
+  DD->>Model: Write updated weights
+  Taggin->>Pending: Clear queue
+
+  You->>Taggin: Interrogate again
+  Note over Taggin,Model: Base tags from ResNet<br/>Custom tags from CLIP until<br/>Danbooru head learns enough

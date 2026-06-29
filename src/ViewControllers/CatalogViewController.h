@@ -45,6 +45,9 @@ public:
 	/* Notify the model that the catalog changed externally (e.g. Undo/Redo). */
 	void NotifyCatalogChanged() { Models()->Catalog().NotifyChanged(); }
 
+	/* Re-read tags/attributes/entities for the current FilesPanel selection. */
+	void RefreshSelectedFileInfo();
+
 	/* Catalog-specific keyboard handling (Delete + arrow navigation).
 	   Invoked from CatalogView::HandleCharHook (frame wxEVT_CHAR_HOOK).
 	   Returns true when the key was consumed (caller should not Skip()).
@@ -52,9 +55,8 @@ public:
 	bool HandleCharHook(wxKeyEvent& rEvent);
 
 private:
-	/* Routes a FilesPanel selection change to the FileInfoPanel. pSelected
-	   is NULL when the selection was cleared. */
-	void OnFileSelectionChanged(ImageViewer* pSelected);
+	/* Routes a FilesPanel selection change to the FileInfoPanel. */
+	void OnFileSelectionChanged(const std::vector<PFile>& rFiles);
 
 	/* Routes a FilesPanel double-click to FileDetailsView via ViewManager. */
 	void OnFileActivated(PFile pFile);

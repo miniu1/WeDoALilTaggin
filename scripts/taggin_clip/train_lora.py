@@ -28,26 +28,6 @@ def tag_to_caption(tag: str) -> str:
     return tag.replace("_", " ")
 
 
-def _hide_bitsandbytes_for_peft() -> None:
-    """peft auto-detects bitsandbytes; SD-webui venvs often ship a broken stub."""
-    import importlib.util
-
-    original_find_spec = importlib.util.find_spec
-
-    def find_spec_without_bnb(name, package=None):
-        if name == "bitsandbytes" or (
-            isinstance(name, str) and name.startswith("bitsandbytes.")
-        ):
-            return None
-        return original_find_spec(name, package)
-
-    importlib.util.find_spec = find_spec_without_bnb
-    sys.modules.pop("bitsandbytes", None)
-    for key in list(sys.modules):
-        if key.startswith("bitsandbytes."):
-            del sys.modules[key]
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Train CLIP LoRA from feedback CSV")
     parser.add_argument("--feedback-csv", required=True)
@@ -93,7 +73,6 @@ def main() -> int:
     )
     tokenizer = open_clip.get_tokenizer(args.model)
 
-    _hide_bitsandbytes_for_peft()
     try:
         from peft import LoraConfig, get_peft_model
     except ImportError as exc:
@@ -102,8 +81,8 @@ def main() -> int:
                 {
                     "error": (
                         f"peft import failed: {exc}. "
-                        "If using the SD webui venv (transformers 4.30.x), run: "
-                        "pip install peft==0.10.0"
+                        "Run scripts/setup_venv.ps1 or: "
+                        "pip install -r scripts/taggin_clip/requirements.txt"
                     )
                 }
             )

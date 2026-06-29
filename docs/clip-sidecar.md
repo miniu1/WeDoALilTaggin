@@ -59,6 +59,23 @@ flowchart LR
 
 Scripts are copied to the build output on post-build (`scripts/taggin_clip/*` → `Debug/scripts/taggin_clip/`).
 
+### Python environment
+
+Taggin uses **one** configured Python interpreter (Settings → **Python executable**) for:
+
+- CLIP sidecar scripts (`interrogate.py`, `train_lora.py`)
+- DeepDanbooru CLI (`python -m deepdanbooru …`)
+
+**Default:** `<repo>/.venv/Scripts/python.exe` (or beside the `.exe` when deployed). Create it once:
+
+```powershell
+.\scripts\setup_venv.ps1
+```
+
+This installs `scripts/requirements.txt` (CLIP deps from `taggin_clip/requirements.txt` plus `deepdanbooru` and `tensorflow-intel`). Do **not** reuse Stable Diffusion / A1111 venvs — their pinned `transformers` / `peft` versions conflict with Taggin’s CLIP LoRA stack.
+
+If `python_path` in `settings.ini` points to a missing file, Taggin falls back to the app-local `.venv` on launch.
+
 ---
 
 ## 2. When CLIP runs

@@ -10,6 +10,8 @@
 #include <wx/config.h>
 #include <wx/fileconf.h>
 #include <wx/filefn.h>
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
 
 #include "sqlite3.h"
 
@@ -44,8 +46,6 @@ const char* DEFAULT_ROOT_DIR =
 	"G:\\DeepDanbooru\\";
 const char* DEFAULT_PROJECT_NAME =
 	"deepdanbooru-v3-20211112-sgd-e28";
-const char* DEFAULT_PYTHON_PATH =
-	"G:\\SD\\stable-diffusion-webui\\venv\\Scripts\\python.exe";
 const char* DEFAULT_DATABASE_PATH =
 	"C:\\Users\\nil\\PycharmProjects\\ai_adven\\train\\test.db";
 const char* DEFAULT_IMAGES_DIR =
@@ -223,7 +223,49 @@ bool FileExistsAtPath(const std::string& sPath)
 	return in.good();
 }
 
+std::string VenvPythonRelativeToDir(const wxString& sDir)
+{
+	wxFileName fn;
+	fn.AssignDir(sDir);
+	fn.AppendDir(wxT(".venv"));
+#if defined(_WIN32)
+	fn.AppendDir(wxT("Scripts"));
+	fn.SetFullName(wxT("python.exe"));
+#else
+	fn.AppendDir(wxT("bin"));
+	fn.SetFullName(wxT("python"));
+#endif
+	return std::string(fn.GetFullPath(wxPATH_NATIVE).utf8_str());
+}
+
+std::string ResolveDefaultPythonPath()
+{
+	// Check for ./WeDoALilTaggin/Debug/.venv
+	wxFileName fnExe(wxStandardPaths::Get().GetExecutablePath());
+	const std::string sBesideExe = VenvPythonRelativeToDir(fnExe.GetPath());
+	if (FileExistsAtPath(sBesideExe))
+	{
+		return sBesideExe;
+	}
+
+	// Check for ./WeDoALilTaggin/.venv
+	fnExe.RemoveLastDir();
+	const std::string sBesideParent = VenvPythonRelativeToDir(fnExe.GetPath());
+	if (FileExistsAtPath(sBesideParent))
+	{
+		return sBesideParent;
+	}
+
+	/* Prefer repo-root path when venv has not been created yet (setup_venv default target). */
+	return sBesideParent;
+}
+
 } // namespace
+
+std::string DeepDanbooruConfig::DefaultPythonPath()
+{
+	return ResolveDefaultPythonPath();
+}
 
 DeepDanbooruConfig& DeepDanbooruConfig::instance()
 {
@@ -234,7 +276,7 @@ DeepDanbooruConfig& DeepDanbooruConfig::instance()
 DeepDanbooruConfig::DeepDanbooruConfig()
 	: m_sRootDir(DEFAULT_ROOT_DIR),
 	  m_sProjectName(DEFAULT_PROJECT_NAME),
-	  m_sPythonPath(DEFAULT_PYTHON_PATH),
+	  m_sPythonPath(DefaultPythonPath()),
 	  m_sDatabasePath(DEFAULT_DATABASE_PATH),
 	  m_sImagesDir(DEFAULT_IMAGES_DIR),
 	  m_fDefaultThreshold(0.5f),
@@ -267,8 +309,9 @@ void DeepDanbooruConfig::Load()
 	ApplyPathSetting(sValue, DEFAULT_ROOT_DIR, m_sRootDir);
 	config.Read(KEY_PROJECT_NAME, &sValue, wxString(DEFAULT_PROJECT_NAME, wxConvUTF8));
 	ApplyPathSetting(sValue, DEFAULT_PROJECT_NAME, m_sProjectName);
-	config.Read(KEY_PYTHON_PATH, &sValue, wxString(DEFAULT_PYTHON_PATH, wxConvUTF8));
-	ApplyPathSetting(sValue, DEFAULT_PYTHON_PATH, m_sPythonPath);
+	const std::string sDefaultPython = DefaultPythonPath();
+	config.Read(KEY_PYTHON_PATH, &sValue, wxString(sDefaultPython.c_str(), wxConvUTF8));
+	ApplyPathSetting(sValue, sDefaultPython.c_str(), m_sPythonPath);
 	config.Read(KEY_DATABASE_PATH, &sValue, wxString(DEFAULT_DATABASE_PATH, wxConvUTF8));
 	ApplyPathSetting(sValue, DEFAULT_DATABASE_PATH, m_sDatabasePath);
 	config.Read(KEY_IMAGES_DIR, &sValue, wxString(DEFAULT_IMAGES_DIR, wxConvUTF8));
@@ -305,9 +348,13 @@ void DeepDanbooruConfig::Load()
 
 void DeepDanbooruConfig::EnsureDefaults()
 {
+	const std::string sDefaultPython = DefaultPythonPath();
 	ApplyPathSetting(wxString(m_sRootDir.c_str(), wxConvUTF8), DEFAULT_ROOT_DIR, m_sRootDir);
 	ApplyPathSetting(wxString(m_sProjectName.c_str(), wxConvUTF8), DEFAULT_PROJECT_NAME, m_sProjectName);
-	ApplyPathSetting(wxString(m_sPythonPath.c_str(), wxConvUTF8), DEFAULT_PYTHON_PATH, m_sPythonPath);
+	if (m_sPythonPath.empty() || !FileExistsAtPath(m_sPythonPath))
+	{
+		m_sPythonPath = sDefaultPython;
+	}
 	ApplyPathSetting(wxString(m_sDatabasePath.c_str(), wxConvUTF8), DEFAULT_DATABASE_PATH, m_sDatabasePath);
 	ApplyPathSetting(wxString(m_sImagesDir.c_str(), wxConvUTF8), DEFAULT_IMAGES_DIR, m_sImagesDir);
 }

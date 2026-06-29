@@ -458,6 +458,26 @@ long RunProcessCaptureStdoutHidden(
 }
 #endif
 
+std::string FormatSubprocessOutputTail(const wxArrayString& outLines, size_t nMaxLines = 8)
+{
+	if (outLines.IsEmpty())
+	{
+		return std::string();
+	}
+	const size_t nCount = outLines.GetCount();
+	const size_t nStart = (nCount > nMaxLines) ? nCount - nMaxLines : 0;
+	std::ostringstream oss;
+	for (size_t i = nStart; i < nCount; ++i)
+	{
+		if (i > nStart)
+		{
+			oss << ' ';
+		}
+		oss << outLines[i].utf8_str();
+	}
+	return oss.str();
+}
+
 long RunDeepDanbooruModule(const std::string& sModuleArgs, wxArrayString& outLines)
 {
 	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
@@ -2608,10 +2628,21 @@ bool DeepDanbooruExpandModel(void)
 	}
 	if (0 != nExit)
 	{
-		wxLogError(
-			"DeepDanbooru expand-model exited with code %ld. "
-			"Check that tags.txt matches the model head size.",
-			nExit);
+		const std::string sDetail = FormatSubprocessOutputTail(outLines);
+		if (!sDetail.empty())
+		{
+			wxLogError(
+				"DeepDanbooru expand-model exited with code %ld: %s",
+				nExit,
+				sDetail.c_str());
+		}
+		else
+		{
+			wxLogError(
+				"DeepDanbooru expand-model exited with code %ld. "
+				"Check that tags.txt matches the model head size.",
+				nExit);
+		}
 		return false;
 	}
 	return true;
@@ -2663,7 +2694,18 @@ bool DeepDanbooruTrain(const DeepDanbooruTrainParams& params)
 	}
 	if (0 != nExit)
 	{
-		wxLogError("DeepDanbooru train-project exited with code %ld.", nExit);
+		const std::string sDetail = FormatSubprocessOutputTail(outLines);
+		if (!sDetail.empty())
+		{
+			wxLogError(
+				"DeepDanbooru train-project exited with code %ld: %s",
+				nExit,
+				sDetail.c_str());
+		}
+		else
+		{
+			wxLogError("DeepDanbooru train-project exited with code %ld.", nExit);
+		}
 		return false;
 	}
 	return true;
@@ -2696,10 +2738,21 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 	}
 	if (0 != nRc)
 	{
-		wxLogError(
-			"DeepDanbooru evaluate exited with code %ld. "
-			"If tags.txt has more entries than the model output, run expand-model.",
-			nRc);
+		const std::string sDetail = FormatSubprocessOutputTail(outLines);
+		if (!sDetail.empty())
+		{
+			wxLogError(
+				"DeepDanbooru evaluate exited with code %ld: %s",
+				nRc,
+				sDetail.c_str());
+		}
+		else
+		{
+			wxLogError(
+				"DeepDanbooru evaluate exited with code %ld. "
+				"If tags.txt has more entries than the model output, run expand-model.",
+				nRc);
+		}
 		return suggestions;
 	}
 

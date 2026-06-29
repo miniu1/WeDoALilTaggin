@@ -1,0 +1,11 @@
+# Taggin Python environment — install with scripts/setup_venv.ps1 or setup_venv.bat
+-r taggin_clip/requirements.txt
+
+# DeepDanbooru CLI (python -m deepdanbooru …)
+deepdanbooru
+
+# TensorFlow for DeepDanbooru on native Windows (CPU). For GPU training use WSL2 or a
+# separate TF 2.10 + CUDA venv and point Settings → Python executable there.
+tensorflow-intel>=2.12,<2.13
+# deepdanbooru imports tensorflow_io but does not declare it; pin to match TF 2.12.
+tensorflow-io~=0.31.0

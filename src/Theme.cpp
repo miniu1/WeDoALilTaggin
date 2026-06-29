@@ -1,5 +1,6 @@
 #include "Theme.h"
 
+#include <wx/button.h>
 #include <wx/config.h>
 #include <wx/listbox.h>
 #include <wx/settings.h>
@@ -14,6 +15,44 @@ namespace {
 const wxChar* const THEME_CONFIG_PATH  = wxT("settings.ini");
 const wxChar* const THEME_CONFIG_GROUP = wxT("ui");
 const wxChar* const THEME_CONFIG_KEY   = wxT("theme");
+
+void OnThemedButtonEnter(wxMouseEvent& rEvent)
+{
+	wxButton* const pBtn = wxDynamicCast(rEvent.GetEventObject(), wxButton);
+	if (NULL != pBtn && Theme::instance().IsDark())
+	{
+		pBtn->SetForegroundColour(
+			Theme::instance().Get(ColorRole::ButtonHoverText));
+	}
+	rEvent.Skip();
+}
+
+void OnThemedButtonLeave(wxMouseEvent& rEvent)
+{
+	wxButton* const pBtn = wxDynamicCast(rEvent.GetEventObject(), wxButton);
+	if (NULL != pBtn)
+	{
+		pBtn->SetForegroundColour(
+			Theme::instance().Get(ColorRole::ControlText));
+	}
+	rEvent.Skip();
+}
+
+void ApplyButtonTheme(wxButton* pBtn, const Theme& theme)
+{
+	if (NULL == pBtn)
+	{
+		return;
+	}
+
+	pBtn->Unbind(wxEVT_ENTER_WINDOW, OnThemedButtonEnter);
+	pBtn->Unbind(wxEVT_LEAVE_WINDOW, OnThemedButtonLeave);
+	pBtn->Bind(wxEVT_ENTER_WINDOW, OnThemedButtonEnter);
+	pBtn->Bind(wxEVT_LEAVE_WINDOW, OnThemedButtonLeave);
+
+	pBtn->SetBackgroundColour(theme.Get(ColorRole::ControlBg));
+	pBtn->SetForegroundColour(theme.Get(ColorRole::ControlText));
+}
 
 void ApplyToWindow(wxWindow* pWin, const Theme& theme)
 {
@@ -40,6 +79,10 @@ void ApplyToWindow(wxWindow* pWin, const Theme& theme)
 		pStc->SetBackgroundColour(cControlBg);
 		pStc->SetForegroundColour(cControlTxt);
 		pStc->StyleClearAll();
+	}
+	else if (wxButton* const pBtn = dynamic_cast<wxButton*>(pWin))
+	{
+		ApplyButtonTheme(pBtn, theme);
 	}
 	else
 	{
@@ -99,6 +142,7 @@ void Theme::InitPalettes()
 	m_lightPalette[ColorRole::Hover]          = wxColour(220, 220, 235);
 	m_lightPalette[ColorRole::Pressed]         = wxColour(180, 180, 200);
 	m_lightPalette[ColorRole::Highlight]      = cHighlight;
+	m_lightPalette[ColorRole::ButtonHoverText] = cControlTxt;
 
 	m_darkPalette[ColorRole::WindowBg]     = wxColour(30, 30, 30);
 	m_darkPalette[ColorRole::PanelBg]      = wxColour(40, 40, 40);
@@ -113,6 +157,7 @@ void Theme::InitPalettes()
 	m_darkPalette[ColorRole::Hover]          = wxColour(70, 70, 85);
 	m_darkPalette[ColorRole::Pressed]         = wxColour(55, 55, 70);
 	m_darkPalette[ColorRole::Highlight]      = wxColour(70, 130, 210);
+	m_darkPalette[ColorRole::ButtonHoverText] = wxColour(25, 25, 25);
 }
 
 wxColour Theme::Get(ColorRole role) const

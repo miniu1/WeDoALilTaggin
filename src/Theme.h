@@ -34,7 +34,8 @@ enum class ColorRole
 	IconStroke,
 	Hover,
 	Pressed,
-	Highlight
+	Highlight,
+	ButtonHoverText
 };
 
 class Theme

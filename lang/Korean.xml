@@ -39,6 +39,8 @@
   <string key="STR_ENTITY_CREATION_TAG_PLACEHOLDER">태그 입력...</string>
   <string key="STR_ENTITY_CREATION_TAGS_LABEL">태그:</string>
   <string key="STR_ENTITY_CREATION_TAGS_PLACEHOLDER">여기에 태그 입력</string>
+  <string key="STR_ENTITY_CREATION_SUB_TITLE">하위 엔티티 만들기</string>
+  <string key="STR_ENTITY_CREATION_SUBENTITIES_LABEL">하위 엔티티:</string>
   <string key="STR_ENTITY_CREATION_TITLE">엔티티 만들기</string>
   <string key="STR_FILES_PANEL_NEXT">다음</string>
   <string key="STR_FILES_PANEL_PAGE_PLACEHOLDER">-</string>

@@ -39,6 +39,10 @@ public:
 	/* Rebuild the files panel from the model's current file list. */
 	void RefreshFromModel();
 
+	/* Re-read the selected file into the info panel (e.g. after returning
+	   from a detail view that edited file metadata). */
+	void RefreshInfoPanelForCurrentSelection();
+
 	/* Add a file from disk path via the model, then select it in the panel. */
 	PFile AddFile(const wxString& sPath);
 

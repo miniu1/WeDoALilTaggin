@@ -4,6 +4,7 @@
 #include "ViewController.h"
 #include "File.h"
 #include "Entity.h" /* PEntity */
+#include "EntityCreationForm.h"
 
 #include <wx/string.h>
 #include <wx/arrstr.h>
@@ -39,7 +40,9 @@ public:
 	bool CreateEntityForFile(
 		const wxString&              sEntityName,
 		const std::vector<wxString>& rTagLines,
-		const std::vector<PAttr>&    rAttrs);
+		const std::vector<PAttr>&    rAttrs,
+		const std::vector<EntityCreationSubEntityInput>& rSubEntities =
+			std::vector<EntityCreationSubEntityInput>());
 
 	static bool ShowEntityCreationFormAndPersist(
 		wxWindow*       pParent,
@@ -53,7 +56,27 @@ public:
 		const wxString&              sEntityName,
 		const std::vector<wxString>& rTagLines,
 		const std::vector<PAttr>&    rAttrs,
+		const std::vector<EntityCreationSubEntityInput>& rSubEntities =
+			std::vector<EntityCreationSubEntityInput>(),
 		PEntity*                     ppCreatedEntity = NULL);
+
+	static bool PersistNewEntity(
+		const wxString&              sEntityName,
+		const std::vector<wxString>& rTagLines,
+		const std::vector<PAttr>&    rAttrs,
+		PEntity*                     pOutEntity);
+
+	static bool PersistNewSubEntityForParent(
+		PEntity                      pParent,
+		const wxString&              sEntityName,
+		const std::vector<wxString>& rTagLines,
+		const std::vector<PAttr>&    rAttrs,
+		PEntity*                     pOutEntity = NULL);
+
+	static bool ShowEntityCreationFormAndPersistSubEntity(
+		wxWindow*       pParent,
+		PEntity         pParentEntity,
+		const wxString& sPrefillName);
 
 	void HandleDeleteEntity(int nSelection);
 

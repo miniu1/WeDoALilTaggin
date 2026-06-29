@@ -9,6 +9,7 @@
 #include "Detail/DetailWidgets.h"
 #include "Entity.h"
 #include "EntityDetailsView.h"
+#include "FileEntitiesPanelController.h"
 #include "Tag.h"
 #include "UiHelpers.h"
 
@@ -122,19 +123,9 @@ void EntityDetailsViewController::HandleAddEntity()
 		return;
 	}
 
-	const wxString sEntityName = wxGetTextFromUser(
-		Tr(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL),
-		Tr(STRING_ID::STR_ENTITY_ADD_TOOLTIP),
-		wxEmptyString,
-		pView);
-	if (sEntityName.IsEmpty())
+	if (FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
+		pView, pEntity, wxEmptyString))
 	{
-		return;
+		pView->Rebuild();
 	}
-
-	PEntity pSubEntity = new Entity();
-	pSubEntity->AddAttribute(
-		new Attribute("name", sEntityName.ToStdString()));
-	pEntity->AddSubEntity(pSubEntity);
-	pView->Rebuild();
 }

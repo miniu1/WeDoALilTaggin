@@ -39,6 +39,8 @@
   <string key="STR_ENTITY_CREATION_TAG_PLACEHOLDER">Enter tag...</string>
   <string key="STR_ENTITY_CREATION_TAGS_LABEL">Tags:</string>
   <string key="STR_ENTITY_CREATION_TAGS_PLACEHOLDER">Enter Tags here</string>
+  <string key="STR_ENTITY_CREATION_SUB_TITLE">Create Sub-entity</string>
+  <string key="STR_ENTITY_CREATION_SUBENTITIES_LABEL">Sub-entities:</string>
   <string key="STR_ENTITY_CREATION_TITLE">Create Entity</string>
   <string key="STR_FILES_PANEL_NEXT">Next</string>
   <string key="STR_FILES_PANEL_PAGE_PLACEHOLDER">-</string>

@@ -91,6 +91,12 @@ void CatalogViewController::RefreshSelectedFileInfo()
 	}
 }
 
+// TODO:this function seems superfluous, as RefreshSelectedFileInfo already does the same thing
+void CatalogViewController::RefreshInfoPanelForCurrentSelection()
+{
+	RefreshSelectedFileInfo();
+}
+
 PFile CatalogViewController::AddFile(const wxString& sPath)
 {
 	PFile pFile = Models()->Catalog().AddFromPath(sPath);

@@ -148,6 +148,17 @@ void CatalogView::SetTagInfoBasedOnFile(File* pFile)
 	}
 }
 
+void CatalogView::Activate(const ViewArgs* pArgs)
+{
+	BaseView::Activate(pArgs);
+
+	CatalogViewController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->RefreshInfoPanelForCurrentSelection();
+	}
+}
+
 void CatalogView::NotifyFileSelected(const std::vector<PFile>& rFiles)
 {
 	if (m_fnOnFileSelected)

@@ -10,6 +10,7 @@
 #include "EntityCreationForm.h"
 #include "FileEntitiesPanel.h"
 #include "File.h"
+#include "Localization.h"
 #include "Tag.h"
 #include "TagManager.h"
 #include "UiHelpers.h"
@@ -50,6 +51,43 @@ PEntity FindEntityOnFileByName(PFile pFile, const wxString& sName)
 		}
 	}
 	return NULL;
+}
+
+std::vector<EntityCreationSubEntityInput> CollectSubEntitiesFromForm(
+	EntityCreationForm* pForm)
+{
+	std::vector<EntityCreationSubEntityInput> subs;
+	if (NULL == pForm)
+	{
+		return subs;
+	}
+	for (int i = 0; i < pForm->GetNumInputSubEntities(); ++i)
+	{
+		subs.push_back(pForm->GetInputSubEntityAtIndex(i));
+	}
+	return subs;
+}
+
+bool PersistSubEntityTree(
+	PEntity                             pParent,
+	const EntityCreationSubEntityInput& rSub)
+{
+	PEntity pSubEntity = NULL;
+	if (!FileEntitiesPanelController::PersistNewSubEntityForParent(
+		pParent, rSub.name, rSub.tags, rSub.attributes, &pSubEntity)
+		|| NULL == pSubEntity)
+	{
+		return false;
+	}
+
+	for (size_t i = 0; i < rSub.subEntities.size(); ++i)
+	{
+		if (!PersistSubEntityTree(pSubEntity, rSub.subEntities.at(i)))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 } /* anonymous namespace */
@@ -138,7 +176,11 @@ void FileEntitiesPanelController::AddEntityViaForm(const wxString& sPrefillName)
 			}
 		}
 
-		CreateEntityForFile(pForm->GetInputEntityName(), tagLines, attrs);
+		CreateEntityForFile(
+			pForm->GetInputEntityName(),
+			tagLines,
+			attrs,
+			CollectSubEntitiesFromForm(pForm));
 	}
 
 	pForm->Destroy();
@@ -215,7 +257,99 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 			pFile,
 			pForm->GetInputEntityName(),
 			tagLines,
-			attrs);
+			attrs,
+			CollectSubEntitiesFromForm(pForm));
+	}
+
+	pForm->Destroy();
+	return bSaved;
+}
+
+bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
+	wxWindow*       pParent,
+	PEntity         pParentEntity,
+	const wxString& sPrefillName)
+{
+	if (NULL == pParent || NULL == pParentEntity)
+	{
+		return false;
+	}
+
+	EntityCreationForm* const pForm = new EntityCreationForm(pParent);
+	if (!sPrefillName.IsEmpty())
+	{
+		pForm->SetInputEntityName(sPrefillName);
+	}
+
+	pForm->SetAttributeCreateHandler(
+		[](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
+		{
+			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent);
+			if (!sName.IsEmpty())
+			{
+				pAttrForm->SetInputAttrName(sName);
+			}
+			if (!sValue.IsEmpty())
+			{
+				pAttrForm->SetInputAttrValue(sValue);
+			}
+
+			PAttr pResult = NULL;
+			if (wxID_OK == pAttrForm->ShowModal())
+			{
+				PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+				std::vector<PTag> attrValues;
+				for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
+				{
+					attrValues.push_back(
+						CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+				}
+				pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
+			}
+			pAttrForm->Destroy();
+			return pResult;
+		});
+
+	bool bSaved = false;
+	if (wxID_OK == pForm->ShowModal())
+	{
+		std::vector<wxString> tagLines;
+		for (int i = 0; i < pForm->GetNumInputTags(); ++i)
+		{
+			tagLines.push_back(pForm->GetInputTagAtIndex(i));
+		}
+
+		std::vector<PAttr> attrs;
+		for (int i = 0; i < pForm->GetNumInputAttributes(); ++i)
+		{
+			PAttr const pAttr = pForm->GetInputAttributeAtIndex(i);
+			if (NULL != pAttr)
+			{
+				attrs.push_back(pAttr);
+			}
+		}
+
+		PEntity pCreatedSub = NULL;
+		bSaved = PersistNewSubEntityForParent(
+			pParentEntity,
+			pForm->GetInputEntityName(),
+			tagLines,
+			attrs,
+			&pCreatedSub);
+
+		if (bSaved && NULL != pCreatedSub)
+		{
+			const std::vector<EntityCreationSubEntityInput> nestedSubs =
+				CollectSubEntitiesFromForm(pForm);
+			for (size_t i = 0; i < nestedSubs.size(); ++i)
+			{
+				if (!PersistSubEntityTree(pCreatedSub, nestedSubs.at(i)))
+				{
+					bSaved = false;
+					break;
+				}
+			}
+		}
 	}
 
 	pForm->Destroy();
@@ -275,7 +409,8 @@ void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 bool FileEntitiesPanelController::CreateEntityForFile(
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs)
+	const std::vector<PAttr>&    rAttrs,
+	const std::vector<EntityCreationSubEntityInput>& rSubEntities)
 {
 	FileEntitiesPanel* const pPanel = GetView();
 	if (NULL == pPanel)
@@ -300,7 +435,8 @@ bool FileEntitiesPanelController::CreateEntityForFile(
 		{
 			PEntity pCreated = NULL;
 			if (PersistNewEntityForFile(
-				Models(), rFiles[f], sEntityName, rTagLines, rAttrs, &pCreated)
+				Models(), rFiles[f], sEntityName, rTagLines, rAttrs,
+				rSubEntities, &pCreated)
 				&& NULL != pCreated)
 			{
 				pSharedEntity = pCreated;
@@ -319,23 +455,12 @@ bool FileEntitiesPanelController::CreateEntityForFile(
 	return bAnySaved;
 }
 
-bool FileEntitiesPanelController::PersistNewEntityForFile(
-	IModelProvider*              pModels,
-	PFile                        pFile,
+bool FileEntitiesPanelController::PersistNewEntity(
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
 	const std::vector<PAttr>&    rAttrs,
-	PEntity*                     ppCreatedEntity)
+	PEntity*                     pOutEntity)
 {
-	if (NULL != ppCreatedEntity)
-	{
-		*ppCreatedEntity = NULL;
-	}
-	if (NULL == pModels || NULL == pFile)
-	{
-		return false;
-	}
-
 	wxString sName = sEntityName;
 	sName.Trim(true);
 	sName.Trim(false);
@@ -420,6 +545,85 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
 		return false;
 	}
+
+	if (NULL != pOutEntity)
+	{
+		*pOutEntity = pNewEntity;
+	}
+
+	return true;
+}
+
+bool FileEntitiesPanelController::PersistNewSubEntityForParent(
+	PEntity                      pParent,
+	const wxString&              sEntityName,
+	const std::vector<wxString>& rTagLines,
+	const std::vector<PAttr>&    rAttrs,
+	PEntity*                     pOutEntity)
+{
+	if (NULL == pParent)
+	{
+		return false;
+	}
+
+	PEntity pSubEntity = NULL;
+	if (!PersistNewEntity(sEntityName, rTagLines, rAttrs, &pSubEntity))
+	{
+		return false;
+	}
+
+	TagManager& rMgr = TagManager::instance();
+	if (!rMgr.SaveEntitySubEntityToDatabase(pParent, pSubEntity))
+	{
+		wxLogError(
+			"%s",
+			Localization::instance().GetString(
+				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+		return false;
+	}
+
+	pParent->AddSubEntity(pSubEntity);
+
+	if (NULL != pOutEntity)
+	{
+		*pOutEntity = pSubEntity;
+	}
+
+	return true;
+}
+
+bool FileEntitiesPanelController::PersistNewEntityForFile(
+	IModelProvider*              pModels,
+	PFile                        pFile,
+	const wxString&              sEntityName,
+	const std::vector<wxString>& rTagLines,
+	const std::vector<PAttr>&    rAttrs,
+	const std::vector<EntityCreationSubEntityInput>& rSubEntities,
+	PEntity*                     ppCreatedEntity)
+{
+	if (NULL != ppCreatedEntity)
+	{
+		*ppCreatedEntity = NULL;
+	}
+	if (NULL == pModels || NULL == pFile)
+	{
+		return false;
+	}
+
+	PEntity pNewEntity = NULL;
+	if (!PersistNewEntity(sEntityName, rTagLines, rAttrs, &pNewEntity))
+	{
+		return false;
+	}
+
+	for (size_t i = 0; i < rSubEntities.size(); ++i)
+	{
+		if (!PersistSubEntityTree(pNewEntity, rSubEntities.at(i)))
+		{
+			return false;
+		}
+	}
+
 	if (!pModels->Files().AddEntityToFile(pFile, pNewEntity))
 	{
 		wxLogError(

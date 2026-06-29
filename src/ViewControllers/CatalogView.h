@@ -63,6 +63,8 @@ public:
 	/** Push a file's tag/attribute/entity info into the side info panel. */
 	void SetTagInfoBasedOnFile(File* pFile);
 
+	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
+
 	/** Thin forward to CatalogViewController::HandleCharHook. The frame's
 	    wxEVT_CHAR_HOOK calls this; the controller owns the actual input logic. */
 	bool HandleCharHook(wxKeyEvent& rEvent);

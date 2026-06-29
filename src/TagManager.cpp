@@ -1584,6 +1584,92 @@ bool TagManager::SaveEntityAttributesToDatabase(PEntity pEntity)
 	return bRet;
 }
 
+bool TagManager::SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEntity)
+{
+	bool          bRet               = false;
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pDatabase          = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
+
+	if (NULL == pParent || NULL == pSubEntity)
+	{
+		wxLogError("Parent or sub-entity is NULL!");
+	}
+	else
+	{
+		const int nParentId = static_cast<int>(pParent->GetId());
+		const int nSubId    = static_cast<int>(pSubEntity->GetId());
+		if (nParentId <= INVALID_ID || nSubId <= INVALID_ID)
+		{
+			wxLogError("Invalid entity id; persist both entity rows first.");
+		}
+		else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pDatabase)) != SQLITE_OK)
+		{
+			wxLogError(
+				"Failed to open main database file (%s), error code = %d",
+				szDatabaseFilePath,
+				nSqlRet
+			);
+		}
+		else
+		{
+			static const char szInsertEntitySubEntity[] =
+				"INSERT INTO entity_sub_entities (entity_id, sub_entity_id) VALUES (?, ?);";
+
+			if ((nSqlRet = sqlite3_prepare_v2(
+				pDatabase, szInsertEntitySubEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+			{
+				wxLogError("Failed to prepare entity_sub_entities insert: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nParentId)) != SQLITE_OK)
+			{
+				wxLogError("Failed to bind parent entity_id: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nSubId)) != SQLITE_OK)
+			{
+				wxLogError("Failed to bind sub_entity_id: %d", nSqlRet);
+			}
+			else
+			{
+				nSqlRet = sqlite3_step(pSqlStmt);
+				if (SQLITE_DONE == nSqlRet)
+				{
+					bRet = true;
+				}
+				else if (SQLITE_CONSTRAINT == nSqlRet)
+				{
+					wxLogInfo(
+						"entity_sub_entities link (entity_id=%d, sub_entity_id=%d) already exists; skipping",
+						nParentId,
+						nSubId
+					);
+					bRet = true;
+				}
+				else
+				{
+					wxLogError(
+						"Failed to add entity sub-entity link to database, error code = %d",
+						nSqlRet
+					);
+				}
+			}
+		}
+
+		if (NULL != pSqlStmt)
+		{
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+		}
+		if (NULL != pDatabase)
+		{
+			sqlite3_close(pDatabase);
+		}
+	}
+
+	return bRet;
+}
+
 bool TagManager::SaveFileEntitiesToDatabase(PFile pFile)
 {
 	bool          bRet                 = false;

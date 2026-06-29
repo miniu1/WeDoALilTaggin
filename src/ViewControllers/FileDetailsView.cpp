@@ -30,7 +30,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pJsonText(NULL),
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL),
-	  m_bSuppressImageClick(false)
+	  m_bImageLeftDown(false)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -39,6 +39,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pImage = new ImageViewer(this);
+	m_pImage->Bind(wxEVT_LEFT_DOWN, &FileDetailsView::OnImageLeftDown, this);
+	m_pImage->Bind(wxEVT_LEAVE_WINDOW, &FileDetailsView::OnImageLeave, this);
 	m_pImage->Bind(wxEVT_LEFT_UP, &FileDetailsView::OnImageClicked, this);
 	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
 
@@ -120,15 +122,7 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 		SetFile(pFileArgs->pFile);
 	}
 	BaseView::Activate(pArgs);
-
-	/* Ignore the trailing LEFT_UP from a catalog thumbnail double-click: navigation
-	   is deferred with CallAfter in FilesPanel, but that still runs before the
-	   final mouse-up, which can land on this view's image at the same screen
-	   position and open the preview dialog immediately. */
-	m_bSuppressImageClick = true;
-	CallAfter([this]() {
-		CallAfter([this]() { m_bSuppressImageClick = false; });
-	});
+	m_bImageLeftDown = false;
 }
 
 void FileDetailsView::SetFile(PFile pFile)
@@ -262,12 +256,28 @@ void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 	Dismiss();
 }
 
+void FileDetailsView::OnImageLeftDown(wxMouseEvent& /*rEvent*/)
+{
+	m_bImageLeftDown = true;
+}
+
+void FileDetailsView::OnImageLeave(wxMouseEvent& rEvent)
+{
+	m_bImageLeftDown = false;
+	rEvent.Skip();
+}
+
 void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 {
-	if (m_bSuppressImageClick || rEvent.GetClickCount() >= 2)
+	/* Ignore mouse-up that was not preceded by a down on this image (e.g. the
+	   tail end of a catalog thumbnail double-click that lands here after the
+	   detail view appears under the cursor). */
+	if (!m_bImageLeftDown || rEvent.GetClickCount() >= 2)
 	{
 		return;
 	}
+	m_bImageLeftDown = false;
+
 	if (m_fnOnImageClick)
 	{
 		m_fnOnImageClick();

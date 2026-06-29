@@ -55,6 +55,8 @@ private:
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
+	void OnImageLeftDown(wxMouseEvent& rEvent);
+	void OnImageLeave(wxMouseEvent& rEvent);
 	void OnImageClicked(wxMouseEvent& rEvent);
 
 	PFile                        m_pFile;
@@ -75,7 +77,7 @@ private:
 	wxTextCtrl*       m_pJsonText;
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;
-	bool              m_bSuppressImageClick;
+	bool              m_bImageLeftDown;
 };
 
 #endif

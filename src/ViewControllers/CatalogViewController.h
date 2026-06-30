@@ -65,6 +65,8 @@ private:
 	/* Routes a FilesPanel double-click to FileDetailsView via ViewManager. */
 	void OnFileActivated(PFile pFile);
 
+	void OnInterrogateRequested(PFile pFile);
+
 	/* Parses a raw inline-filter query committed in the FilesPanel and
 	   installs a matching predicate on it (keeping SearchEngine / SearchFilter
 	   parsing and matching out of the view). An empty query clears the

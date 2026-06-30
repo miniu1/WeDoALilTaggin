@@ -40,6 +40,7 @@ public:
 
 	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
+	void SetOnInterrogate(DetailWidgets::DetailAction fn) { m_fnOnInterrogate = std::move(fn); }
 	void SetOnAddAttribute(DetailWidgets::DetailAction fn) { m_fnOnAddAttr = std::move(fn); }
 	void SetOnAddEntity(DetailWidgets::DetailAction fn) { m_fnOnAddEntity = std::move(fn); }
 	void SetOnImageClick(DetailWidgets::DetailAction fn) { m_fnOnImageClick = std::move(fn); }
@@ -58,10 +59,13 @@ private:
 	void OnImageLeftDown(wxMouseEvent& rEvent);
 	void OnImageLeave(wxMouseEvent& rEvent);
 	void OnImageClicked(wxMouseEvent& rEvent);
+	void OnImageContextMenu(wxContextMenuEvent& rEvent);
+	void ShowImageContextMenu(const wxPoint& ptScreen);
 
 	PFile                        m_pFile;
 	DetailWidgets::DetailNav     m_fnNavigate;
 	DetailWidgets::DetailAction m_fnOnAddTag;
+	DetailWidgets::DetailAction m_fnOnInterrogate;
 	DetailWidgets::DetailAction m_fnOnAddAttr;
 	DetailWidgets::DetailAction m_fnOnAddEntity;
 	DetailWidgets::DetailAction m_fnOnImageClick;

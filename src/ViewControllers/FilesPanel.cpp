@@ -548,6 +548,52 @@ void FilesPanel::OnThumbnailDoubleClick(wxMouseEvent& rEvent)
 	rEvent.StopPropagation();
 }
 
+void FilesPanel::OnThumbnailContextMenu(wxContextMenuEvent& rEvent)
+{
+	ImageViewer* const pViewer = wxDynamicCast(rEvent.GetEventObject(), ImageViewer);
+	if (NULL == pViewer)
+	{
+		rEvent.Skip();
+		return;
+	}
+	ShowThumbnailContextMenu(pViewer, rEvent.GetPosition());
+}
+
+void FilesPanel::OnThumbnailRightClick(wxMouseEvent& rEvent)
+{
+	ImageViewer* const pViewer = wxDynamicCast(rEvent.GetEventObject(), ImageViewer);
+	if (NULL == pViewer)
+	{
+		rEvent.Skip();
+		return;
+	}
+	ShowThumbnailContextMenu(pViewer, pViewer->ClientToScreen(rEvent.GetPosition()));
+}
+
+void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& ptScreen)
+{
+	if (NULL == pViewer)
+	{
+		return;
+	}
+
+	SetSelectedImageViewer(pViewer);
+	PFile pFile = pViewer->GetFile();
+	if (NULL == pFile || !m_onInterrogateRequested)
+	{
+		return;
+	}
+
+	wxMenu menu;
+	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
+
+	const int nChoice = GetPopupMenuSelectionFromUser(menu, ptScreen);
+	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
+	{
+		m_onInterrogateRequested(pFile);
+	}
+}
+
 bool FilesPanel::IsImageViewerSelectable(ImageViewer* pViewer) const
 {
 	bool bSelectable = false;
@@ -787,6 +833,8 @@ ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
 	   access to grid layout, paging, and selection state. */
 	imageView->Bind(wxEVT_KEY_DOWN, &FilesPanel::OnNavKey, this);
 	imageView->Bind(wxEVT_LEFT_DCLICK, &FilesPanel::OnThumbnailDoubleClick, this);
+	imageView->Bind(wxEVT_CONTEXT_MENU, &FilesPanel::OnThumbnailContextMenu, this);
+	imageView->Bind(wxEVT_RIGHT_UP, &FilesPanel::OnThumbnailRightClick, this);
 	m_Images.push_back(imageView);
 	return imageView;
 }

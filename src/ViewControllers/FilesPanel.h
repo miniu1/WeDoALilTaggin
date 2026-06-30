@@ -115,6 +115,14 @@ public:
 	typedef std::function<void(const wxString&)> FilterQueryCb;
 	void SetOnFilterQueryChanged(const FilterQueryCb& cb) { m_onFilterQueryChanged = cb; }
 
+	/** Mediation hook fired when the user chooses Interrogate from a
+	    thumbnail context menu. */
+	typedef std::function<void(PFile)> InterrogateRequestedCb;
+	void SetOnInterrogateRequested(const InterrogateRequestedCb& cb)
+	{
+		m_onInterrogateRequested = cb;
+	}
+
 	void UpdateLabels() override;
 
 private:
@@ -144,6 +152,11 @@ private:
 	void OnNavKey(wxKeyEvent& rEvent);
 	/** wxEVT_LEFT_DCLICK on a thumbnail; selects it and fires m_onFileActivated. */
 	void OnThumbnailDoubleClick(wxMouseEvent& rEvent);
+	/** wxEVT_CONTEXT_MENU on a thumbnail; selects it and offers Interrogate. */
+	void OnThumbnailContextMenu(wxContextMenuEvent& rEvent);
+	/** wxEVT_RIGHT_UP on a thumbnail; same as context menu (MSW fallback). */
+	void OnThumbnailRightClick(wxMouseEvent& rEvent);
+	void ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& ptScreen);
 	/** Thumbnail count that fits in the thumb area at its current size (at least 1). */
 	unsigned GetThumbnailGridPageCapacity() const;
 	/** @return true if pViewer is one of our thumbnails and falls on the current grid page. */
@@ -170,6 +183,7 @@ private:
 	SelectionChangedCb        m_onSelectionChanged;
 	FileActivatedCb           m_onFileActivated;
 	FilterQueryCb             m_onFilterQueryChanged;
+	InterrogateRequestedCb    m_onInterrogateRequested;
 	wxBoxSizer*   m_pRootSizer;
 	std::vector<ImageViewer*> m_selectedViewers;
 	ImageViewer*              m_pAnchorViewer;

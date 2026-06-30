@@ -2,6 +2,7 @@
 
 #include <wx/wx.h>
 
+#include "FileInterrogationHelper.h"
 #include "CatalogView.h"
 #include "IModelProvider.h"
 #include "FilesPanel.h"
@@ -61,6 +62,12 @@ void CatalogViewController::Init()
 		m_pFilesPanel->SetOnFilterQueryChanged(
 			[this](const wxString& sQuery) {
 				OnFilterQueryChanged(sQuery);
+			}
+		);
+
+		m_pFilesPanel->SetOnInterrogateRequested(
+			[this](PFile pFile) {
+				OnInterrogateRequested(pFile);
 			}
 		);
 	}
@@ -130,6 +137,29 @@ void CatalogViewController::OnFileActivated(PFile pFile)
 	FileDetailsArgs args;
 	args.pFile = pFile;
 	ViewManager::instance().RequestView(AppView::FileDetails, &args);
+}
+
+void CatalogViewController::OnInterrogateRequested(PFile pFile)
+{
+	if (NULL == pFile)
+	{
+		return;
+	}
+
+	CatalogView* const pCatalog = GetView();
+	wxWindow* const pParent = (NULL != pCatalog) ? static_cast<wxWindow*>(pCatalog) : NULL;
+	if (NULL == pParent)
+	{
+		return;
+	}
+
+	InterrogateFileAsync(
+		pParent,
+		Models(),
+		pFile,
+		[this]() {
+			RefreshSelectedFileInfo();
+		});
 }
 
 void CatalogViewController::OnFilterQueryChanged(const wxString& sQuery)

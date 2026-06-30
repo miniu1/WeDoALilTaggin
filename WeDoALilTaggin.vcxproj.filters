@@ -54,6 +54,9 @@
     <ClCompile Include="src\Entity.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\FileInterrogationHelper.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\File.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -273,6 +276,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Entity.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\FileInterrogationHelper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\File.h">

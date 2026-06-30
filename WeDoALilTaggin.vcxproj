@@ -50,6 +50,7 @@
     <ClCompile Include="src\EntityJson.cpp" />
     <ClCompile Include="src\ViewControllers\EntityDetailsView.cpp" />
     <ClCompile Include="src\ViewControllers\EntityDetailsViewController.cpp" />
+    <ClCompile Include="src\FileInterrogationHelper.cpp" />
     <ClCompile Include="src\File.c" />
     <ClCompile Include="src\ViewControllers\FileAttributesPanel.cpp" />
     <ClCompile Include="src\ViewControllers\FileAttributesPanelController.cpp" />
@@ -131,6 +132,7 @@
     <ClInclude Include="src\EntityJson.h" />
     <ClInclude Include="src\ViewControllers\EntityDetailsView.h" />
     <ClInclude Include="src\ViewControllers\EntityDetailsViewController.h" />
+    <ClInclude Include="src\FileInterrogationHelper.h" />
     <ClInclude Include="src\File.h" />
     <ClInclude Include="src\ViewControllers\FileAttributesPanel.h" />
     <ClInclude Include="src\ViewControllers\FileAttributesPanelController.h" />

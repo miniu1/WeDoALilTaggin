@@ -3,8 +3,6 @@
 
 #include "ViewController.h"
 
-#include "DeepDanbooru.h"
-
 #include <wx/arrstr.h>
 #include <wx/string.h>
 
@@ -54,19 +52,6 @@ private:
 	   selected file. Does NOT persist or repopulate (the caller batches that).
 	   Returns the attached tag, or NULL on failure. */
 	Tag* AddTagValueToFile(PFile pFile, const wxString& sTagValue);
-	void ApplySuggestions(
-		PFile pFile,
-		const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
-		const std::vector<DeepDanbooruTagSuggestion>* pAllForFeedback = NULL);
-	void ApplyInterrogationSession(
-		PFile pFile,
-		const std::vector<DeepDanbooruTagSuggestion>& rAll,
-		const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew);
-	static bool IsTagOnFile(PFile pFile, const std::string& sTag);
-	void LogInterrogationFeedback(
-		PFile pFile,
-		const std::vector<DeepDanbooruTagSuggestion>& rAll,
-		const std::vector<DeepDanbooruTagSuggestion>& rSelected);
 };
 
 #endif

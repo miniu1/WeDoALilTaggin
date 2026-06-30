@@ -70,6 +70,7 @@ public:
 	using QueryCb  = std::function<void(const wxString&)>;
 	using BoolCb   = std::function<void(bool /*ascending*/)>;
 	using RowCb    = std::function<void(int /*rowIndex*/)>;
+	using RowPredicate = std::function<bool(int /*rowIndex*/)>;
 
 	explicit LibraryView(wxWindow* pParent);
 
@@ -101,6 +102,11 @@ public:
 	void SetOnEdit(RowCb fn)             { m_fnOnEdit        = std::move(fn); }
 	void SetOnDelete(RowCb fn)           { m_fnOnDelete      = std::move(fn); }
 	void SetOnDeleteAll(SimpleCb fn)     { m_fnOnDeleteAll   = std::move(fn); }
+	void SetOnInterrogate(RowCb fn)      { m_fnOnInterrogate = std::move(fn); }
+	void SetInterrogateEnabledForRow(RowPredicate fn)
+	{
+		m_fnInterrogateEnabled = std::move(fn);
+	}
 
 protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
@@ -124,6 +130,7 @@ private:
 	void OnDeleteClicked(wxCommandEvent& rEvent);
 	void OnDeleteAllClicked(wxCommandEvent& rEvent);
 	void OnItemActivated(wxCommandEvent& rEvent);
+	void OnItemContextMenu(wxContextMenuEvent& rEvent);
 
 	wxStaticText*     m_pKindLabel;
 	wxStaticText*     m_pSortLabel;
@@ -156,6 +163,8 @@ private:
 	RowCb    m_fnOnEdit;
 	RowCb    m_fnOnDelete;
 	SimpleCb m_fnOnDeleteAll;
+	RowCb    m_fnOnInterrogate;
+	RowPredicate m_fnInterrogateEnabled;
 };
 
 #endif

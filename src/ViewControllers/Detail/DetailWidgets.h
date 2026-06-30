@@ -91,6 +91,23 @@ private:
 	bool         m_bLeftDown;
 };
 
+/* Themed "AI" pill; click invokes DetailAction (image interrogation). */
+class InterrogateChip : public BaseView
+{
+public:
+	InterrogateChip(wxWindow* pParent,
+	                DetailAction fnOnInterrogate,
+	                const wxString& sTooltip = wxString());
+
+private:
+	void OnPaint(wxPaintEvent& rEvent);
+	void OnLeftDown(wxMouseEvent& rEvent);
+	void OnClick(wxMouseEvent& rEvent);
+
+	DetailAction m_fnOnInterrogate;
+	bool         m_bLeftDown;
+};
+
 /* ========================================================================= */
 /* ============================ AttributeRow =============================== */
 /* ========================================================================= */
@@ -158,7 +175,8 @@ void PopulateTagChips(wxWindow*      pParent,
                       const std::vector<PTag>& rTags,
                       DetailNav      fnNavigate,
                       const wxString& sEmptyLabel,
-                      DetailAction   fnOnAddTag = nullptr);
+                      DetailAction   fnOnAddTag = nullptr,
+                      DetailAction   fnOnInterrogate = nullptr);
 
 void PopulateAttributeRows(wxWindow*      pParent,
                            wxSizer*       pSizer,

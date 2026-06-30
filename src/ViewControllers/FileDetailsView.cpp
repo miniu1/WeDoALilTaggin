@@ -42,6 +42,13 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	m_pImage->Bind(wxEVT_LEFT_DOWN, &FileDetailsView::OnImageLeftDown, this);
 	m_pImage->Bind(wxEVT_LEAVE_WINDOW, &FileDetailsView::OnImageLeave, this);
 	m_pImage->Bind(wxEVT_LEFT_UP, &FileDetailsView::OnImageClicked, this);
+	m_pImage->Bind(wxEVT_CONTEXT_MENU, &FileDetailsView::OnImageContextMenu, this);
+	m_pImage->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent& rEvent) {
+		if (NULL != m_pImage)
+		{
+			ShowImageContextMenu(m_pImage->ClientToScreen(rEvent.GetPosition()));
+		}
+	});
 	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
@@ -167,7 +174,8 @@ void FileDetailsView::Rebuild()
 			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
 			m_fnNavigate,
 			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
-			m_fnOnAddTag);
+			m_fnOnAddTag,
+			m_fnOnInterrogate);
 	}
 
 	if (NULL != m_pAttrsSection)
@@ -281,5 +289,27 @@ void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 	if (m_fnOnImageClick)
 	{
 		m_fnOnImageClick();
+	}
+}
+
+void FileDetailsView::OnImageContextMenu(wxContextMenuEvent& rEvent)
+{
+	ShowImageContextMenu(rEvent.GetPosition());
+}
+
+void FileDetailsView::ShowImageContextMenu(const wxPoint& ptScreen)
+{
+	if (NULL == m_pFile || !m_fnOnInterrogate)
+	{
+		return;
+	}
+
+	wxMenu menu;
+	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
+
+	const int nChoice = GetPopupMenuSelectionFromUser(menu, ptScreen);
+	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
+	{
+		m_fnOnInterrogate();
 	}
 }

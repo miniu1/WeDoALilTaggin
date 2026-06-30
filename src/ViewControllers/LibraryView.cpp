@@ -5,10 +5,10 @@
 #include "SearchWidgets.h" /* SearchBarPanel */
 #include "Theme.h"
 #include "UiIds.h"
-
 #include <wx/button.h>
 #include <wx/choice.h>
 #include <wx/listbox.h>
+#include <wx/menu.h>
 #include <wx/settings.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
@@ -45,6 +45,19 @@ LibraryView::LibraryView(wxWindow* pParent)
 		wxDefaultPosition, wxDefaultSize, 0, NULL, wxLB_SINGLE);
 	pRoot->Add(m_pItemsList, 1, wxEXPAND | wxALL, 4);
 	m_pItemsList->Bind(wxEVT_LISTBOX_DCLICK, &LibraryView::OnItemActivated, this);
+	m_pItemsList->Bind(wxEVT_CONTEXT_MENU, &LibraryView::OnItemContextMenu, this);
+	m_pItemsList->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent& rEvent) {
+		if (NULL == m_pItemsList)
+		{
+			return;
+		}
+		wxContextMenuEvent ctxEvent(
+			wxEVT_CONTEXT_MENU,
+			m_pItemsList->GetId(),
+			m_pItemsList->ClientToScreen(rEvent.GetPosition()));
+		ctxEvent.SetEventObject(m_pItemsList);
+		OnItemContextMenu(ctxEvent);
+	});
 
 	/* ---------------- Paging footer ---------------- */
 	wxBoxSizer* const pPaging = new wxBoxSizer(wxHORIZONTAL);
@@ -383,4 +396,26 @@ void LibraryView::OnItemActivated(wxCommandEvent& /*rEvent*/)
 {
 	/* Double-click is the discoverable shortcut for "View Details". */
 	FireRowAction(m_fnOnViewDetails);
+}
+
+void LibraryView::OnItemContextMenu(wxContextMenuEvent& rEvent)
+{
+	const int nRow = GetSelectedIndex();
+	if (wxNOT_FOUND == nRow || !m_fnOnInterrogate)
+	{
+		return;
+	}
+	if (m_fnInterrogateEnabled && !m_fnInterrogateEnabled(nRow))
+	{
+		return;
+	}
+
+	wxMenu menu;
+	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
+
+	const int nChoice = GetPopupMenuSelectionFromUser(menu, rEvent.GetPosition());
+	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
+	{
+		m_fnOnInterrogate(nRow);
+	}
 }

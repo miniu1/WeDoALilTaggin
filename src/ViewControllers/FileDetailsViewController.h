@@ -24,6 +24,7 @@ public:
 	void Init() override;
 
 	void HandleAddTag();
+	void HandleInterrogate();
 	void HandleAddAttribute();
 	void HandleAddEntity();
 	void HandleShowImagePreview();

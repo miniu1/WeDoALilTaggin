@@ -1,5 +1,6 @@
 #include "LibraryViewController.h"
 
+#include "FileInterrogationHelper.h"
 #include "IModelProvider.h"
 #include "LibraryView.h"
 #include "LibraryEditDialog.h"
@@ -74,6 +75,15 @@ void LibraryViewController::Init()
 	pView->SetOnEdit([this](int n) { OnEdit(n); });
 	pView->SetOnDelete([this](int n) { OnDelete(n); });
 	pView->SetOnDeleteAll([this]() { OnDeleteAll(); });
+	pView->SetOnInterrogate([this](int n) { OnInterrogate(n); });
+	pView->SetInterrogateEnabledForRow([this](int n) {
+		if (n < 0 || n >= static_cast<int>(m_pageItems.size()))
+		{
+			return false;
+		}
+		const ILibraryModel::Item& it = m_pageItems[static_cast<size_t>(n)];
+		return ILibraryModel::ItemKind::File == it.kind && NULL != it.pFile;
+	});
 
 	RefreshView();
 }
@@ -233,6 +243,31 @@ void LibraryViewController::OnEdit(int nRow)
 		wxLogStatus("%s",
 			Tr(STRING_ID::STR_LIBRARY_EDIT_NOT_IMPLEMENTED));
 	}
+}
+
+void LibraryViewController::OnInterrogate(int nRow)
+{
+	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
+	{
+		return;
+	}
+	const ILibraryModel::Item& it = m_pageItems[static_cast<size_t>(nRow)];
+	if (ILibraryModel::ItemKind::File != it.kind || NULL == it.pFile)
+	{
+		return;
+	}
+
+	LibraryView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	InterrogateFileAsync(
+		pView,
+		Models(),
+		it.pFile,
+		[]() {});
 }
 
 void LibraryViewController::OnDelete(int nRow)

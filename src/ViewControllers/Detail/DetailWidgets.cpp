@@ -351,6 +351,86 @@ void AddTagChip::OnClick(wxMouseEvent& rEvent)
 }
 
 /* ------------------------------------------------------------------------- */
+/* InterrogateChip                                                           */
+/* ------------------------------------------------------------------------- */
+
+InterrogateChip::InterrogateChip(
+	wxWindow*       pParent,
+	DetailAction    fnOnInterrogate,
+	const wxString& sTooltip)
+	: BaseView(pParent),
+	  m_fnOnInterrogate(std::move(fnOnInterrogate)),
+	  m_bLeftDown(false)
+{
+	SetBackgroundColour(ResolveParentBackground(pParent));
+	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	SetCursor(wxCursor(wxCURSOR_HAND));
+	const wxString sTip = sTooltip.IsEmpty()
+		? Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP)
+		: sTooltip;
+	SetToolTip(sTip);
+
+	static const wxString sLabel(wxT("AI"));
+	const int nPadH = 9;
+	const int nPadV = 4;
+	const wxSize textSize = GetTextExtent(sLabel);
+	SetMinSize(wxSize(textSize.x + 2 * nPadH, textSize.y + 2 * nPadV));
+
+	Bind(wxEVT_PAINT, &InterrogateChip::OnPaint, this);
+	Bind(wxEVT_LEFT_DOWN, &InterrogateChip::OnLeftDown, this);
+	Bind(wxEVT_LEFT_UP, &InterrogateChip::OnClick, this);
+}
+
+void InterrogateChip::OnPaint(wxPaintEvent& /*rEvent*/)
+{
+	wxAutoBufferedPaintDC dc(this);
+	const Theme& theme = Theme::instance();
+
+	const wxColour cBg = ResolveParentBackground(this);
+	dc.SetBackground(wxBrush(cBg));
+	dc.Clear();
+
+	wxRect r = GetClientRect();
+	if (r.width > 2 && r.height > 2)
+	{
+		r.Deflate(1);
+	}
+
+	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
+	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
+	dc.DrawRoundedRectangle(r, 9);
+
+	static const wxString sLabel(wxT("AI"));
+	dc.SetTextForeground(theme.Get(ColorRole::Text));
+	dc.SetBackgroundMode(wxTRANSPARENT);
+	dc.DrawLabel(sLabel, GetClientRect(), wxALIGN_CENTER);
+}
+
+void InterrogateChip::OnLeftDown(wxMouseEvent& /*rEvent*/)
+{
+	m_bLeftDown = true;
+}
+
+void InterrogateChip::OnClick(wxMouseEvent& rEvent)
+{
+	if (!m_bLeftDown)
+	{
+		return;
+	}
+	m_bLeftDown = false;
+
+	if (rEvent.GetClickCount() >= 2)
+	{
+		return;
+	}
+
+	if (m_fnOnInterrogate)
+	{
+		m_fnOnInterrogate();
+	}
+}
+
+/* ------------------------------------------------------------------------- */
 /* AttributeRow                                                              */
 /* ------------------------------------------------------------------------- */
 
@@ -639,10 +719,11 @@ void PopulateTagChips(wxWindow*      pParent,
                       const std::vector<PTag>& rTags,
                       DetailNav      fnNavigate,
                       const wxString& sEmptyLabel,
-                      DetailAction   fnOnAddTag)
+                      DetailAction   fnOnAddTag,
+                      DetailAction   fnOnInterrogate)
 {
 	ClearSizerChildren(pSizer);
-	if (rTags.empty() && !fnOnAddTag)
+	if (rTags.empty() && !fnOnAddTag && !fnOnInterrogate)
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
@@ -654,6 +735,17 @@ void PopulateTagChips(wxWindow*      pParent,
 	for (size_t i = 0; i < rTags.size(); ++i)
 	{
 		pWrap->Add(new TagChip(pParent, rTags[i], fnNavigate), 0, wxALL, 2);
+	}
+	if (fnOnInterrogate)
+	{
+		pWrap->Add(
+			new InterrogateChip(
+				pParent,
+				fnOnInterrogate,
+				Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP)),
+			0,
+			wxALL,
+			2);
 	}
 	if (fnOnAddTag)
 	{

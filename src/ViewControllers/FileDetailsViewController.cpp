@@ -9,6 +9,7 @@
 #include "DeepDanbooru.h"
 #include "Detail/DetailWidgets.h"
 #include "Entity.h"
+#include "FileInterrogationHelper.h"
 #include "FileDetailsView.h"
 #include "FileEntitiesPanelController.h"
 #include "File.h"
@@ -33,6 +34,7 @@ void FileDetailsViewController::Init()
 	}
 	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
 	pView->SetOnAddTag([this]() { HandleAddTag(); });
+	pView->SetOnInterrogate([this]() { HandleInterrogate(); });
 	pView->SetOnAddAttribute([this]() { HandleAddAttribute(); });
 	pView->SetOnAddEntity([this]() { HandleAddEntity(); });
 	pView->SetOnImageClick([this]() { HandleShowImagePreview(); });
@@ -107,6 +109,33 @@ void FileDetailsViewController::HandleAddTag()
 	}
 
 	pTagCreateDiag->Destroy();
+}
+
+void FileDetailsViewController::HandleInterrogate()
+{
+	FileDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	PFile pFile = pView->GetFile();
+	if (NULL == pFile)
+	{
+		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
+		return;
+	}
+
+	InterrogateFileAsync(
+		pView,
+		Models(),
+		pFile,
+		[pView]() {
+			if (NULL != pView)
+			{
+				pView->Rebuild();
+			}
+		});
 }
 
 void FileDetailsViewController::HandleAddAttribute()

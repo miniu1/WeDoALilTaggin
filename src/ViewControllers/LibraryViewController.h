@@ -50,6 +50,7 @@ private:
 	void OnFilterChanged(const wxString& sQuery);
 	void OnViewDetails(int nRow);
 	void OnEdit(int nRow);
+	void OnInterrogate(int nRow);
 	void OnDelete(int nRow);
 	void OnDeleteAll();
 

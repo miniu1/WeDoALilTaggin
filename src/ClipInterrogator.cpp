@@ -4,6 +4,7 @@
 #include "ClipProfiles.h"
 #include "DeepDanbooru.h"
 #include "DeepDanbooruConfig.h"
+#include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
 #include "Top.h"
@@ -62,26 +63,9 @@ std::string ResolveClipScriptsDir(const DeepDanbooruConfig& cfg)
 
 bool TagNameExistsInProjectTagsFile(const std::string& sTagName)
 {
-	const std::string sTagsPath = DeepDanbooruConfig::instance().TagsFilePath();
-	std::ifstream in(sTagsPath.c_str());
-	if (!in)
-	{
-		return false;
-	}
-	std::string sLine;
-	while (std::getline(in, sLine))
-	{
-		while (!sLine.empty()
-			&& ('\r' == sLine.back() || ' ' == sLine.back() || '\t' == sLine.back()))
-		{
-			sLine.pop_back();
-		}
-		if (sLine == sTagName)
-		{
-			return true;
-		}
-	}
-	return false;
+	CDeepDanbooruModel& ddModel = CDeepDanbooruModel::instance();
+	ddModel.EnsureFresh();
+	return ddModel.ContainsTag(sTagName);
 }
 
 bool WriteTagListFile(const std::string& sPath, const std::vector<std::string>& rTags)
@@ -414,24 +398,17 @@ std::vector<std::string> BuildClipTagList(const DeepDanbooruConfig& cfg)
 {
 	TagManager::instance().ReconcileTagsFromDatabase();
 
+	CDeepDanbooruModel& ddModel = CDeepDanbooruModel::instance();
+	ddModel.EnsureFresh();
+
 	std::set<std::string> tagSet;
 
-	const std::string sTagsPath = cfg.TagsFilePath();
-	std::ifstream tagsFile(sTagsPath.c_str());
-	if (tagsFile)
+	const std::vector<std::string>& rTagsTxt = ddModel.Tags();
+	for (size_t i = 0; i < rTagsTxt.size(); ++i)
 	{
-		std::string sLine;
-		while (std::getline(tagsFile, sLine))
+		if (cfg.IsExpandedTag(rTagsTxt[i]))
 		{
-			while (!sLine.empty()
-				&& ('\r' == sLine.back() || ' ' == sLine.back() || '\t' == sLine.back()))
-			{
-				sLine.pop_back();
-			}
-			if (!sLine.empty() && cfg.IsExpandedTag(sLine))
-			{
-				tagSet.insert(sLine);
-			}
+			tagSet.insert(rTagsTxt[i]);
 		}
 	}
 
@@ -447,7 +424,7 @@ std::vector<std::string> BuildClipTagList(const DeepDanbooruConfig& cfg)
 		{
 			continue;
 		}
-		if (cfg.IsExpandedTag(sName) || !TagNameExistsInProjectTagsFile(sName))
+		if (cfg.IsExpandedTag(sName) || !ddModel.ContainsTag(sName))
 		{
 			tagSet.insert(sName);
 		}

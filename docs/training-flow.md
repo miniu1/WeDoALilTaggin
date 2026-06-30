@@ -49,6 +49,19 @@ flowchart LR
 
 `Tags.db` is authoritative. DeepDanbooru project files are updated when you run **Train DeepDanbooru**.
 
+### Vocabulary cache (`CDeepDanbooruModel`)
+
+At runtime, `tags.txt`, `tags.txt.model_backup`, and the ResNet `.h5` path are loaded once into **`CDeepDanbooruModel`** (singleton MVC model in `src/Models/`). Settings AI status, CLIP candidate building, and expanded-tag checks read from memory instead of reopening those files on every refresh.
+
+| Trigger | Behavior |
+|---------|----------|
+| First use / `EnsureFresh()` | Load vocabulary + baseline backup + model metadata from disk |
+| File mtime change | Automatic reload on next `EnsureFresh()` |
+| `Invalidate()` | Force reload on next `EnsureFresh()` (train complete, project path change, model reset) |
+| `Reload()` | Immediate reload |
+
+`DeepDanbooruConfig::IsExpandedTag` and `ModelBackupTags()` delegate to this cache. After training or reset, existing code calls `InvalidateModelBackupCache()`, which invalidates the model layer.
+
 ---
 
 ## 2. Building the Pending Queue (Before Training)

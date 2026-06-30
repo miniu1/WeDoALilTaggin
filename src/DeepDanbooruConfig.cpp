@@ -1,5 +1,6 @@
 #include "DeepDanbooruConfig.h"
 
+#include "Models/DeepDanbooruModel.h"
 #include "Top.h"
 #include "Util.h"
 
@@ -292,8 +293,7 @@ DeepDanbooruConfig::DeepDanbooruConfig()
 	  m_bClipAutoPromote(true),
 	  m_bClipInterrogateDebug(false),
 	  m_bLastTrainHeadOnly(false),
-	  m_sLastDdTrainAt(),
-	  m_bModelBackupTagsLoaded(false)
+	  m_sLastDdTrainAt()
 {
 	Load();
 }
@@ -470,14 +470,14 @@ std::string DeepDanbooruConfig::ModelFingerprint() const
 
 bool DeepDanbooruConfig::HasModelBackupSnapshot() const
 {
-	EnsureModelBackupTagsLoaded();
-	return !m_modelBackupTags.empty();
+	CDeepDanbooruModel::instance().EnsureFresh();
+	return CDeepDanbooruModel::instance().HasModelBackup();
 }
 
 const std::set<std::string>& DeepDanbooruConfig::ModelBackupTags() const
 {
-	EnsureModelBackupTagsLoaded();
-	return m_modelBackupTags;
+	CDeepDanbooruModel::instance().EnsureFresh();
+	return CDeepDanbooruModel::instance().BaselineTags();
 }
 
 std::string DeepDanbooruConfig::LastTrainModeLabel() const
@@ -641,45 +641,11 @@ void DeepDanbooruConfig::SetThresholdForTag(const std::string& sTag, float f)
 
 void DeepDanbooruConfig::InvalidateModelBackupCache()
 {
-	m_bModelBackupTagsLoaded = false;
-	m_modelBackupTags.clear();
-}
-
-void DeepDanbooruConfig::EnsureModelBackupTagsLoaded() const
-{
-	if (m_bModelBackupTagsLoaded)
-	{
-		return;
-	}
-	m_modelBackupTags.clear();
-	const std::string sBackupPath =
-		JoinPath(ProjectPath(), "tags.txt.model_backup");
-	std::ifstream in(sBackupPath.c_str());
-	if (in)
-	{
-		std::string sLine;
-		while (std::getline(in, sLine))
-		{
-			while (!sLine.empty()
-				&& ('\r' == sLine.back() || '\n' == sLine.back() || ' ' == sLine.back() || '\t' == sLine.back()))
-			{
-				sLine.pop_back();
-			}
-			if (!sLine.empty())
-			{
-				m_modelBackupTags.insert(sLine);
-			}
-		}
-	}
-	m_bModelBackupTagsLoaded = true;
+	CDeepDanbooruModel::instance().Invalidate();
 }
 
 bool DeepDanbooruConfig::IsExpandedTag(const std::string& sTag) const
 {
-	EnsureModelBackupTagsLoaded();
-	if (m_modelBackupTags.empty())
-	{
-		return false;
-	}
-	return m_modelBackupTags.find(sTag) == m_modelBackupTags.end();
+	CDeepDanbooruModel::instance().EnsureFresh();
+	return CDeepDanbooruModel::instance().IsExpandedTag(sTag);
 }

@@ -4,6 +4,7 @@
 #include "ClipManualTags.h"
 #include "ClipProfiles.h"
 #include "DeepDanbooruConfig.h"
+#include "Models/DeepDanbooruModel.h"
 #include "TagManager.h"
 
 #include <fstream>
@@ -12,36 +13,6 @@
 #include <sstream>
 
 namespace {
-
-std::string TrimLine(std::string sLine)
-{
-	while (!sLine.empty()
-		&& ('\r' == sLine.back() || '\n' == sLine.back() || ' ' == sLine.back() || '\t' == sLine.back()))
-	{
-		sLine.pop_back();
-	}
-	return sLine;
-}
-
-std::vector<std::string> ReadTagLines(const std::string& sPath)
-{
-	std::vector<std::string> lines;
-	std::ifstream in(sPath.c_str());
-	if (!in)
-	{
-		return lines;
-	}
-	std::string sLine;
-	while (std::getline(in, sLine))
-	{
-		sLine = TrimLine(sLine);
-		if (!sLine.empty())
-		{
-			lines.push_back(sLine);
-		}
-	}
-	return lines;
-}
 
 void AppendTagList(std::ostringstream& oss, const std::vector<std::string>& rTags, int nMaxLines)
 {
@@ -81,21 +52,18 @@ AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
 	cfg.EnsureDefaults();
 
-	const DeepDanbooruProjectModelInfo modelInfo = cfg.ResolveProjectModel();
-	snapshot.sModelPath     = modelInfo.sModelPath;
-	snapshot.bModelExists   = modelInfo.bModelFileExists;
+	CDeepDanbooruModel& ddModel = CDeepDanbooruModel::instance();
+	ddModel.EnsureFresh();
+
+	snapshot.sModelPath     = ddModel.ModelPath();
+	snapshot.bModelExists   = ddModel.ModelFileExists();
 	snapshot.sLastTrainMode = cfg.LastTrainModeLabel();
 
-	const std::string sTagsPath   = cfg.TagsFilePath();
-	const std::string sBackupPath = sTagsPath + ".model_backup";
-	{
-		std::ifstream backupCheck(sBackupPath.c_str());
-		snapshot.bModelBackupExists = backupCheck.good();
-	}
-
-	const std::vector<std::string> tagsTxtLines = ReadTagLines(sTagsPath);
-	snapshot.nTagsTxtCount = static_cast<int>(tagsTxtLines.size());
-	snapshot.nBaseTagCount = static_cast<int>(cfg.ModelBackupTags().size());
+	snapshot.bModelBackupExists = ddModel.HasModelBackup();
+	snapshot.nTagsTxtCount      = ddModel.TagCount();
+	snapshot.nBaseTagCount      = static_cast<int>(ddModel.BaselineTags().size());
+	snapshot.expandedTags       = ddModel.ExpandedTags();
+	snapshot.nExpandedTagCount  = static_cast<int>(snapshot.expandedTags.size());
 
 	std::set<std::string> catalogTagNames;
 	const std::vector<PTag>& rCatalogTags = TagManager::instance().tags();
@@ -107,25 +75,7 @@ AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 		}
 	}
 
-	std::set<std::string> tagsTxtSet(tagsTxtLines.begin(), tagsTxtLines.end());
-	for (size_t i = 0; i < tagsTxtLines.size(); ++i)
-	{
-		if (cfg.IsExpandedTag(tagsTxtLines[i]))
-		{
-			snapshot.expandedTags.push_back(tagsTxtLines[i]);
-		}
-	}
-	snapshot.nExpandedTagCount = static_cast<int>(snapshot.expandedTags.size());
-
-	for (std::set<std::string>::const_iterator it = catalogTagNames.begin();
-		it != catalogTagNames.end();
-		++it)
-	{
-		if (tagsTxtSet.find(*it) == tagsTxtSet.end())
-		{
-			snapshot.catalogOnlyTags.push_back(*it);
-		}
-	}
+	snapshot.catalogOnlyTags = ddModel.CatalogDiff(catalogTagNames);
 
 	snapshot.sClipModel      = cfg.ClipModelName();
 	snapshot.sClipPretrained = cfg.ClipPretrainedName();

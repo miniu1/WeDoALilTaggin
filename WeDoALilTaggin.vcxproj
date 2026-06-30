@@ -29,6 +29,7 @@
     <ClCompile Include="src\ViewControllers\Detail\DetailWidgets.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogView.cpp" />
     <ClCompile Include="src\Models\CatalogModel.cpp" />
+    <ClCompile Include="src\Models\DeepDanbooruModel.cpp" />
     <ClCompile Include="src\Models\FileModel.cpp" />
     <ClCompile Include="src\Models\LocalizationModel.cpp" />
     <ClCompile Include="src\Models\ModelProvider.cpp" />
@@ -104,6 +105,7 @@
     <ClInclude Include="src\ViewControllers\Detail\DetailWidgets.h" />
     <ClInclude Include="src\ViewControllers\CatalogView.h" />
     <ClInclude Include="src\Models\CatalogModel.h" />
+    <ClInclude Include="src\Models\DeepDanbooruModel.h" />
     <ClInclude Include="src\Models\FileModel.h" />
     <ClInclude Include="src\Models\ICatalogModel.h" />
     <ClInclude Include="src\Models\IFileModel.h" />

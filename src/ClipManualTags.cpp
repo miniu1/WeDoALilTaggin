@@ -1,6 +1,7 @@
 #include "ClipManualTags.h"
 
 #include "File.h"
+#include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
 
@@ -30,26 +31,9 @@ std::string JsonEscape(const std::string& sText)
 
 bool TagNameExistsInProjectTagsFile(const std::string& sTagName)
 {
-	const std::string sTagsPath = DeepDanbooruConfig::instance().TagsFilePath();
-	std::ifstream in(sTagsPath.c_str());
-	if (!in)
-	{
-		return false;
-	}
-	std::string sLine;
-	while (std::getline(in, sLine))
-	{
-		while (!sLine.empty()
-			&& ('\r' == sLine.back() || ' ' == sLine.back() || '\t' == sLine.back()))
-		{
-			sLine.pop_back();
-		}
-		if (sLine == sTagName)
-		{
-			return true;
-		}
-	}
-	return false;
+	CDeepDanbooruModel& ddModel = CDeepDanbooruModel::instance();
+	ddModel.EnsureFresh();
+	return ddModel.ContainsTag(sTagName);
 }
 
 bool IsClipCandidateTagImpl(const DeepDanbooruConfig& cfg, const std::string& sTag)

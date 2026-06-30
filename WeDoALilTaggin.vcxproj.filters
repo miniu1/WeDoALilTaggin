@@ -99,6 +99,9 @@
     <ClCompile Include="src\Models\CatalogModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Models\DeepDanbooruModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Models\FileModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -291,6 +294,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Models\CatalogModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Models\DeepDanbooruModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Models\FileModel.h">

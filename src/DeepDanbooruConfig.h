@@ -138,8 +138,6 @@ public:
 private:
 	DeepDanbooruConfig();
 
-	void EnsureModelBackupTagsLoaded() const;
-
 	std::string m_sRootDir;
 	std::string m_sProjectName;
 	std::string m_sPythonPath;
@@ -159,9 +157,6 @@ private:
 	bool        m_bClipInterrogateDebug;
 	bool        m_bLastTrainHeadOnly;
 	std::string m_sLastDdTrainAt;
-
-	mutable bool               m_bModelBackupTagsLoaded;
-	mutable std::set<std::string> m_modelBackupTags;
 };
 
 #endif

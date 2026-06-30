@@ -156,7 +156,7 @@ private:
 	void OnThumbnailContextMenu(wxContextMenuEvent& rEvent);
 	/** wxEVT_RIGHT_UP on a thumbnail; same as context menu (MSW fallback). */
 	void OnThumbnailRightClick(wxMouseEvent& rEvent);
-	void ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& ptScreen);
+	void ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& ptViewerClient);
 	/** Thumbnail count that fits in the thumb area at its current size (at least 1). */
 	unsigned GetThumbnailGridPageCapacity() const;
 	/** @return true if pViewer is one of our thumbnails and falls on the current grid page. */

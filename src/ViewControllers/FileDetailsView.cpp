@@ -46,7 +46,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	m_pImage->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent& rEvent) {
 		if (NULL != m_pImage)
 		{
-			ShowImageContextMenu(m_pImage->ClientToScreen(rEvent.GetPosition()));
+			ShowImageContextMenu(rEvent.GetPosition());
 		}
 	});
 	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
@@ -294,12 +294,15 @@ void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 
 void FileDetailsView::OnImageContextMenu(wxContextMenuEvent& rEvent)
 {
-	ShowImageContextMenu(rEvent.GetPosition());
+	if (NULL != m_pImage)
+	{
+		ShowImageContextMenu(m_pImage->ScreenToClient(rEvent.GetPosition()));
+	}
 }
 
-void FileDetailsView::ShowImageContextMenu(const wxPoint& ptScreen)
+void FileDetailsView::ShowImageContextMenu(const wxPoint& ptImageClient)
 {
-	if (NULL == m_pFile || !m_fnOnInterrogate)
+	if (NULL == m_pFile || !m_fnOnInterrogate || NULL == m_pImage)
 	{
 		return;
 	}
@@ -307,7 +310,7 @@ void FileDetailsView::ShowImageContextMenu(const wxPoint& ptScreen)
 	wxMenu menu;
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
 
-	const int nChoice = GetPopupMenuSelectionFromUser(menu, ptScreen);
+	const int nChoice = m_pImage->GetPopupMenuSelectionFromUser(menu, ptImageClient);
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
 		m_fnOnInterrogate();

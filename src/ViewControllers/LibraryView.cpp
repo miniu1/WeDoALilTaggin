@@ -413,7 +413,9 @@ void LibraryView::OnItemContextMenu(wxContextMenuEvent& rEvent)
 	wxMenu menu;
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
 
-	const int nChoice = GetPopupMenuSelectionFromUser(menu, rEvent.GetPosition());
+	const int nChoice = GetPopupMenuSelectionFromUser(
+		menu,
+		ScreenToClient(rEvent.GetPosition()));
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
 		m_fnOnInterrogate(nRow);

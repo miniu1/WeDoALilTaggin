@@ -60,7 +60,7 @@ private:
 	void OnImageLeave(wxMouseEvent& rEvent);
 	void OnImageClicked(wxMouseEvent& rEvent);
 	void OnImageContextMenu(wxContextMenuEvent& rEvent);
-	void ShowImageContextMenu(const wxPoint& ptScreen);
+	void ShowImageContextMenu(const wxPoint& ptImageClient);
 
 	PFile                        m_pFile;
 	DetailWidgets::DetailNav     m_fnNavigate;

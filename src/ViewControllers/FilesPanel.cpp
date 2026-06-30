@@ -556,7 +556,7 @@ void FilesPanel::OnThumbnailContextMenu(wxContextMenuEvent& rEvent)
 		rEvent.Skip();
 		return;
 	}
-	ShowThumbnailContextMenu(pViewer, rEvent.GetPosition());
+	ShowThumbnailContextMenu(pViewer, pViewer->ScreenToClient(rEvent.GetPosition()));
 }
 
 void FilesPanel::OnThumbnailRightClick(wxMouseEvent& rEvent)
@@ -567,10 +567,10 @@ void FilesPanel::OnThumbnailRightClick(wxMouseEvent& rEvent)
 		rEvent.Skip();
 		return;
 	}
-	ShowThumbnailContextMenu(pViewer, pViewer->ClientToScreen(rEvent.GetPosition()));
+	ShowThumbnailContextMenu(pViewer, rEvent.GetPosition());
 }
 
-void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& ptScreen)
+void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& ptViewerClient)
 {
 	if (NULL == pViewer)
 	{
@@ -587,7 +587,8 @@ void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& p
 	wxMenu menu;
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
 
-	const int nChoice = GetPopupMenuSelectionFromUser(menu, ptScreen);
+	/* GetPopupMenuSelectionFromUser expects coords relative to the popup window. */
+	const int nChoice = pViewer->GetPopupMenuSelectionFromUser(menu, ptViewerClient);
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
 		m_onInterrogateRequested(pFile);

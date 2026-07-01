@@ -1,6 +1,6 @@
 #include "ImagePreviewPanel.h"
 
-#include "ImageViewer.h"
+#include "ImagePreviewViewer.h"
 #include "Theme.h"
 
 #include <wx/sizer.h>
@@ -17,13 +17,17 @@ ImagePreviewPanel::ImagePreviewPanel(wxWindow* pParent)
 	const wxColour cBg = Theme::instance().Get(ColorRole::WindowBg);
 	SetBackgroundColour(cBg);
 
-	m_pImageViewer = new ImageViewer(this);
+	m_pImageViewer = new ImagePreviewViewer(this);
 	m_pImageViewer->SetBackgroundColour(cBg);
-	m_pImageViewer->SetMaximizeOverlayEnabled(true);
 
 	wxBoxSizer* const pSizer = new wxBoxSizer(wxVERTICAL);
 	pSizer->Add(m_pImageViewer, 1, wxEXPAND);
 	SetSizer(pSizer);
+}
+
+ImageViewer* ImagePreviewPanel::GetImageViewer() const
+{
+	return m_pImageViewer;
 }
 
 void ImagePreviewPanel::SetOnMaximize(ActionCallback fn)

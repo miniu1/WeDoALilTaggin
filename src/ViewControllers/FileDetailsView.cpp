@@ -4,7 +4,7 @@
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
 #include "ImagePreviewPanel.h"
-#include "ImageViewer.h"
+#include "ImagePreviewViewer.h"
 #include "Theme.h"
 #include "UiIds.h"
 
@@ -41,7 +41,11 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pImagePanel = new ImagePreviewPanel(this);
-	m_pImage = m_pImagePanel->GetImageViewer();
+	m_pImage = m_pImagePanel->GetPreviewViewer();
+	/* Maximize clicks are handled inside ImagePreviewViewer (SetOnMaximize).
+	   LEFT_DOWN/UP on m_pImage open the full preview on image clicks only;
+	   OnImageLeftDown/OnImageClicked skip events when HitTestMaximize is true
+	   so a maximize press does not also trigger the image-click handler. */
 	m_pImagePanel->SetOnMaximize([this]() {
 		if (m_fnOnImageClick)
 		{

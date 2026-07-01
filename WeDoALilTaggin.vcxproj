@@ -66,7 +66,10 @@
     <ClCompile Include="src\GeneralArray.c" />
     <ClCompile Include="src\HistoryManager.cpp" />
     <ClCompile Include="src\ImageViewer.cpp" />
+    <ClCompile Include="src\ImagePreviewViewer.cpp" />
+    <ClCompile Include="src\ImageLayout.cpp" />
     <ClCompile Include="src\ImagePreviewDialog.cpp" />
+    <ClCompile Include="src\ImagePreviewPanel.cpp" />
     <ClCompile Include="src\Localization.cpp" />
     <ClCompile Include="src\Theme.cpp" />
     <ClCompile Include="src\ThemedDialog.cpp" />
@@ -151,7 +154,10 @@
     <ClInclude Include="src\GeneralArray.h" />
     <ClInclude Include="src\HistoryManager.h" />
     <ClInclude Include="src\ImageViewer.h" />
+    <ClInclude Include="src\ImagePreviewViewer.h" />
+    <ClInclude Include="src\ImageLayout.h" />
     <ClInclude Include="src\ImagePreviewDialog.h" />
+    <ClInclude Include="src\ImagePreviewPanel.h" />
     <ClInclude Include="src\Localization.h" />
     <ClInclude Include="src\Theme.h" />
     <ClInclude Include="src\ThemedDialog.h" />

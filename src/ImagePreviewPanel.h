@@ -7,13 +7,14 @@
 
 #include <functional>
 
+class ImagePreviewViewer;
 class ImageViewer;
 
 /* ========================================================================= */
 /* =========================== ImagePreviewPanel =========================== */
 /* ========================================================================= */
-/* ImageViewer with a maximize icon overlaid at the top-right corner. Used
-   wherever an inline image preview can be expanded to ImagePreviewDialog
+/* ImagePreviewViewer hosted in a sizer so the preview scales with its parent.
+   Used wherever an inline image preview can be expanded to ImagePreviewDialog
    (file details view, tag suggestion dialog, etc.). */
 class ImagePreviewPanel : public wxPanel
 {
@@ -25,7 +26,8 @@ public:
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
 
-	ImageViewer* GetImageViewer() const { return m_pImageViewer; }
+	ImagePreviewViewer* GetPreviewViewer() const { return m_pImageViewer; }
+	ImageViewer* GetImageViewer() const;
 
 	void SetOnMaximize(ActionCallback fn);
 
@@ -33,9 +35,9 @@ private:
 	void SyncViewerLayout();
 	void OnShow(wxShowEvent& rEvent);
 
-	ImageViewer*   m_pImageViewer;
-	PFile          m_pFile;
-	ActionCallback m_fnOnMaximize;
+	ImagePreviewViewer* m_pImageViewer;
+	PFile               m_pFile;
+	ActionCallback      m_fnOnMaximize;
 
 	DECLARE_EVENT_TABLE();
 };

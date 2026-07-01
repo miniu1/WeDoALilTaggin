@@ -15,7 +15,7 @@ class wxScrolledWindow;
 class wxStaticText;
 class wxTextCtrl;
 class ImagePreviewPanel;
-class ImageViewer;
+class ImagePreviewViewer;
 class FileDetailsViewController;
 class IModelProvider;
 
@@ -72,7 +72,7 @@ private:
 	DetailWidgets::DetailAction m_fnOnImageClick;
 
 	ImagePreviewPanel*           m_pImagePanel;
-	ImageViewer*                 m_pImage;
+	ImagePreviewViewer*          m_pImage;
 	wxScrolledWindow*            m_pScroll;
 	wxStaticText*                m_pTitleLabel;
 	wxStaticText*                m_pPathLabel;

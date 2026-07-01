@@ -1,5 +1,6 @@
 #include "TagSuggestionDialog.h"
 
+#include "ImageViewer.h"
 #include "Localization.h"
 #include "UiIds.h"
 
@@ -11,6 +12,15 @@
 #include <wx/wx.h>
 
 #include <cstdio>
+
+namespace {
+
+const int kPreviewPaneMinWidthPx = 280;
+const int kPreviewPaddingPx = 8;
+const int kDialogDefaultWidthPx = 720;
+const int kDialogDefaultHeightPx = 520;
+
+} /* anonymous namespace */
 
 BEGIN_EVENT_TABLE(TagSuggestionDialog, ThemedDialog)
 	EVT_BUTTON(GUI_ID_TAG_SUGGEST_SELECT_ALL, TagSuggestionDialog::OnSelectAll)
@@ -45,8 +55,9 @@ TagSuggestionDialog::TagSuggestionDialog(
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_TITLE),
 		wxDefaultPosition,
-		wxSize(420, 520),
+		wxSize(kDialogDefaultWidthPx, kDialogDefaultHeightPx),
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+	  m_pImagePreview(NULL),
 	  m_pNewList(NULL),
 	  m_pOnFileList(NULL),
 	  m_pDebugList(NULL)
@@ -63,9 +74,26 @@ TagSuggestionDialog::TagSuggestionDialog(
 		}
 	}
 
-	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxHORIZONTAL);
 
-	pRoot->Add(new wxStaticText(
+	m_pImagePreview = new ImageViewer(this);
+	if (NULL != pFile)
+	{
+		m_pImagePreview->SetFile(pFile);
+		m_pImagePreview->SetImage(
+			wxString::FromUTF8(pFile->GetFilePath().c_str()),
+			wxBITMAP_TYPE_ANY);
+	}
+	pRoot->Add(
+		m_pImagePreview,
+		1,
+		wxEXPAND | wxALL,
+		kPreviewPaddingPx);
+	m_pImagePreview->SetMinSize(wxSize(kPreviewPaneMinWidthPx, -1));
+
+	wxBoxSizer* const pTagsColumn = new wxBoxSizer(wxVERTICAL);
+
+	pTagsColumn->Add(new wxStaticText(
 		this,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_PROMPT)),
@@ -73,7 +101,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		wxALL,
 		8);
 
-	pRoot->Add(new wxStaticText(
+	pTagsColumn->Add(new wxStaticText(
 		this,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_NEW_SECTION)),
@@ -107,9 +135,9 @@ TagSuggestionDialog::TagSuggestionDialog(
 			m_pNewList->Check(i, true);
 		}
 	}
-	pRoot->Add(m_pNewList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	pTagsColumn->Add(m_pNewList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
 
-	pRoot->Add(new wxStaticText(
+	pTagsColumn->Add(new wxStaticText(
 		this,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_ON_FILE_SECTION)),
@@ -142,7 +170,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 			m_pOnFileList->Append(wxString(szLine, wxConvUTF8));
 		}
 	}
-	pRoot->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	pTagsColumn->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
 
 	if (!rClipBelowThreshold.empty())
 	{
@@ -155,7 +183,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 					STRING_ID::STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER_FMT),
 				fClipThreshold);
 		}
-		pRoot->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, 8);
+		pTagsColumn->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, 8);
 
 		m_pDebugList = new wxListBox(this, wxID_ANY);
 		for (size_t i = 0; i < rClipBelowThreshold.size(); ++i)
@@ -169,7 +197,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 				rClipBelowThreshold[i].sTag.c_str());
 			m_pDebugList->Append(wxString(szLine, wxConvUTF8));
 		}
-		pRoot->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+		pTagsColumn->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
 	}
 
 	wxBoxSizer* const pSelectRow = new wxBoxSizer(wxHORIZONTAL);
@@ -184,10 +212,11 @@ TagSuggestionDialog::TagSuggestionDialog(
 		this,
 		GUI_ID_TAG_SUGGEST_SELECT_NONE,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_SELECT_NONE)));
-	pRoot->Add(pSelectRow, 0, wxALL, 8);
+	pTagsColumn->Add(pSelectRow, 0, wxALL, 8);
 
-	pRoot->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 8);
+	pTagsColumn->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 8);
 
+	pRoot->Add(pTagsColumn, 1, wxEXPAND);
 	SetSizer(pRoot);
 	Layout();
 	Centre();

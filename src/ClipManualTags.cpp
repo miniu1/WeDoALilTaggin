@@ -4,6 +4,7 @@
 #include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
+#include "Util.h"
 
 #include <fstream>
 #include <map>
@@ -187,10 +188,10 @@ bool ExportMergedClipTrainCsv(const std::string& sOutputPath)
 	for (size_t i = 0; i < collection.acceptedSamples.size(); ++i)
 	{
 		const TagFeedbackTrainRow& row = collection.acceptedSamples[i];
-		out << row.sImagePath << ','
-			<< row.sTag << ','
+		out << FormatCsvField(row.sImagePath) << ','
+			<< FormatCsvField(row.sTag) << ','
 			<< row.fScore << ','
-			<< row.sSource << ",1\n";
+			<< FormatCsvField(row.sSource) << ",1\n";
 	}
 
 	return true;

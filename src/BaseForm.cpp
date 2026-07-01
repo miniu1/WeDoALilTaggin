@@ -5,7 +5,7 @@
 #include "Models/LocalizationModel.h"
 
 BaseForm::BaseForm()
-	: wxDialog(),
+	: ThemedDialog(),
 	  m_pController(new FormController(this))
 {
 }
@@ -18,7 +18,7 @@ BaseForm::BaseForm(wxWindow*       pParent,
                    const wxSize&   size,
                    long            style,
                    const wxString& name)
-	: wxDialog(pParent, id, title, pos, size, style, name),
+	: ThemedDialog(pParent, id, title, pos, size, style, name),
 	  m_pController(new FormController(this, pModels))
 {
 }

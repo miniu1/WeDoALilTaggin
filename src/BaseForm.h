@@ -4,6 +4,7 @@
 #include <wx/wx.h>
 
 #include "Localization.h"
+#include "ThemedDialog.h"
 
 class FormController;
 class ILocalizationModel;
@@ -17,7 +18,7 @@ class IModelProvider;
    Models() instead of singletons. The opening view controller passes its
    IModelProvider* at construction time. */
 /* ========================================================================= */
-class BaseForm : public wxDialog
+class BaseForm : public ThemedDialog
 {
 public:
 	BaseForm();

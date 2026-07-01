@@ -12,7 +12,7 @@
 
 #include <cstdio>
 
-BEGIN_EVENT_TABLE(TagSuggestionDialog, wxDialog)
+BEGIN_EVENT_TABLE(TagSuggestionDialog, ThemedDialog)
 	EVT_BUTTON(GUI_ID_TAG_SUGGEST_SELECT_ALL, TagSuggestionDialog::OnSelectAll)
 	EVT_BUTTON(GUI_ID_TAG_SUGGEST_SELECT_NONE, TagSuggestionDialog::OnSelectNone)
 END_EVENT_TABLE()
@@ -40,7 +40,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 	const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
 	const std::vector<DeepDanbooruTagSuggestion>& rClipBelowThreshold,
 	float fClipThreshold)
-	: wxDialog(
+	: ThemedDialog(
 		pParent,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_TITLE),

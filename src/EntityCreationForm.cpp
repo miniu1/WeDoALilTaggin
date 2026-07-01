@@ -38,7 +38,7 @@ wxButton* MakeIconButton(
 
 } /* anonymous namespace */
 
-BEGIN_EVENT_TABLE(EntityCreationForm, wxDialog)
+BEGIN_EVENT_TABLE(EntityCreationForm, ThemedDialog)
 	EVT_BUTTON(wxID_OK, EntityCreationForm::OnOk)
 	EVT_BUTTON(GUI_ID_ENTITY_ADD_TAG_BTN, EntityCreationForm::OnAddTagBtn)
 	EVT_BUTTON(GUI_ID_ENTITY_ADD_ATTR_BTN, EntityCreationForm::OnAddAttrBtn)
@@ -50,7 +50,7 @@ EntityCreationForm::EntityCreationForm() : EntityCreationForm(NULL)
 }
 
 EntityCreationForm::EntityCreationForm(wxWindow* pParent)
-	: wxDialog(pParent, wxID_ANY,
+	: ThemedDialog(pParent, wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_TITLE)),
 	  m_pEntityNameInput(NULL),
 	  m_pTagsList(NULL),

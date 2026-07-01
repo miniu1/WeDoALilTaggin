@@ -363,7 +363,7 @@ bool IsFileChecklistItemSelectable(
 DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	wxWindow* pParent,
 	const DeepDanbooruTrainPreview& rPreview)
-	: wxDialog(
+	: ThemedDialog(
 		pParent,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_DD_TRAIN_TITLE),
@@ -701,7 +701,6 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	ConstrainScrollLayout();
 	ConstrainPendingListWidths();
 	m_selectionCoverage = m_preview.pendingTagCoverage;
-	Theme::instance().Apply(this);
 	{
 		wxCommandEvent initSelect(wxEVT_BUTTON, GUI_ID_DD_TRAIN_SELECT_TRAINABLE);
 		OnSelectTrainableFiles(initSelect);

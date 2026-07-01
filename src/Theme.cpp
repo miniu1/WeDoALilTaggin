@@ -1,6 +1,7 @@
 #include "Theme.h"
 
 #include <wx/button.h>
+#include <wx/checklst.h>
 #include <wx/config.h>
 #include <wx/listbox.h>
 #include <wx/settings.h>
@@ -67,7 +68,8 @@ void ApplyToWindow(wxWindow* pWin, const Theme& theme)
 	const wxColour cControlTxt = theme.Get(ColorRole::ControlText);
 
 	if (dynamic_cast<wxTextCtrl*>(pWin) != NULL ||
-		dynamic_cast<wxListBox*>(pWin) != NULL)
+		dynamic_cast<wxListBox*>(pWin) != NULL ||
+		dynamic_cast<wxCheckListBox*>(pWin) != NULL)
 	{
 		pWin->SetBackgroundColour(cControlBg);
 		pWin->SetForegroundColour(cControlTxt);

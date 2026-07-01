@@ -12,6 +12,8 @@
 
 #include "sqlite3.h"
 
+#include "Util.h"
+
 namespace {
 
 const char* FEEDBACK_DB_NAME = "feedback.sqlite";
@@ -587,13 +589,17 @@ bool TagFeedbackStore::ExportFeedbackCsv(const std::string& sOutputPath) const
 		const int nAccepted = sqlite3_column_int(pStmt, 4);
 		const int nSession  = sqlite3_column_int(pStmt, 5);
 		const char* pszFp   = reinterpret_cast<const char*>(sqlite3_column_text(pStmt, 6));
-		out << (NULL != pszPath ? pszPath : "") << ','
-			<< (NULL != pszTag ? pszTag : "") << ','
+		const std::string sPath = (NULL != pszPath ? pszPath : "");
+		const std::string sTag  = (NULL != pszTag ? pszTag : "");
+		const std::string sSrc  = (NULL != pszSrc ? pszSrc : "");
+		const std::string sFp   = (NULL != pszFp ? pszFp : "");
+		out << FormatCsvField(sPath) << ','
+			<< FormatCsvField(sTag) << ','
 			<< dScore << ','
-			<< (NULL != pszSrc ? pszSrc : "") << ','
+			<< FormatCsvField(sSrc) << ','
 			<< nAccepted << ','
 			<< nSession << ','
-			<< (NULL != pszFp ? pszFp : "") << '\n';
+			<< FormatCsvField(sFp) << '\n';
 	}
 
 	sqlite3_finalize(pStmt);

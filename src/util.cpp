@@ -26,6 +26,42 @@ std::string ParentDirectoryOfFile(const std::string& sFilePath)
 	return sFilePath.substr(0, nSlash);
 }
 
+std::string FormatCsvField(const std::string& sValue)
+{
+	bool bNeedsQuotes = false;
+	for (size_t i = 0; i < sValue.size(); ++i)
+	{
+		const char c = sValue[i];
+		if (',' == c || '"' == c || '\r' == c || '\n' == c)
+		{
+			bNeedsQuotes = true;
+			break;
+		}
+	}
+
+	if (!bNeedsQuotes)
+	{
+		return sValue;
+	}
+
+	std::string sQuoted;
+	sQuoted.reserve(sValue.size() + 2);
+	sQuoted += '"';
+	for (size_t i = 0; i < sValue.size(); ++i)
+	{
+		if ('"' == sValue[i])
+		{
+			sQuoted += "\"\"";
+		}
+		else
+		{
+			sQuoted += sValue[i];
+		}
+	}
+	sQuoted += '"';
+	return sQuoted;
+}
+
 template <class T>
 int addElementToVector(T element) {
 	int ret { RET_OK };

@@ -1537,6 +1537,7 @@ void DeepDanbooruTrainDialog::OnDialogShow(wxShowEvent& rEvent)
 	rEvent.Skip();
 	if (rEvent.IsShown())
 	{
+		RefreshFileChecklistItemStates();
 		ConstrainScrollLayout();
 		WrapAllStaticTexts();
 	}

@@ -1,7 +1,6 @@
 #include "ImagePreviewDialog.h"
 
 #include "ImageViewer.h"
-#include "Theme.h"
 
 #include <wx/sizer.h>
 
@@ -36,7 +35,7 @@ wxSize DialogSizeForParent(wxWindow* pParent)
 } /* anonymous namespace */
 
 ImagePreviewDialog::ImagePreviewDialog(wxWindow* pParent, PFile pFile)
-	: wxDialog(
+	: ThemedDialog(
 		pParent,
 		wxID_ANY,
 		wxEmptyString,
@@ -45,8 +44,6 @@ ImagePreviewDialog::ImagePreviewDialog(wxWindow* pParent, PFile pFile)
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
 	  m_pImageViewer(NULL)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
-
 	m_pImageViewer = new ImageViewer(this);
 	if (NULL != pFile)
 	{

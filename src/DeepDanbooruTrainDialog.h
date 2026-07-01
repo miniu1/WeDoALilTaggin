@@ -2,6 +2,7 @@
 #define DEEPDANBOORU_TRAIN_DIALOG_H
 
 #include "DeepDanbooru.h"
+#include "ThemedDialog.h"
 #include <set>
 #include <vector>
 #include <wx/wx.h>
@@ -19,7 +20,7 @@ class wxShowEvent;
 class wxSizeEvent;
 
 /* Modal review dialog shown before starting DeepDanbooru training. */
-class DeepDanbooruTrainDialog : public wxDialog
+class DeepDanbooruTrainDialog : public ThemedDialog
 {
 public:
 	DeepDanbooruTrainDialog(

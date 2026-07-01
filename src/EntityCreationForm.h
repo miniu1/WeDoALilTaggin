@@ -2,6 +2,7 @@
 #define ENTITY_CREATION_FORM_H
 
 #include "Attribute.h"
+#include "ThemedDialog.h"
 
 #include <wx/wx.h>
 
@@ -22,7 +23,7 @@ struct EntityCreationSubEntityInput
 /* ========================================================================= */
 /* Modal dialog for creating an entity (name + staged tags, attributes, and
    optional sub-entities). */
-class EntityCreationForm : public wxDialog
+class EntityCreationForm : public ThemedDialog
 {
 public:
 	using AttributeCreateFn = std::function<PAttr(

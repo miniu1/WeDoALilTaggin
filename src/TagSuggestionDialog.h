@@ -3,6 +3,7 @@
 
 #include "DeepDanbooru.h"
 #include "File.h"
+#include "ThemedDialog.h"
 
 #include <wx/wx.h>
 
@@ -12,7 +13,7 @@ class wxCheckListBox;
 class wxListBox;
 
 /* Modal dialog listing interrogation suggestions with scores. */
-class TagSuggestionDialog : public wxDialog
+class TagSuggestionDialog : public ThemedDialog
 {
 public:
 	TagSuggestionDialog(

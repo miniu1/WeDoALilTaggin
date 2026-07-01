@@ -2,6 +2,7 @@
 #define CLIP_TRAIN_LORA_DIALOG_H
 
 #include "ClipInterrogator.h"
+#include "ThemedDialog.h"
 #include <vector>
 #include <wx/wx.h>
 
@@ -10,7 +11,7 @@ class wxListBox;
 class wxStaticText;
 
 /* Modal review dialog shown before CLIP LoRA training from feedback. */
-class ClipTrainLoraDialog : public wxDialog
+class ClipTrainLoraDialog : public ThemedDialog
 {
 public:
 	ClipTrainLoraDialog(wxWindow* pParent, const ClipTrainLoraPreview& rPreview);

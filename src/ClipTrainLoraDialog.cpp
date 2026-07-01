@@ -38,7 +38,7 @@ void WrapStaticText(wxStaticText* pText, int nMaxWidth)
 ClipTrainLoraDialog::ClipTrainLoraDialog(
 	wxWindow* pParent,
 	const ClipTrainLoraPreview& rPreview)
-	: wxDialog(
+	: ThemedDialog(
 		pParent,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_CLIP_TRAIN_TITLE),
@@ -246,7 +246,6 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 	WrapIntroTexts(GetClientSize().GetWidth() - 24);
 	Layout();
 
-	Theme::instance().Apply(this);
 	Centre();
 }
 

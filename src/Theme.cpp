@@ -1,6 +1,7 @@
 #include "Theme.h"
 
 #include <wx/button.h>
+#include <wx/checklst.h>
 #include <wx/config.h>
 #include <wx/listbox.h>
 #include <wx/settings.h>
@@ -9,6 +10,9 @@
 #include <wx/fileconf.h>
 
 #include <wx/stc/stc.h>
+#include <wx/ownerdrw.h>
+
+#include <vector>
 
 namespace {
 
@@ -54,6 +58,67 @@ void ApplyButtonTheme(wxButton* pBtn, const Theme& theme)
 	pBtn->SetForegroundColour(theme.Get(ColorRole::ControlText));
 }
 
+void SyncCheckListBoxItemColours(wxCheckListBox* pList)
+{
+	if (NULL == pList)
+	{
+		return;
+	}
+
+#if wxUSE_OWNER_DRAWN
+	const wxColour cBg = pList->GetBackgroundColour();
+	const wxColour cFg = pList->GetForegroundColour();
+	const unsigned int nCount = pList->GetCount();
+	for (unsigned int i = 0; i < nCount; ++i)
+	{
+		wxOwnerDrawn* const pItem = pList->GetItem(i);
+		if (NULL != pItem)
+		{
+			pItem->SetBackgroundColour(cBg);
+			pItem->SetTextColour(cFg);
+		}
+	}
+#endif
+}
+
+void RebuildCheckListBoxItems(wxCheckListBox* pList)
+{
+	if (NULL == pList)
+	{
+		return;
+	}
+
+	const unsigned int nCount = pList->GetCount();
+	if (0 == nCount)
+	{
+		return;
+	}
+
+	struct SavedItem
+	{
+		wxString sLabel;
+		bool     bChecked;
+	};
+
+	std::vector<SavedItem> saved;
+	saved.reserve(nCount);
+	for (unsigned int i = 0; i < nCount; ++i)
+	{
+		SavedItem item;
+		item.sLabel = pList->GetString(i);
+		item.bChecked = pList->IsChecked(i);
+		saved.push_back(item);
+	}
+
+	pList->Clear();
+	for (size_t i = 0; i < saved.size(); ++i)
+	{
+		pList->Append(saved[i].sLabel);
+		pList->Check(static_cast<unsigned int>(i), saved[i].bChecked);
+	}
+	SyncCheckListBoxItemColours(pList);
+}
+
 void ApplyToWindow(wxWindow* pWin, const Theme& theme)
 {
 	if (NULL == pWin)
@@ -66,7 +131,13 @@ void ApplyToWindow(wxWindow* pWin, const Theme& theme)
 	const wxColour cControlBg  = theme.Get(ColorRole::ControlBg);
 	const wxColour cControlTxt = theme.Get(ColorRole::ControlText);
 
-	if (dynamic_cast<wxTextCtrl*>(pWin) != NULL ||
+	if (wxCheckListBox* const pCheckList = dynamic_cast<wxCheckListBox*>(pWin))
+	{
+		pCheckList->SetBackgroundColour(cControlBg);
+		pCheckList->SetForegroundColour(cControlTxt);
+		RebuildCheckListBoxItems(pCheckList);
+	}
+	else if (dynamic_cast<wxTextCtrl*>(pWin) != NULL ||
 		dynamic_cast<wxListBox*>(pWin) != NULL)
 	{
 		pWin->SetBackgroundColour(cControlBg);

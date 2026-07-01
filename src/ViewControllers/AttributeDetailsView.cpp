@@ -5,6 +5,7 @@
 #include "EntityJson.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -29,7 +30,7 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
 	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
-	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
+	pRootSizer->Add(m_pRawCheck, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pVisualPanel = new wxPanel(this);
 	m_pVisualPanel->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
@@ -42,10 +43,10 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 	m_pNameLabel = new wxStaticText(m_pVisualPanel, wxID_ANY, wxString());
 	m_pNameLabel->SetFont(titleFont);
 	m_pNameLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pVisualSizer->Add(m_pNameLabel, 0, wxALL, 5);
+	pVisualSizer->Add(m_pNameLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pAttrRow = new DetailWidgets::AttributeRow(m_pVisualPanel, NULL, m_fnNavigate);
-	pVisualSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	pVisualSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pVisualPanel->SetSizer(pVisualSizer);
 	pRootSizer->Add(m_pVisualPanel, 1, wxEXPAND);
@@ -56,13 +57,13 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
 	m_pJsonText->Hide();
-	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxStdDialogButtonSizer* const pOkSizer = new wxStdDialogButtonSizer();
 	m_pOkBtn = new wxButton(this, wxID_OK);
 	pOkSizer->AddButton(m_pOkBtn);
 	pOkSizer->Realize();
-	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT | wxALL, 5);
+	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	SetSizer(pRootSizer);
 	Layout();
@@ -124,7 +125,7 @@ void AttributeDetailsView::Rebuild()
 			m_pVisualPanel, m_pAttr, m_fnNavigate, m_fnOnAddTag);
 		if (NULL != pSizer)
 		{
-			pSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
+			pSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 		}
 	}
 

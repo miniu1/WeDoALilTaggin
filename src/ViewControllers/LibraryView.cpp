@@ -5,6 +5,7 @@
 #include "SearchWidgets.h" /* SearchBarPanel */
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 #include <wx/button.h>
 #include <wx/choice.h>
 #include <wx/listbox.h>
@@ -43,7 +44,7 @@ LibraryView::LibraryView(wxWindow* pParent)
 	/* ---------------- Item list ---------------- */
 	m_pItemsList = new wxListBox(this, wxID_ANY,
 		wxDefaultPosition, wxDefaultSize, 0, NULL, wxLB_SINGLE);
-	pRoot->Add(m_pItemsList, 1, wxEXPAND | wxALL, 4);
+	pRoot->Add(m_pItemsList, 1, wxEXPAND | wxALL, UI_PANEL_MARGIN_PX);
 	m_pItemsList->Bind(wxEVT_LISTBOX_DCLICK, &LibraryView::OnItemActivated, this);
 	m_pItemsList->Bind(wxEVT_CONTEXT_MENU, &LibraryView::OnItemContextMenu, this);
 	m_pItemsList->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent& rEvent) {
@@ -66,12 +67,12 @@ LibraryView::LibraryView(wxWindow* pParent)
 	m_pNextBtn     = new wxButton(this, wxID_ANY, wxEmptyString);
 	m_pPrevBtn->Bind(wxEVT_BUTTON, &LibraryView::OnPrevClicked, this);
 	m_pNextBtn->Bind(wxEVT_BUTTON, &LibraryView::OnNextClicked, this);
-	pPaging->Add(m_pPrevBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	pPaging->Add(m_pPrevBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	pPaging->AddStretchSpacer(1);
 	pPaging->Add(m_pPageCounter, 0, wxALIGN_CENTER_VERTICAL);
 	pPaging->AddStretchSpacer(1);
-	pPaging->Add(m_pNextBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
-	pRoot->Add(pPaging, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 4);
+	pPaging->Add(m_pNextBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, UI_FORM_MARGIN_PX);
+	pRoot->Add(pPaging, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_PANEL_MARGIN_PX);
 
 	/* ---------------- Action row ---------------- */
 	wxBoxSizer* const pActions = new wxBoxSizer(wxHORIZONTAL);
@@ -81,13 +82,13 @@ LibraryView::LibraryView(wxWindow* pParent)
 	m_pViewDetailsBtn->Bind(wxEVT_BUTTON, &LibraryView::OnViewDetailsClicked, this);
 	m_pEditBtn->Bind(wxEVT_BUTTON, &LibraryView::OnEditClicked, this);
 	m_pDeleteBtn->Bind(wxEVT_BUTTON, &LibraryView::OnDeleteClicked, this);
-	pActions->Add(m_pViewDetailsBtn, 0, wxRIGHT, 6);
-	pActions->Add(m_pEditBtn,        0, wxRIGHT, 6);
-	pActions->Add(m_pDeleteBtn,      0, wxRIGHT, 6);
+	pActions->Add(m_pViewDetailsBtn, 0, wxRIGHT, UI_LIBRARY_ACTIONS_GAP_PX);
+	pActions->Add(m_pEditBtn,        0, wxRIGHT, UI_LIBRARY_ACTIONS_GAP_PX);
+	pActions->Add(m_pDeleteBtn,      0, wxRIGHT, UI_LIBRARY_ACTIONS_GAP_PX);
 	m_pDeleteAllBtn = new wxButton(this, GUI_ID_LIBRARY_DELETE_ALL, wxEmptyString);
 	m_pDeleteAllBtn->Bind(wxEVT_BUTTON, &LibraryView::OnDeleteAllClicked, this);
 	pActions->Add(m_pDeleteAllBtn, 0);
-	pRoot->Add(pActions, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, 6);
+	pRoot->Add(pActions, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, UI_LIBRARY_ACTIONS_GAP_PX);
 
 	SetSizer(pRoot);
 	Layout();
@@ -103,7 +104,7 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 	wxBoxSizer* const pToolbar = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pKindLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
-	pToolbar->Add(m_pKindLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+	pToolbar->Add(m_pKindLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, UI_PANEL_MARGIN_PX);
 	m_pKindChoice = new wxChoice(this, wxID_ANY);
 	m_pKindChoice->Append(wxEmptyString);
 	m_pKindChoice->Append(wxEmptyString);
@@ -112,29 +113,29 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 	m_pKindChoice->Append(wxEmptyString);
 	m_pKindChoice->SetSelection(KIND_INDEX_ALL);
 	m_pKindChoice->Bind(wxEVT_CHOICE, &LibraryView::OnKindChoice, this);
-	pToolbar->Add(m_pKindChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+	pToolbar->Add(m_pKindChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_SECTION_GAP_PX);
 
 	m_pSortLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
-	pToolbar->Add(m_pSortLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+	pToolbar->Add(m_pSortLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_PANEL_MARGIN_PX);
 	m_pSortChoice = new wxChoice(this, wxID_ANY);
 	m_pSortChoice->Append(wxEmptyString);
 	m_pSortChoice->Append(wxEmptyString);
 	m_pSortChoice->SetSelection(SORT_INDEX_NAME);
 	m_pSortChoice->Bind(wxEVT_CHOICE, &LibraryView::OnSortChoice, this);
-	pToolbar->Add(m_pSortChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	pToolbar->Add(m_pSortChoice, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_LIBRARY_ACTIONS_GAP_PX);
 
 	m_pSortDirBtn = new wxButton(this, wxID_ANY, wxEmptyString,
 		wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
 	m_pSortDirBtn->Bind(wxEVT_BUTTON, &LibraryView::OnSortDirClicked, this);
-	pToolbar->Add(m_pSortDirBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+	pToolbar->Add(m_pSortDirBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_SECTION_GAP_PX);
 
 	pToolbar->AddStretchSpacer(1);
 
 	m_pFilterIcon = new FilterIconButton(this, GUI_ID_LIBRARY_FILTER);
 	m_pFilterIcon->Bind(wxEVT_BUTTON, &LibraryView::OnFilterIconClicked, this);
-	pToolbar->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+	pToolbar->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_PANEL_MARGIN_PX);
 
-	pRoot->Add(pToolbar, 0, wxEXPAND | wxTOP | wxLEFT | wxRIGHT, 4);
+	pRoot->Add(pToolbar, 0, wxEXPAND | wxTOP | wxLEFT | wxRIGHT, UI_PANEL_MARGIN_PX);
 
 	/* Inline filter bar - hidden until the filter icon reveals it (mirrors
 	   the FilesPanel filter affordance). Plain input, no chips. */
@@ -158,7 +159,7 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 			}
 		}
 	);
-	pRoot->Add(m_pInlineSearch, 0, wxEXPAND | wxLEFT | wxRIGHT, 4);
+	pRoot->Add(m_pInlineSearch, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_PANEL_MARGIN_PX);
 	m_pInlineSearch->Hide();
 }
 

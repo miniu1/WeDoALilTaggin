@@ -9,6 +9,7 @@
 
 #include "FileTagsPanelController.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 namespace {
 
@@ -115,10 +116,10 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_PROCESS_ENTER);
-	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, 3);
+	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
 	m_pSizer->Add(m_pTagsList, 1, wxGROW);
-	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 3);
-	m_pSizer->Add(m_pTagInput, 0, wxGROW | wxBOTTOM, 3);
+	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
+	m_pSizer->Add(m_pTagInput, 0, wxGROW | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
 
 	/* Action row: "+" (open the tag-creation form) sits next to a CLIP
 	   interrogate button (auto-suggest tags from the image). */
@@ -127,9 +128,9 @@ FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
 		this, GUI_ADD_TAG_BUTTON_ID, wxT("icons/add.png"), wxT("+"));
 	m_pInterrogateBtn = MakeIconButton(
 		this, GUI_ID_INTERROGATE_BTN_PRESS, wxT("icons/ai-technology.png"), wxT("AI"));
-	pBtnRow->Add(m_pAddTagBtn, 0, wxRIGHT, 3);
+	pBtnRow->Add(m_pAddTagBtn, 0, wxRIGHT, UI_FILE_PANEL_INNER_MARGIN_PX);
 	pBtnRow->Add(m_pInterrogateBtn, 0);
-	m_pSizer->Add(pBtnRow, 0, wxALIGN_LEFT | wxBOTTOM, 3);
+	m_pSizer->Add(pBtnRow, 0, wxALIGN_LEFT | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted tag from the file. */

@@ -4,6 +4,7 @@
 #include "SettingsViewController.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -20,8 +21,9 @@
 
 namespace {
 
-const int STATIC_BOX_INSET_PX = 10;
 const int AI_MODEL_STATUS_MIN_HEIGHT_PX = 180;
+const int SETTINGS_CATEGORY_LIST_WIDTH_PX = 160;
+const int SETTINGS_SPIN_CTRL_WIDTH_PX = 100;
 
 wxBoxSizer* AddLabeledField(
 	wxWindow* pParent,
@@ -32,7 +34,7 @@ wxBoxSizer* AddLabeledField(
 {
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
 	*ppLabel = new wxStaticText(pParent, wxID_ANY, sLabel);
-	pRow->Add(*ppLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	pRow->Add(*ppLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	*ppCtrl = new wxTextCtrl(pParent, nId, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
 	pRow->Add(*ppCtrl, 1, wxEXPAND);
 	return pRow;
@@ -88,7 +90,7 @@ SettingsView::SettingsView(wxWindow* pParent)
 		this,
 		wxID_ANY,
 		wxDefaultPosition,
-		wxSize(160, -1),
+		wxSize(SETTINGS_CATEGORY_LIST_WIDTH_PX, -1),
 		0,
 		NULL,
 		wxLB_SINGLE);
@@ -98,12 +100,12 @@ SettingsView::SettingsView(wxWindow* pParent)
 		Localization::instance().GetString(STRING_ID::STR_SETTINGS_CATEGORY_AI_MODEL));
 	m_pCategoryList->SetSelection(CATEGORY_INDEX_LANGUAGE);
 	m_pCategoryList->Bind(wxEVT_LISTBOX, &SettingsView::OnCategorySelected, this);
-	pRoot->Add(m_pCategoryList, 0, wxEXPAND | wxALL, 8);
+	pRoot->Add(m_pCategoryList, 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
 	m_pBook = new wxSimplebook(this, wxID_ANY);
 	BuildLanguagePage();
 	BuildAiModelPage();
-	pRoot->Add(m_pBook, 1, wxEXPAND | wxALL, 8);
+	pRoot->Add(m_pBook, 1, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
 	SetSizer(pRoot);
 	Layout();
@@ -126,7 +128,7 @@ void SettingsView::BuildLanguagePage()
 		pPage,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_SETTINGS_LANGUAGE_LABEL));
-	pRow->Add(m_pLanguageLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	pRow->Add(m_pLanguageLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 
 	m_pLanguageChoice = new wxChoice(pPage, wxID_ANY);
 	const std::vector<Language> langs =
@@ -138,7 +140,7 @@ void SettingsView::BuildLanguagePage()
 	}
 	m_pLanguageChoice->Bind(wxEVT_CHOICE, &SettingsView::OnLanguageChoice, this);
 	pRow->Add(m_pLanguageChoice, 0, wxALIGN_CENTER_VERTICAL);
-	pPageSizer->Add(pRow, 0, wxALL, 12);
+	pPageSizer->Add(pRow, 0, wxALL, UI_FORM_SECTION_GAP_PX);
 
 	pPage->SetSizer(pPageSizer);
 	m_pBook->AddPage(pPage,
@@ -149,7 +151,7 @@ void SettingsView::BuildAiModelPage()
 {
 	Localization& loc = Localization::instance();
 	wxScrolledWindow* const pPage = new wxScrolledWindow(m_pBook, wxID_ANY);
-	pPage->SetScrollRate(0, 10);
+	pPage->SetScrollRate(0, UI_DETAIL_VIEW_SCROLL_RATE_PX);
 	pPage->SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
 
 	wxBoxSizer* const pPageSizer = new wxBoxSizer(wxVERTICAL);
@@ -160,14 +162,14 @@ void SettingsView::BuildAiModelPage()
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_LABEL));
 	pBackendRow->Add(m_pInterrogateBackendLabel,
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pInterrogateBackend = new wxChoice(pPage, GUI_ID_SETTINGS_INTERROGATE_BACKEND);
 	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_BOTH));
 	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_DD));
 	m_pInterrogateBackend->Append(loc.GetString(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_CLIP));
 	m_pInterrogateBackend->SetSelection(0);
 	pBackendRow->Add(m_pInterrogateBackend, 1, wxEXPAND);
-	pPageSizer->Add(pBackendRow, 0, wxEXPAND | wxALL, 8);
+	pPageSizer->Add(pBackendRow, 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
 	wxBoxSizer* const pStatusHeader = new wxBoxSizer(wxHORIZONTAL);
 	m_pAiModelStatusLabel = new wxStaticText(
@@ -185,9 +187,9 @@ void SettingsView::BuildAiModelPage()
 		pPage,
 		GUI_ID_SETTINGS_AI_MODEL_RESET,
 		loc.GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_BTN));
-	pStatusHeader->Add(m_pRefreshAiModelStatus, 0, wxLEFT, 8);
-	pStatusHeader->Add(m_pResetAiModel, 0, wxLEFT, 6);
-	pPageSizer->Add(pStatusHeader, 0, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	pStatusHeader->Add(m_pRefreshAiModelStatus, 0, wxLEFT, UI_FORM_MARGIN_PX);
+	pStatusHeader->Add(m_pResetAiModel, 0, wxLEFT, UI_SECTION_SPACING_PX);
+	pPageSizer->Add(pStatusHeader, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 
 	m_pAiModelStatus = new wxTextCtrl(
 		pPage,
@@ -198,7 +200,7 @@ void SettingsView::BuildAiModelPage()
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pAiModelStatus->SetFont(wxFont(9, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL));
 	m_pAiModelStatus->SetMinSize(wxSize(-1, AI_MODEL_STATUS_MIN_HEIGHT_PX));
-	pPageSizer->Add(m_pAiModelStatus, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	pPageSizer->Add(m_pAiModelStatus, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 	m_pRefreshAiModelStatus->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
 		if (m_fnRefreshAiModelStatus)
 		{
@@ -224,31 +226,31 @@ void SettingsView::BuildAiModelPage()
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_ROOT_LABEL),
 		&m_pDdRootLabel,
 		&m_pDdRoot,
-		GUI_ID_SETTINGS_DD_ROOT), 0, wxEXPAND | wxALL, STATIC_BOX_INSET_PX);
+		GUI_ID_SETTINGS_DD_ROOT), 0, wxEXPAND | wxALL, UI_STATIC_BOX_INSET_PX);
 	pDdSizer->Add(AddLabeledField(
 		pDdParent,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_PROJECT_LABEL),
 		&m_pDdProjectLabel,
 		&m_pDdProject,
-		GUI_ID_SETTINGS_DD_PROJECT), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		GUI_ID_SETTINGS_DD_PROJECT), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	pDdSizer->Add(AddLabeledField(
 		pDdParent,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_PYTHON_LABEL),
 		&m_pDdPythonLabel,
 		&m_pDdPython,
-		GUI_ID_SETTINGS_DD_PYTHON), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		GUI_ID_SETTINGS_DD_PYTHON), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	pDdSizer->Add(AddLabeledField(
 		pDdParent,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_DATABASE_LABEL),
 		&m_pDdDatabaseLabel,
 		&m_pDdDatabase,
-		GUI_ID_SETTINGS_DD_DATABASE), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		GUI_ID_SETTINGS_DD_DATABASE), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	pDdSizer->Add(AddLabeledField(
 		pDdParent,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_IMAGES_LABEL),
 		&m_pDdImagesLabel,
 		&m_pDdImages,
-		GUI_ID_SETTINGS_DD_IMAGES), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		GUI_ID_SETTINGS_DD_IMAGES), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	wxBoxSizer* const pThresholdRow = new wxBoxSizer(wxHORIZONTAL);
 	m_pDdThresholdLabel = new wxStaticText(
@@ -256,20 +258,20 @@ void SettingsView::BuildAiModelPage()
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_THRESHOLD_LABEL));
 	pThresholdRow->Add(m_pDdThresholdLabel,
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pDdThreshold = new wxSpinCtrlDouble(
 		pDdParent,
 		GUI_ID_SETTINGS_DD_THRESHOLD,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(100, -1),
+		wxSize(SETTINGS_SPIN_CTRL_WIDTH_PX, -1),
 		wxSP_ARROW_KEYS,
 		0.0,
 		1.0,
 		0.5,
 		0.01);
 	pThresholdRow->Add(m_pDdThreshold, 0, wxALIGN_CENTER_VERTICAL);
-	pDdSizer->Add(pThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pDdSizer->Add(pThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	wxBoxSizer* const pExpandedThresholdRow = new wxBoxSizer(wxHORIZONTAL);
 	m_pDdExpandedThresholdLabel = new wxStaticText(
@@ -277,33 +279,33 @@ void SettingsView::BuildAiModelPage()
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_EXPANDED_THRESHOLD_LABEL));
 	pExpandedThresholdRow->Add(m_pDdExpandedThresholdLabel,
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pDdExpandedThreshold = new wxSpinCtrlDouble(
 		pDdParent,
 		GUI_ID_SETTINGS_DD_EXPANDED_THRESHOLD,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(100, -1),
+		wxSize(SETTINGS_SPIN_CTRL_WIDTH_PX, -1),
 		wxSP_ARROW_KEYS,
 		0.0,
 		1.0,
 		0.65,
 		0.01);
 	pExpandedThresholdRow->Add(m_pDdExpandedThreshold, 0, wxALIGN_CENTER_VERTICAL);
-	pDdSizer->Add(pExpandedThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pDdSizer->Add(pExpandedThresholdRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	m_pDdAutoAdd = new wxCheckBox(
 		pDdParent,
 		GUI_ID_SETTINGS_DD_AUTO_ADD,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_AUTO_ADD_LABEL));
-	pDdSizer->Add(m_pDdAutoAdd, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pDdSizer->Add(m_pDdAutoAdd, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	m_pDdNoteLabel = new wxStaticText(
 		pDdParent,
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_NOTE));
-	pDdSizer->Add(m_pDdNoteLabel, 0, wxALL, STATIC_BOX_INSET_PX);
-	pPageSizer->Add(pDdSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	pDdSizer->Add(m_pDdNoteLabel, 0, wxALL, UI_STATIC_BOX_INSET_PX);
+	pPageSizer->Add(pDdSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 
 	wxStaticBoxSizer* const pClipSizer = new wxStaticBoxSizer(
 		wxVERTICAL,
@@ -318,33 +320,33 @@ void SettingsView::BuildAiModelPage()
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_THRESHOLD_LABEL));
 	pClipThresholdRow->Add(m_pClipThresholdLabel,
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pClipThreshold = new wxSpinCtrlDouble(
 		pClipParent,
 		GUI_ID_SETTINGS_CLIP_THRESHOLD,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(100, -1),
+		wxSize(SETTINGS_SPIN_CTRL_WIDTH_PX, -1),
 		wxSP_ARROW_KEYS,
 		0.0,
 		1.0,
 		0.22,
 		0.01);
 	pClipThresholdRow->Add(m_pClipThreshold, 0, wxALIGN_CENTER_VERTICAL);
-	pClipSizer->Add(pClipThresholdRow, 0, wxALL, STATIC_BOX_INSET_PX);
+	pClipSizer->Add(pClipThresholdRow, 0, wxALL, UI_STATIC_BOX_INSET_PX);
 
 	m_pClipInterrogateDebug = new wxCheckBox(
 		pClipParent,
 		GUI_ID_SETTINGS_CLIP_INTERROGATE_DEBUG,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL));
-	pClipSizer->Add(m_pClipInterrogateDebug, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pClipSizer->Add(m_pClipInterrogateDebug, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	pClipSizer->Add(AddLabeledField(
 		pClipParent,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_SCRIPTS_LABEL),
 		&m_pClipScriptsLabel,
 		&m_pClipScripts,
-		GUI_ID_SETTINGS_CLIP_SCRIPTS), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		GUI_ID_SETTINGS_CLIP_SCRIPTS), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	wxBoxSizer* const pPromoteRow = new wxBoxSizer(wxHORIZONTAL);
 	m_pClipPromoteCountLabel = new wxStaticText(
@@ -352,38 +354,38 @@ void SettingsView::BuildAiModelPage()
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_PROMOTE_COUNT_LABEL));
 	pPromoteRow->Add(m_pClipPromoteCountLabel,
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pClipPromoteCount = new wxSpinCtrl(
 		pClipParent,
 		GUI_ID_SETTINGS_CLIP_PROMOTE_COUNT,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(100, -1),
+		wxSize(SETTINGS_SPIN_CTRL_WIDTH_PX, -1),
 		wxSP_ARROW_KEYS,
 		1,
 		1000,
 		25);
 	pPromoteRow->Add(m_pClipPromoteCount, 0, wxALIGN_CENTER_VERTICAL);
-	pClipSizer->Add(pPromoteRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pClipSizer->Add(pPromoteRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	m_pClipAutoPromote = new wxCheckBox(
 		pClipParent,
 		GUI_ID_SETTINGS_CLIP_AUTO_PROMOTE,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL));
-	pClipSizer->Add(m_pClipAutoPromote, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pClipSizer->Add(m_pClipAutoPromote, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	m_pClipTrainLora = new wxButton(
 		pClipParent,
 		GUI_ID_SETTINGS_CLIP_TRAIN_LORA,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_BTN));
-	pClipSizer->Add(m_pClipTrainLora, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pClipSizer->Add(m_pClipTrainLora, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	m_pClipTrainLora->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
 		if (m_fnTrainClipLora)
 		{
 			m_fnTrainClipLora();
 		}
 	});
-	pPageSizer->Add(pClipSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	pPageSizer->Add(pClipSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 
 	const int aiIds[] = {
 		GUI_ID_SETTINGS_DD_ROOT,

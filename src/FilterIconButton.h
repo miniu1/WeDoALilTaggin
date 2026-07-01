@@ -7,6 +7,7 @@
 #include <algorithm>
 
 #include "Theme.h"
+#include "UiLayout.h"
 
 /* ========================================================================= */
 /* ============================ FilterIconButton =========================== */
@@ -18,11 +19,11 @@ class FilterIconButton : public wxControl
 {
 public:
 	FilterIconButton(wxWindow* pParent, wxWindowID nId)
-		: wxControl(pParent, nId, wxDefaultPosition, wxSize(24, 24), wxBORDER_NONE),
+		: wxControl(pParent, nId, wxDefaultPosition, wxSize(UI_TOOLBAR_ICON_SIZE_PX, UI_TOOLBAR_ICON_SIZE_PX), wxBORDER_NONE),
 		  m_bHovered(false), m_bPressed(false)
 	{
 		SetBackgroundStyle(wxBG_STYLE_PAINT);
-		SetMinSize(wxSize(24, 24));
+		SetMinSize(wxSize(UI_TOOLBAR_ICON_SIZE_PX, UI_TOOLBAR_ICON_SIZE_PX));
 		SetCursor(wxCursor(wxCURSOR_HAND));
 
 		Bind(wxEVT_PAINT,        &FilterIconButton::OnPaint,    this);
@@ -52,13 +53,13 @@ private:
 				: theme.Get(ColorRole::Hover);
 			dc.SetBrush(wxBrush(cHi));
 			dc.SetPen(*wxTRANSPARENT_PEN);
-			dc.DrawRoundedRectangle(0, 0, sz.GetWidth(), sz.GetHeight(), 3);
+			dc.DrawRoundedRectangle(0, 0, sz.GetWidth(), sz.GetHeight(), UI_TOOLBAR_BTN_CORNER_RADIUS_PX);
 		}
 
 		/* Funnel: trapezoid on top narrowing to a stem at the bottom. All
 		   coords are derived from the client size so the icon scales if the
 		   button is given a different size. */
-		const int nPad      = 4;
+		const int nPad      = UI_PANEL_MARGIN_PX;
 		const int nStemHalf = std::max(2, (sz.GetWidth() - 2 * nPad) / 8);
 		const int nTop      = nPad;
 		const int nBot      = sz.GetHeight() - nPad;

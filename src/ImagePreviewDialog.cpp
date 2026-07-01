@@ -1,34 +1,34 @@
 #include "ImagePreviewDialog.h"
 
 #include "ImageViewer.h"
+#include "UiLayout.h"
 
 #include <wx/sizer.h>
 
 namespace {
 
-const int kDialogInsetPx = 24;
-const int kImagePaddingPx = 16;
-const int kMinDialogSizePx = 200;
+const int IMAGE_PREVIEW_DEFAULT_WIDTH_PX  = 640;
+const int IMAGE_PREVIEW_DEFAULT_HEIGHT_PX = 480;
 
 wxSize DialogSizeForParent(wxWindow* pParent)
 {
 	if (NULL == pParent)
 	{
-		return wxSize(640, 480);
+		return wxSize(IMAGE_PREVIEW_DEFAULT_WIDTH_PX, IMAGE_PREVIEW_DEFAULT_HEIGHT_PX);
 	}
 
 	const wxSize parentClient = pParent->GetClientSize();
-	int nWidth = parentClient.x - 2 * kDialogInsetPx;
-	int nHeight = parentClient.y - 2 * kDialogInsetPx;
-	if (nWidth < kMinDialogSizePx)
+	int nWidth = parentClient.x - 2 * UI_WRAP_CLIENT_INSET_PX;
+	int nHeight = parentClient.y - 2 * UI_WRAP_CLIENT_INSET_PX;
+	if (nWidth < UI_MIN_DIALOG_SIZE_PX)
 	{
-		nWidth = kMinDialogSizePx;
+		nWidth = UI_MIN_DIALOG_SIZE_PX;
 	}
-	if (nHeight < kMinDialogSizePx)
+	if (nHeight < UI_MIN_DIALOG_SIZE_PX)
 	{
-		nHeight = kMinDialogSizePx;
+		nHeight = UI_MIN_DIALOG_SIZE_PX;
 	}
-	
+
 	return wxSize(nWidth, nHeight);
 }
 
@@ -54,7 +54,7 @@ ImagePreviewDialog::ImagePreviewDialog(wxWindow* pParent, PFile pFile)
 	}
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
-	pRoot->Add(m_pImageViewer, 1, wxEXPAND | wxALL, kImagePaddingPx);
+	pRoot->Add(m_pImageViewer, 1, wxEXPAND | wxALL, UI_IMAGE_PADDING_PX);
 	SetSizer(pRoot);
 
 	Bind(wxEVT_CHAR_HOOK, &ImagePreviewDialog::OnCharHook, this);

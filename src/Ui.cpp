@@ -67,6 +67,7 @@
    ImageViewer have their own .cpp files and expose their declarations via
    headers so the extracted translation units can compose them. */
 #include "UiIds.h"
+#include "UiLayout.h"
 #include "FilesPanel.h"
 #include "FileInfoPanel.h"
 #include "CatalogView.h"
@@ -764,7 +765,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	   (collapsed) global search bar it reveals, then the layout's content
 	   slot (which holds the mutually exclusive content views). */
 	wxBoxSizer* pTopBar = new wxBoxSizer(wxHORIZONTAL);
-	pTopBar->Add(m_pSearchToggleBtn, 0, wxALL, 2);
+	pTopBar->Add(m_pSearchToggleBtn, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 
 	wxBoxSizer* pSizer = new wxBoxSizer(wxVERTICAL);
 	pSizer->Add(pTopBar,                      0, wxEXPAND);

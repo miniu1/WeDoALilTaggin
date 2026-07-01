@@ -10,6 +10,7 @@
 #include "CatalogViewController.h"
 #include "SearchWidgets.h" /* RainbowDivider */
 #include "Theme.h"
+#include "UiLayout.h"
 #include "File.h"
 
 namespace {
@@ -65,7 +66,7 @@ void CatalogView::FinishInit(IModelProvider* pModels)
 	/* Content row: files panel, rainbow divider, file info panel. */
 	wxBoxSizer* const pRow = new wxBoxSizer(wxHORIZONTAL);
 	pRow->Add(m_pFilesPanel, 3, wxGROW);
-	pRow->Add(new RainbowDivider(this), 0, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	pRow->Add(new RainbowDivider(this), 0, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 	pRow->Add(m_pFileInfoPanel, 1, wxGROW);
 	SetSizer(pRow);
 

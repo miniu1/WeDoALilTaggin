@@ -9,6 +9,7 @@
 #include "Models/IModelProvider.h"
 #include "Tag.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 BEGIN_EVENT_TABLE(TagCreationForm, BaseForm)
 	EVT_TEXT_ENTER(GUI_ID_TAG_ENTER, TagCreationForm::OnTagEnter)
@@ -48,14 +49,14 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/, IMo
 	}
 
 	wxBoxSizer* const pInputSizer = new wxBoxSizer(wxHORIZONTAL);
-	pInputSizer->Add(m_pTagInputLabel, 0, wxALL | wxALIGN_CENTER_VERTICAL, 5);
-	pInputSizer->Add(m_pTagInput, 1, wxEXPAND | wxALL, 5);
+	pInputSizer->Add(m_pTagInputLabel, 0, wxALL | wxALIGN_CENTER_VERTICAL, UI_FORM_COMPACT_MARGIN_PX);
+	pInputSizer->Add(m_pTagInput, 1, wxEXPAND | wxALL, UI_FORM_COMPACT_MARGIN_PX);
 
 	wxSizer* const pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
 
 	wxBoxSizer* const pDiagSizer = new wxBoxSizer(wxVERTICAL);
 	pDiagSizer->Add(pInputSizer, 0, wxEXPAND);
-	pDiagSizer->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, 5);
+	pDiagSizer->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, UI_FORM_COMPACT_MARGIN_PX);
 
 	SetSizer(pDiagSizer);
 	Fit();

@@ -28,6 +28,7 @@
 #include "Theme.h"
 #include "SearchEngine.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 /* ========================================================================= */
 /* ============================== SearchChip =============================== */
@@ -48,14 +49,14 @@ public:
 		m_pLabel = new wxStaticText(this, wxID_ANY, sToken);
 		m_pLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 		m_pClose = new wxButton(this, wxID_ANY, wxT("x"), wxDefaultPosition,
-			wxSize(18, 18), wxBU_EXACTFIT | wxBORDER_NONE);
+			wxSize(UI_CHIP_CLOSE_SIZE_PX, UI_CHIP_CLOSE_SIZE_PX), wxBU_EXACTFIT | wxBORDER_NONE);
 		wxFont f = m_pClose->GetFont();
 		f.MakeBold();
 		m_pClose->SetFont(f);
 
 		wxBoxSizer* pSizer = new wxBoxSizer(wxHORIZONTAL);
-		pSizer->Add(m_pLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
-		pSizer->Add(m_pClose, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+		pSizer->Add(m_pLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, UI_FORM_MARGIN_PX);
+		pSizer->Add(m_pClose, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, UI_FORM_INPUT_BUTTON_GAP_PX);
 		SetSizer(pSizer);
 
 		Bind(wxEVT_PAINT, &SearchChip::OnPaint, this);
@@ -78,7 +79,7 @@ private:
 		const wxColour border = theme.Get(ColorRole::ChipBorder);
 		dc.SetBrush(wxBrush(fill));
 		dc.SetPen(wxPen(border));
-		dc.DrawRoundedRectangle(r, 9);
+		dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 	}
 
 	wxString      m_sToken;
@@ -290,10 +291,10 @@ private:
 		hf.MakeBold();
 		pHeader->SetFont(hf);
 
-		pList = new wxListBox(this, wxID_ANY, wxDefaultPosition, wxSize(-1, 80));
+		pList = new wxListBox(this, wxID_ANY, wxDefaultPosition, wxSize(-1, UI_SEARCH_SUGGESTION_LIST_HEIGHT_PX));
 
-		m_pSizer->Add(pHeader, 0, wxLEFT | wxRIGHT | wxTOP, 4);
-		m_pSizer->Add(pList,   0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 4);
+		m_pSizer->Add(pHeader, 0, wxLEFT | wxRIGHT | wxTOP, UI_PANEL_MARGIN_PX);
+		m_pSizer->Add(pList,   0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_PANEL_MARGIN_PX);
 
 		pList->Bind(wxEVT_LEFT_DOWN, &SuggestionPopup::OnListLeftDown, this);
 	}
@@ -459,11 +460,11 @@ public:
 		wxBoxSizer* pOuter = new wxBoxSizer(wxVERTICAL);
 		const wxSize equalPanelMinSize(-1, -1);
 		m_pSearchCtrl->SetMinSize(equalPanelMinSize);
-		pOuter->Add(m_pSearchCtrl, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 4);
+		pOuter->Add(m_pSearchCtrl, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_PANEL_MARGIN_PX);
 		if (m_bChipsEnabled)
 		{
 			m_pChipsPanel->SetMinSize(equalPanelMinSize);
-			pOuter->Add(m_pChipsPanel, 0, wxEXPAND | wxALL, 4);
+			pOuter->Add(m_pChipsPanel, 0, wxEXPAND | wxALL, UI_PANEL_MARGIN_PX);
 			m_pChipsPanel->Hide();
 		}
 
@@ -590,7 +591,7 @@ public:
 		SearchChip* const pChip = new SearchChip(m_pChipsPanel, sTrimmed);
 		pChip->GetCloseButton()->Bind(wxEVT_BUTTON, &SearchBarPanel::OnChipCloseClicked, this);
 		m_chips.push_back(pChip);
-		m_pChipsSizer->Add(pChip, 0, wxALL, 2);
+		m_pChipsSizer->Add(pChip, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 		m_pChipsPanel->Show();
 		LayoutChipRow();
 		NotifyQueryChanged();
@@ -741,7 +742,7 @@ private:
 		}
 
 		const std::vector<SearchEngine::Suggestion> rS =
-			SearchEngine::Suggest(sTok, 8);
+			SearchEngine::Suggest(sTok, UI_SEARCH_SUGGEST_MAX_RESULTS);
 		if (rS.empty())
 		{
 			if (NULL != m_pSuggestionPopup)

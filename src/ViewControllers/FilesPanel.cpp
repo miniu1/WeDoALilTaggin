@@ -10,6 +10,7 @@
 #include "ThumbnailSizeButton.h"
 #include "SearchWidgets.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 /* ========================================================================= */
 /* =============================== FilesPanel ============================== */
 /* ========================================================================= */
@@ -40,7 +41,7 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pToolbar = new wxPanel(this, wxID_ANY);
 	m_pFilterIcon = new FilterIconButton(m_pToolbar, GUI_ID_FILES_PANEL_FILTER);
 	wxBoxSizer* const pToolbarSizer = new wxBoxSizer(wxHORIZONTAL);
-	pToolbarSizer->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
+	pToolbarSizer->Add(m_pFilterIcon, 0, wxALIGN_CENTER_VERTICAL | wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 	m_pToolbar->SetSizer(pToolbarSizer);
 
 	m_pPrevPageBtn = new wxButton(
@@ -76,15 +77,15 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	BuildThumbnailSizeBar();
 
 	m_pRootSizer = new wxBoxSizer(wxVERTICAL);
-	m_pRootSizer->Add(m_pText, 0, wxGROW | wxALL, 5);
-	m_pRootSizer->Add(m_pToolbar, 0, wxEXPAND | wxLEFT | wxRIGHT, 5);
-	m_pRootSizer->Add(m_pThumbSizeBar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 5);
-	m_pRootSizer->Add(m_pThumbArea, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 5);
+	m_pRootSizer->Add(m_pText, 0, wxGROW | wxALL, FILES_PANEL_THUMB_CELL_MARGIN_PX);
+	m_pRootSizer->Add(m_pToolbar, 0, wxEXPAND | wxLEFT | wxRIGHT, FILES_PANEL_THUMB_CELL_MARGIN_PX);
+	m_pRootSizer->Add(m_pThumbSizeBar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FILES_PANEL_THUMB_CELL_MARGIN_PX);
+	m_pRootSizer->Add(m_pThumbArea, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FILES_PANEL_THUMB_CELL_MARGIN_PX);
 	wxBoxSizer* const pPageNavSizer = new wxBoxSizer(wxHORIZONTAL);
-	pPageNavSizer->Add(m_pPrevPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 5);
-	pPageNavSizer->Add(m_pPageCounter, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, 5);
-	pPageNavSizer->Add(m_pNextPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, 5);
-	m_pRootSizer->Add(pPageNavSizer, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pPageNavSizer->Add(m_pPrevPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FILES_PANEL_THUMB_CELL_MARGIN_PX);
+	pPageNavSizer->Add(m_pPageCounter, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FILES_PANEL_THUMB_CELL_MARGIN_PX);
+	pPageNavSizer->Add(m_pNextPageBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, FILES_PANEL_THUMB_CELL_MARGIN_PX);
+	m_pRootSizer->Add(pPageNavSizer, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, FILES_PANEL_THUMB_CELL_MARGIN_PX);
 	SetSizer(m_pRootSizer);
 
 	BuildInlineSearchBar();
@@ -969,7 +970,7 @@ void FilesPanel::BuildInlineSearchBar()
 
 	m_pInlineSearchBar = new SearchBarPanel(m_pToolbar);
 	m_pInlineSearchBar->Hide();
-	m_pToolbar->GetSizer()->Add(m_pInlineSearchBar, 1, wxEXPAND | wxLEFT, 4);
+	m_pToolbar->GetSizer()->Add(m_pInlineSearchBar, 1, wxEXPAND | wxLEFT, UI_PANEL_MARGIN_PX);
 
 	/* Only react to chip-driven commits (Enter / chip-X / ClearAll), not to
 	   raw keystrokes - per spec the filter is applied on Enter, not live.
@@ -1030,8 +1031,8 @@ void FilesPanel::BuildThumbnailSizeBar()
 		m_pThumbSizeBar, GUI_ID_FILES_PANEL_THUMB_SIZE_LARGE, 1, wxEmptyString);
 
 	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
-	pSizer->Add(m_pThumbSizeSmall,  0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 2);
-	pSizer->Add(m_pThumbSizeMedium, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 2);
+	pSizer->Add(m_pThumbSizeSmall,  0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_LABEL_TIGHT_BOTTOM_PX);
+	pSizer->Add(m_pThumbSizeMedium, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_LABEL_TIGHT_BOTTOM_PX);
 	pSizer->Add(m_pThumbSizeLarge,  0, wxALIGN_CENTER_VERTICAL, 0);
 	m_pThumbSizeBar->SetSizer(pSizer);
 

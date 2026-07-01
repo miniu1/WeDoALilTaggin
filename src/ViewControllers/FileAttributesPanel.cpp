@@ -11,6 +11,7 @@
 #include "Attribute.h"
 #include "FileAttributesPanelController.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 namespace {
 
@@ -84,10 +85,10 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 		wxDefaultPosition,
 		wxDefaultSize,
 		wxTE_PROCESS_ENTER);
-	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, 3);
+	m_pSizer->Add(m_pText, 0, wxGROW | wxTOP | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
 	m_pSizer->Add(m_pAttrsList, 1, wxGROW);
-	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxALL, 3);
-	m_pSizer->Add(m_pAttrInput, 0, wxGROW | wxBOTTOM, 3);
+	m_pSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxALL, UI_FILE_PANEL_INNER_MARGIN_PX);
+	m_pSizer->Add(m_pAttrInput, 0, wxGROW | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
 	wxImage addImage(wxT("icons/add.png"), wxBITMAP_TYPE_PNG);
 	if (addImage.IsOk())
 	{
@@ -107,7 +108,7 @@ FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
 			wxDefaultSize,
 			wxBU_EXACTFIT);
 	}
-	m_pSizer->Add(m_pAddAttrBtn, 0, wxALIGN_LEFT | wxBOTTOM, 3);
+	m_pSizer->Add(m_pAddAttrBtn, 0, wxALIGN_LEFT | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
 	SetSizer(m_pSizer);
 
 	/* Delete key on the list removes the highlighted attribute from the file. */

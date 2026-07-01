@@ -1,5 +1,6 @@
 #include "ClipInterrogator.h"
 
+#include "BufferSizes.h"
 #include "ClipManualTags.h"
 #include "ClipProfiles.h"
 #include "DeepDanbooru.h"
@@ -178,7 +179,7 @@ long RunPythonScript(
 	CloseHandle(hStdoutWrite);
 
 	std::string sAccum;
-	char        buffer[4096];
+	char        buffer[CLIP_SUBPROCESS_READ_BUF_SIZE];
 	DWORD       dwRead = 0;
 	while (ReadFile(hStdoutRead, buffer, sizeof(buffer) - 1, &dwRead, NULL) && dwRead > 0)
 	{
@@ -625,7 +626,7 @@ ClipTrainLoraPreview BuildClipTrainLoraPreview()
 		++tagCounts[row.sTag];
 
 		wxFileName fnImage(wxString(row.sImagePath.c_str(), wxConvUTF8));
-		char       szLine[1024];
+		char       szLine[CLIP_OUTPUT_LINE_BUF_SIZE];
 		snprintf(
 			szLine,
 			sizeof(szLine),

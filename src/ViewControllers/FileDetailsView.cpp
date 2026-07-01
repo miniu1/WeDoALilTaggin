@@ -6,6 +6,7 @@
 #include "ImageViewer.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -49,16 +50,16 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 			ShowImageContextMenu(rEvent.GetPosition());
 		}
 	});
-	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
+	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
 
 	m_pRawCheck = new wxCheckBox(
 		this, wxID_ANY, wxEmptyString);
-	pRightCol->Add(m_pRawCheck, 0, wxALL, 5);
+	pRightCol->Add(m_pRawCheck, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
-	m_pScroll->SetScrollRate(0, 10);
+	m_pScroll->SetScrollRate(0, UI_DETAIL_VIEW_SCROLL_RATE_PX);
 	m_pScroll->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	wxBoxSizer* const pScrollSizer = new wxBoxSizer(wxVERTICAL);
@@ -69,24 +70,24 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
 	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, 5);
+	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pPathLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pPathLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pScrollSizer->Add(m_pPathLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pPathLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pTagsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
-	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pAttrsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
-	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pEntitiesSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
-	pScrollSizer->Add(m_pEntitiesSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pEntitiesSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pScroll->SetSizer(pScrollSizer);
 	pRightCol->Add(m_pScroll, 1, wxEXPAND);
@@ -97,7 +98,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
 	m_pJsonText->Hide();
-	pRightCol->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	pRightCol->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	pContentSizer->Add(pRightCol, 1, wxEXPAND);
 	pRootSizer->Add(pContentSizer, 1, wxEXPAND);
@@ -106,7 +107,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	m_pOkBtn = new wxButton(this, wxID_OK);
 	pOkSizer->AddButton(m_pOkBtn);
 	pOkSizer->Realize();
-	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT | wxALL, 5);
+	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	SetSizer(pRootSizer);
 	Layout();

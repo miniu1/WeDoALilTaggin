@@ -7,6 +7,7 @@
 #include "TagDetailsViewController.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -32,13 +33,13 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 
 	m_pTagLabel = new wxStaticText(this, wxID_ANY, wxString());
 	m_pTagLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pRootSizer->Add(m_pTagLabel, 0, wxALL, 5);
+	pRootSizer->Add(m_pTagLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pUsageSection = new DetailWidgets::DetailSection(this, wxEmptyString);
-	pRootSizer->Add(m_pUsageSection, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	pRootSizer->Add(m_pUsageSection, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
-	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
+	pRootSizer->Add(m_pRawCheck, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pJsonText = new wxTextCtrl(
 		this, wxID_ANY, wxString(),
@@ -46,23 +47,23 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
 	m_pJsonText->Hide();
-	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxBoxSizer* const pActionSizer = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pModifyBtn = new wxButton(this, wxID_ANY, wxEmptyString);
-	pActionSizer->Add(m_pModifyBtn, 0, wxALL, 5);
+	pActionSizer->Add(m_pModifyBtn, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pDeleteBtn = new wxButton(this, wxID_ANY, wxEmptyString);
-	pActionSizer->Add(m_pDeleteBtn, 0, wxALL, 5);
+	pActionSizer->Add(m_pDeleteBtn, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
-	pRootSizer->Add(pActionSizer, 0, wxEXPAND, 5);
+	pRootSizer->Add(pActionSizer, 0, wxEXPAND, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxStdDialogButtonSizer* const pOkSizer = new wxStdDialogButtonSizer();
 	m_pOkBtn = new wxButton(this, wxID_OK);
 	pOkSizer->AddButton(m_pOkBtn);
 	pOkSizer->Realize();
-	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT, 5);
+	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	SetSizer(pRootSizer);
 	Layout();

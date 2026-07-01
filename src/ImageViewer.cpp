@@ -1,5 +1,7 @@
 #include "ImageViewer.h"
 
+#include "UiLayout.h"
+
 #include <wx/wx.h>
 #include <wx/settings.h>
 
@@ -64,7 +66,7 @@ void ImageViewer::Render(wxDC& dc)
 	if (!m_image.IsOk())
 	{
 		dc.SetTextForeground(*wxRED);
-		dc.DrawText("Could not load image (missing path or bad file).", 8, 8);
+		dc.DrawText("Could not load image (missing path or bad file).", UI_IMAGE_ERROR_TEXT_INSET_PX, UI_IMAGE_ERROR_TEXT_INSET_PX);
 		return;
 	}
 

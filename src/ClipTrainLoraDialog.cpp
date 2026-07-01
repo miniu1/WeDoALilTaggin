@@ -1,7 +1,9 @@
 #include "ClipTrainLoraDialog.h"
 
+#include "BufferSizes.h"
 #include "Localization.h"
 #include "Theme.h"
+#include "UiLayout.h"
 
 #include <cstdio>
 
@@ -18,12 +20,12 @@ wxString ToWx(const std::string& s)
 	return wxString(s.c_str(), wxConvUTF8);
 }
 
-const int DIALOG_WIDTH_PX      = 720;
-const int DIALOG_HEIGHT_PX       = 640;
-const int DIALOG_MIN_WIDTH_PX    = 680;
-const int DIALOG_MIN_HEIGHT_PX   = 520;
-const int LIST_MIN_HEIGHT_PX     = 96;
-const int LIST_COLUMN_MIN_WIDTH  = 280;
+const int CLIP_TRAIN_DIALOG_WIDTH_PX       = 720;
+const int CLIP_TRAIN_DIALOG_HEIGHT_PX      = 640;
+const int CLIP_TRAIN_DIALOG_MIN_WIDTH_PX   = 680;
+const int CLIP_TRAIN_DIALOG_MIN_HEIGHT_PX  = 520;
+const int CLIP_TRAIN_LIST_MIN_HEIGHT_PX    = 96;
+const int CLIP_TRAIN_LIST_COLUMN_MIN_WIDTH = 280;
 
 void WrapStaticText(wxStaticText* pText, int nMaxWidth)
 {
@@ -43,7 +45,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_CLIP_TRAIN_TITLE),
 		wxDefaultPosition,
-		wxSize(DIALOG_WIDTH_PX, DIALOG_HEIGHT_PX),
+		wxSize(CLIP_TRAIN_DIALOG_WIDTH_PX, CLIP_TRAIN_DIALOG_HEIGHT_PX),
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
 	  m_preview(rPreview),
 	  m_pIntro(NULL),
@@ -63,7 +65,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 		this,
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_CLIP_TRAIN_INTRO));
-	pRoot->Add(m_pIntro, 0, wxEXPAND | wxALL, 10);
+	pRoot->Add(m_pIntro, 0, wxEXPAND | wxALL, UI_DIALOG_MARGIN_PX);
 
 	wxStaticBoxSizer* const pPathsBox = new wxStaticBoxSizer(
 		wxVERTICAL,
@@ -87,7 +89,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 		loc.GetString(STRING_ID::STR_CLIP_TRAIN_OUTPUT_LABEL),
 		m_preview.sOutputPath);
 
-	char szModel[256];
+	char szModel[CLIP_TRAIN_MODEL_PATH_BUF_SIZE];
 	snprintf(
 		szModel,
 		sizeof(szModel),
@@ -99,7 +101,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 		loc.GetString(STRING_ID::STR_CLIP_TRAIN_MODEL_LABEL),
 		szModel);
 
-	pRoot->Add(pPathsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+	pRoot->Add(pPathsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DIALOG_MARGIN_PX);
 
 	wxStaticBoxSizer* const pDataBox = new wxStaticBoxSizer(
 		wxVERTICAL,
@@ -129,7 +131,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 				m_preview.nUniqueImages,
 				static_cast<int>(m_preview.tagSummaries.size())));
 	}
-	pDataBox->Add(m_pSummary, 0, wxEXPAND | wxBOTTOM, 6);
+	pDataBox->Add(m_pSummary, 0, wxEXPAND | wxBOTTOM, UI_SECTION_SPACING_PX);
 
 	if (m_preview.nRejectedRows > 0 || m_preview.nMissingFileRows > 0)
 	{
@@ -139,7 +141,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 				loc.GetString(STRING_ID::STR_CLIP_TRAIN_SKIPPED_FMT),
 				m_preview.nRejectedRows,
 				m_preview.nMissingFileRows));
-		pDataBox->Add(m_pSkippedNote, 0, wxEXPAND | wxBOTTOM, 6);
+		pDataBox->Add(m_pSkippedNote, 0, wxEXPAND | wxBOTTOM, UI_SECTION_SPACING_PX);
 	}
 
 	wxBoxSizer* const pLists = new wxBoxSizer(wxHORIZONTAL);
@@ -152,12 +154,12 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 			loc.GetString(STRING_ID::STR_CLIP_TRAIN_PAIRS_LABEL)),
 		0,
 		wxBOTTOM,
-		4);
+		UI_LABEL_BOTTOM_MARGIN_PX);
 	m_pPairList = new wxListBox(
 		this,
 		wxID_ANY,
 		wxDefaultPosition,
-		wxSize(LIST_COLUMN_MIN_WIDTH, LIST_MIN_HEIGHT_PX));
+		wxSize(CLIP_TRAIN_LIST_COLUMN_MIN_WIDTH, CLIP_TRAIN_LIST_MIN_HEIGHT_PX));
 	for (size_t i = 0; i < m_preview.pairLines.size(); ++i)
 	{
 		m_pPairList->Append(ToWx(m_preview.pairLines[i]));
@@ -168,7 +170,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 		m_pPairList->Disable();
 	}
 	pPairCol->Add(m_pPairList, 1, wxEXPAND);
-	pLists->Add(pPairCol, 1, wxEXPAND | wxRIGHT, 8);
+	pLists->Add(pPairCol, 1, wxEXPAND | wxRIGHT, UI_LIST_COLUMN_GAP_PX);
 
 	wxBoxSizer* const pTagCol = new wxBoxSizer(wxVERTICAL);
 	pTagCol->Add(
@@ -178,12 +180,12 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 			loc.GetString(STRING_ID::STR_CLIP_TRAIN_TAGS_LABEL)),
 		0,
 		wxBOTTOM,
-		4);
+		UI_LABEL_BOTTOM_MARGIN_PX);
 	m_pTagList = new wxListBox(
 		this,
 		wxID_ANY,
 		wxDefaultPosition,
-		wxSize(LIST_COLUMN_MIN_WIDTH, LIST_MIN_HEIGHT_PX));
+		wxSize(CLIP_TRAIN_LIST_COLUMN_MIN_WIDTH, CLIP_TRAIN_LIST_MIN_HEIGHT_PX));
 	for (size_t i = 0; i < m_preview.tagSummaries.size(); ++i)
 	{
 		const ClipTrainLoraTagSummary& tag = m_preview.tagSummaries[i];
@@ -202,7 +204,7 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 	pLists->Add(pTagCol, 1, wxEXPAND);
 
 	pDataBox->Add(pLists, 1, wxEXPAND);
-	pRoot->Add(pDataBox, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+	pRoot->Add(pDataBox, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DIALOG_MARGIN_PX);
 
 	wxStaticBoxSizer* const pParamsBox = new wxStaticBoxSizer(
 		wxVERTICAL,
@@ -215,14 +217,14 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 			loc.GetString(STRING_ID::STR_CLIP_TRAIN_PARAMS_FMT),
 			m_preview.nEpochs,
 			static_cast<double>(m_preview.fLearningRate)));
-	pParamsBox->Add(m_pParamsNote, 0, wxEXPAND | wxBOTTOM, 6);
+	pParamsBox->Add(m_pParamsNote, 0, wxEXPAND | wxBOTTOM, UI_SECTION_SPACING_PX);
 
 	m_pStepsNote = new wxStaticText(
 		this,
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_CLIP_TRAIN_STEPS_NOTE));
 	pParamsBox->Add(m_pStepsNote, 0, wxEXPAND);
-	pRoot->Add(pParamsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+	pRoot->Add(pParamsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DIALOG_MARGIN_PX);
 
 	wxStdDialogButtonSizer* const pButtons = new wxStdDialogButtonSizer();
 	pButtons->AddButton(new wxButton(this, wxID_OK));
@@ -237,13 +239,13 @@ ClipTrainLoraDialog::ClipTrainLoraDialog(
 			m_pStartBtn->Disable();
 		}
 	}
-	pRoot->Add(pButtons, 0, wxEXPAND | wxALL, 10);
+	pRoot->Add(pButtons, 0, wxEXPAND | wxALL, UI_DIALOG_MARGIN_PX);
 
 	SetSizer(pRoot);
-	SetMinSize(wxSize(DIALOG_MIN_WIDTH_PX, DIALOG_MIN_HEIGHT_PX));
+	SetMinSize(wxSize(CLIP_TRAIN_DIALOG_MIN_WIDTH_PX, CLIP_TRAIN_DIALOG_MIN_HEIGHT_PX));
 	Layout();
 
-	WrapIntroTexts(GetClientSize().GetWidth() - 24);
+	WrapIntroTexts(GetClientSize().GetWidth() - UI_WRAP_CLIENT_INSET_PX);
 	Layout();
 
 	Centre();
@@ -260,10 +262,10 @@ void ClipTrainLoraDialog::AddPathRow(
 	const std::string& sValue)
 {
 	wxBoxSizer* const pRow = new wxBoxSizer(wxVERTICAL);
-	pRow->Add(new wxStaticText(this, wxID_ANY, sLabel), 0, wxBOTTOM, 2);
+	pRow->Add(new wxStaticText(this, wxID_ANY, sLabel), 0, wxBOTTOM, UI_LABEL_TIGHT_BOTTOM_PX);
 	wxStaticText* const pValue = new wxStaticText(this, wxID_ANY, ToWx(sValue));
 	pRow->Add(pValue, 0, wxEXPAND);
-	pParentSizer->Add(pRow, 0, wxEXPAND | wxBOTTOM, 6);
+	pParentSizer->Add(pRow, 0, wxEXPAND | wxBOTTOM, UI_SECTION_SPACING_PX);
 	m_pathValueLabels.push_back(pValue);
 }
 

@@ -5,6 +5,7 @@
 #include "EntityJson.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -51,10 +52,10 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
 	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
-	pRootSizer->Add(m_pRawCheck, 0, wxALL, 5);
+	pRootSizer->Add(m_pRawCheck, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
-	m_pScroll->SetScrollRate(0, 10);
+	m_pScroll->SetScrollRate(0, UI_DETAIL_VIEW_SCROLL_RATE_PX);
 	m_pScroll->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	wxBoxSizer* const pScrollSizer = new wxBoxSizer(wxVERTICAL);
@@ -65,20 +66,20 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
 	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, 5);
+	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pTagsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
-	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pTagsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pAttrsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
-	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pAttrsSection, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pSubsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
-	pScrollSizer->Add(m_pSubsSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
+	pScrollSizer->Add(m_pSubsSection, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pScroll->SetSizer(pScrollSizer);
 	pRootSizer->Add(m_pScroll, 1, wxEXPAND);
@@ -89,13 +90,13 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 		wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
 	m_pJsonText->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
 	m_pJsonText->Hide();
-	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, 5);
+	pRootSizer->Add(m_pJsonText, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxStdDialogButtonSizer* const pOkSizer = new wxStdDialogButtonSizer();
 	m_pOkBtn = new wxButton(this, wxID_OK);
 	pOkSizer->AddButton(m_pOkBtn);
 	pOkSizer->Realize();
-	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT | wxALL, 5);
+	pRootSizer->Add(pOkSizer, 0, wxALIGN_RIGHT | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	SetSizer(pRootSizer);
 	Layout();

@@ -1,6 +1,7 @@
 #include "LibraryEditDialog.h"
 
 #include "Models/ILocalizationModel.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/font.h>
@@ -8,13 +9,20 @@
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
+namespace {
+
+const int LIBRARY_EDIT_DIALOG_WIDTH_PX  = 480;
+const int LIBRARY_EDIT_DIALOG_HEIGHT_PX = 420;
+
+} // namespace
+
 LibraryEditDialog::LibraryEditDialog(wxWindow*       pParent,
                                      IModelProvider* pModels,
                                      const wxString& sKind,
                                      const wxString& sName,
                                      const wxString& sDetails)
 	: BaseForm(pParent, pModels, wxID_ANY, wxEmptyString,
-	           wxDefaultPosition, wxSize(480, 420),
+	           wxDefaultPosition, wxSize(LIBRARY_EDIT_DIALOG_WIDTH_PX, LIBRARY_EDIT_DIALOG_HEIGHT_PX),
 	           wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
 	  m_sKind(sKind),
 	  m_pNameLabel(NULL),
@@ -27,28 +35,28 @@ LibraryEditDialog::LibraryEditDialog(wxWindow*       pParent,
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
 	m_pNameLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
-	pRoot->Add(m_pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 	m_pNameInput = new wxTextCtrl(this, wxID_ANY, sName);
-	pRoot->Add(m_pNameInput, 0, wxEXPAND | wxALL, 8);
+	pRoot->Add(m_pNameInput, 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
 	m_pDetailsLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
-	pRoot->Add(m_pDetailsLabel, 0, wxLEFT | wxRIGHT, 8);
+	pRoot->Add(m_pDetailsLabel, 0, wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pDetailsInput = new wxTextCtrl(this, wxID_ANY, sDetails,
 		wxDefaultPosition, wxDefaultSize,
 		wxTE_MULTILINE | wxTE_DONTWRAP);
 	m_pDetailsInput->SetFont(wxFont(wxFontInfo().Family(wxFONTFAMILY_TELETYPE)));
-	pRoot->Add(m_pDetailsInput, 1, wxEXPAND | wxALL, 8);
+	pRoot->Add(m_pDetailsInput, 1, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
 	m_pNoteLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
 	wxFont noteFont = m_pNoteLabel->GetFont();
 	noteFont.MakeItalic();
 	m_pNoteLabel->SetFont(noteFont);
-	pRoot->Add(m_pNoteLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+	pRoot->Add(m_pNoteLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 
 	wxSizer* const pButtons = CreateButtonSizer(wxOK | wxCANCEL);
 	if (NULL != pButtons)
 	{
-		pRoot->Add(pButtons, 0, wxALIGN_RIGHT | wxALL, 8);
+		pRoot->Add(pButtons, 0, wxALIGN_RIGHT | wxALL, UI_FORM_MARGIN_PX);
 	}
 
 	SetSizer(pRoot);

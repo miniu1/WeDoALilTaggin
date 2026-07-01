@@ -1,7 +1,9 @@
 #include "TagSuggestionDialog.h"
 
+#include "BufferSizes.h"
 #include "Localization.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checklst.h>
@@ -11,6 +13,13 @@
 #include <wx/wx.h>
 
 #include <cstdio>
+
+namespace {
+
+const int TAG_SUGGEST_DIALOG_WIDTH_PX  = 420;
+const int TAG_SUGGEST_DIALOG_HEIGHT_PX = 520;
+
+} // namespace
 
 BEGIN_EVENT_TABLE(TagSuggestionDialog, ThemedDialog)
 	EVT_BUTTON(GUI_ID_TAG_SUGGEST_SELECT_ALL, TagSuggestionDialog::OnSelectAll)
@@ -45,7 +54,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_TITLE),
 		wxDefaultPosition,
-		wxSize(420, 520),
+		wxSize(TAG_SUGGEST_DIALOG_WIDTH_PX, TAG_SUGGEST_DIALOG_HEIGHT_PX),
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
 	  m_pNewList(NULL),
 	  m_pOnFileList(NULL),
@@ -71,7 +80,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_PROMPT)),
 		0,
 		wxALL,
-		8);
+		UI_FORM_MARGIN_PX);
 
 	pRoot->Add(new wxStaticText(
 		this,
@@ -79,7 +88,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_NEW_SECTION)),
 		0,
 		wxLEFT | wxRIGHT | wxTOP,
-		8);
+		UI_FORM_MARGIN_PX);
 
 	m_pNewList = new wxCheckListBox(this, wxID_ANY);
 	if (m_NewSuggestions.empty())
@@ -92,7 +101,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 	{
 		for (size_t i = 0; i < m_NewSuggestions.size(); ++i)
 		{
-			char szLine[320];
+			char szLine[TAG_SUGGEST_LINE_BUF_SIZE];
 			const char* pszSource = m_NewSuggestions[i].sSource.empty()
 				? "danbooru"
 				: m_NewSuggestions[i].sSource.c_str();
@@ -107,7 +116,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 			m_pNewList->Check(i, true);
 		}
 	}
-	pRoot->Add(m_pNewList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	pRoot->Add(m_pNewList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 
 	pRoot->Add(new wxStaticText(
 		this,
@@ -115,7 +124,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_ON_FILE_SECTION)),
 		0,
 		wxLEFT | wxRIGHT | wxTOP,
-		8);
+		UI_FORM_MARGIN_PX);
 
 	m_pOnFileList = new wxListBox(this, wxID_ANY);
 	if (m_OnFileSuggestions.empty())
@@ -128,7 +137,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 	{
 		for (size_t i = 0; i < m_OnFileSuggestions.size(); ++i)
 		{
-			char szLine[320];
+			char szLine[TAG_SUGGEST_LINE_BUF_SIZE];
 			const char* pszSource = m_OnFileSuggestions[i].sSource.empty()
 				? "danbooru"
 				: m_OnFileSuggestions[i].sSource.c_str();
@@ -142,7 +151,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 			m_pOnFileList->Append(wxString(szLine, wxConvUTF8));
 		}
 	}
-	pRoot->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+	pRoot->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 
 	if (!rClipBelowThreshold.empty())
 	{
@@ -155,12 +164,12 @@ TagSuggestionDialog::TagSuggestionDialog(
 					STRING_ID::STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER_FMT),
 				fClipThreshold);
 		}
-		pRoot->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, 8);
+		pRoot->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 		m_pDebugList = new wxListBox(this, wxID_ANY);
 		for (size_t i = 0; i < rClipBelowThreshold.size(); ++i)
 		{
-			char szLine[320];
+			char szLine[TAG_SUGGEST_LINE_BUF_SIZE];
 			snprintf(
 				szLine,
 				sizeof(szLine),
@@ -169,7 +178,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 				rClipBelowThreshold[i].sTag.c_str());
 			m_pDebugList->Append(wxString(szLine, wxConvUTF8));
 		}
-		pRoot->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+		pRoot->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 	}
 
 	wxBoxSizer* const pSelectRow = new wxBoxSizer(wxHORIZONTAL);
@@ -179,14 +188,14 @@ TagSuggestionDialog::TagSuggestionDialog(
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_SELECT_ALL)),
 		0,
 		wxRIGHT,
-		4);
+		UI_FORM_INPUT_BUTTON_GAP_PX);
 	pSelectRow->Add(new wxButton(
 		this,
 		GUI_ID_TAG_SUGGEST_SELECT_NONE,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_SELECT_NONE)));
-	pRoot->Add(pSelectRow, 0, wxALL, 8);
+	pRoot->Add(pSelectRow, 0, wxALL, UI_FORM_MARGIN_PX);
 
-	pRoot->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 8);
+	pRoot->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
 	SetSizer(pRoot);
 	Layout();

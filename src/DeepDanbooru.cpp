@@ -1,5 +1,6 @@
 #include "DeepDanbooru.h"
 
+#include "BufferSizes.h"
 #include "DeepDanbooruConfig.h"
 #include "HistoryManager.h"
 #include "SuggestionRouter.h"
@@ -38,8 +39,6 @@
 #include "sqlite3.h"
 
 using namespace std;
-
-#define DEEPDANBOORU_TAG_FILE_BUFFER 512
 
 namespace {
 
@@ -420,7 +419,7 @@ long RunProcessCaptureStdoutHidden(
 	}
 
 	std::string sCaptured;
-	char szChunk[4096];
+	char szChunk[DD_SUBPROCESS_READ_BUF_SIZE];
 	for (;;)
 	{
 		DWORD dwAvail = 0;
@@ -1515,7 +1514,7 @@ bool IsPendingFileEligibleForTraining(
 	{
 		if (NULL != pStatusNoteOut)
 		{
-			char szNote[256];
+			char szNote[DD_TRAIN_NOTE_BUF_SIZE];
 			snprintf(
 				szNote,
 				sizeof(szNote),
@@ -1814,7 +1813,7 @@ DeepDanbooruTrainPreview BuildDeepDanbooruTrainPreview()
 			PendingFileTrainEntry entry;
 			entry.file      = pFile;
 			entry.sFilePath = pFile->GetFilePath();
-			char szLine[512];
+			char szLine[DD_FEEDBACK_LINE_BUF_SIZE];
 			snprintf(
 				szLine,
 				sizeof(szLine),
@@ -1886,7 +1885,7 @@ DeepDanbooruTrainPreview BuildDeepDanbooruTrainPreview()
 			continue;
 		}
 		const std::string sPath = pFile->GetFilePath();
-		char szLine[768];
+		char szLine[DD_PREVIEW_LINE_BUF_SIZE];
 		const int nAccepts = feedbackAccepts[sPath];
 		const int nRejects = feedbackRejects[sPath];
 		if (nAccepts > 0 || nRejects > 0)

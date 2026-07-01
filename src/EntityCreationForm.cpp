@@ -11,10 +11,14 @@
 #include "Localization.h"
 #include "TagManager.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <set>
 
 namespace {
+
+const int ENTITY_FORM_FIELD_WIDTH_PX = 320;
+const int ENTITY_FORM_LIST_HEIGHT_PX = 72;
 
 wxButton* MakeIconButton(
 	wxWindow*       pParent,
@@ -25,7 +29,7 @@ wxButton* MakeIconButton(
 	wxImage iconImage(sIconPath, wxBITMAP_TYPE_PNG);
 	if (iconImage.IsOk())
 	{
-		const int nIcon = 16;
+		const int nIcon = UI_FORM_ICON_SIZE_PX;
 		iconImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
 		return new wxBitmapButton(
 			pParent, nId, wxBitmap(iconImage),
@@ -103,14 +107,14 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 	wxStaticText* const pNameLabel = new wxStaticText(
 		this, wxID_ANY,
 		loc.GetString(STRING_ID::STR_ENTITY_CREATION_NAME_LABEL));
-	pRoot->Add(pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pEntityNameInput = new wxTextCtrl(
 		this,
 		GUI_ID_ENTITY_NAME_INPUT,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(320, -1),
+		wxSize(ENTITY_FORM_FIELD_WIDTH_PX, -1),
 		wxTE_PROCESS_ENTER);
 	m_pEntityNameInput->SetHint(
 		loc.GetString(STRING_ID::STR_ENTITY_CREATION_NAME_PLACEHOLDER));
@@ -118,16 +122,16 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 	{
 		m_pEntityNameInput->AutoComplete(m_entityNameAutocomplete);
 	}
-	pRoot->Add(m_pEntityNameInput, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pEntityNameInput, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	wxStaticText* const pTagsLabel = new wxStaticText(
 		this, wxID_ANY,
 		loc.GetString(STRING_ID::STR_ENTITY_CREATION_TAGS_LABEL));
-	pRoot->Add(pTagsLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(pTagsLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pTagsList = new wxListBox(
-		this, wxID_ANY, wxDefaultPosition, wxSize(320, 72));
-	pRoot->Add(m_pTagsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+		this, wxID_ANY, wxDefaultPosition, wxSize(ENTITY_FORM_FIELD_WIDTH_PX, ENTITY_FORM_LIST_HEIGHT_PX));
+	pRoot->Add(m_pTagsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 	m_pTagsList->Bind(wxEVT_KEY_DOWN, &EntityCreationForm::OnTagsListKeyDown, this);
 
 	wxBoxSizer* const pTagRow = new wxBoxSizer(wxHORIZONTAL);
@@ -150,18 +154,18 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 		this, GUI_ID_ENTITY_ADD_TAG_BTN, wxT("icons/add.png"), wxT("+"));
 	pAddTagBtn->SetToolTip(loc.GetString(STRING_ID::STR_TAG_ADD_TOOLTIP));
 
-	pTagRow->Add(m_pTagInput, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+	pTagRow->Add(m_pTagInput, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_INPUT_BUTTON_GAP_PX);
 	pTagRow->Add(pAddTagBtn, 0, wxALIGN_CENTER_VERTICAL);
-	pRoot->Add(pTagRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(pTagRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	wxStaticText* const pAttrsLabel = new wxStaticText(
 		this, wxID_ANY,
 		loc.GetString(STRING_ID::STR_ENTITY_CREATION_ATTRS_LABEL));
-	pRoot->Add(pAttrsLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(pAttrsLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pAttrsList = new wxListBox(
-		this, wxID_ANY, wxDefaultPosition, wxSize(320, 72));
-	pRoot->Add(m_pAttrsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+		this, wxID_ANY, wxDefaultPosition, wxSize(ENTITY_FORM_FIELD_WIDTH_PX, ENTITY_FORM_LIST_HEIGHT_PX));
+	pRoot->Add(m_pAttrsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 	m_pAttrsList->Bind(wxEVT_KEY_DOWN, &EntityCreationForm::OnAttrsListKeyDown, this);
 
 	wxBoxSizer* const pAttrRow = new wxBoxSizer(wxHORIZONTAL);
@@ -184,18 +188,18 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 		this, GUI_ID_ENTITY_ADD_ATTR_BTN, wxT("icons/add.png"), wxT("+"));
 	pAddAttrBtn->SetToolTip(loc.GetString(STRING_ID::STR_ATTR_ADD_TOOLTIP));
 
-	pAttrRow->Add(m_pAttrInput, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+	pAttrRow->Add(m_pAttrInput, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_INPUT_BUTTON_GAP_PX);
 	pAttrRow->Add(pAddAttrBtn, 0, wxALIGN_CENTER_VERTICAL);
-	pRoot->Add(pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pSubsLabel = new wxStaticText(
 		this, wxID_ANY,
 		loc.GetString(STRING_ID::STR_ENTITY_CREATION_SUBENTITIES_LABEL));
-	pRoot->Add(m_pSubsLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pSubsLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pSubsList = new wxListBox(
-		this, wxID_ANY, wxDefaultPosition, wxSize(320, 72));
-	pRoot->Add(m_pSubsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+		this, wxID_ANY, wxDefaultPosition, wxSize(ENTITY_FORM_FIELD_WIDTH_PX, ENTITY_FORM_LIST_HEIGHT_PX));
+	pRoot->Add(m_pSubsList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 	m_pSubsList->Bind(wxEVT_KEY_DOWN, &EntityCreationForm::OnSubsListKeyDown, this);
 
 	wxBoxSizer* const pSubRow = new wxBoxSizer(wxHORIZONTAL);
@@ -204,10 +208,10 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 	pAddSubBtn->SetToolTip(loc.GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
 	pSubRow->AddStretchSpacer(1);
 	pSubRow->Add(pAddSubBtn, 0, wxALIGN_CENTER_VERTICAL);
-	pRoot->Add(pSubRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(pSubRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	wxSizer* const pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
-	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, 8);
+	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, UI_FORM_MARGIN_PX);
 
 	SetSizer(pRoot);
 	Bind(wxEVT_SHOW, &EntityCreationForm::OnShow, this);

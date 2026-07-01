@@ -7,6 +7,8 @@
 #include <algorithm>
 
 #include "Theme.h"
+#include "UiIds.h"
+#include "UiLayout.h"
 
 /* ========================================================================= */
 /* =========================== ThumbnailSizeButton ========================= */
@@ -25,12 +27,12 @@ public:
 	   (3 = small tiles, 2 = medium, 1 = large). */
 	ThumbnailSizeButton(wxWindow* pParent, wxWindowID nId, int nGridCount,
 		const wxString& sTooltip)
-		: wxControl(pParent, nId, wxDefaultPosition, wxSize(24, 24), wxBORDER_NONE),
+		: wxControl(pParent, nId, wxDefaultPosition, wxSize(UI_TOOLBAR_ICON_SIZE_PX, UI_TOOLBAR_ICON_SIZE_PX), wxBORDER_NONE),
 		  m_nGridCount(std::max(1, nGridCount)),
 		  m_bHovered(false), m_bPressed(false), m_bActive(false)
 	{
 		SetBackgroundStyle(wxBG_STYLE_PAINT);
-		SetMinSize(wxSize(24, 24));
+		SetMinSize(wxSize(UI_TOOLBAR_ICON_SIZE_PX, UI_TOOLBAR_ICON_SIZE_PX));
 		SetCursor(wxCursor(wxCURSOR_HAND));
 		SetToolTip(sTooltip);
 
@@ -82,16 +84,16 @@ private:
 			}
 			dc.SetBrush(wxBrush(cHi));
 			dc.SetPen(*wxTRANSPARENT_PEN);
-			dc.DrawRoundedRectangle(0, 0, sz.GetWidth(), sz.GetHeight(), 3);
+			dc.DrawRoundedRectangle(0, 0, sz.GetWidth(), sz.GetHeight(), UI_TOOLBAR_BTN_CORNER_RADIUS_PX);
 		}
 
 		/* Grid of squares. The available drawing area is the client rect
 		   minus padding; squares are evenly spaced with a 1px-ish gap so the
 		   density difference between the three buttons stays legible. */
-		const int nPad = 5;
+		const int nPad = FILES_PANEL_THUMB_CELL_MARGIN_PX;
 		const int nAreaW = std::max(1, sz.GetWidth()  - 2 * nPad);
 		const int nAreaH = std::max(1, sz.GetHeight() - 2 * nPad);
-		const int nGap = (m_nGridCount > 1) ? 2 : 0;
+		const int nGap = (m_nGridCount > 1) ? UI_LABEL_TIGHT_BOTTOM_PX : 0;
 		const int nCellW = std::max(1, (nAreaW - (m_nGridCount - 1) * nGap) / m_nGridCount);
 		const int nCellH = std::max(1, (nAreaH - (m_nGridCount - 1) * nGap) / m_nGridCount);
 

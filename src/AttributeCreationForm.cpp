@@ -12,10 +12,13 @@
 #include "Models/IModelProvider.h"
 #include "Tag.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <set>
 
 namespace {
+
+const int ATTR_FORM_FIELD_WIDTH_PX = 280;
 
 wxButton* MakeIconButton(
 	wxWindow*       pParent,
@@ -26,7 +29,7 @@ wxButton* MakeIconButton(
 	wxImage iconImage(sIconPath, wxBITMAP_TYPE_PNG);
 	if (iconImage.IsOk())
 	{
-		const int nIcon = 16;
+		const int nIcon = UI_FORM_ICON_SIZE_PX;
 		iconImage.Rescale(nIcon, nIcon, wxIMAGE_QUALITY_HIGH);
 		return new wxBitmapButton(
 			pParent, nId, wxBitmap(iconImage),
@@ -92,34 +95,34 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent, IModelProvider* 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
 	m_pNameLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
-	pRoot->Add(m_pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pNameLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pAttrNameInput = new wxTextCtrl(
 		this,
 		GUI_ID_ATTR_NAME_INPUT,
 		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(280, -1),
+		wxSize(ATTR_FORM_FIELD_WIDTH_PX, -1),
 		wxTE_PROCESS_ENTER);
 	if (!attrAutocompleteOptions.IsEmpty())
 	{
 		m_pAttrNameInput->AutoComplete(attrAutocompleteOptions);
 	}
-	pRoot->Add(m_pAttrNameInput, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pAttrNameInput, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pValuesLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
-	pRoot->Add(m_pValuesLabel, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pValuesLabel, 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pValuesSizer = new wxBoxSizer(wxVERTICAL);
 	AppendValueInput();
-	pRoot->Add(m_pValuesSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pValuesSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	m_pAddValueBtn = MakeIconButton(
 		this, GUI_ID_ATTR_ADD_VALUE_BTN, wxT("icons/add.png"), wxT("+"));
-	pRoot->Add(m_pAddValueBtn, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxTOP, 8);
+	pRoot->Add(m_pAddValueBtn, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 	wxSizer* const pButtonsSizer = CreateButtonSizer(wxOK | wxCANCEL);
-	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, 8);
+	pRoot->Add(pButtonsSizer, 0, wxALIGN_RIGHT | wxALL, UI_FORM_MARGIN_PX);
 
 	SetSizer(pRoot);
 	Bind(wxEVT_CHAR_HOOK, &AttributeCreationForm::OnCharHook, this);
@@ -293,7 +296,7 @@ wxTextCtrl* AttributeCreationForm::CreateValueInput(const wxString& sInitial)
 		wxID_ANY,
 		sInitial,
 		wxDefaultPosition,
-		wxSize(280, -1),
+		wxSize(ATTR_FORM_FIELD_WIDTH_PX, -1),
 		wxTE_PROCESS_ENTER);
 	pInput->SetHint(
 		Loc().GetString(STRING_ID::STR_ATTR_CREATION_VALUE_PLACEHOLDER));
@@ -311,7 +314,7 @@ void AttributeCreationForm::AppendValueInput(const wxString& sInitial)
 	m_valueInputs.push_back(pInput);
 
 	const int nInsertPos = m_pValuesSizer->GetItemCount();
-	m_pValuesSizer->Insert(nInsertPos, pInput, 0, wxEXPAND | wxBOTTOM, 4);
+	m_pValuesSizer->Insert(nInsertPos, pInput, 0, wxEXPAND | wxBOTTOM, UI_FORM_INPUT_BUTTON_GAP_PX);
 }
 
 void AttributeCreationForm::OnAddValueBtn(wxCommandEvent& /*rEvent*/)

@@ -3,6 +3,7 @@
 #include "Localization.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -32,11 +33,20 @@ const int TRAIN_DIALOG_HEIGHT_PX      = 680;
 const int TRAIN_DIALOG_MIN_WIDTH_PX   = 720;
 const int TRAIN_DIALOG_MIN_HEIGHT_PX  = 480;
 const int CONTENT_MARGIN_PX           = 12;
-const int STATIC_BOX_INSET_PX         = 10;
+const int TRAIN_DIALOG_SCROLL_RATE_PX = 12;
+
+const int ASSESSMENT_BADGE_MIN_HEIGHT_PX    = 56;
+const int ASSESSMENT_HELP_BTN_SIZE_PX       = 28;
+const int EPOCH_SPIN_WIDTH_PX               = 100;
+const int LR_SPIN_WIDTH_PX                  = 120;
+const int DD_TRAIN_DEFAULT_MAX_EPOCHS       = 10;
+const int DD_RECOMMENDED_TRAINING_DB_IMAGES = 100;
+const int BADGE_WRAP_RIGHT_RESERVE_PX       = 220;
+const int BADGE_WRAP_MIN_WIDTH_PX           = 240;
+const int WRAP_EXTRA_INSET_PX               = 16;
 
 const int LISTBOX_STYLE = wxLB_ALWAYS_SB | wxLB_HSCROLL;
 const int FILE_CHECKLIST_STYLE = wxLB_ALWAYS_SB;
-const int PENDING_LISTS_COLUMN_GAP_PX = 8;
 
 const double TRAIN_LR_SPIN_MIN  = 0.00001;
 const double TRAIN_LR_SPIN_MAX  = 10.0;
@@ -412,7 +422,7 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
-	m_pScroll->SetScrollRate(0, 12);
+	m_pScroll->SetScrollRate(0, TRAIN_DIALOG_SCROLL_RATE_PX);
 	m_pScroll->SetBackgroundColour(GetBackgroundColour());
 
 	m_pScrollContent = new wxPanel(m_pScroll, wxID_ANY);
@@ -452,7 +462,7 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	wxStaticBoxSizer* const pPendingBox = new wxStaticBoxSizer(
 		wxVERTICAL, m_pScrollContent, loc.GetString(STRING_ID::STR_DD_TRAIN_PENDING_SECTION));
 	m_pPendingSummary = NewWrapStaticText(m_pScrollContent);
-	pPendingBox->Add(m_pPendingSummary, 0, wxEXPAND | wxALL, STATIC_BOX_INSET_PX);
+	pPendingBox->Add(m_pPendingSummary, 0, wxEXPAND | wxALL, UI_STATIC_BOX_INSET_PX);
 
 	wxBoxSizer* const pListsRow = new wxBoxSizer(wxHORIZONTAL);
 	m_pFileCheckList = NewFileCheckListBox(m_pScrollContent, PENDING_LIST_MIN_HEIGHT_PX);
@@ -467,24 +477,24 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 			bSelectable));
 	}
 	wxBoxSizer* const pFilesCol = new wxBoxSizer(wxVERTICAL);
-	pFilesCol->Add(new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_FILES_LABEL)), 0, wxBOTTOM, 4);
+	pFilesCol->Add(new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_FILES_LABEL)), 0, wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
 	wxBoxSizer* const pFileSelectBtns = new wxBoxSizer(wxHORIZONTAL);
 	pFileSelectBtns->Add(new wxButton(m_pScrollContent, GUI_ID_DD_TRAIN_SELECT_ALL,
-		loc.GetString(STRING_ID::STR_DD_TRAIN_SELECT_ALL_BTN)), 0, wxRIGHT, 4);
+		loc.GetString(STRING_ID::STR_DD_TRAIN_SELECT_ALL_BTN)), 0, wxRIGHT, UI_LABEL_BOTTOM_MARGIN_PX);
 	pFileSelectBtns->Add(new wxButton(m_pScrollContent, GUI_ID_DD_TRAIN_SELECT_NONE,
-		loc.GetString(STRING_ID::STR_DD_TRAIN_SELECT_NONE_BTN)), 0, wxRIGHT, 4);
+		loc.GetString(STRING_ID::STR_DD_TRAIN_SELECT_NONE_BTN)), 0, wxRIGHT, UI_LABEL_BOTTOM_MARGIN_PX);
 	pFileSelectBtns->Add(new wxButton(m_pScrollContent, GUI_ID_DD_TRAIN_SELECT_TRAINABLE,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_SELECT_TRAINABLE_BTN)), 0);
-	pFilesCol->Add(pFileSelectBtns, 0, wxBOTTOM, 4);
+	pFilesCol->Add(pFileSelectBtns, 0, wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
 	m_pOverrideSafeguardsCheck = new wxCheckBox(
 		m_pScrollContent,
 		GUI_ID_DD_TRAIN_OVERRIDE_SAFEGUARDS,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_OVERRIDE_SAFEGUARDS_LABEL));
 	m_pOverrideSafeguardsCheck->SetToolTip(
 		loc.GetString(STRING_ID::STR_DD_TRAIN_OVERRIDE_SAFEGUARDS_TOOLTIP));
-	pFilesCol->Add(m_pOverrideSafeguardsCheck, 0, wxBOTTOM, 4);
+	pFilesCol->Add(m_pOverrideSafeguardsCheck, 0, wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
 	pFilesCol->Add(m_pFileCheckList, 1, wxEXPAND);
-	pListsRow->Add(pFilesCol, 1, wxEXPAND | wxRIGHT, PENDING_LISTS_COLUMN_GAP_PX);
+	pListsRow->Add(pFilesCol, 1, wxEXPAND | wxRIGHT, UI_LIST_COLUMN_GAP_PX);
 	Bind(wxEVT_CHECKLISTBOX, &DeepDanbooruTrainDialog::OnFileCheck, this, GUI_ID_DD_TRAIN_FILE_LIST);
 	Bind(wxEVT_BUTTON, &DeepDanbooruTrainDialog::OnSelectAllFiles, this, GUI_ID_DD_TRAIN_SELECT_ALL);
 	Bind(wxEVT_BUTTON, &DeepDanbooruTrainDialog::OnSelectNoFiles, this, GUI_ID_DD_TRAIN_SELECT_NONE);
@@ -497,19 +507,19 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 		m_pTagList->Append(ToWx(rPreview.pendingTagNames[i]));
 	}
 	wxBoxSizer* const pTagsCol = new wxBoxSizer(wxVERTICAL);
-	pTagsCol->Add(new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_TAGS_LABEL)), 0, wxBOTTOM, 4);
+	pTagsCol->Add(new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_TAGS_LABEL)), 0, wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
 	pTagsCol->Add(m_pTagList, 1, wxEXPAND);
 	pListsRow->Add(pTagsCol, 1, wxEXPAND);
-	pPendingBox->Add(pListsRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pPendingBox->Add(pListsRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	if (!rPreview.pendingTagCoverage.empty())
 	{
 		pPendingBox->Add(new wxStaticText(
 			m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_TAG_COVERAGE_SECTION)),
-			0, wxLEFT | wxRIGHT | wxTOP, STATIC_BOX_INSET_PX);
+			0, wxLEFT | wxRIGHT | wxTOP, UI_STATIC_BOX_INSET_PX);
 
 		m_pTagCoverageIntro = NewWrapStaticText(m_pScrollContent);
-		pPendingBox->Add(m_pTagCoverageIntro, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		pPendingBox->Add(m_pTagCoverageIntro, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 		m_pTagCoverageList = NewScrollListBox(m_pScrollContent, COVERAGE_LIST_MIN_HEIGHT_PX);
 		const int nSelectedFiles = m_readiness.nPendingFiles;
@@ -531,7 +541,7 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 			m_pTagCoverageList->Append(
 				loc.GetString(STRING_ID::STR_DD_TRAIN_TAG_COVERAGE_NONE_ON_SELECTION));
 		}
-		pPendingBox->Add(m_pTagCoverageList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+		pPendingBox->Add(m_pTagCoverageList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 		if (nHiddenWellCovered > 0)
 		{
@@ -539,7 +549,7 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 				loc.GetString(STRING_ID::STR_DD_TRAIN_TAG_COVERAGE_HIDDEN_FMT),
 				nHiddenWellCovered);
 			m_pTagCoverageHiddenNote = NewWrapStaticText(m_pScrollContent, m_sTagCoverageHiddenText);
-			pPendingBox->Add(m_pTagCoverageHiddenNote, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+			pPendingBox->Add(m_pTagCoverageHiddenNote, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 		}
 	}
 	pContent->Add(pPendingBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, CONTENT_MARGIN_PX);
@@ -547,7 +557,7 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	wxStaticBoxSizer* const pFeedbackBox = new wxStaticBoxSizer(
 		wxVERTICAL, m_pScrollContent, loc.GetString(STRING_ID::STR_DD_TRAIN_FEEDBACK_SECTION));
 	m_pFeedbackSummary = NewWrapStaticText(m_pScrollContent);
-	pFeedbackBox->Add(m_pFeedbackSummary, 0, wxEXPAND | wxALL, STATIC_BOX_INSET_PX);
+	pFeedbackBox->Add(m_pFeedbackSummary, 0, wxEXPAND | wxALL, UI_STATIC_BOX_INSET_PX);
 	m_pFeedbackList = NewScrollListBox(m_pScrollContent, COVERAGE_LIST_MIN_HEIGHT_PX);
 	for (size_t i = 0; i < rPreview.ddFeedbackFileLines.size(); ++i)
 	{
@@ -558,54 +568,54 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 		m_pFeedbackList->Append(loc.GetString(STRING_ID::STR_DD_TRAIN_NO_PENDING));
 		m_pFeedbackList->Enable(false);
 	}
-	pFeedbackBox->Add(m_pFeedbackList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pFeedbackBox->Add(m_pFeedbackList, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	pContent->Add(pFeedbackBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, CONTENT_MARGIN_PX);
 
 	wxStaticBoxSizer* const pParamsBox = new wxStaticBoxSizer(
 		wxVERTICAL, m_pScrollContent, loc.GetString(STRING_ID::STR_DD_TRAIN_PARAMS_SECTION));
 
 	m_pModeRecommended = NewWrapStaticText(m_pScrollContent);
-	pParamsBox->Add(m_pModeRecommended, 0, wxEXPAND | wxALL, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(m_pModeRecommended, 0, wxEXPAND | wxALL, UI_STATIC_BOX_INSET_PX);
 	m_pModeNote = NewWrapStaticText(m_pScrollContent);
-	pParamsBox->Add(m_pModeNote, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(m_pModeNote, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	m_pParamsRationale = NewWrapStaticText(m_pScrollContent);
-	pParamsBox->Add(m_pParamsRationale, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(m_pParamsRationale, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
-	const int nEpochMax = (m_recommended.nMaxEpochCount > 0) ? m_recommended.nMaxEpochCount : 10;
+	const int nEpochMax = (m_recommended.nMaxEpochCount > 0) ? m_recommended.nMaxEpochCount : DD_TRAIN_DEFAULT_MAX_EPOCHS;
 	wxBoxSizer* const pEpochRow = new wxBoxSizer(wxHORIZONTAL);
 	pEpochRow->Add(new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_EPOCHS_LABEL)),
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pEpochSpin = new wxSpinCtrl(m_pScrollContent, GUI_ID_DD_TRAIN_EPOCHS, wxEmptyString,
-		wxDefaultPosition, wxSize(100, -1), wxSP_ARROW_KEYS, 1, nEpochMax, m_recommended.nEpochCount);
+		wxDefaultPosition, wxSize(EPOCH_SPIN_WIDTH_PX, -1), wxSP_ARROW_KEYS, 1, nEpochMax, m_recommended.nEpochCount);
 	pEpochRow->Add(m_pEpochSpin, 0, wxALIGN_CENTER_VERTICAL);
-	pParamsBox->Add(pEpochRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(pEpochRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	wxBoxSizer* const pLrRow = new wxBoxSizer(wxHORIZONTAL);
 	pLrRow->Add(new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_LR_LABEL)),
-		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	m_pLrSpin = new wxSpinCtrlDouble(m_pScrollContent, GUI_ID_DD_TRAIN_LR, wxEmptyString,
-		wxDefaultPosition, wxSize(120, -1), wxSP_ARROW_KEYS,
+		wxDefaultPosition, wxSize(LR_SPIN_WIDTH_PX, -1), wxSP_ARROW_KEYS,
 		TRAIN_LR_SPIN_MIN, TRAIN_LR_SPIN_MAX, m_recommended.fLearningRate, TRAIN_LR_SPIN_STEP);
 	m_pLrSpin->SetDigits(5);
 	pLrRow->Add(m_pLrSpin, 0, wxALIGN_CENTER_VERTICAL);
-	pParamsBox->Add(pLrRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(pLrRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	m_pHeadOnlyCheck = new wxCheckBox(m_pScrollContent, GUI_ID_DD_TRAIN_HEAD_ONLY,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_HEAD_ONLY_LABEL));
 	m_pHeadOnlyCheck->SetValue(m_recommended.bHeadOnly);
-	pParamsBox->Add(m_pHeadOnlyCheck, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(m_pHeadOnlyCheck, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	Bind(wxEVT_CHECKBOX, &DeepDanbooruTrainDialog::OnHeadOnlyToggle, this, GUI_ID_DD_TRAIN_HEAD_ONLY);
 
 	m_pNewImagesOnlyCheck = new wxCheckBox(m_pScrollContent, GUI_ID_DD_TRAIN_NEW_IMAGES_ONLY,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_NEW_IMAGES_ONLY_LABEL));
 	m_pNewImagesOnlyCheck->SetValue(m_recommended.bNewImagesOnly);
-	pParamsBox->Add(m_pNewImagesOnlyCheck, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(m_pNewImagesOnlyCheck, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	Bind(wxEVT_CHECKBOX, &DeepDanbooruTrainDialog::OnNewImagesOnlyToggle, this, GUI_ID_DD_TRAIN_NEW_IMAGES_ONLY);
 
 	m_pResetParamsBtn = new wxButton(m_pScrollContent, GUI_ID_DD_TRAIN_RESET_PARAMS,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_RESET_PARAMS_BTN));
-	pParamsBox->Add(m_pResetParamsBtn, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParamsBox->Add(m_pResetParamsBtn, 0, wxALIGN_LEFT | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	Bind(wxEVT_BUTTON, &DeepDanbooruTrainDialog::OnResetParams, this, GUI_ID_DD_TRAIN_RESET_PARAMS);
 	pContent->Add(pParamsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, CONTENT_MARGIN_PX);
 
@@ -615,13 +625,13 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	wxStaticBoxSizer* const pOutcomeBox = new wxStaticBoxSizer(
 		wxVERTICAL, m_pScrollContent, loc.GetString(STRING_ID::STR_DD_TRAIN_OUTCOME_SECTION));
 	m_pOutcomeSummary = NewWrapStaticText(m_pScrollContent);
-	pOutcomeBox->Add(m_pOutcomeSummary, 0, wxEXPAND | wxALL, STATIC_BOX_INSET_PX);
+	pOutcomeBox->Add(m_pOutcomeSummary, 0, wxEXPAND | wxALL, UI_STATIC_BOX_INSET_PX);
 	m_pOutcomeIntro = NewWrapStaticText(
 		m_pScrollContent,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_OUTCOME_INTRO));
-	pOutcomeBox->Add(m_pOutcomeIntro, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pOutcomeBox->Add(m_pOutcomeIntro, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	m_pOutcomeExpandNote = NewWrapStaticText(m_pScrollContent);
-	pOutcomeBox->Add(m_pOutcomeExpandNote, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pOutcomeBox->Add(m_pOutcomeExpandNote, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 
 	wxBoxSizer* const pOutcomeListsRow = new wxBoxSizer(wxHORIZONTAL);
 	m_pOutcomeNewTagsList = NewScrollListBox(m_pScrollContent, OUTCOME_LIST_MIN_HEIGHT_PX);
@@ -631,18 +641,18 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 		new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_OUTCOME_NEW_LABEL)),
 		0,
 		wxBOTTOM,
-		4);
+		UI_LABEL_BOTTOM_MARGIN_PX);
 	pOutcomeNewCol->Add(m_pOutcomeNewTagsList, 1, wxEXPAND);
 	wxBoxSizer* const pOutcomeFineCol = new wxBoxSizer(wxVERTICAL);
 	pOutcomeFineCol->Add(
 		new wxStaticText(m_pScrollContent, wxID_ANY, loc.GetString(STRING_ID::STR_DD_TRAIN_OUTCOME_FINETUNE_LABEL)),
 		0,
 		wxBOTTOM,
-		4);
+		UI_LABEL_BOTTOM_MARGIN_PX);
 	pOutcomeFineCol->Add(m_pOutcomeFineTuneTagsList, 1, wxEXPAND);
-	pOutcomeListsRow->Add(pOutcomeNewCol, 1, wxEXPAND | wxRIGHT, PENDING_LISTS_COLUMN_GAP_PX);
+	pOutcomeListsRow->Add(pOutcomeNewCol, 1, wxEXPAND | wxRIGHT, UI_LIST_COLUMN_GAP_PX);
 	pOutcomeListsRow->Add(pOutcomeFineCol, 1, wxEXPAND);
-	pOutcomeBox->Add(pOutcomeListsRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pOutcomeBox->Add(pOutcomeListsRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	pContent->Add(pOutcomeBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, CONTENT_MARGIN_PX);
 
 	m_pScrollContent->SetSizer(pContent);
@@ -651,7 +661,7 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	pRoot->Add(m_pScroll, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, CONTENT_MARGIN_PX);
 
 	m_pAssessmentBadge = new wxPanel(this, wxID_ANY);
-	m_pAssessmentBadge->SetMinSize(wxSize(-1, 56));
+	m_pAssessmentBadge->SetMinSize(wxSize(-1, ASSESSMENT_BADGE_MIN_HEIGHT_PX));
 	wxBoxSizer* const pBadgeInner = new wxBoxSizer(wxVERTICAL);
 	m_pAssessmentTier = new wxStaticText(m_pAssessmentBadge, wxID_ANY, wxEmptyString);
 	{
@@ -662,9 +672,9 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	}
 	m_pAssessmentDetail = NewWrapStaticText(m_pAssessmentBadge);
 	pBadgeInner->Add(m_pAssessmentTier, 0, wxEXPAND);
-	pBadgeInner->Add(m_pAssessmentDetail, 0, wxEXPAND | wxTOP, 2);
+	pBadgeInner->Add(m_pAssessmentDetail, 0, wxEXPAND | wxTOP, UI_LABEL_TIGHT_BOTTOM_PX);
 	wxBoxSizer* const pBadgeOuter = new wxBoxSizer(wxVERTICAL);
-	pBadgeOuter->Add(pBadgeInner, 1, wxEXPAND | wxALL, 8);
+	pBadgeOuter->Add(pBadgeInner, 1, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 	m_pAssessmentBadge->SetSizer(pBadgeOuter);
 
 	m_pAssessmentHelpBtn = new wxButton(
@@ -672,9 +682,9 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 		wxID_ANY,
 		loc.GetString(STRING_ID::STR_DD_TRAIN_ASSESSMENT_HELP_BTN),
 		wxDefaultPosition,
-		wxSize(28, 28));
-	m_pAssessmentHelpBtn->SetMinSize(wxSize(28, 28));
-	m_pAssessmentHelpBtn->SetMaxSize(wxSize(28, 28));
+		wxSize(ASSESSMENT_HELP_BTN_SIZE_PX, ASSESSMENT_HELP_BTN_SIZE_PX));
+	m_pAssessmentHelpBtn->SetMinSize(wxSize(ASSESSMENT_HELP_BTN_SIZE_PX, ASSESSMENT_HELP_BTN_SIZE_PX));
+	m_pAssessmentHelpBtn->SetMaxSize(wxSize(ASSESSMENT_HELP_BTN_SIZE_PX, ASSESSMENT_HELP_BTN_SIZE_PX));
 
 	wxStdDialogButtonSizer* const pButtons = new wxStdDialogButtonSizer();
 	pButtons->AddButton(new wxButton(this, wxID_OK));
@@ -687,10 +697,10 @@ DeepDanbooruTrainDialog::DeepDanbooruTrainDialog(
 	}
 
 	wxBoxSizer* const pFooter = new wxBoxSizer(wxHORIZONTAL);
-	pFooter->Add(m_pAssessmentBadge, 1, wxEXPAND | wxRIGHT, 8);
-	pFooter->Add(m_pAssessmentHelpBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+	pFooter->Add(m_pAssessmentBadge, 1, wxEXPAND | wxRIGHT, UI_FORM_MARGIN_PX);
+	pFooter->Add(m_pAssessmentHelpBtn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
 	pFooter->Add(pButtons, 0, wxALIGN_CENTER_VERTICAL);
-	pRoot->Add(pFooter, 0, wxEXPAND | wxALL, 10);
+	pRoot->Add(pFooter, 0, wxEXPAND | wxALL, UI_DIALOG_MARGIN_PX);
 
 	SetSizer(pRoot);
 	SetMinSize(wxSize(TRAIN_DIALOG_MIN_WIDTH_PX, TRAIN_DIALOG_MIN_HEIGHT_PX));
@@ -1136,7 +1146,7 @@ void DeepDanbooruTrainDialog::UpdateReadinessUi()
 					m_readiness.nPendingFiles,
 					DD_RECOMMENDED_PENDING_FILES);
 			}
-			else if (m_readiness.bModelExists && m_readiness.nTrainingDbImages < 100)
+			else if (m_readiness.bModelExists && m_readiness.nTrainingDbImages < DD_RECOMMENDED_TRAINING_DB_IMAGES)
 			{
 				m_sReadinessBannerText = wxString::Format(
 					loc.GetString(STRING_ID::STR_DD_TRAIN_READINESS_MARGINAL_DB_FMT),
@@ -1331,7 +1341,7 @@ void DeepDanbooruTrainDialog::RefreshAssessmentBadge()
 	const wxString sTier = AssessmentTierLabel(loc, m_readiness.level);
 	m_pAssessmentTier->SetLabel(sTier);
 
-	const int nBadgeWrap = wxMax(GetClientSize().GetWidth() - 220, 240);
+	const int nBadgeWrap = wxMax(GetClientSize().GetWidth() - BADGE_WRAP_RIGHT_RESERVE_PX, BADGE_WRAP_MIN_WIDTH_PX);
 	WrapStaticText(m_pAssessmentDetail, m_sReadinessBannerText, nBadgeWrap);
 
 	wxColour bg;
@@ -1376,7 +1386,7 @@ void DeepDanbooruTrainDialog::WrapAllStaticTexts()
 		const int nWrapWidth = ComputeWrapWidth();
 		if (nWrapWidth > 0)
 		{
-			const int nBoxWrap = wxMax(nWrapWidth - (2 * STATIC_BOX_INSET_PX), 200);
+			const int nBoxWrap = wxMax(nWrapWidth - (2 * UI_STATIC_BOX_INSET_PX), UI_TEXT_WRAP_MIN_WIDTH_PX);
 
 			Localization& loc = Localization::instance();
 
@@ -1439,8 +1449,8 @@ int DeepDanbooruTrainDialog::ComputeWrapWidth() const
 	}
 
 	// Content panel width already matches the viewport; leave dialog margins only.
-	int nWrapWidth = nContentWidth - (2 * CONTENT_MARGIN_PX) - 16;
-	return wxMax(nWrapWidth, 200);
+	int nWrapWidth = nContentWidth - (2 * CONTENT_MARGIN_PX) - WRAP_EXTRA_INSET_PX;
+	return wxMax(nWrapWidth, UI_TEXT_WRAP_MIN_WIDTH_PX);
 }
 
 void DeepDanbooruTrainDialog::ConstrainPendingListWidths()
@@ -1465,10 +1475,10 @@ void DeepDanbooruTrainDialog::ConstrainPendingListWidths()
 	}
 
 	const int nListsRowWidth = wxMax(
-		nContentWidth - (2 * CONTENT_MARGIN_PX) - (2 * STATIC_BOX_INSET_PX),
+		nContentWidth - (2 * CONTENT_MARGIN_PX) - (2 * UI_STATIC_BOX_INSET_PX),
 		360);
 	const int nColWidth = wxMax(
-		(nListsRowWidth - PENDING_LISTS_COLUMN_GAP_PX) / 2,
+		(nListsRowWidth - UI_LIST_COLUMN_GAP_PX) / 2,
 		160);
 
 	const wxSize listSize(nColWidth, PENDING_LIST_MIN_HEIGHT_PX);
@@ -1754,10 +1764,10 @@ void DeepDanbooruTrainDialog::AddPathRow(
 		? static_cast<wxWindow*>(m_pScrollContent)
 		: static_cast<wxWindow*>(this);
 	wxBoxSizer* const pRow = new wxBoxSizer(wxVERTICAL);
-	pRow->Add(new wxStaticText(pParent, wxID_ANY, sLabel), 0, wxBOTTOM, 2);
+	pRow->Add(new wxStaticText(pParent, wxID_ANY, sLabel), 0, wxBOTTOM, UI_LABEL_TIGHT_BOTTOM_PX);
 	wxStaticText* const pValue = NewWrapStaticText(pParent, ToWx(sValue));
 	pRow->Add(pValue, 0, wxEXPAND);
-	pParentSizer->Add(pRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, STATIC_BOX_INSET_PX);
+	pParentSizer->Add(pRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	m_pathValueLabels.push_back(pValue);
 	m_pathValueSources.push_back(sValue);
 	if (NULL != ppValueOut)

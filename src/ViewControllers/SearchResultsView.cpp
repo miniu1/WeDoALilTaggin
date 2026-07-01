@@ -4,6 +4,7 @@
 #include "SearchWidgets.h"
 #include "Theme.h"
 #include "UiIds.h"
+#include "UiLayout.h"
 
 #include <wx/button.h>
 #include <wx/listbox.h>
@@ -28,7 +29,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 
 	m_pResultsList = new wxListBox(pResultsPane, wxID_ANY,
 		wxDefaultPosition, wxDefaultSize, 0, NULL, wxLB_SINGLE);
-	pResultsSizer->Add(m_pResultsList, 1, wxEXPAND | wxALL, 4);
+	pResultsSizer->Add(m_pResultsList, 1, wxEXPAND | wxALL, UI_PANEL_MARGIN_PX);
 
 	/* wxEVT_LISTBOX fires on both mouse click and keyboard selection
 	   change, so a single binding covers both interaction styles. */
@@ -48,7 +49,7 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 	pSidebar->SetSizer(pSidebarSizer);
 
 	m_pSearchBar = new SearchBarPanel(pSidebar, /*bEnableChips=*/true);
-	pSidebarSizer->Add(m_pSearchBar, 0, wxEXPAND | wxALL, 4);
+	pSidebarSizer->Add(m_pSearchBar, 0, wxEXPAND | wxALL, UI_PANEL_MARGIN_PX);
 
 	m_pSearchBar->SetOnQueryCommitted(
 		[this](const wxString& sFullQuery) {
@@ -70,14 +71,14 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 
 	/* ---------------- Body: results | divider | sidebar ---------------- */
 	wxBoxSizer* const pBody = new wxBoxSizer(wxHORIZONTAL);
-	pBody->Add(pResultsPane, 3, wxEXPAND | wxALL, 4);
-	pBody->Add(pDivider,     0, wxEXPAND | wxLEFT | wxRIGHT, 8);
-	pBody->Add(pSidebar,     1, wxEXPAND | wxALL, 4);
+	pBody->Add(pResultsPane, 3, wxEXPAND | wxALL, UI_PANEL_MARGIN_PX);
+	pBody->Add(pDivider,     0, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
+	pBody->Add(pSidebar,     1, wxEXPAND | wxALL, UI_PANEL_MARGIN_PX);
 
 	/* ---------------- Outer vertical: close button, then body ---------------- */
 	// TODO: remove this and leave it to the ViewLayout to manage.
 	wxBoxSizer* const pOuter = new wxBoxSizer(wxVERTICAL);
-	pOuter->Add(m_pExitBtn, 0, wxALIGN_LEFT | wxALL, 4);
+	pOuter->Add(m_pExitBtn, 0, wxALIGN_LEFT | wxALL, UI_PANEL_MARGIN_PX);
 	pOuter->Add(pBody,      1, wxEXPAND);
 	SetSizer(pOuter);
 

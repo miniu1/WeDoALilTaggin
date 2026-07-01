@@ -1,0 +1,35 @@
+#ifndef UI_LAYOUT_H
+#define UI_LAYOUT_H
+
+/* Shared wxSizer margins, padding, and layout dimensions referenced by
+   multiple translation units (dialogs, forms, detail views, panels). */
+
+#define UI_LABEL_TIGHT_BOTTOM_PX            2
+#define UI_FILE_PANEL_INNER_MARGIN_PX       3
+#define UI_FORM_INPUT_BUTTON_GAP_PX         4
+#define UI_LABEL_BOTTOM_MARGIN_PX           4
+#define UI_PANEL_MARGIN_PX                  4
+#define UI_FORM_COMPACT_MARGIN_PX            5
+#define UI_DETAIL_VIEW_MARGIN_PX             5
+#define UI_SECTION_SPACING_PX               6
+#define UI_LIBRARY_ACTIONS_GAP_PX           6
+#define UI_FORM_MARGIN_PX                   8
+#define UI_LIST_COLUMN_GAP_PX               8
+#define UI_IMAGE_ERROR_TEXT_INSET_PX        8
+#define UI_DIALOG_MARGIN_PX                 10
+#define UI_STATIC_BOX_INSET_PX              10
+#define UI_DETAIL_VIEW_SCROLL_RATE_PX       10
+#define UI_FORM_SECTION_GAP_PX              12
+#define UI_IMAGE_PADDING_PX                 16
+#define UI_FORM_ICON_SIZE_PX                16
+#define UI_CHIP_CLOSE_SIZE_PX               18
+#define UI_WRAP_CLIENT_INSET_PX             24
+#define UI_TOOLBAR_ICON_SIZE_PX             24
+#define UI_MIN_DIALOG_SIZE_PX               200
+#define UI_TEXT_WRAP_MIN_WIDTH_PX           200
+#define UI_SEARCH_SUGGESTION_LIST_HEIGHT_PX 80
+#define UI_SEARCH_SUGGEST_MAX_RESULTS       8
+#define UI_CHIP_CORNER_RADIUS_PX            9
+#define UI_TOOLBAR_BTN_CORNER_RADIUS_PX     3
+
+#endif

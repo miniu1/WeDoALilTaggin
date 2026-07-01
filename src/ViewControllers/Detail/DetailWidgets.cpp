@@ -7,6 +7,7 @@
 #include "SearchWidgets.h"
 #include "TagDetailsView.h"
 #include "Theme.h"
+#include "UiLayout.h"
 #include "ViewManager.h"
 
 #include <wx/dcbuffer.h>
@@ -14,6 +15,9 @@
 #include <wx/stattext.h>
 
 namespace {
+
+const int ATTR_VISUAL_MIN_WIDTH_PX  = 120;
+const int ATTR_VISUAL_MIN_HEIGHT_PX = 100;
 
 wxString TagNameOrEmpty(PTag pTag)
 {
@@ -215,7 +219,7 @@ void NavChip::OnPaint(wxPaintEvent& /*rEvent*/)
 
 	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
 	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
-	dc.DrawRoundedRectangle(r, 9);
+	dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 
 	dc.SetTextForeground(theme.Get(ColorRole::Text));
 	dc.SetBackgroundMode(wxTRANSPARENT);
@@ -318,7 +322,7 @@ void AddTagChip::OnPaint(wxPaintEvent& /*rEvent*/)
 
 	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
 	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
-	dc.DrawRoundedRectangle(r, 9);
+	dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 
 	static const wxString sLabel(wxT("+"));
 	dc.SetTextForeground(theme.Get(ColorRole::Text));
@@ -398,7 +402,7 @@ void InterrogateChip::OnPaint(wxPaintEvent& /*rEvent*/)
 
 	dc.SetBrush(wxBrush(theme.Get(ColorRole::ChipFill)));
 	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
-	dc.DrawRoundedRectangle(r, 9);
+	dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 
 	static const wxString sLabel(wxT("AI"));
 	dc.SetTextForeground(theme.Get(ColorRole::Text));
@@ -465,7 +469,7 @@ AttributeRow::AttributeRow(wxWindow*       pParent,
 		// TODO: Need a way to clearly differentiate the name vs the values, maybe color?
 		for (size_t i = 0; i < rVals.size(); ++i)
 		{
-			pValues->Add(new TagChip(this, rVals[i], fnNavigate), 0, wxALL, 2);
+			pValues->Add(new TagChip(this, rVals[i], fnNavigate), 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 		}
 		if (fnOnAddTag)
 		{
@@ -510,8 +514,8 @@ DetailSection::DetailSection(wxWindow* pParent, const wxString& sTitle)
 	headerFont.MakeBold();
 	m_pTitleLabel->SetFont(headerFont);
 	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	pRoot->Add(m_pTitleLabel, 0, wxBOTTOM, 4);
-	pRoot->Add(new RainbowDivider(this), 0, wxEXPAND | wxBOTTOM, 6);
+	pRoot->Add(m_pTitleLabel, 0, wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
+	pRoot->Add(new RainbowDivider(this), 0, wxEXPAND | wxBOTTOM, UI_SECTION_SPACING_PX);
 
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
 	pRoot->Add(m_pContentSizer, 0, wxEXPAND);
@@ -546,7 +550,7 @@ wxBoxSizer* CreatePropertyRow(wxWindow*       pParent,
 	wxStaticText* const pValue = new wxStaticText(pParent, wxID_ANY, sValue);
 	pValue->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 
-	pRow->Add(pLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+	pRow->Add(pLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_SECTION_SPACING_PX);
 	pRow->Add(pValue, 1, wxALIGN_CENTER_VERTICAL | wxEXPAND);
 	return pRow;
 }
@@ -582,7 +586,7 @@ EntityTree::EntityTree(wxWindow* pParent, DetailNav fnNavigate)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
 	SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-	SetMinSize(wxSize(120, 100));
+	SetMinSize(wxSize(ATTR_VISUAL_MIN_WIDTH_PX, ATTR_VISUAL_MIN_HEIGHT_PX));
 
 	Bind(wxEVT_TREE_ITEM_ACTIVATED, &EntityTree::OnItemActivated, this);
 }
@@ -727,14 +731,14 @@ void PopulateTagChips(wxWindow*      pParent,
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-		pSizer->Add(pEmpty, 0, wxALL, 2);
+		pSizer->Add(pEmpty, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 		return;
 	}
 
 	wxWrapSizer* const pWrap = new wxWrapSizer(wxHORIZONTAL);
 	for (size_t i = 0; i < rTags.size(); ++i)
 	{
-		pWrap->Add(new TagChip(pParent, rTags[i], fnNavigate), 0, wxALL, 2);
+		pWrap->Add(new TagChip(pParent, rTags[i], fnNavigate), 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 	}
 	if (fnOnInterrogate)
 	{
@@ -773,14 +777,14 @@ void PopulateAttributeRows(wxWindow*      pParent,
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-		pSizer->Add(pEmpty, 0, wxALL, 2);
+		pSizer->Add(pEmpty, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 		return;
 	}
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 	for (size_t i = 0; i < rAttrs.size(); ++i)
 	{
-		pRoot->Add(new AttributeRow(pParent, rAttrs[i], fnNavigate), 0, wxEXPAND | wxBOTTOM, 4);
+		pRoot->Add(new AttributeRow(pParent, rAttrs[i], fnNavigate), 0, wxEXPAND | wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
 	}
 	if (fnOnAddAttr)
 	{
@@ -810,7 +814,7 @@ void PopulateEntitySection(wxWindow*      pParent,
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-		pSizer->Add(pEmpty, 0, wxALL, 2);
+		pSizer->Add(pEmpty, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 		return;
 	}
 
@@ -872,7 +876,7 @@ void PopulateUsageChips(wxWindow*      pParent,
 	{
 		wxStaticText* const pEmpty = new wxStaticText(pParent, wxID_ANY, sEmptyLabel);
 		pEmpty->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
-		pSizer->Add(pEmpty, 0, wxALL, 2);
+		pSizer->Add(pEmpty, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 		return;
 	}
 

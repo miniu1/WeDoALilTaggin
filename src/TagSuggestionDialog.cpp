@@ -1,6 +1,7 @@
 #include "TagSuggestionDialog.h"
 
-#include "ImageViewer.h"
+#include "ImagePreviewDialog.h"
+#include "ImagePreviewPanel.h"
 #include "Localization.h"
 #include "UiIds.h"
 
@@ -76,14 +77,14 @@ TagSuggestionDialog::TagSuggestionDialog(
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxHORIZONTAL);
 
-	m_pImagePreview = new ImageViewer(this);
-	if (NULL != pFile)
-	{
-		m_pImagePreview->SetFile(pFile);
-		m_pImagePreview->SetImage(
-			wxString::FromUTF8(pFile->GetFilePath().c_str()),
-			wxBITMAP_TYPE_ANY);
-	}
+	m_pImagePreview = new ImagePreviewPanel(this);
+	m_pImagePreview->SetOnMaximize([this, pFile]() {
+		if (NULL != pFile)
+		{
+			ImagePreviewDialog dlg(this, pFile);
+			dlg.ShowModal();
+		}
+	});
 	pRoot->Add(
 		m_pImagePreview,
 		1,
@@ -219,6 +220,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 	pRoot->Add(pTagsColumn, 1, wxEXPAND);
 	SetSizer(pRoot);
 	Layout();
+	m_pImagePreview->SetFile(pFile);
 	Centre();
 }
 

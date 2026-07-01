@@ -9,7 +9,7 @@
 
 #include <vector>
 
-class ImageViewer;
+class ImagePreviewPanel;
 class wxCheckListBox;
 class wxListBox;
 
@@ -32,7 +32,7 @@ private:
 
 	static bool IsTagOnFile(PFile pFile, const std::string& sTag);
 
-	ImageViewer*    m_pImagePreview;
+	ImagePreviewPanel* m_pImagePreview;
 	wxCheckListBox* m_pNewList;
 	wxListBox*      m_pOnFileList;
 	wxListBox*      m_pDebugList;

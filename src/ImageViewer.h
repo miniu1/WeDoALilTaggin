@@ -6,6 +6,8 @@
 #include "BaseView.h"
 #include "File.h"
 
+#include <functional>
+
 /* ========================================================================= */
 /* ============================== ImageViewer ============================== */
 /* ========================================================================= */
@@ -16,18 +18,9 @@ class ImageViewer : public BaseView
 {
 	DECLARE_DYNAMIC_CLASS(ImageViewer);
 
-private:
-	/* The File this thumbnail represents. Not used by ImageViewer's own
-	   rendering (which draws m_image); it exists so external code can map a
-	   thumbnail back to its File via GetFile() - e.g. FilesPanel (selection,
-	   double-click activation, search-filter matching, deletion) and
-	   CatalogViewController (driving the info panel). Non-owning. */
-	PFile    m_pFile;
-	wxImage  m_image;
-	wxBitmap bitmapImg;
-	bool     m_bSelected;
-
 public:
+	using MaximizeCallback = std::function<void()>;
+
 	ImageViewer(wxWindow* parent);
 	ImageViewer();
 
@@ -42,9 +35,51 @@ public:
 	void SetFile(PFile newFile);
 	PFile GetFile();
 
-	/** When true, a highlight border is drawn around this thumbnail. */
 	void SetSelected(bool bSelected);
 	bool IsSelected() const { return m_bSelected; }
+
+	/* Draw a maximize affordance in the top-right corner and invoke fn on click.
+	   Rendered inside the same paint pass as the image so there is no HWND
+	   overlap or background mismatch. */
+	void SetMaximizeOverlayEnabled(bool bEnabled);
+	void SetOnMaximize(MaximizeCallback fn);
+
+	bool IsMaximizeOverlayEnabled() const { return m_bShowMaximize; }
+	bool HitTestMaximize(const wxPoint& ptClient) const;
+
+private:
+	void BindMaximizeMouseHandlers();
+	void UnbindMaximizeMouseHandlers();
+	void InvalidateScaledBitmap();
+	void EnsureScaledBitmap(int nWidth, int nHeight);
+	void RefreshMaximizeOverlay();
+	void PaintMaximizeOverlayOnly(wxDC& dc, const wxRect& rButtonRect);
+
+	void RenderMaximizeOverlay(wxDC& dc, int nWidth, int nHeight);
+	wxRect GetMaximizeButtonRect(int nWidth, int nHeight) const;
+
+	void OnMouseMotion(wxMouseEvent& rEvent);
+	void OnMouseLeave(wxMouseEvent& rEvent);
+	void OnMouseLeftDown(wxMouseEvent& rEvent);
+	void OnMouseLeftUp(wxMouseEvent& rEvent);
+
+	PFile             m_pFile;
+	wxImage           m_image;
+	wxBitmap          bitmapImg;
+	int               m_nCachedDrawW;
+	int               m_nCachedDrawH;
+	int               m_nCachedClientW;
+	int               m_nCachedClientH;
+	int               m_nImageDrawX;
+	int               m_nImageDrawY;
+	bool              m_bScaledBitmapValid;
+	bool              m_bMaximizeMouseHandlersBound;
+	bool              m_bRepaintOverlayOnly;
+	bool              m_bSelected;
+	bool              m_bShowMaximize;
+	bool              m_bMaximizeHovered;
+	bool              m_bMaximizePressed;
+	MaximizeCallback  m_fnOnMaximize;
 
 	DECLARE_EVENT_TABLE();
 };

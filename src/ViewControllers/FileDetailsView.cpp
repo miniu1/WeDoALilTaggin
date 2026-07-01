@@ -3,6 +3,7 @@
 #include "FileDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
+#include "ImagePreviewPanel.h"
 #include "ImageViewer.h"
 #include "Theme.h"
 #include "UiIds.h"
@@ -19,6 +20,7 @@
 FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
+	  m_pImagePanel(NULL),
 	  m_pImage(NULL),
 	  m_pScroll(NULL),
 	  m_pTitleLabel(NULL),
@@ -38,7 +40,14 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
-	m_pImage = new ImageViewer(this);
+	m_pImagePanel = new ImagePreviewPanel(this);
+	m_pImage = m_pImagePanel->GetImageViewer();
+	m_pImagePanel->SetOnMaximize([this]() {
+		if (m_fnOnImageClick)
+		{
+			m_fnOnImageClick();
+		}
+	});
 	m_pImage->Bind(wxEVT_LEFT_DOWN, &FileDetailsView::OnImageLeftDown, this);
 	m_pImage->Bind(wxEVT_LEAVE_WINDOW, &FileDetailsView::OnImageLeave, this);
 	m_pImage->Bind(wxEVT_LEFT_UP, &FileDetailsView::OnImageClicked, this);
@@ -49,7 +58,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 			ShowImageContextMenu(rEvent.GetPosition());
 		}
 	});
-	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, 5);
+	pContentSizer->Add(m_pImagePanel, 1, wxEXPAND | wxALL, 5);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
 
@@ -200,16 +209,9 @@ void FileDetailsView::Rebuild()
 			m_fnOnAddEntity);
 	}
 
-	if (NULL != m_pImage)
+	if (NULL != m_pImagePanel)
 	{
-		m_pImage->SetFile(m_pFile);
-		if (NULL != m_pFile)
-		{
-			m_pImage->SetImage(
-				wxString::FromUTF8(m_pFile->GetFilePath().c_str()),
-				wxBITMAP_TYPE_ANY);
-		}
-		m_pImage->Refresh();
+		m_pImagePanel->SetFile(m_pFile);
 	}
 
 	UpdateJson();
@@ -264,8 +266,12 @@ void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 	Dismiss();
 }
 
-void FileDetailsView::OnImageLeftDown(wxMouseEvent& /*rEvent*/)
+void FileDetailsView::OnImageLeftDown(wxMouseEvent& rEvent)
 {
+	if (NULL != m_pImage && m_pImage->HitTestMaximize(rEvent.GetPosition()))
+	{
+		return;
+	}
 	m_bImageLeftDown = true;
 }
 
@@ -277,6 +283,11 @@ void FileDetailsView::OnImageLeave(wxMouseEvent& rEvent)
 
 void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 {
+	if (NULL != m_pImage && m_pImage->HitTestMaximize(rEvent.GetPosition()))
+	{
+		m_bImageLeftDown = false;
+		return;
+	}
 	/* Ignore mouse-up that was not preceded by a down on this image (e.g. the
 	   tail end of a catalog thumbnail double-click that lands here after the
 	   detail view appears under the cursor). */

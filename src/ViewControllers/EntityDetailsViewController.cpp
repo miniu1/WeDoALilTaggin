@@ -58,21 +58,12 @@ void EntityDetailsViewController::HandleAddTag()
 		return;
 	}
 
-	Tag* pTag = CreateTag(sTagValue.ToStdString());
-	if (NULL == pTag)
+	if (!Models()->Tags().AddTagToEntity(pEntity, sTagValue.ToStdString()))
 	{
-		wxLogError(
-			Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
-			sTagValue);
+		wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
 		return;
 	}
 
-	if (NULL == GetTag(pTag))
-	{
-		RecordNewTag(pTag);
-	}
-
-	pEntity->AddTag(pTag);
 	pView->Rebuild();
 }
 
@@ -93,17 +84,32 @@ void EntityDetailsViewController::HandleAddAttribute()
 	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
-		PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
+			pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
 		{
 			attrValues.push_back(
-				CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+				Models()->Tags().ResolveOrCreateTag(
+					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
 		}
 
-		PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
-		pEntity->AddAttribute(pNewAttribute);
-		pView->Rebuild();
+		if (NULL == pAttrName)
+		{
+			wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+		}
+		else
+		{
+			PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
+			if (!Models()->Tags().AddAttributeToEntity(pEntity, pNewAttribute))
+			{
+				wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+			}
+			else
+			{
+				pView->Rebuild();
+			}
+		}
 	}
 
 	pAttrForm->Destroy();
@@ -124,7 +130,7 @@ void EntityDetailsViewController::HandleAddEntity()
 	}
 
 	if (FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
-		pView, pEntity, wxEmptyString))
+		pView, Models(), pEntity, wxEmptyString))
 	{
 		pView->Rebuild();
 	}

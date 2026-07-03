@@ -80,7 +80,7 @@ flowchart TD
   end
 
   NewFile --> AddFile["CDeepDanbooruManager::AddNewFile"]
-  EditTags --> MarkDirty["FileModel::MarkFileDirty → AddNewFile"]
+  EditTags --> MarkDirty["TagsModel::AddTagToFile → MarkFileDirty"]
   NewTag --> AddTag["AddNewTag (if not in tags.txt)"]
   ClipPromote --> AddTag
 
@@ -99,7 +99,7 @@ flowchart TD
 
 **Code paths:**
 - `CDeepDanbooruManager::AddNewFile` — new catalog files
-- `FileModel::MarkFileDirty` → `AddNewFile` — tag edits on a file
+- `TagsModel::AddTagToFile` → `MarkFileDirty` — tag edits on a file
 - `AddNewTag` — tags not yet in `tags.txt`
 - `SuggestionRouter` — CLIP promotion after enough accepts
 

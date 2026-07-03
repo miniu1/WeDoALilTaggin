@@ -6,7 +6,6 @@
 
 #include "Attribute.h"
 #include "AttributeCreationForm.h"
-#include "DeepDanbooru.h"
 #include "Detail/DetailWidgets.h"
 #include "Entity.h"
 #include "FileInterrogationHelper.h"
@@ -14,7 +13,6 @@
 #include "FileEntitiesPanelController.h"
 #include "File.h"
 #include "ImagePreviewDialog.h"
-#include "Tag.h"
 #include "TagCreationForm.h"
 #include "UiHelpers.h"
 
@@ -77,6 +75,7 @@ void FileDetailsViewController::HandleAddTag()
 	TagCreationForm* pTagCreateDiag = new TagCreationForm(pView, pFile, Models());
 	if (wxID_OK == pTagCreateDiag->ShowModal())
 	{
+		bool bAnyAdded = false;
 		for (int i = 0; i < pTagCreateDiag->GetNumInputTagValues(); i++)
 		{
 			const wxString sTagValue = pTagCreateDiag->GetInputTagValueAtIndex(i);
@@ -85,27 +84,15 @@ void FileDetailsViewController::HandleAddTag()
 				continue;
 			}
 
-			Tag* pTag = CreateTag(sTagValue.ToStdString());
-			if (NULL == pTag)
+			if (Models()->Tags().AddTagByNameToFile(pFile, sTagValue.ToStdString()))
 			{
-				wxLogError(
-					Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
-					sTagValue);
-				continue;
+				bAnyAdded = true;
 			}
-
-			if (NULL == GetTag(pTag))
-			{
-				RecordNewTag(pTag);
-			}
-			if (!CDeepDanbooruManager::instance().DoesTagExist(pTag))
-			{
-				CDeepDanbooruManager::instance().AddNewTag(pTag);
-			}
-
-			Models()->Files().AddTagToFile(pFile, pTag);
 		}
-		pView->Rebuild();
+		if (bAnyAdded)
+		{
+			pView->Rebuild();
+		}
 	}
 
 	pTagCreateDiag->Destroy();
@@ -155,16 +142,18 @@ void FileDetailsViewController::HandleAddAttribute()
 	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
-		PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
+			pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
 		{
 			attrValues.push_back(
-				CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+				Models()->Tags().ResolveOrCreateTag(
+					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
 		}
 
 		PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
-		Models()->Files().AddAttributeToFile(pFile, pNewAttribute);
+		Models()->Tags().AddAttributeToFile(pFile, pNewAttribute);
 		pView->Rebuild();
 	}
 

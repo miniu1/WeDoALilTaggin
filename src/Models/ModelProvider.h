@@ -4,7 +4,7 @@
 #include "IModelProvider.h"
 
 #include "CatalogModel.h"
-#include "FileModel.h"
+#include "TagsModel.h"
 #include "LibraryModel.h"
 #include "LocalizationModel.h"
 #include "SearchResultsModel.h"
@@ -22,14 +22,14 @@ public:
 	ICatalogModel&       Catalog()       override { return m_catalog; }
 	ILibraryModel&       Library()       override { return m_library; }
 	ISearchResultsModel& SearchResults() override { return m_searchResults; }
-	IFileModel&          Files()         override { return m_files; }
+	ITagsModel&          Tags()          override { return m_tags; }
 	ILocalizationModel&  Localization()  override { return m_localization; }
 
 private:
 	CatalogModel       m_catalog;
 	LibraryModel       m_library;
 	SearchResultsModel m_searchResults;
-	FileModel          m_files;
+	TagsModel          m_tags;
 	LocalizationModel  m_localization;
 };
 

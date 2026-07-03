@@ -30,7 +30,7 @@
     <ClCompile Include="src\ViewControllers\CatalogView.cpp" />
     <ClCompile Include="src\Models\CatalogModel.cpp" />
     <ClCompile Include="src\Models\DeepDanbooruModel.cpp" />
-    <ClCompile Include="src\Models\FileModel.cpp" />
+    <ClCompile Include="src\Models\TagsModel.cpp" />
     <ClCompile Include="src\Models\LocalizationModel.cpp" />
     <ClCompile Include="src\Models\ModelProvider.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogViewController.cpp" />
@@ -108,9 +108,9 @@
     <ClInclude Include="src\ViewControllers\CatalogView.h" />
     <ClInclude Include="src\Models\CatalogModel.h" />
     <ClInclude Include="src\Models\DeepDanbooruModel.h" />
-    <ClInclude Include="src\Models\FileModel.h" />
     <ClInclude Include="src\Models\ICatalogModel.h" />
-    <ClInclude Include="src\Models\IFileModel.h" />
+    <ClInclude Include="src\Models\ITagsModel.h" />
+    <ClInclude Include="src\Models\TagsModel.h" />
     <ClInclude Include="src\Models\ILibraryModel.h" />
     <ClInclude Include="src\Models\ILocalizationModel.h" />
     <ClInclude Include="src\Models\IModelProvider.h" />

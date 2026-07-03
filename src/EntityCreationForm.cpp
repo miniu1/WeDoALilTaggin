@@ -1,15 +1,18 @@
 #include "EntityCreationForm.h"
 
+#include "Entity.h"
+
 #include <wx/bmpbuttn.h>
 #include <wx/button.h>
 #include <wx/image.h>
 #include <wx/listbox.h>
+#include <wx/log.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
 #include "Localization.h"
-#include "TagManager.h"
+#include "Models/IModelProvider.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -49,11 +52,11 @@ BEGIN_EVENT_TABLE(EntityCreationForm, ThemedDialog)
 	EVT_BUTTON(GUI_ID_ENTITY_ADD_SUB_ENTITY_BTN, EntityCreationForm::OnAddSubEntityBtn)
 END_EVENT_TABLE()
 
-EntityCreationForm::EntityCreationForm() : EntityCreationForm(NULL)
+EntityCreationForm::EntityCreationForm() : EntityCreationForm(NULL, NULL)
 {
 }
 
-EntityCreationForm::EntityCreationForm(wxWindow* pParent)
+EntityCreationForm::EntityCreationForm(wxWindow* pParent, IModelProvider* pModels)
 	: ThemedDialog(pParent, wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_ENTITY_CREATION_TITLE)),
 	  m_pEntityNameInput(NULL),
@@ -63,44 +66,54 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent)
 	  m_pAttrInput(NULL),
 	  m_pSubsLabel(NULL),
 	  m_pSubsList(NULL),
-	  m_bAllowSubEntities(true)
+	  m_bAllowSubEntities(true),
+	  m_pModels(pModels)
 {
 	const Localization& loc = Localization::instance();
 
-	std::set<wxString> seenEntityNames;
-	const std::vector<PEntity>& rEntities = TagManager::instance().entities();
-	for (size_t i = 0; i < rEntities.size(); ++i)
+	if (NULL != m_pModels)
 	{
-		const PEntity pEntity = rEntities.at(i);
-		if (NULL == pEntity)
+		std::set<wxString> seenEntityNames;
+		const std::vector<PEntity>& rEntities = m_pModels->Tags().AllEntities();
+		for (size_t i = 0; i < rEntities.size(); ++i)
 		{
-			continue;
+			const PEntity pEntity = rEntities.at(i);
+			if (NULL == pEntity)
+			{
+				continue;
+			}
+			const wxString sName = wxString::FromUTF8(pEntity->GetName().c_str());
+			if (!sName.IsEmpty() && seenEntityNames.insert(sName).second)
+			{
+				m_entityNameAutocomplete.Add(sName);
+			}
 		}
-		const wxString sName = wxString::FromUTF8(pEntity->GetName().c_str());
-		if (!sName.IsEmpty() && seenEntityNames.insert(sName).second)
-		{
-			m_entityNameAutocomplete.Add(sName);
-		}
-	}
-	m_entityNameAutocomplete.Sort();
+		m_entityNameAutocomplete.Sort();
 
-	for (size_t i = 0; i < TagManager::instance().tags().size(); ++i)
-	{
-		m_tagAutocompleteOptions.Add(
-			TagManager::instance().tags().at(i)->getName());
-	}
-
-	std::set<wxString> seenAttrDisplays;
-	const std::vector<PAttr>& rAttrs = TagManager::instance().attributes();
-	for (size_t i = 0; i < rAttrs.size(); ++i)
-	{
-		const wxString sDisplay = FormatAttrDisplay(rAttrs.at(i));
-		if (!sDisplay.IsEmpty() && seenAttrDisplays.insert(sDisplay).second)
+		const std::vector<std::string> tagNames =
+			m_pModels->Tags().TagNamesForAutocomplete();
+		for (size_t i = 0; i < tagNames.size(); ++i)
 		{
-			m_attrAutocompleteOptions.Add(sDisplay);
+			m_tagAutocompleteOptions.Add(tagNames[i]);
 		}
+
+		std::set<wxString> seenAttrDisplays;
+		const std::vector<PAttr>& rAttrs = m_pModels->Tags().AllAttributes();
+		for (size_t i = 0; i < rAttrs.size(); ++i)
+		{
+			const wxString sDisplay = FormatAttrDisplay(rAttrs.at(i));
+			if (!sDisplay.IsEmpty() && seenAttrDisplays.insert(sDisplay).second)
+			{
+				m_attrAutocompleteOptions.Add(sDisplay);
+			}
+		}
+		m_attrAutocompleteOptions.Sort();
 	}
-	m_attrAutocompleteOptions.Sort();
+	else
+	{
+		wxLogWarning(
+			"EntityCreationForm: IModelProvider not set; autocomplete lists will be empty.");
+	}
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
@@ -402,7 +415,12 @@ wxString EntityCreationForm::FormatAttrDisplay(PAttr pAttr) const
 
 PAttr EntityCreationForm::ResolveAttributeByDisplay(const wxString& sDisplay) const
 {
-	const std::vector<PAttr>& rAttrs = TagManager::instance().attributes();
+	if (NULL == m_pModels)
+	{
+		return NULL;
+	}
+
+	const std::vector<PAttr>& rAttrs = m_pModels->Tags().AllAttributes();
 	for (size_t i = 0; i < rAttrs.size(); ++i)
 	{
 		const PAttr pAttr = rAttrs.at(i);
@@ -545,7 +563,7 @@ void EntityCreationForm::OnAddSubEntityBtn(wxCommandEvent& /*rEvent*/)
 		return;
 	}
 
-	EntityCreationForm subForm(this);
+	EntityCreationForm subForm(this, m_pModels);
 	subForm.SetTitle(
 		Localization::instance().GetString(
 			STRING_ID::STR_ENTITY_CREATION_SUB_TITLE));

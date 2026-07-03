@@ -3,147 +3,13 @@
 #include "DeepDanbooruConfig.h"
 #include "Localization.h"
 #include "Models/IModelProvider.h"
-#include "SuggestionRouter.h"
-#include "Tag.h"
-#include "TagFeedbackStore.h"
 #include "TagSuggestionDialog.h"
-#include "UiHelpers.h"
 
 #include <wx/busyinfo.h>
 #include <wx/wx.h>
 
 #include <memory>
-#include <set>
-#include <string>
 #include <vector>
-
-namespace {
-
-bool IsTagOnFile(PFile pFile, const std::string& sTag)
-{
-	if (NULL == pFile)
-	{
-		return false;
-	}
-	const std::vector<PTag>& rTags = pFile->getTags();
-	for (size_t i = 0; i < rTags.size(); ++i)
-	{
-		if (NULL != rTags[i] && rTags[i]->getName() == sTag)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-Tag* AddTagValueToFile(PFile pFile, const wxString& sTagValue)
-{
-	if (NULL == pFile)
-	{
-		return NULL;
-	}
-
-	Tag* pTag = CreateTag(sTagValue.ToStdString());
-	if (NULL == pTag)
-	{
-		wxLogError(
-			Localization::instance().GetString(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
-			sTagValue);
-		return NULL;
-	}
-
-	if (NULL == GetTag(pTag))
-	{
-		RecordNewTag(pTag);
-	}
-	if (!CDeepDanbooruManager::instance().DoesTagExist(pTag))
-	{
-		CDeepDanbooruManager::instance().AddNewTag(pTag);
-	}
-
-	return pTag;
-}
-
-void LogInterrogationFeedback(
-	PFile pFile,
-	const std::vector<DeepDanbooruTagSuggestion>& rAll,
-	const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew)
-{
-	if (NULL == pFile)
-	{
-		return;
-	}
-
-	std::set<std::string> selectedNewTags;
-	for (size_t i = 0; i < rSelectedNew.size(); ++i)
-	{
-		selectedNewTags.insert(rSelectedNew[i].sTag);
-	}
-
-	std::set<std::string> onFileBeforeApply;
-	for (size_t i = 0; i < rAll.size(); ++i)
-	{
-		if (IsTagOnFile(pFile, rAll[i].sTag))
-		{
-			onFileBeforeApply.insert(rAll[i].sTag);
-		}
-	}
-
-	TagFeedbackStore& store = TagFeedbackStore::instance();
-	const int nSession = store.BeginFeedbackSession();
-	const std::string sFingerprint = DeepDanbooruConfig::instance().ModelFingerprint();
-	const std::string sPath = pFile->GetFilePath();
-
-	for (size_t i = 0; i < rAll.size(); ++i)
-	{
-		const DeepDanbooruTagSuggestion& item = rAll[i];
-		const std::string sSource = item.sSource.empty() ? "danbooru" : item.sSource;
-		const bool bAccepted = (onFileBeforeApply.find(item.sTag) != onFileBeforeApply.end())
-			|| (selectedNewTags.find(item.sTag) != selectedNewTags.end());
-		store.Log(sPath, item.sTag, item.fScore, sSource, bAccepted, nSession, sFingerprint);
-	}
-}
-
-void ApplyInterrogationSession(
-	IModelProvider*            pModels,
-	PFile                      pFile,
-	const std::vector<DeepDanbooruTagSuggestion>& rAll,
-	const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew,
-	FileInterrogationRefreshCb fnRefresh)
-{
-	if (NULL == pModels || NULL == pFile)
-	{
-		return;
-	}
-
-	LogInterrogationFeedback(pFile, rAll, rSelectedNew);
-
-	bool bChanged = false;
-	for (size_t i = 0; i < rSelectedNew.size(); ++i)
-	{
-		const wxString sTagValue(rSelectedNew[i].sTag.c_str(), wxConvUTF8);
-		if (IsTagOnFile(pFile, rSelectedNew[i].sTag))
-		{
-			continue;
-		}
-
-		const Tag* const pAdded = AddTagValueToFile(pFile, sTagValue);
-		if (NULL != pAdded && pModels->Files().AddTagToFile(pFile, const_cast<Tag*>(pAdded)))
-		{
-			bChanged = true;
-		}
-	}
-
-	if (bChanged && fnRefresh)
-	{
-		fnRefresh();
-	}
-
-	MaybePromoteClipTags(rSelectedNew);
-	CDeepDanbooruManager::instance().MarkFileDirty(pFile);
-}
-
-} /* anonymous namespace */
 
 void InterrogateFileAsync(
 	wxWindow*                  pParent,
@@ -176,17 +42,29 @@ void InterrogateFileAsync(
 				return;
 			}
 
+			auto fnApply = [pModels, pFile, fnRefresh](
+				const std::vector<DeepDanbooruTagSuggestion>& rAll,
+				const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew)
+			{
+				const bool bChanged =
+					pModels->Tags().ApplyInterrogationResults(pFile, rAll, rSelectedNew);
+				if (bChanged && fnRefresh)
+				{
+					fnRefresh();
+				}
+			};
+
 			if (DeepDanbooruConfig::instance().AutoAddInterrogation())
 			{
 				std::vector<DeepDanbooruTagSuggestion> selectedNew;
 				for (size_t i = 0; i < result.suggestions.size(); ++i)
 				{
-					if (!IsTagOnFile(pFile, result.suggestions[i].sTag))
+					if (!pModels->Tags().FileHasTag(pFile, result.suggestions[i].sTag))
 					{
 						selectedNew.push_back(result.suggestions[i]);
 					}
 				}
-				ApplyInterrogationSession(pModels, pFile, result.suggestions, selectedNew, fnRefresh);
+				fnApply(result.suggestions, selectedNew);
 				return;
 			}
 
@@ -199,9 +77,7 @@ void InterrogateFileAsync(
 				bHasDebug ? fClipThreshold : 0.0f);
 			if (wxID_OK == dialog.ShowModal())
 			{
-				const std::vector<DeepDanbooruTagSuggestion> selected =
-					dialog.SelectedSuggestions();
-				ApplyInterrogationSession(pModels, pFile, result.suggestions, selected, fnRefresh);
+				fnApply(result.suggestions, dialog.SelectedSuggestions());
 			}
 		});
 }

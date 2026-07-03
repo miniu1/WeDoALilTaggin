@@ -9,7 +9,6 @@
 #include "FileAttributesPanel.h"
 #include "FileEntitiesPanel.h"
 #include "FileInfoPanelController.h"
-#include "Tag.h"
 
 /* ========================================================================= */
 /* ============================= FileInfoPanel ============================= */
@@ -20,7 +19,6 @@ BEGIN_EVENT_TABLE(FileInfoPanel, wxPanel)
 
 	EVT_PAINT(FileInfoPanel::PaintEvent)
 	EVT_SIZE(FileInfoPanel::OnSize)
-	//EVT_BUTTON(GUI_ADD_TAG_BUTTON_ID, FileInfoPanel::OnAddTagBtnClick)
 
 END_EVENT_TABLE()
 
@@ -52,18 +50,6 @@ PFile FileInfoPanel::GetSelectedFile() const
 		return NULL;
 	}
 	return files.front();
-}
-
-void FileInfoPanel::OnAddTagBtnClick(wxCommandEvent& rEvent)
-{
-	/* Passive view: forward the user's intent to the controller, which owns
-	   the prompt-and-mutate logic. */
-	FileInfoPanelController* const pController = GetController();
-	if (NULL != pController)
-	{
-		pController->HandleAddTagRequest();
-	}
-	rEvent.Skip();
 }
 
 void FileInfoPanel::DisplayTagsInfoBasedOnFile(PFile pFile)
@@ -116,21 +102,6 @@ void FileInfoPanel::OnSize(wxSizeEvent& event)
 	event.Skip();
 }
 
-void FileInfoPanel::AddTag(PTag tag)
-{
-
-}
-
-void FileInfoPanel::AddAttr(PAttr attr)
-{
-
-}
-
-void FileInfoPanel::AddEntity(PEntity entity)
-{
-
-}
-
 FileInfoPanel::FileInfoPanel(wxWindow* pParent)
 	: Base(pParent),
 	  m_pText(NULL),
@@ -181,7 +152,7 @@ void FileInfoPanel::FinishInit(IModelProvider* pModels)
 	   DisplayTagsInfoBasedOnFile - this panel no longer subscribes to the
 	   FilesPanel itself. */
 
-	/* Create + initialise this panel's controller (owns the add-tag flow). */
+	/* Create + initialise this panel's controller. */
 	BaseView::FinishInit(pModels);
 
 	Layout();
@@ -191,8 +162,7 @@ void FileInfoPanel::FinishInit(IModelProvider* pModels)
 
 ViewController* FileInfoPanel::CreateViewController(IModelProvider* pModels)
 {
-	/* Controller owns this panel's input behaviour (e.g. the add-tag flow).
-	   BaseView takes ownership and deletes it with the panel. */
+	/* Panel-level controller; child stripes own tag/attr/entity input. */
 	return new FileInfoPanelController(this, pModels);
 }
 

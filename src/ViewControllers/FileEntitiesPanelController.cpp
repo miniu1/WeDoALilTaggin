@@ -69,12 +69,13 @@ std::vector<EntityCreationSubEntityInput> CollectSubEntitiesFromForm(
 }
 
 bool PersistSubEntityTree(
+	IModelProvider*                     pModels,
 	PEntity                             pParent,
 	const EntityCreationSubEntityInput& rSub)
 {
 	PEntity pSubEntity = NULL;
 	if (!FileEntitiesPanelController::PersistNewSubEntityForParent(
-		pParent, rSub.name, rSub.tags, rSub.attributes, &pSubEntity)
+		pModels, pParent, rSub.name, rSub.tags, rSub.attributes, &pSubEntity)
 		|| NULL == pSubEntity)
 	{
 		return false;
@@ -82,7 +83,7 @@ bool PersistSubEntityTree(
 
 	for (size_t i = 0; i < rSub.subEntities.size(); ++i)
 	{
-		if (!PersistSubEntityTree(pSubEntity, rSub.subEntities.at(i)))
+		if (!PersistSubEntityTree(pModels, pSubEntity, rSub.subEntities.at(i)))
 		{
 			return false;
 		}
@@ -146,7 +147,7 @@ void FileEntitiesPanelController::AddEntityViaForm(const wxString& sPrefillName)
 		return;
 	}
 
-	EntityCreationForm* const pForm = new EntityCreationForm(pPanel);
+	EntityCreationForm* const pForm = new EntityCreationForm(pPanel, Models());
 	if (!sPrefillName.IsEmpty())
 	{
 		pForm->SetInputEntityName(sPrefillName);
@@ -197,7 +198,7 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 		return false;
 	}
 
-	EntityCreationForm* const pForm = new EntityCreationForm(pParent);
+	EntityCreationForm* const pForm = new EntityCreationForm(pParent, pModels);
 	if (!sPrefillName.IsEmpty())
 	{
 		pForm->SetInputEntityName(sPrefillName);
@@ -206,7 +207,7 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 	pForm->SetAttributeCreateHandler(
 		[pModels](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
 		{
-			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent);
+			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent, pModels);
 			if (!sName.IsEmpty())
 			{
 				pAttrForm->SetInputAttrName(sName);
@@ -219,17 +220,18 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 			PAttr pResult = NULL;
 			if (wxID_OK == pAttrForm->ShowModal())
 			{
-				PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+				PTag pAttrName = pModels->Tags().ResolveOrCreateTag(
+					pAttrForm->GetInputAttrName().ToStdString());
 				std::vector<PTag> attrValues;
 				for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
 				{
 					attrValues.push_back(
-						CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+						pModels->Tags().ResolveOrCreateTag(
+							pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
 				}
 				pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
 			}
 			pAttrForm->Destroy();
-			(void)pModels;
 			return pResult;
 		});
 
@@ -267,24 +269,25 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 
 bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
 	wxWindow*       pParent,
+	IModelProvider* pModels,
 	PEntity         pParentEntity,
 	const wxString& sPrefillName)
 {
-	if (NULL == pParent || NULL == pParentEntity)
+	if (NULL == pParent || NULL == pModels || NULL == pParentEntity)
 	{
 		return false;
 	}
 
-	EntityCreationForm* const pForm = new EntityCreationForm(pParent);
+	EntityCreationForm* const pForm = new EntityCreationForm(pParent, pModels);
 	if (!sPrefillName.IsEmpty())
 	{
 		pForm->SetInputEntityName(sPrefillName);
 	}
 
 	pForm->SetAttributeCreateHandler(
-		[](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
+		[pModels](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
 		{
-			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent);
+			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent, pModels);
 			if (!sName.IsEmpty())
 			{
 				pAttrForm->SetInputAttrName(sName);
@@ -297,12 +300,14 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
 			PAttr pResult = NULL;
 			if (wxID_OK == pAttrForm->ShowModal())
 			{
-				PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+				PTag pAttrName = pModels->Tags().ResolveOrCreateTag(
+					pAttrForm->GetInputAttrName().ToStdString());
 				std::vector<PTag> attrValues;
 				for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
 				{
 					attrValues.push_back(
-						CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+						pModels->Tags().ResolveOrCreateTag(
+							pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
 				}
 				pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
 			}
@@ -331,6 +336,7 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
 
 		PEntity pCreatedSub = NULL;
 		bSaved = PersistNewSubEntityForParent(
+			pModels,
 			pParentEntity,
 			pForm->GetInputEntityName(),
 			tagLines,
@@ -343,7 +349,7 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
 				CollectSubEntitiesFromForm(pForm);
 			for (size_t i = 0; i < nestedSubs.size(); ++i)
 			{
-				if (!PersistSubEntityTree(pCreatedSub, nestedSubs.at(i)))
+				if (!PersistSubEntityTree(pModels, pCreatedSub, nestedSubs.at(i)))
 				{
 					bSaved = false;
 					break;
@@ -361,7 +367,7 @@ PAttr FileEntitiesPanelController::CreateAttributeViaForm(
 	const wxString& sPrefillName,
 	const wxString& sPrefillValue)
 {
-	AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pParent);
+	AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pParent, Models());
 	if (!sPrefillName.IsEmpty())
 	{
 		pAttrForm->SetInputAttrName(sPrefillName);
@@ -374,12 +380,14 @@ PAttr FileEntitiesPanelController::CreateAttributeViaForm(
 	PAttr pResult = NULL;
 	if (wxID_OK == pAttrForm->ShowModal())
 	{
-		PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
+			pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
 		{
 			attrValues.push_back(
-				CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+				Models()->Tags().ResolveOrCreateTag(
+					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
 		}
 		pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
 	}
@@ -400,7 +408,7 @@ void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 	{
 		if (NULL != rFiles[f])
 		{
-			Models()->Files().AddEntityToFile(rFiles[f], pEntity);
+			Models()->Tags().AddEntityToFile(rFiles[f], pEntity);
 		}
 	}
 	pPanel->PopulateEntities(rFiles);
@@ -443,7 +451,7 @@ bool FileEntitiesPanelController::CreateEntityForFile(
 				bAnySaved = true;
 			}
 		}
-		else if (Models()->Files().AddEntityToFile(rFiles[f], pSharedEntity))
+		else if (Models()->Tags().AddEntityToFile(rFiles[f], pSharedEntity))
 		{
 			bAnySaved = true;
 		}
@@ -456,6 +464,7 @@ bool FileEntitiesPanelController::CreateEntityForFile(
 }
 
 bool FileEntitiesPanelController::PersistNewEntity(
+	IModelProvider*              pModels,
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
 	const std::vector<PAttr>&    rAttrs,
@@ -470,6 +479,11 @@ bool FileEntitiesPanelController::PersistNewEntity(
 			"%s",
 			Localization::instance().GetString(
 				STRING_ID::STR_ENTITY_CREATION_EMPTY_NAME));
+		return false;
+	}
+
+	if (NULL == pModels)
+	{
 		return false;
 	}
 
@@ -494,7 +508,7 @@ bool FileEntitiesPanelController::PersistNewEntity(
 			continue;
 		}
 
-		PTag const pTag = CreateTag(sTag.ToStdString());
+		PTag const pTag = pModels->Tags().ResolveOrCreateTag(sTag.ToStdString());
 		if (NULL != pTag)
 		{
 			pNewEntity->AddTag(pTag);
@@ -555,19 +569,20 @@ bool FileEntitiesPanelController::PersistNewEntity(
 }
 
 bool FileEntitiesPanelController::PersistNewSubEntityForParent(
+	IModelProvider*              pModels,
 	PEntity                      pParent,
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
 	const std::vector<PAttr>&    rAttrs,
 	PEntity*                     pOutEntity)
 {
-	if (NULL == pParent)
+	if (NULL == pParent || NULL == pModels)
 	{
 		return false;
 	}
 
 	PEntity pSubEntity = NULL;
-	if (!PersistNewEntity(sEntityName, rTagLines, rAttrs, &pSubEntity))
+	if (!PersistNewEntity(pModels, sEntityName, rTagLines, rAttrs, &pSubEntity))
 	{
 		return false;
 	}
@@ -611,20 +626,20 @@ bool FileEntitiesPanelController::PersistNewEntityForFile(
 	}
 
 	PEntity pNewEntity = NULL;
-	if (!PersistNewEntity(sEntityName, rTagLines, rAttrs, &pNewEntity))
+	if (!PersistNewEntity(pModels, sEntityName, rTagLines, rAttrs, &pNewEntity))
 	{
 		return false;
 	}
 
 	for (size_t i = 0; i < rSubEntities.size(); ++i)
 	{
-		if (!PersistSubEntityTree(pNewEntity, rSubEntities.at(i)))
+		if (!PersistSubEntityTree(pModels, pNewEntity, rSubEntities.at(i)))
 		{
 			return false;
 		}
 	}
 
-	if (!pModels->Files().AddEntityToFile(pFile, pNewEntity))
+	if (!pModels->Tags().AddEntityToFile(pFile, pNewEntity))
 	{
 		wxLogError(
 			"%s",
@@ -674,7 +689,7 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 		{
 			continue;
 		}
-		if (!Models()->Files().RemoveEntityFromFile(rFiles[f], pEntity))
+		if (!Models()->Tags().RemoveEntityFromFile(rFiles[f], pEntity))
 		{
 			// TODO: localization
 			wxLogError(
@@ -687,7 +702,7 @@ void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)
 
 const std::vector<PEntity>& FileEntitiesPanelController::GetAllEntities() const
 {
-	return Models()->Files().AllEntities();
+	return Models()->Tags().AllEntities();
 }
 
 wxString FileEntitiesPanelController::FormatEntityDisplay(PEntity pEntity)
@@ -710,7 +725,7 @@ wxString FileEntitiesPanelController::FormatEntityDisplay(PEntity pEntity)
 PEntity FileEntitiesPanelController::ResolveEntityByDisplay(
 	const wxString& sDisplay) const
 {
-	const std::vector<PEntity>& rEntities = Models()->Files().AllEntities();
+	const std::vector<PEntity>& rEntities = Models()->Tags().AllEntities();
 	for (size_t i = 0; i < rEntities.size(); i++)
 	{
 		const PEntity pEntity = rEntities.at(i);
@@ -727,7 +742,7 @@ wxArrayString FileEntitiesPanelController::BuildEntityAutocompleteOptions() cons
 	wxArrayString options;
 	std::set<wxString> seen;
 
-	const std::vector<PEntity>& rEntities = Models()->Files().AllEntities();
+	const std::vector<PEntity>& rEntities = Models()->Tags().AllEntities();
 	for (size_t i = 0; i < rEntities.size(); i++)
 	{
 		const wxString sDisplay = FormatEntityDisplay(rEntities.at(i));

@@ -2,6 +2,7 @@
 #define ENTITY_CREATION_FORM_H
 
 #include "Attribute.h"
+#include "Models/IModelProvider.h"
 #include "ThemedDialog.h"
 
 #include <wx/wx.h>
@@ -32,7 +33,7 @@ public:
 		const wxString& sPrefillValue)>;
 
 	EntityCreationForm();
-	explicit EntityCreationForm(wxWindow* pParent);
+	explicit EntityCreationForm(wxWindow* pParent, IModelProvider* pModels = NULL);
 
 	void SetAttributeCreateHandler(AttributeCreateFn fnHandler);
 
@@ -99,6 +100,7 @@ private:
 
 	AttributeCreateFn m_fnCreateAttribute;
 	bool              m_bAllowSubEntities;
+	IModelProvider*   m_pModels;
 
 	DECLARE_EVENT_TABLE();
 };

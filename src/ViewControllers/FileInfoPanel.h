@@ -7,9 +7,6 @@
 
 #include "BaseView.h"
 #include "File.h"
-#include "Tag.h"
-#include "Attribute.h"
-#include "Entity.h"
 
 /* Method bodies live in Ui.cpp; only the declaration is exposed here so
    CatalogView.cpp can compose this panel. */
@@ -35,12 +32,6 @@ public:
 	void PaintNow();
 	void Render(wxDC& dc);
 	void OnSize(wxSizeEvent& event);
-
-	void OnAddTagBtnClick(wxCommandEvent& rEvent);
-
-	void AddTag(PTag tag);
-	void AddAttr(PAttr attr);
-	void AddEntity(PEntity entity);
 
 	void DisplayTagsInfoBasedOnFile(PFile pFile);
 	void DisplayTagsInfoBasedOnFiles(const std::vector<PFile>& rFiles);

@@ -84,6 +84,7 @@ private:
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;
 	bool              m_bImageLeftDown;
+	bool              m_bImageMaximizeLeftDown;
 };
 
 #endif

@@ -32,7 +32,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pJsonText(NULL),
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL),
-	  m_bImageLeftDown(false)
+	  m_bImageLeftDown(false),
+	  m_bImageMaximizeLeftDown(false)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -44,8 +45,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	m_pImage = m_pImagePanel->GetPreviewViewer();
 	/* Maximize clicks are handled inside ImagePreviewViewer (SetOnMaximize).
 	   LEFT_DOWN/UP on m_pImage open the full preview on image clicks only;
-	   OnImageLeftDown/OnImageClicked skip events when HitTestMaximize is true
-	   so a maximize press does not also trigger the image-click handler. */
+	   OnImageLeftDown/OnImageClicked pass maximize events through so the
+	   ImagePreviewViewer event table can maintain hover/capture state. */
 	m_pImagePanel->SetOnMaximize([this]() {
 		if (m_fnOnImageClick)
 		{
@@ -143,6 +144,7 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 	}
 	BaseView::Activate(pArgs);
 	m_bImageLeftDown = false;
+	m_bImageMaximizeLeftDown = false;
 }
 
 void FileDetailsView::SetFile(PFile pFile)
@@ -274,22 +276,35 @@ void FileDetailsView::OnImageLeftDown(wxMouseEvent& rEvent)
 {
 	if (NULL != m_pImage && m_pImage->HitTestMaximize(rEvent.GetPosition()))
 	{
+		m_bImageLeftDown = false;
+		m_bImageMaximizeLeftDown = true;
+		rEvent.Skip();
 		return;
 	}
+	m_bImageMaximizeLeftDown = false;
 	m_bImageLeftDown = true;
 }
 
 void FileDetailsView::OnImageLeave(wxMouseEvent& rEvent)
 {
 	m_bImageLeftDown = false;
+	m_bImageMaximizeLeftDown = false;
 	rEvent.Skip();
 }
 
 void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 {
+	if (m_bImageMaximizeLeftDown)
+	{
+		m_bImageMaximizeLeftDown = false;
+		m_bImageLeftDown = false;
+		rEvent.Skip();
+		return;
+	}
 	if (NULL != m_pImage && m_pImage->HitTestMaximize(rEvent.GetPosition()))
 	{
 		m_bImageLeftDown = false;
+		rEvent.Skip();
 		return;
 	}
 	/* Ignore mouse-up that was not preceded by a down on this image (e.g. the

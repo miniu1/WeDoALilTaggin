@@ -128,7 +128,7 @@ void FileAttributesPanelController::AddExistingAttributeToFile(PAttr pAttr)
 	{
 		if (NULL != rFiles[f])
 		{
-			Models()->Files().AddAttributeToFile(rFiles[f], pAttr);
+			Models()->Tags().AddAttributeToFile(rFiles[f], pAttr);
 		}
 	}
 	pPanel->PopulateAttributes(rFiles);
@@ -161,12 +161,14 @@ void FileAttributesPanelController::AddAttributeViaForm(
 
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
-		PTag pAttrName = CreateTag(pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
+			pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
 		{
 			attrValues.push_back(
-				CreateTag(pAttrForm->GetInputAttrValueAtIndex(i).ToStdString())
+				Models()->Tags().ResolveOrCreateTag(
+					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString())
 			);
 		}
 
@@ -175,7 +177,7 @@ void FileAttributesPanelController::AddAttributeViaForm(
 		{
 			if (NULL != rFiles[f])
 			{
-				Models()->Files().AddAttributeToFile(rFiles[f], pNewAttribute);
+				Models()->Tags().AddAttributeToFile(rFiles[f], pNewAttribute);
 			}
 		}
 		pPanel->PopulateAttributes(rFiles);
@@ -217,7 +219,7 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 		{
 			continue;
 		}
-		if (!Models()->Files().RemoveAttributeFromFile(rFiles[f], pAttr))
+		if (!Models()->Tags().RemoveAttributeFromFile(rFiles[f], pAttr))
 		{
 			wxLogError(
 				"Attribute was removed from the file in memory, but removing it from the database failed."
@@ -253,7 +255,7 @@ wxString FileAttributesPanelController::FormatAttrDisplay(PAttr pAttr)
 PAttr FileAttributesPanelController::ResolveAttributeByDisplay(
 	const wxString& sDisplay) const
 {
-	const std::vector<PAttr>& rAttrs = Models()->Files().AllAttributes();
+	const std::vector<PAttr>& rAttrs = Models()->Tags().AllAttributes();
 	for (size_t i = 0; i < rAttrs.size(); i++)
 	{
 		const PAttr pAttr = rAttrs.at(i);
@@ -270,7 +272,7 @@ wxArrayString FileAttributesPanelController::BuildAttrAutocompleteOptions() cons
 	wxArrayString options;
 	std::set<wxString> seen;
 
-	const std::vector<PAttr>& rAttrs = Models()->Files().AllAttributes();
+	const std::vector<PAttr>& rAttrs = Models()->Tags().AllAttributes();
 	for (size_t i = 0; i < rAttrs.size(); i++)
 	{
 		const wxString sDisplay = FormatAttrDisplay(rAttrs.at(i));

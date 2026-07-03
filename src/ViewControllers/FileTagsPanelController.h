@@ -7,7 +7,6 @@
 #include <wx/string.h>
 
 class FileTagsPanel;
-class Tag;
 class IModelProvider;
 
 /* ========================================================================= */
@@ -15,10 +14,7 @@ class IModelProvider;
 /* ========================================================================= */
 /* Controller for FileTagsPanel. Owns every decision the tag stripe used to
    make inline: validating typed input, rejecting duplicates, creating and
-   registering tags (TagManager / DeepDanbooru), and persisting the change.
-   The panel stays a passive view - its event handlers read widget state and
-   forward the user's intent here; the controller mutates the model and tells
-   the view to repopulate. */
+   registering tags, and persisting the change through the tags model. */
 /* ========================================================================= */
 class FileTagsPanelController : public TypedController<FileTagsPanel>
 {
@@ -46,12 +42,6 @@ public:
 	/* Catalog-wide tag names for the quick-input autocomplete. The view owns
 	   applying these to its text control; the data lookup lives here. */
 	wxArrayString BuildTagAutocompleteOptions() const;
-
-private:
-	/* Create/register/deep-danbooru a single tag value and attach it to the
-	   selected file. Does NOT persist or repopulate (the caller batches that).
-	   Returns the attached tag, or NULL on failure. */
-	Tag* AddTagValueToFile(PFile pFile, const wxString& sTagValue);
 };
 
 #endif

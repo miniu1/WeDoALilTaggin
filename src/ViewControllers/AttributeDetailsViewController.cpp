@@ -5,8 +5,6 @@
 #include "Attribute.h"
 #include "AttributeDetailsView.h"
 #include "Detail/DetailWidgets.h"
-#include "Tag.h"
-#include "UiHelpers.h"
 
 AttributeDetailsViewController::AttributeDetailsViewController(
 	AttributeDetailsView* pView, IModelProvider* pModels)
@@ -51,20 +49,11 @@ void AttributeDetailsViewController::HandleAddTagValue()
 		return;
 	}
 
-	Tag* pTag = CreateTag(sTagValue.ToStdString());
-	if (NULL == pTag)
+	if (!Models()->Tags().AddValueToAttribute(pAttr, sTagValue.ToStdString()))
 	{
-		wxLogError(
-			Tr(STRING_ID::STR_TAG_CREATE_FAILED_FMT),
-			sTagValue);
+		wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
 		return;
 	}
 
-	if (NULL == GetTag(pTag))
-	{
-		RecordNewTag(pTag);
-	}
-
-	pAttr->addVal(pTag);
 	pView->Rebuild();
 }

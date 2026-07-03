@@ -37,13 +37,10 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/, IMo
 	if (NULL != Models())
 	{
 		wxArrayString options;
-		const std::vector<PTag>& rTags = Models()->Files().AllTags();
-		for (size_t i = 0; i < rTags.size(); i++)
+		const std::vector<std::string> names = Models()->Tags().TagNamesForAutocomplete();
+		for (size_t i = 0; i < names.size(); ++i)
 		{
-			if (NULL != rTags.at(i))
-			{
-				options.Add(rTags.at(i)->getName());
-			}
+			options.Add(names[i]);
 		}
 		m_pTagInput->AutoComplete(options);
 	}

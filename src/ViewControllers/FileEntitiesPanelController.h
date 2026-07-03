@@ -61,12 +61,14 @@ public:
 		PEntity*                     ppCreatedEntity = NULL);
 
 	static bool PersistNewEntity(
+		IModelProvider*              pModels,
 		const wxString&              sEntityName,
 		const std::vector<wxString>& rTagLines,
 		const std::vector<PAttr>&    rAttrs,
 		PEntity*                     pOutEntity);
 
 	static bool PersistNewSubEntityForParent(
+		IModelProvider*              pModels,
 		PEntity                      pParent,
 		const wxString&              sEntityName,
 		const std::vector<wxString>& rTagLines,
@@ -75,6 +77,7 @@ public:
 
 	static bool ShowEntityCreationFormAndPersistSubEntity(
 		wxWindow*       pParent,
+		IModelProvider* pModels,
 		PEntity         pParentEntity,
 		const wxString& sPrefillName);
 

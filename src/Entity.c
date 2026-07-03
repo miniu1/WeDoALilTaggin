@@ -137,6 +137,22 @@ const std::vector<PTag>& Entity::GetTags(void) const {
 int Entity::RemoveTag(const PTag tagToRemove) {
 	int ret = RET_OK;
 
+	if (nullptr == tagToRemove)
+	{
+		ret = RET_BAD_PARAM;
+	}
+	else
+	{
+		for (auto it = tags.begin(); it != tags.end(); it++)
+		{
+			if (tagToRemove == *it)
+			{
+				tags.erase(it);
+				break;
+			}
+		}
+	}
+
 	return ret;
 }
 
@@ -240,6 +256,22 @@ PAttr Entity::GetAttribute(const std::string attrName)
 
 int Entity::RemoveAttribute(const PAttr attributeToRemove) {
 	int ret = RET_OK;
+
+	if (nullptr == attributeToRemove)
+	{
+		ret = RET_BAD_PARAM;
+	}
+	else
+	{
+		for (auto it = attributes.begin(); it != attributes.end(); it++)
+		{
+			if (attributeToRemove == *it)
+			{
+				attributes.erase(it);
+				break;
+			}
+		}
+	}
 
 	return ret;
 }

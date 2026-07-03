@@ -61,13 +61,10 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent, IModelProvider* 
 {
 	if (NULL != Models())
 	{
-		const std::vector<PTag>& rTags = Models()->Files().AllTags();
-		for (size_t i = 0; i < rTags.size(); ++i)
+		const std::vector<std::string> names = Models()->Tags().TagNamesForAutocomplete();
+		for (size_t i = 0; i < names.size(); ++i)
 		{
-			if (NULL != rTags.at(i))
-			{
-				m_tagAutocompleteOptions.Add(rTags.at(i)->getName());
-			}
+			m_tagAutocompleteOptions.Add(names[i]);
 		}
 	}
 
@@ -75,7 +72,7 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent, IModelProvider* 
 	std::set<wxString> seenAttrNames;
 	if (NULL != Models())
 	{
-		const std::vector<PAttr>& rAttrs = Models()->Files().AllAttributes();
+		const std::vector<PAttr>& rAttrs = Models()->Tags().AllAttributes();
 		for (size_t i = 0; i < rAttrs.size(); ++i)
 		{
 			const PAttr pAttr = rAttrs.at(i);

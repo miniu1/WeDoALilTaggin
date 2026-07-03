@@ -2,7 +2,7 @@
 #define I_MODEL_PROVIDER_H
 
 #include "ICatalogModel.h"
-#include "IFileModel.h"
+#include "ITagsModel.h"
 #include "ILibraryModel.h"
 #include "ILocalizationModel.h"
 #include "ISearchResultsModel.h"
@@ -26,7 +26,7 @@ public:
 	virtual ICatalogModel&        Catalog()       = 0;
 	virtual ILibraryModel&        Library()       = 0;
 	virtual ISearchResultsModel&  SearchResults() = 0;
-	virtual IFileModel&           Files()         = 0;
+	virtual ITagsModel&           Tags()          = 0;
 	virtual ILocalizationModel&   Localization()  = 0;
 };
 

@@ -41,7 +41,7 @@ protected:
 
 	PFile             m_pFile;
 	wxImage           m_image;
-	wxBitmap          bitmapImg;
+	wxBitmap          m_bitmapImg;
 	int               m_nCachedDrawW;
 	int               m_nCachedDrawH;
 	int               m_nCachedClientW;

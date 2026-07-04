@@ -42,7 +42,7 @@ void ImageViewer::SetImage(wxString filename, wxBitmapType format)
 void ImageViewer::ClearImage()
 {
 	m_image.Destroy();
-	bitmapImg = wxBitmap();
+	m_bitmapImg = wxBitmap();
 	InvalidateScaledBitmap();
 }
 
@@ -80,12 +80,12 @@ void ImageViewer::EnsureScaledBitmap(int nWidth, int nHeight)
 		return;
 	}
 
-	bitmapImg = wxBitmap(m_image.Scale(Layout.nDrawW, Layout.nDrawH));
+	m_bitmapImg = wxBitmap(m_image.Scale(Layout.nDrawW, Layout.nDrawH));
 	m_nCachedDrawW = Layout.nDrawW;
 	m_nCachedDrawH = Layout.nDrawH;
 	m_nCachedClientW = nWidth;
 	m_nCachedClientH = nHeight;
-	m_bScaledBitmapValid = bitmapImg.IsOk();
+	m_bScaledBitmapValid = m_bitmapImg.IsOk();
 }
 
 void ImageViewer::SetFile(PFile pNewFile)
@@ -141,11 +141,11 @@ void ImageViewer::Render(wxDC& dc)
 	}
 
 	EnsureScaledBitmap(nWidth, nHeight);
-	if (!bitmapImg.IsOk())
+	if (!m_bitmapImg.IsOk())
 	{
 		return;
 	}
-	dc.DrawBitmap(bitmapImg, m_nImageDrawX, m_nImageDrawY, true);
+	dc.DrawBitmap(m_bitmapImg, m_nImageDrawX, m_nImageDrawY, true);
 
 	if (m_bSelected)
 	{

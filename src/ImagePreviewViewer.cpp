@@ -106,7 +106,7 @@ void ImagePreviewViewer::PaintMaximizeOverlayOnly(wxDC& dc, const wxRect& rButto
 	dc.SetPen(*wxTRANSPARENT_PEN);
 	dc.DrawRectangle(rButtonRect);
 
-	if (bitmapImg.IsOk())
+	if (m_bitmapImg.IsOk())
 	{
 		const wxRect ImageRect(
 			m_nImageDrawX,
@@ -119,7 +119,7 @@ void ImagePreviewViewer::PaintMaximizeOverlayOnly(wxDC& dc, const wxRect& rButto
 			const int nSrcX = Overlap.x - m_nImageDrawX;
 			const int nSrcY = Overlap.y - m_nImageDrawY;
 			wxMemoryDC MemDc;
-			MemDc.SelectObject(bitmapImg);
+			MemDc.SelectObject(m_bitmapImg);
 			dc.Blit(
 				Overlap.x,
 				Overlap.y,

@@ -1,6 +1,8 @@
 #include "TagSuggestionDialog.h"
 
 #include "BufferSizes.h"
+#include "ImagePreviewDialog.h"
+#include "ImagePreviewPanel.h"
 #include "Localization.h"
 #include "UiIds.h"
 #include "UiLayout.h"
@@ -16,8 +18,9 @@
 
 namespace {
 
-const int TAG_SUGGEST_DIALOG_WIDTH_PX  = 420;
+const int TAG_SUGGEST_DIALOG_WIDTH_PX  = 720;
 const int TAG_SUGGEST_DIALOG_HEIGHT_PX = 520;
+const int TAG_SUGGEST_PREVIEW_PANE_MIN_WIDTH_PX = 280;
 
 } // namespace
 
@@ -56,6 +59,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		wxDefaultPosition,
 		wxSize(TAG_SUGGEST_DIALOG_WIDTH_PX, TAG_SUGGEST_DIALOG_HEIGHT_PX),
 		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+	  m_pImagePreview(NULL),
 	  m_pNewList(NULL),
 	  m_pOnFileList(NULL),
 	  m_pDebugList(NULL)
@@ -72,9 +76,26 @@ TagSuggestionDialog::TagSuggestionDialog(
 		}
 	}
 
-	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
+	wxBoxSizer* const pRoot = new wxBoxSizer(wxHORIZONTAL);
 
-	pRoot->Add(new wxStaticText(
+	m_pImagePreview = new ImagePreviewPanel(this);
+	m_pImagePreview->SetOnMaximize([this, pFile]() {
+		if (NULL != pFile)
+		{
+			ImagePreviewDialog dlg(this, pFile);
+			dlg.ShowModal();
+		}
+	});
+	pRoot->Add(
+		m_pImagePreview,
+		1,
+		wxEXPAND | wxALL,
+		UI_FORM_MARGIN_PX);
+	m_pImagePreview->SetMinSize(wxSize(TAG_SUGGEST_PREVIEW_PANE_MIN_WIDTH_PX, -1));
+
+	wxBoxSizer* const pTagsColumn = new wxBoxSizer(wxVERTICAL);
+
+	pTagsColumn->Add(new wxStaticText(
 		this,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_PROMPT)),
@@ -82,7 +103,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 		wxALL,
 		UI_FORM_MARGIN_PX);
 
-	pRoot->Add(new wxStaticText(
+	pTagsColumn->Add(new wxStaticText(
 		this,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_NEW_SECTION)),
@@ -116,9 +137,9 @@ TagSuggestionDialog::TagSuggestionDialog(
 			m_pNewList->Check(i, true);
 		}
 	}
-	pRoot->Add(m_pNewList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
+	pTagsColumn->Add(m_pNewList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 
-	pRoot->Add(new wxStaticText(
+	pTagsColumn->Add(new wxStaticText(
 		this,
 		wxID_ANY,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_ON_FILE_SECTION)),
@@ -151,7 +172,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 			m_pOnFileList->Append(wxString(szLine, wxConvUTF8));
 		}
 	}
-	pRoot->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
+	pTagsColumn->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 
 	if (!rClipBelowThreshold.empty())
 	{
@@ -164,7 +185,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 					STRING_ID::STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER_FMT),
 				fClipThreshold);
 		}
-		pRoot->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
+		pTagsColumn->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 		m_pDebugList = new wxListBox(this, wxID_ANY);
 		for (size_t i = 0; i < rClipBelowThreshold.size(); ++i)
@@ -178,7 +199,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 				rClipBelowThreshold[i].sTag.c_str());
 			m_pDebugList->Append(wxString(szLine, wxConvUTF8));
 		}
-		pRoot->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
+		pTagsColumn->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 	}
 
 	wxBoxSizer* const pSelectRow = new wxBoxSizer(wxHORIZONTAL);
@@ -193,12 +214,14 @@ TagSuggestionDialog::TagSuggestionDialog(
 		this,
 		GUI_ID_TAG_SUGGEST_SELECT_NONE,
 		Localization::instance().GetString(STRING_ID::STR_TAG_SUGGESTION_SELECT_NONE)));
-	pRoot->Add(pSelectRow, 0, wxALL, UI_FORM_MARGIN_PX);
+	pTagsColumn->Add(pSelectRow, 0, wxALL, UI_FORM_MARGIN_PX);
 
-	pRoot->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
+	pTagsColumn->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
 
+	pRoot->Add(pTagsColumn, 1, wxEXPAND);
 	SetSizer(pRoot);
 	Layout();
+	m_pImagePreview->SetFile(pFile);
 	Centre();
 }
 

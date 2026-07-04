@@ -14,7 +14,8 @@ class wxCheckBox;
 class wxScrolledWindow;
 class wxStaticText;
 class wxTextCtrl;
-class ImageViewer;
+class ImagePreviewPanel;
+class ImagePreviewViewer;
 class FileDetailsViewController;
 class IModelProvider;
 
@@ -70,7 +71,8 @@ private:
 	DetailWidgets::DetailAction m_fnOnAddEntity;
 	DetailWidgets::DetailAction m_fnOnImageClick;
 
-	ImageViewer*                 m_pImage;
+	ImagePreviewPanel*           m_pImagePanel;
+	ImagePreviewViewer*          m_pImage;
 	wxScrolledWindow*            m_pScroll;
 	wxStaticText*                m_pTitleLabel;
 	wxStaticText*                m_pPathLabel;
@@ -82,6 +84,7 @@ private:
 	wxCheckBox*       m_pRawCheck;
 	wxButton*         m_pOkBtn;
 	bool              m_bImageLeftDown;
+	bool              m_bImageMaximizeLeftDown;
 };
 
 #endif

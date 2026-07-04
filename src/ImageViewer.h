@@ -10,22 +10,11 @@
 /* ============================== ImageViewer ============================== */
 /* ========================================================================= */
 /* A single thumbnail tile that renders one File's image and draws a highlight
-   border when selected. Method bodies live in Ui.cpp; only the declaration is
-   exposed here so FilesPanel.cpp / FileInfoPanel.cpp can use the full type. */
+   border when selected. Used by the catalog grid and other simple previews.
+   Preview-only affordances (maximize overlay) live in ImagePreviewViewer. */
 class ImageViewer : public BaseView
 {
 	DECLARE_DYNAMIC_CLASS(ImageViewer);
-
-private:
-	/* The File this thumbnail represents. Not used by ImageViewer's own
-	   rendering (which draws m_image); it exists so external code can map a
-	   thumbnail back to its File via GetFile() - e.g. FilesPanel (selection,
-	   double-click activation, search-filter matching, deletion) and
-	   CatalogViewController (driving the info panel). Non-owning. */
-	PFile    m_pFile;
-	wxImage  m_image;
-	wxBitmap bitmapImg;
-	bool     m_bSelected;
 
 public:
 	ImageViewer(wxWindow* parent);
@@ -39,12 +28,28 @@ public:
 	void OnClick(wxMouseEvent& rEvent);
 
 	void SetImage(wxString filename, wxBitmapType format);
+	void ClearImage();
 	void SetFile(PFile newFile);
 	PFile GetFile();
 
-	/** When true, a highlight border is drawn around this thumbnail. */
 	void SetSelected(bool bSelected);
 	bool IsSelected() const { return m_bSelected; }
+
+protected:
+	void InvalidateScaledBitmap();
+	void EnsureScaledBitmap(int nWidth, int nHeight);
+
+	PFile             m_pFile;
+	wxImage           m_image;
+	wxBitmap          m_bitmapImg;
+	int               m_nCachedDrawW;
+	int               m_nCachedDrawH;
+	int               m_nCachedClientW;
+	int               m_nCachedClientH;
+	int               m_nImageDrawX;
+	int               m_nImageDrawY;
+	bool              m_bScaledBitmapValid;
+	bool              m_bSelected;
 
 	DECLARE_EVENT_TABLE();
 };

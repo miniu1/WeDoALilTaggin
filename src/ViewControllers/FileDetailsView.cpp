@@ -3,7 +3,8 @@
 #include "FileDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
-#include "ImageViewer.h"
+#include "ImagePreviewPanel.h"
+#include "ImagePreviewViewer.h"
 #include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
@@ -20,6 +21,7 @@
 FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
+	  m_pImagePanel(NULL),
 	  m_pImage(NULL),
 	  m_pScroll(NULL),
 	  m_pTitleLabel(NULL),
@@ -31,7 +33,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pJsonText(NULL),
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL),
-	  m_bImageLeftDown(false)
+	  m_bImageLeftDown(false),
+	  m_bImageMaximizeLeftDown(false)
 {
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
@@ -39,7 +42,18 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
-	m_pImage = new ImageViewer(this);
+	m_pImagePanel = new ImagePreviewPanel(this);
+	m_pImage = m_pImagePanel->GetPreviewViewer();
+	/* Maximize clicks are handled inside ImagePreviewViewer (SetOnMaximize).
+	   LEFT_DOWN/UP on m_pImage open the full preview on image clicks only;
+	   OnImageLeftDown/OnImageClicked pass maximize events through so the
+	   ImagePreviewViewer event table can maintain hover/capture state. */
+	m_pImagePanel->SetOnMaximize([this]() {
+		if (m_fnOnImageClick)
+		{
+			m_fnOnImageClick();
+		}
+	});
 	m_pImage->Bind(wxEVT_LEFT_DOWN, &FileDetailsView::OnImageLeftDown, this);
 	m_pImage->Bind(wxEVT_LEAVE_WINDOW, &FileDetailsView::OnImageLeave, this);
 	m_pImage->Bind(wxEVT_LEFT_UP, &FileDetailsView::OnImageClicked, this);
@@ -50,7 +64,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 			ShowImageContextMenu(rEvent.GetPosition());
 		}
 	});
-	pContentSizer->Add(m_pImage, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
+	pContentSizer->Add(m_pImagePanel, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
 
@@ -131,6 +145,7 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 	}
 	BaseView::Activate(pArgs);
 	m_bImageLeftDown = false;
+	m_bImageMaximizeLeftDown = false;
 }
 
 void FileDetailsView::SetFile(PFile pFile)
@@ -201,16 +216,9 @@ void FileDetailsView::Rebuild()
 			m_fnOnAddEntity);
 	}
 
-	if (NULL != m_pImage)
+	if (NULL != m_pImagePanel)
 	{
-		m_pImage->SetFile(m_pFile);
-		if (NULL != m_pFile)
-		{
-			m_pImage->SetImage(
-				wxString::FromUTF8(m_pFile->GetFilePath().c_str()),
-				wxBITMAP_TYPE_ANY);
-		}
-		m_pImage->Refresh();
+		m_pImagePanel->SetFile(m_pFile);
 	}
 
 	UpdateJson();
@@ -265,19 +273,41 @@ void FileDetailsView::OnOkClicked(wxCommandEvent& /*rEvent*/)
 	Dismiss();
 }
 
-void FileDetailsView::OnImageLeftDown(wxMouseEvent& /*rEvent*/)
+void FileDetailsView::OnImageLeftDown(wxMouseEvent& rEvent)
 {
+	if (NULL != m_pImage && m_pImage->HitTestMaximize(rEvent.GetPosition()))
+	{
+		m_bImageLeftDown = false;
+		m_bImageMaximizeLeftDown = true;
+		rEvent.Skip();
+		return;
+	}
+	m_bImageMaximizeLeftDown = false;
 	m_bImageLeftDown = true;
 }
 
 void FileDetailsView::OnImageLeave(wxMouseEvent& rEvent)
 {
 	m_bImageLeftDown = false;
+	m_bImageMaximizeLeftDown = false;
 	rEvent.Skip();
 }
 
 void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 {
+	if (m_bImageMaximizeLeftDown)
+	{
+		m_bImageMaximizeLeftDown = false;
+		m_bImageLeftDown = false;
+		rEvent.Skip();
+		return;
+	}
+	if (NULL != m_pImage && m_pImage->HitTestMaximize(rEvent.GetPosition()))
+	{
+		m_bImageLeftDown = false;
+		rEvent.Skip();
+		return;
+	}
 	/* Ignore mouse-up that was not preceded by a down on this image (e.g. the
 	   tail end of a catalog thumbnail double-click that lands here after the
 	   detail view appears under the cursor). */

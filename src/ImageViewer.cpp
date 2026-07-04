@@ -1,14 +1,10 @@
 #include "ImageViewer.h"
 
+#include "ImageLayout.h"
 #include "UiLayout.h"
 
 #include <wx/wx.h>
 #include <wx/settings.h>
-
-/* ========================================================================= */
-/* ============================== ImageViewer ============================== */
-/* ========================================================================= */
-/* Declaration in ImageViewer.h; method bodies follow. */
 
 IMPLEMENT_DYNAMIC_CLASS(ImageViewer, wxPanel);
 
@@ -19,24 +15,88 @@ BEGIN_EVENT_TABLE(ImageViewer, wxPanel)
 
 END_EVENT_TABLE()
 
-ImageViewer::ImageViewer(wxWindow* parent) : BaseView(parent), m_bSelected(false)
+ImageViewer::ImageViewer(wxWindow* parent)
+	: BaseView(parent),
+	  m_pFile(NULL),
+	  m_nCachedDrawW(0),
+	  m_nCachedDrawH(0),
+	  m_nCachedClientW(0),
+	  m_nCachedClientH(0),
+	  m_nImageDrawX(0),
+	  m_nImageDrawY(0),
+	  m_bScaledBitmapValid(false),
+	  m_bSelected(false)
 {
 	SetCanFocus(true);
 }
 
 ImageViewer::ImageViewer() : ImageViewer(NULL)
 {
-
 }
 
 void ImageViewer::SetImage(wxString filename, wxBitmapType format)
 {
 	m_image.LoadFile(filename, format);
+	InvalidateScaledBitmap();
+}
+
+void ImageViewer::ClearImage()
+{
+	m_image.Destroy();
+	m_bitmapImg = wxBitmap();
+	InvalidateScaledBitmap();
+}
+
+void ImageViewer::InvalidateScaledBitmap()
+{
+	m_bScaledBitmapValid = false;
+}
+
+void ImageViewer::EnsureScaledBitmap(int nWidth, int nHeight)
+{
+	if (!m_image.IsOk())
+	{
+		return;
+	}
+
+	const int nImgW = m_image.GetWidth();
+	const int nImgH = m_image.GetHeight();
+	if (nImgW < 1 || nImgH < 1)
+	{
+		return;
+	}
+
+	const ImageLayout::ScaledImageLayout Layout =
+		ImageLayout::ComputeScaledImageLayout(nWidth, nHeight, nImgW, nImgH);
+
+	m_nImageDrawX = Layout.nDrawX;
+	m_nImageDrawY = Layout.nDrawY;
+
+	if (m_bScaledBitmapValid
+		&& m_nCachedDrawW == Layout.nDrawW
+		&& m_nCachedDrawH == Layout.nDrawH
+		&& m_nCachedClientW == nWidth
+		&& m_nCachedClientH == nHeight)
+	{
+		return;
+	}
+
+	m_bitmapImg = wxBitmap(m_image.Scale(Layout.nDrawW, Layout.nDrawH));
+	m_nCachedDrawW = Layout.nDrawW;
+	m_nCachedDrawH = Layout.nDrawH;
+	m_nCachedClientW = nWidth;
+	m_nCachedClientH = nHeight;
+	m_bScaledBitmapValid = m_bitmapImg.IsOk();
 }
 
 void ImageViewer::SetFile(PFile pNewFile)
 {
 	m_pFile = pNewFile;
+	if (NULL == pNewFile)
+	{
+		ClearImage();
+		Refresh();
+	}
 }
 
 PFile ImageViewer::GetFile()
@@ -56,61 +116,42 @@ void ImageViewer::SetSelected(bool bSelected)
 
 void ImageViewer::Render(wxDC& dc)
 {
-	int nWidth  = 0;
-	int nHeight = 0;
-	dc.GetSize(&nWidth, &nHeight);
+	const wxSize ClientSize = GetClientSize();
+	const int nWidth = ClientSize.x;
+	const int nHeight = ClientSize.y;
 	if (nWidth < 1 || nHeight < 1)
 	{
 		return;
 	}
-	if (!m_image.IsOk())
-	{
-		dc.SetTextForeground(*wxRED);
-		dc.DrawText("Could not load image (missing path or bad file).", UI_IMAGE_ERROR_TEXT_INSET_PX, UI_IMAGE_ERROR_TEXT_INSET_PX);
-		return;
-	}
 
-	const int imgW = m_image.GetWidth();
-	const int imgH = m_image.GetHeight();
-	if (imgW < 1 || imgH < 1)
-	{
-		return;
-	}
-
-	const double scaleW = static_cast<double>(nWidth) / static_cast<double>(imgW);
-	const double scaleH = static_cast<double>(nHeight) / static_cast<double>(imgH);
-	const double scale = (scaleW < scaleH) ? scaleW : scaleH;
-	int drawW = static_cast<int>(static_cast<double>(imgW) * scale + 0.5);
-	int drawH = static_cast<int>(static_cast<double>(imgH) * scale + 0.5);
-	if (drawW < 1)
-	{
-		drawW = 1;
-	}
-	if (drawH < 1)
-	{
-		drawH = 1;
-	}
-	if (drawW > nWidth)
-	{
-		drawW = nWidth;
-	}
-	if (drawH > nHeight)
-	{
-		drawH = nHeight;
-	}
-
+	dc.SetClippingRegion(0, 0, nWidth, nHeight);
 	dc.SetBrush(wxBrush(GetBackgroundColour()));
 	dc.SetPen(*wxTRANSPARENT_PEN);
 	dc.DrawRectangle(0, 0, nWidth, nHeight);
 
-	bitmapImg = wxBitmap(m_image.Scale(drawW, drawH));
-	if (!bitmapImg.IsOk())
+	if (!m_image.IsOk())
+	{
+		dc.SetTextForeground(*wxRED);
+		dc.DrawText(
+			"Could not load image (missing path or bad file).",
+			UI_IMAGE_ERROR_TEXT_INSET_PX,
+			UI_IMAGE_ERROR_TEXT_INSET_PX);
+		return;
+	}
+
+	const int nImgW = m_image.GetWidth();
+	const int nImgH = m_image.GetHeight();
+	if (nImgW < 1 || nImgH < 1)
 	{
 		return;
 	}
-	const int x = (nWidth - drawW) / 2;
-	const int y = (nHeight - drawH) / 2;
-	dc.DrawBitmap(bitmapImg, x, y, true);
+
+	EnsureScaledBitmap(nWidth, nHeight);
+	if (!m_bitmapImg.IsOk())
+	{
+		return;
+	}
+	dc.DrawBitmap(m_bitmapImg, m_nImageDrawX, m_nImageDrawY, true);
 
 	if (m_bSelected)
 	{
@@ -122,12 +163,11 @@ void ImageViewer::Render(wxDC& dc)
 			nPad,
 			nPad,
 			nWidth - 2 * nPad,
-			nHeight - 2 * nPad
-		);
+			nHeight - 2 * nPad);
 	}
 }
 
-void ImageViewer::PaintEvent(wxPaintEvent& event)
+void ImageViewer::PaintEvent(wxPaintEvent& /*event*/)
 {
 	wxPaintDC dc(this);
 	Render(dc);
@@ -141,6 +181,7 @@ void ImageViewer::PaintNow()
 
 void ImageViewer::OnSize(wxSizeEvent& event)
 {
+	InvalidateScaledBitmap();
 	Refresh();
 	event.Skip();
 }

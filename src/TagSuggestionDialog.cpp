@@ -79,6 +79,7 @@ TagSuggestionDialog::TagSuggestionDialog(
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pImagePreview = new ImagePreviewPanel(this);
+	m_pImagePreview->FinishInit(NULL);
 	m_pImagePreview->SetOnMaximize([this, pFile]() {
 		if (NULL != pFile)
 		{

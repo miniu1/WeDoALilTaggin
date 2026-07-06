@@ -50,6 +50,7 @@
 #include "HistoryManager.h"
 #include "Localization.h"
 #include "Theme.h"
+#include "ThemeWidgets.h"
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "SearchResultsView.h"
@@ -447,6 +448,10 @@ private:
 	/* Refresh frame chrome (title, menus, tooltips) for the active language. */
 	void UpdateFrameLabels();
 
+	/* Refresh frame-owned chrome for the active theme. Content views self-theme
+	   via ViewController listeners registered in Init(). */
+	void ApplyFrameTheme();
+
 	/* Sync visible file panels after Undo/Redo mutates in-memory state. */
 	void RefreshAfterHistoryChange();
 
@@ -475,6 +480,7 @@ private:
 	ViewLayout*        m_pLayout;
 	IModelProvider*    m_pModels;
 	LanguageListenerId m_languageListenerId;
+	ThemeListenerId    m_themeListenerId;
 };
 
 /* CatalogView is declared in CatalogView.h (included above) and implemented
@@ -630,7 +636,8 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 // This is the actual main window frame
 TagginFrame::TagginFrame(wxWindow* parent)
 	: wxFrame(parent, wxID_ANY, wxEmptyString),
-	  m_languageListenerId(0)
+	  m_languageListenerId(0),
+	  m_themeListenerId(0)
 {
 	const wxSize defaultFrame(TAGGIN_FRAME_MIN_SIZE_DIM_PX, TAGGIN_FRAME_MIN_SIZE_DIM_PX);
 	SetMinSize(defaultFrame);
@@ -840,11 +847,47 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	   search bar row). */
 	SetDropTarget(new TagginFileDropTarget(Catalog()));
 
-	Theme::instance().Apply(this);
+	m_themeListenerId = Theme::instance().AddThemeChangedListener(
+		[this]() { ApplyFrameTheme(); });
+	ApplyFrameTheme();
 
 	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
 		[this]() { UpdateFrameLabels(); });
 	UpdateFrameLabels();
+}
+
+void TagginFrame::ApplyFrameTheme()
+{
+	const Theme& theme = Theme::instance();
+	SetBackgroundColour(theme.Get(ColorRole::WindowBg));
+
+	if (wxMenuBar* const pMenuBar = GetMenuBar())
+	{
+		wxMenuItem* const pDarkMode = pMenuBar->FindItem(GUI_ID_VIEW_DARK_MODE);
+		if (NULL != pDarkMode)
+		{
+			pDarkMode->Check(theme.IsDark());
+		}
+	}
+
+	if (wxStatusBar* const pStatusBar = GetStatusBar())
+	{
+		ThemeWidgets::ApplyToWidget(pStatusBar, theme);
+		pStatusBar->Refresh(false);
+	}
+
+	if (NULL != m_pSearchToggleBtn)
+	{
+		ThemeWidgets::ApplyToWidget(m_pSearchToggleBtn, theme);
+		m_pSearchToggleBtn->Refresh(false);
+	}
+
+	if (NULL != m_pSearchBarPanel)
+	{
+		m_pSearchBarPanel->ApplyTheme();
+	}
+
+	Refresh(false);
 }
 
 void TagginFrame::UpdateFrameLabels()
@@ -950,6 +993,11 @@ TagginFrame::~TagginFrame()
 		Localization::instance().RemoveLanguageChangedListener(m_languageListenerId);
 		m_languageListenerId = 0;
 	}
+	if (0 != m_themeListenerId)
+	{
+		Theme::instance().RemoveThemeChangedListener(m_themeListenerId);
+		m_themeListenerId = 0;
+	}
 	delete m_pLayout;
 	m_pLayout = NULL;
 	delete m_pModels;
@@ -1031,13 +1079,6 @@ void TagginFrame::OnToggleDarkMode(wxCommandEvent& rEvent)
 	(void)rEvent;
 	Theme& rTheme = Theme::instance();
 	rTheme.SetMode(rTheme.IsDark() ? ThemeMode::Light : ThemeMode::Dark);
-	rTheme.Save();
-	rTheme.Apply(this);
-
-	if (wxMenuBar* const pMenuBar = GetMenuBar())
-	{
-		pMenuBar->Check(GUI_ID_VIEW_DARK_MODE, rTheme.IsDark());
-	}
 	Refresh();
 }
 

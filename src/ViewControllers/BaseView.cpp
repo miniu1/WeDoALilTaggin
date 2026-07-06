@@ -1,5 +1,7 @@
 #include "BaseView.h"
 
+#include "Theme.h"
+#include "ThemeWidgets.h"
 #include "ViewController.h"
 
 wxString BaseView::GetString(STRING_ID kStringId) const
@@ -51,6 +53,22 @@ void BaseView::UpdateLabels()
 {
 }
 
+void BaseView::ApplyTheme()
+{
+	const Theme& theme = Theme::instance();
+	const ColorRole kBgRole =
+		(AppView::None == m_appView) ? ColorRole::PanelBg : ColorRole::WindowBg;
+
+	SetBackgroundColour(theme.Get(kBgRole));
+	SetForegroundColour(theme.Get(ColorRole::Text));
+	ThemeWidgets::ApplyToDescendants(this, theme);
+	Refresh(false);
+}
+
+void BaseView::BuildWidgets()
+{
+}
+
 void BaseView::SetController(ViewController* pController)
 {
 	if (m_pController == pController)
@@ -80,6 +98,13 @@ ViewController* BaseView::CreateViewController(IModelProvider* pModels)
 }
 
 void BaseView::FinishInit(IModelProvider* pModels)
+{
+	BuildWidgets();
+	ApplyTheme();
+	WireController(pModels);
+}
+
+void BaseView::WireController(IModelProvider* pModels)
 {
 	SetController(CreateViewController(pModels));
 	Controller()->Init();

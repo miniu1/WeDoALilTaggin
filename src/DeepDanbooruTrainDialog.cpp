@@ -843,6 +843,12 @@ void DeepDanbooruTrainDialog::RefreshFileChecklistItemStates()
 	}
 }
 
+void DeepDanbooruTrainDialog::ApplyTheme()
+{
+	ThemedDialog::ApplyTheme();
+	RefreshFileChecklistItemStates();
+}
+
 bool DeepDanbooruTrainDialog::EnforceFileChecklistSafeguards()
 {
 	if (NULL == m_pFileCheckList)

@@ -2,6 +2,7 @@
 
 #include "ImageLayout.h"
 #include "Theme.h"
+#include "ThemeWidgets.h"
 
 #include <wx/dcbuffer.h>
 #include <wx/dcmemory.h>
@@ -62,6 +63,16 @@ ImagePreviewViewer::ImagePreviewViewer() : ImagePreviewViewer(NULL)
 void ImagePreviewViewer::SetOnMaximize(MaximizeCallback fn)
 {
 	m_fnOnMaximize = std::move(fn);
+}
+
+void ImagePreviewViewer::ApplyTheme()
+{
+	const Theme& theme = Theme::instance();
+	SetBackgroundColour(theme.Get(ColorRole::WindowBg));
+	SetForegroundColour(theme.Get(ColorRole::Text));
+	ThemeWidgets::ApplyToDescendants(this, theme);
+	m_bRepaintOverlayOnly = false;
+	Refresh(false);
 }
 
 wxRect ImagePreviewViewer::GetMaximizeButtonRect(int nWidth, int nHeight) const

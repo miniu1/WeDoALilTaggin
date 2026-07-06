@@ -116,7 +116,17 @@ FileEntitiesPanel::FileEntitiesPanel() : Base(NULL)
 	   FileEntitiesPanel(parent) + FinishInit(pModels). */
 }
 
-FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent) : Base(pParent)
+FileEntitiesPanel::FileEntitiesPanel(wxWindow* pParent)
+	: Base(pParent),
+	  m_pSizer(NULL),
+	  m_pEntitiesList(NULL),
+	  m_pEntityInput(NULL),
+	  m_pText(NULL),
+	  m_pAddEntityBtn(NULL)
+{
+}
+
+void FileEntitiesPanel::BuildWidgets()
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);

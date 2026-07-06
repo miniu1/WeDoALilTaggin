@@ -101,7 +101,18 @@ FileTagsPanel::FileTagsPanel() : Base(NULL)
 	   FileTagsPanel(parent) + FinishInit(pModels). */
 }
 
-FileTagsPanel::FileTagsPanel(wxWindow* pParent) : Base(pParent)
+FileTagsPanel::FileTagsPanel(wxWindow* pParent)
+	: Base(pParent),
+	  m_pSizer(NULL),
+	  m_pTagsList(NULL),
+	  m_pTagInput(NULL),
+	  m_pText(NULL),
+	  m_pAddTagBtn(NULL),
+	  m_pInterrogateBtn(NULL)
+{
+}
+
+void FileTagsPanel::BuildWidgets()
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);

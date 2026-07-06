@@ -70,7 +70,17 @@ BEGIN_EVENT_TABLE(FileAttributesPanel, wxPanel)
 	EVT_BUTTON(GUI_ADD_ATTR_BUTTON_ID, FileAttributesPanel::OnAddAttrBtnClick)
 END_EVENT_TABLE()
 
-FileAttributesPanel::FileAttributesPanel(wxWindow* pParent) : Base(pParent)
+FileAttributesPanel::FileAttributesPanel(wxWindow* pParent)
+	: Base(pParent),
+	  m_pSizer(NULL),
+	  m_pAttrsList(NULL),
+	  m_pAttrInput(NULL),
+	  m_pText(NULL),
+	  m_pAddAttrBtn(NULL)
+{
+}
+
+void FileAttributesPanel::BuildWidgets()
 {
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 	m_pText = new wxStaticText(this, wxID_ANY, wxEmptyString);

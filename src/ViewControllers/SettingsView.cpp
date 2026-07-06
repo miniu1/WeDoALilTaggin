@@ -2,7 +2,6 @@
 
 #include "Localization.h"
 #include "SettingsViewController.h"
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -82,8 +81,10 @@ SettingsView::SettingsView(wxWindow* pParent)
 	  m_pRefreshAiModelStatus(NULL),
 	  m_pResetAiModel(NULL)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void SettingsView::BuildWidgets()
+{
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxHORIZONTAL);
 
 	m_pCategoryList = new wxListBox(
@@ -119,7 +120,6 @@ ViewController* SettingsView::CreateViewController(IModelProvider* pModels)
 void SettingsView::BuildLanguagePage()
 {
 	wxPanel* const pPage = new wxPanel(m_pBook, wxID_ANY);
-	pPage->SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
 
 	wxBoxSizer* const pPageSizer = new wxBoxSizer(wxVERTICAL);
 
@@ -152,7 +152,6 @@ void SettingsView::BuildAiModelPage()
 	Localization& loc = Localization::instance();
 	wxScrolledWindow* const pPage = new wxScrolledWindow(m_pBook, wxID_ANY);
 	pPage->SetScrollRate(0, UI_DETAIL_VIEW_SCROLL_RATE_PX);
-	pPage->SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
 
 	wxBoxSizer* const pPageSizer = new wxBoxSizer(wxVERTICAL);
 

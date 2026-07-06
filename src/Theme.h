@@ -1,18 +1,18 @@
 #ifndef THEME_H
 #define THEME_H
 
+#include <functional>
 #include <map>
 
 #include <wx/colour.h>
-#include <wx/window.h>
 
 /* ========================================================================= */
 /* ================================= Theme ================================= */
 /* ========================================================================= */
 /* Singleton that owns light/dark UI palettes keyed by semantic ColorRole.
-   Call Load() once at application startup (before the main frame is built),
-   then Apply() on the frame to recolor the widget tree. Custom-drawn widgets
-   read Get() inside their paint handlers. */
+   Call Load() once at application startup (before the main frame is built).
+   Views subscribe to theme-change notifications and call ApplyTheme() on
+   themselves; custom-drawn widgets read Get() inside their paint handlers. */
 
 enum class ThemeMode
 {
@@ -38,6 +38,9 @@ enum class ColorRole
 	ButtonHoverText
 };
 
+using ThemeChangedListener = std::function<void()>;
+using ThemeListenerId      = size_t;
+
 class Theme
 {
 public:
@@ -55,7 +58,13 @@ public:
 
 	void Load();
 	void Save();
-	void Apply(wxWindow* pRoot);
+
+	/* Register for notification when the active theme changes. Views pull
+	   colours from Get() inside their ApplyTheme() handler — no palette
+	   payload is passed through the notification. */
+	ThemeListenerId AddThemeChangedListener(ThemeChangedListener fn);
+	void            RemoveThemeChangedListener(ThemeListenerId id);
+	void            NotifyThemeChanged();
 
 private:
 	Theme();
@@ -65,6 +74,8 @@ private:
 	ThemeMode                        m_mode;
 	std::map<ColorRole, wxColour>     m_lightPalette;
 	std::map<ColorRole, wxColour>     m_darkPalette;
+	std::map<ThemeListenerId, ThemeChangedListener> m_Listeners;
+	ThemeListenerId                                   m_nNextListenerId;
 };
 
 #endif

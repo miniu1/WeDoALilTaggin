@@ -97,6 +97,7 @@ public:
 	void SetOnQueryChanged(OnQueryChangedCb fn) { m_fnOnQueryChanged = std::move(fn); }
 
 protected:
+	void BuildWidgets() override;
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:

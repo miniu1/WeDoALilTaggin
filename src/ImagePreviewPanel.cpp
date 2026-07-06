@@ -2,27 +2,35 @@
 
 #include "ImagePreviewViewer.h"
 #include "Theme.h"
+#include "ThemeWidgets.h"
 
 #include <wx/sizer.h>
 
-BEGIN_EVENT_TABLE(ImagePreviewPanel, wxPanel)
-	EVT_SHOW(ImagePreviewPanel::OnShow)
-END_EVENT_TABLE()
-
 ImagePreviewPanel::ImagePreviewPanel(wxWindow* pParent)
-	: wxPanel(pParent, wxID_ANY),
+	: BaseView(pParent, AppView::None),
 	  m_pImageViewer(NULL),
 	  m_pFile(NULL)
 {
-	const wxColour cBg = Theme::instance().Get(ColorRole::WindowBg);
-	SetBackgroundColour(cBg);
+}
 
+void ImagePreviewPanel::BuildWidgets()
+{
 	m_pImageViewer = new ImagePreviewViewer(this);
-	m_pImageViewer->SetBackgroundColour(cBg);
 
 	wxBoxSizer* const pSizer = new wxBoxSizer(wxVERTICAL);
 	pSizer->Add(m_pImageViewer, 1, wxEXPAND);
 	SetSizer(pSizer);
+
+	Bind(wxEVT_SHOW, &ImagePreviewPanel::OnShow, this);
+}
+
+void ImagePreviewPanel::ApplyTheme()
+{
+	const Theme& theme = Theme::instance();
+	SetBackgroundColour(theme.Get(ColorRole::WindowBg));
+	SetForegroundColour(theme.Get(ColorRole::Text));
+	ThemeWidgets::ApplyToDescendants(this, theme);
+	Refresh(false);
 }
 
 ImageViewer* ImagePreviewPanel::GetImageViewer() const

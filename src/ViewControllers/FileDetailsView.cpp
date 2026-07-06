@@ -5,7 +5,6 @@
 #include "EntityJson.h"
 #include "ImagePreviewPanel.h"
 #include "ImagePreviewViewer.h"
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -21,7 +20,7 @@
 FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	: Base(pParent, AppView::FileDetails),
 	  m_pFile(pFile),
-	  m_pImagePanel(NULL),
+	  m_pImagePanel(new ImagePreviewPanel(this)),
 	  m_pImage(NULL),
 	  m_pScroll(NULL),
 	  m_pTitleLabel(NULL),
@@ -36,13 +35,23 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_bImageLeftDown(false),
 	  m_bImageMaximizeLeftDown(false)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void FileDetailsView::FinishInit(IModelProvider* pModels)
+{
+	if (NULL != m_pImagePanel)
+	{
+		m_pImagePanel->FinishInit(pModels);
+	}
+	Base::FinishInit(pModels);
+}
+
+void FileDetailsView::BuildWidgets()
+{
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
 	wxBoxSizer* const pContentSizer = new wxBoxSizer(wxHORIZONTAL);
 
-	m_pImagePanel = new ImagePreviewPanel(this);
 	m_pImage = m_pImagePanel->GetPreviewViewer();
 	/* Maximize clicks are handled inside ImagePreviewViewer (SetOnMaximize).
 	   LEFT_DOWN/UP on m_pImage open the full preview on image clicks only;
@@ -74,7 +83,6 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
 	m_pScroll->SetScrollRate(0, UI_DETAIL_VIEW_SCROLL_RATE_PX);
-	m_pScroll->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	wxBoxSizer* const pScrollSizer = new wxBoxSizer(wxVERTICAL);
 
@@ -83,15 +91,12 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
 	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
-	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pPathLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
-	m_pPathLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pPathLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
-	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pTagsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
@@ -227,6 +232,7 @@ void FileDetailsView::Rebuild()
 		m_pScroll->FitInside();
 	}
 	Layout();
+	ApplyTheme();
 }
 
 void FileDetailsView::UpdateLabels()

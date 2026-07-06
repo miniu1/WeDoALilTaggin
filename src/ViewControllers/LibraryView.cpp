@@ -3,7 +3,6 @@
 #include "FilterIconButton.h"
 #include "LibraryViewController.h"
 #include "SearchWidgets.h" /* SearchBarPanel */
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 #include <wx/button.h>
@@ -35,8 +34,10 @@ LibraryView::LibraryView(wxWindow* pParent)
 	  m_pDeleteBtn(NULL),
 	  m_pDeleteAllBtn(NULL)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void LibraryView::BuildWidgets()
+{
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 
 	BuildToolbar(pRoot);

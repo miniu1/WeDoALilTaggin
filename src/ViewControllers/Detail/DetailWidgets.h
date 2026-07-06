@@ -47,6 +47,8 @@ public:
 	        PGenEntity      pObj,
 	        DetailNav       fnNavigate);
 
+	void ApplyTheme() override;
+
 private:
 	void OnPaint(wxPaintEvent& rEvent);
 	void OnLeftDown(wxMouseEvent& rEvent);
@@ -67,6 +69,8 @@ class TagChip : public BaseView
 public:
 	TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate);
 
+	void ApplyTheme() override;
+
 private:
 	NavChip* m_pInner;
 };
@@ -81,6 +85,8 @@ public:
 	AddTagChip(wxWindow* pParent,
 	           DetailAction fnOnAdd,
 	           const wxString& sTooltip = wxString());
+
+	void ApplyTheme() override;
 
 private:
 	void OnPaint(wxPaintEvent& rEvent);
@@ -98,6 +104,8 @@ public:
 	InterrogateChip(wxWindow* pParent,
 	                DetailAction fnOnInterrogate,
 	                const wxString& sTooltip = wxString());
+
+	void ApplyTheme() override;
 
 private:
 	void OnPaint(wxPaintEvent& rEvent);
@@ -118,6 +126,9 @@ public:
 	             PAttr pAttr,
 	             DetailNav fnNavigate,
 	             DetailAction fnOnAddTag = nullptr);
+
+	void ApplyTheme() override;
+
 private:
 	void OnPaint(wxPaintEvent& rEvent);
 };
@@ -131,6 +142,8 @@ public:
 	DetailSection(wxWindow* pParent, const wxString& sTitle);
 
 	void SetTitle(const wxString& sTitle);
+
+	void ApplyTheme() override;
 
 	wxSizer* GetContentSizer() const { return m_pContentSizer; }
 

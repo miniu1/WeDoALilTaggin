@@ -3,7 +3,6 @@
 #include "EntityDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -47,8 +46,10 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void EntityDetailsView::BuildWidgets()
+{
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
 	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
@@ -56,7 +57,6 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 
 	m_pScroll = new wxScrolledWindow(this, wxID_ANY);
 	m_pScroll->SetScrollRate(0, UI_DETAIL_VIEW_SCROLL_RATE_PX);
-	m_pScroll->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 
 	wxBoxSizer* const pScrollSizer = new wxBoxSizer(wxVERTICAL);
 
@@ -65,11 +65,9 @@ EntityDetailsView::EntityDetailsView(wxWindow* pParent, PEntity pEntity)
 	titleFont.SetPointSize(titleFont.GetPointSize() + 2);
 	m_pTitleLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
 	m_pTitleLabel->SetFont(titleFont);
-	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pTitleLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pIdLabel = new wxStaticText(m_pScroll, wxID_ANY, wxString());
-	m_pIdLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pScrollSizer->Add(m_pIdLabel, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pTagsSection = new DetailWidgets::DetailSection(m_pScroll, wxEmptyString);
@@ -190,6 +188,7 @@ void EntityDetailsView::Rebuild()
 	UpdateJson();
 	m_pScroll->FitInside();
 	Layout();
+	ApplyTheme();
 }
 
 void EntityDetailsView::UpdateLabels()

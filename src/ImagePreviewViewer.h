@@ -23,6 +23,8 @@ public:
 	void SetOnMaximize(MaximizeCallback fn);
 	bool HitTestMaximize(const wxPoint& ptClient) const;
 
+	void ApplyTheme() override;
+
 private:
 	void PaintEvent(wxPaintEvent& event);
 	void OnMouseMotion(wxMouseEvent& rEvent);

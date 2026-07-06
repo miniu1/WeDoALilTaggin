@@ -2,7 +2,6 @@
 
 #include "SearchResultsViewController.h"
 #include "SearchWidgets.h"
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -18,10 +17,10 @@ SearchResultsView::SearchResultsView(wxWindow* pParent)
 	  m_pSearchBar(NULL),
 	  m_pResultsList(NULL)
 {
-	/* Match the surrounding window background so the divider's padding
-	   does not show a contrasting strip. */
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void SearchResultsView::BuildWidgets()
+{
 	/* ---------------- Left column: results pane ---------------- */
 	wxPanel* const pResultsPane = new wxPanel(this, wxID_ANY);
 	wxBoxSizer* const pResultsSizer = new wxBoxSizer(wxVERTICAL);

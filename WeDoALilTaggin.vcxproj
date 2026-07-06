@@ -72,6 +72,7 @@
     <ClCompile Include="src\ImagePreviewPanel.cpp" />
     <ClCompile Include="src\Localization.cpp" />
     <ClCompile Include="src\Theme.cpp" />
+    <ClCompile Include="src\ThemeWidgets.cpp" />
     <ClCompile Include="src\ThemedDialog.cpp" />
     <ClCompile Include="src\Models\LibraryModel.cpp" />
     <ClCompile Include="src\ViewControllers\LibraryView.cpp" />
@@ -160,6 +161,7 @@
     <ClInclude Include="src\ImagePreviewPanel.h" />
     <ClInclude Include="src\Localization.h" />
     <ClInclude Include="src\Theme.h" />
+    <ClInclude Include="src\ThemeWidgets.h" />
     <ClInclude Include="src\ThemedDialog.h" />
     <ClInclude Include="src\Models\LibraryModel.h" />
     <ClInclude Include="src\Models\LocalizationModel.h" />

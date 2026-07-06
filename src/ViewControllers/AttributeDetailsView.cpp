@@ -3,7 +3,6 @@
 #include "AttributeDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -25,15 +24,16 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 	  m_pRawCheck(NULL),
 	  m_pOkBtn(NULL)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void AttributeDetailsView::BuildWidgets()
+{
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
 	m_pRawCheck = new wxCheckBox(this, wxID_ANY, wxEmptyString);
 	pRootSizer->Add(m_pRawCheck, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pVisualPanel = new wxPanel(this);
-	m_pVisualPanel->SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
 	wxBoxSizer* const pVisualSizer = new wxBoxSizer(wxVERTICAL);
 
 	wxFont titleFont = m_pVisualPanel->GetFont();
@@ -42,7 +42,6 @@ AttributeDetailsView::AttributeDetailsView(wxWindow* pParent, PAttr pAttr)
 
 	m_pNameLabel = new wxStaticText(m_pVisualPanel, wxID_ANY, wxString());
 	m_pNameLabel->SetFont(titleFont);
-	m_pNameLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pVisualSizer->Add(m_pNameLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pAttrRow = new DetailWidgets::AttributeRow(m_pVisualPanel, NULL, m_fnNavigate);
@@ -131,6 +130,7 @@ void AttributeDetailsView::Rebuild()
 
 	UpdateJson();
 	Layout();
+	ApplyTheme();
 }
 
 void AttributeDetailsView::UpdateLabels()

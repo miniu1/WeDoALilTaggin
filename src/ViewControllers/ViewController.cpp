@@ -2,6 +2,7 @@
 
 #include "BaseView.h"
 #include "LocalizationModel.h"
+#include "Theme.h"
 #include "ViewManager.h"
 
 ViewController::~ViewController()
@@ -13,6 +14,11 @@ ViewController::~ViewController()
 		   wx destroys child views, so m_pModels may already be freed. */
 		LocalizationModel::Default().RemoveLanguageChangedListener(m_languageListenerId);
 		m_languageListenerId = 0;
+	}
+	if (0 != m_themeListenerId)
+	{
+		Theme::instance().RemoveThemeChangedListener(m_themeListenerId);
+		m_themeListenerId = 0;
 	}
 }
 
@@ -44,6 +50,20 @@ void ViewController::OnLanguageChanged()
 	LocalizeView();
 }
 
+void ViewController::ThemeView()
+{
+	BaseView* const pView = GetView();
+	if (NULL != pView)
+	{
+		pView->ApplyTheme();
+	}
+}
+
+void ViewController::OnThemeChanged()
+{
+	ThemeView();
+}
+
 void ViewController::Init()
 {
 	BaseView* const pView = GetView();
@@ -63,6 +83,9 @@ void ViewController::Init()
 
 	m_languageListenerId = Loc().AddLanguageChangedListener(
 		[this]() { OnLanguageChanged(); });
+
+	m_themeListenerId = Theme::instance().AddThemeChangedListener(
+		[this]() { OnThemeChanged(); });
 
 	LocalizeView();
 }

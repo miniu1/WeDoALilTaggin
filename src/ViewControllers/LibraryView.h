@@ -109,6 +109,7 @@ public:
 	}
 
 protected:
+	void BuildWidgets() override;
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:

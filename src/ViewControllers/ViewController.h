@@ -3,6 +3,7 @@
 
 #include "../Models/IModelProvider.h"
 #include "../Models/ILocalizationModel.h"
+#include "../Theme.h"
 
 class BaseView;
 
@@ -26,7 +27,8 @@ public:
 	explicit ViewController(BaseView* pView, IModelProvider* pModels = nullptr)
 		: m_pView(pView),
 		  m_pModels(pModels),
-		  m_languageListenerId(0)
+		  m_languageListenerId(0),
+		  m_themeListenerId(0)
 	{
 	}
 	virtual ~ViewController();
@@ -41,6 +43,11 @@ public:
 	/* Push localized labels into the controlled view. Controllers override
 	   OnLanguageChanged() when they need extra refresh beyond UpdateLabels(). */
 	void LocalizeView();
+
+	/* Push the active theme palette into the controlled view. Controllers
+	   override OnThemeChanged() when they need extra refresh beyond
+	   ApplyTheme(). */
+	void ThemeView();
 
 	/* Called once, after the view's widgets are built, so the controller can
 	   resolve its sub-views and install its mediation wiring. The default
@@ -70,9 +77,14 @@ protected:
 	   LocalizeView(). */
 	virtual void OnLanguageChanged();
 
+	/* Hook for controllers that must refresh beyond ApplyTheme() when the
+	   theme changes. The default only calls ThemeView(). */
+	virtual void OnThemeChanged();
+
 	BaseView*       m_pView;    /* non-owning; the view owns this controller */
 	IModelProvider* m_pModels;  /* non-owning; owned by TagginFrame         */
 	LanguageListenerId m_languageListenerId;
+	ThemeListenerId    m_themeListenerId;
 };
 
 /* ========================================================================= */

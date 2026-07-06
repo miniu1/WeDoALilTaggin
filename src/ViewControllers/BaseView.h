@@ -77,6 +77,16 @@ public:
 	   with blank placeholders until the first call. */
 	virtual void UpdateLabels();
 
+	/* Apply the active theme palette to this view's own widgets. Controllers
+	   call this via ThemeView() on startup and whenever the theme changes.
+	   Override in concrete views for view-specific colour handling. */
+	virtual void ApplyTheme();
+
+	/* Create child controls and sizers. Called from FinishInit() once the view
+	   object is fully constructed. Override in views that defer widget
+	   creation past the constructor (e.g. CatalogView). */
+	virtual void BuildWidgets();
+
 	/* Attach a controller to this view. Takes ownership: any previously held
 	   controller is deleted first, and the new one is deleted with the view.
 	   Does NOT call Init() on the controller - the caller drives that once
@@ -113,6 +123,11 @@ protected:
 	/* Factory method: override in concrete views to return the typed
 	   controller, wired to pModels. Default returns a base ViewController. */
 	virtual ViewController* CreateViewController(IModelProvider* pModels);
+
+	/* Install the concrete controller and run Init(). Split out so views that
+	   override FinishInit() can thread sub-panel setup between BuildWidgets()
+	   and controller wiring. */
+	void WireController(IModelProvider* pModels);
 
 	ViewController* m_pController; /* owned; deleted in the destructor */
 	OnDismissCb     m_fnOnDismiss; /* installed by the controller        */

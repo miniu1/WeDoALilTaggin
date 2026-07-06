@@ -65,6 +65,8 @@ private:
 	void OnDialogSize(wxSizeEvent& rEvent);
 	void OnDialogShow(wxShowEvent& rEvent);
 
+	void ApplyTheme() override;
+
 	wxScrolledWindow*          m_pScroll;
 	wxPanel*                   m_pScrollContent;
 	DeepDanbooruTrainPreview     m_preview;

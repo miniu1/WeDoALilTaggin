@@ -1,181 +1,14 @@
 #include "Theme.h"
 
-#include <wx/button.h>
-#include <wx/checklst.h>
 #include <wx/config.h>
-#include <wx/listbox.h>
-#include <wx/settings.h>
-#include <wx/stattext.h>
-#include <wx/textctrl.h>
 #include <wx/fileconf.h>
-
-#include <wx/stc/stc.h>
-#include <wx/ownerdrw.h>
-
-#include <vector>
+#include <wx/settings.h>
 
 namespace {
 
 const wxChar* const THEME_CONFIG_PATH  = wxT("settings.ini");
 const wxChar* const THEME_CONFIG_GROUP = wxT("ui");
 const wxChar* const THEME_CONFIG_KEY   = wxT("theme");
-
-void OnThemedButtonEnter(wxMouseEvent& rEvent)
-{
-	wxButton* const pBtn = wxDynamicCast(rEvent.GetEventObject(), wxButton);
-	if (NULL != pBtn && Theme::instance().IsDark())
-	{
-		pBtn->SetForegroundColour(
-			Theme::instance().Get(ColorRole::ButtonHoverText));
-	}
-	rEvent.Skip();
-}
-
-void OnThemedButtonLeave(wxMouseEvent& rEvent)
-{
-	wxButton* const pBtn = wxDynamicCast(rEvent.GetEventObject(), wxButton);
-	if (NULL != pBtn)
-	{
-		pBtn->SetForegroundColour(
-			Theme::instance().Get(ColorRole::ControlText));
-	}
-	rEvent.Skip();
-}
-
-void ApplyButtonTheme(wxButton* pBtn, const Theme& theme)
-{
-	if (NULL == pBtn)
-	{
-		return;
-	}
-
-	pBtn->Unbind(wxEVT_ENTER_WINDOW, OnThemedButtonEnter);
-	pBtn->Unbind(wxEVT_LEAVE_WINDOW, OnThemedButtonLeave);
-	pBtn->Bind(wxEVT_ENTER_WINDOW, OnThemedButtonEnter);
-	pBtn->Bind(wxEVT_LEAVE_WINDOW, OnThemedButtonLeave);
-
-	pBtn->SetBackgroundColour(theme.Get(ColorRole::ControlBg));
-	pBtn->SetForegroundColour(theme.Get(ColorRole::ControlText));
-}
-
-void SyncCheckListBoxItemColours(wxCheckListBox* pList)
-{
-	if (NULL == pList)
-	{
-		return;
-	}
-
-#if wxUSE_OWNER_DRAWN
-	const wxColour cBg = pList->GetBackgroundColour();
-	const wxColour cFg = pList->GetForegroundColour();
-	const unsigned int nCount = pList->GetCount();
-	for (unsigned int i = 0; i < nCount; ++i)
-	{
-		wxOwnerDrawn* const pItem = pList->GetItem(i);
-		if (NULL != pItem)
-		{
-			pItem->SetBackgroundColour(cBg);
-			pItem->SetTextColour(cFg);
-		}
-	}
-#endif
-}
-
-void RebuildCheckListBoxItems(wxCheckListBox* pList)
-{
-	if (NULL == pList)
-	{
-		return;
-	}
-
-	const unsigned int nCount = pList->GetCount();
-	if (0 == nCount)
-	{
-		return;
-	}
-
-	struct SavedItem
-	{
-		wxString sLabel;
-		bool     bChecked;
-	};
-
-	std::vector<SavedItem> saved;
-	saved.reserve(nCount);
-	for (unsigned int i = 0; i < nCount; ++i)
-	{
-		SavedItem item;
-		item.sLabel = pList->GetString(i);
-		item.bChecked = pList->IsChecked(i);
-		saved.push_back(item);
-	}
-
-	pList->Clear();
-	for (size_t i = 0; i < saved.size(); ++i)
-	{
-		pList->Append(saved[i].sLabel);
-		pList->Check(static_cast<unsigned int>(i), saved[i].bChecked);
-	}
-	SyncCheckListBoxItemColours(pList);
-}
-
-void ApplyToWindow(wxWindow* pWin, const Theme& theme)
-{
-	if (NULL == pWin)
-	{
-		return;
-	}
-
-	const wxColour cPanelBg    = theme.Get(ColorRole::PanelBg);
-	const wxColour cText       = theme.Get(ColorRole::Text);
-	const wxColour cControlBg  = theme.Get(ColorRole::ControlBg);
-	const wxColour cControlTxt = theme.Get(ColorRole::ControlText);
-
-	if (wxCheckListBox* const pCheckList = dynamic_cast<wxCheckListBox*>(pWin))
-	{
-		pCheckList->SetBackgroundColour(cControlBg);
-		pCheckList->SetForegroundColour(cControlTxt);
-		RebuildCheckListBoxItems(pCheckList);
-	}
-	else if (dynamic_cast<wxTextCtrl*>(pWin) != NULL ||
-		dynamic_cast<wxListBox*>(pWin) != NULL)
-	{
-		pWin->SetBackgroundColour(cControlBg);
-		pWin->SetForegroundColour(cControlTxt);
-	}
-	else if (wxStyledTextCtrl* const pStc = dynamic_cast<wxStyledTextCtrl*>(pWin))
-	{
-		pStc->StyleSetBackground(wxSTC_STYLE_DEFAULT, cControlBg);
-		pStc->StyleSetForeground(wxSTC_STYLE_DEFAULT, cControlTxt);
-		pStc->SetBackgroundColour(cControlBg);
-		pStc->SetForegroundColour(cControlTxt);
-		pStc->StyleClearAll();
-	}
-	else if (wxButton* const pBtn = dynamic_cast<wxButton*>(pWin))
-	{
-		ApplyButtonTheme(pBtn, theme);
-	}
-	else
-	{
-		pWin->SetBackgroundColour(cPanelBg);
-		pWin->SetForegroundColour(cText);
-	}
-
-	if (wxStaticText* const pStatic = dynamic_cast<wxStaticText*>(pWin))
-	{
-		pStatic->SetForegroundColour(cText);
-	}
-
-	const wxWindowList& children = pWin->GetChildren();
-	for (wxWindowList::const_iterator it = children.begin();
-		it != children.end();
-		++it)
-	{
-		ApplyToWindow(*it, theme);
-	}
-
-	pWin->Refresh(false);
-}
 
 } /* anonymous namespace */
 
@@ -186,7 +19,8 @@ Theme& Theme::instance()
 }
 
 Theme::Theme()
-	: m_mode(ThemeMode::Light)
+	: m_mode(ThemeMode::Light),
+	  m_nNextListenerId(0)
 {
 	InitPalettes();
 }
@@ -256,7 +90,42 @@ bool Theme::IsDark() const
 
 void Theme::SetMode(ThemeMode mode)
 {
+	if (m_mode == mode)
+	{
+		return;
+	}
 	m_mode = mode;
+	Save();
+	NotifyThemeChanged();
+}
+
+ThemeListenerId Theme::AddThemeChangedListener(ThemeChangedListener fn)
+{
+	const ThemeListenerId id = m_nNextListenerId++;
+	m_Listeners[id] = std::move(fn);
+	return id;
+}
+
+void Theme::RemoveThemeChangedListener(ThemeListenerId id)
+{
+	m_Listeners.erase(id);
+}
+
+void Theme::NotifyThemeChanged()
+{
+	/* Copy listeners so a callback that registers/unregisters cannot
+	   invalidate the iterator mid-flight. */
+	const std::map<ThemeListenerId, ThemeChangedListener> listeners = m_Listeners;
+	for (std::map<ThemeListenerId, ThemeChangedListener>::const_iterator it =
+		     listeners.begin();
+	     it != listeners.end();
+	     ++it)
+	{
+		if (it->second)
+		{
+			it->second();
+		}
+	}
 }
 
 void Theme::Load()
@@ -288,25 +157,4 @@ void Theme::Save()
 	config.Write(THEME_CONFIG_KEY,
 		(ThemeMode::Dark == m_mode) ? wxT("dark") : wxT("light"));
 	config.Flush();
-}
-
-void Theme::Apply(wxWindow* pRoot)
-{
-	if (NULL == pRoot)
-	{
-		return;
-	}
-
-	pRoot->SetBackgroundColour(Get(ColorRole::WindowBg));
-	pRoot->SetForegroundColour(Get(ColorRole::Text));
-
-	const wxWindowList& children = pRoot->GetChildren();
-	for (wxWindowList::const_iterator it = children.begin();
-		it != children.end();
-		++it)
-	{
-		ApplyToWindow(*it, *this);
-	}
-
-	pRoot->Refresh(false);
 }

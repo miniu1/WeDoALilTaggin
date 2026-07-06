@@ -45,6 +45,7 @@ ImagePreviewDialog::ImagePreviewDialog(wxWindow* pParent, PFile pFile)
 	  m_pImageViewer(NULL)
 {
 	m_pImageViewer = new ImageViewer(this);
+	m_pImageViewer->ApplyTheme();
 	if (NULL != pFile)
 	{
 		m_pImageViewer->SetFile(pFile);

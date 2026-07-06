@@ -26,6 +26,10 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pThumbArea(NULL),
 	m_pAnchorViewer(NULL), m_nCurrentPage(0)
 {
+}
+
+void FilesPanel::BuildWidgets()
+{
 	m_pText = new wxStaticText(
 		this,
 		wxID_ANY,
@@ -837,6 +841,7 @@ ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
 	imageView->Bind(wxEVT_LEFT_DCLICK, &FilesPanel::OnThumbnailDoubleClick, this);
 	imageView->Bind(wxEVT_CONTEXT_MENU, &FilesPanel::OnThumbnailContextMenu, this);
 	imageView->Bind(wxEVT_RIGHT_UP, &FilesPanel::OnThumbnailRightClick, this);
+	imageView->ApplyTheme();
 	m_Images.push_back(imageView);
 	return imageView;
 }

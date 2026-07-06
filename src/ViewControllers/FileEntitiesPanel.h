@@ -62,6 +62,7 @@ public:
 	void FinishInit(IModelProvider* pModels) override;
 
 protected:
+	void BuildWidgets() override;
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:

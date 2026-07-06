@@ -125,6 +125,8 @@ public:
 
 	void UpdateLabels() override;
 
+	void BuildWidgets() override;
+
 private:
 	/** Builds an ImageViewer for pFile, registers it with m_Images, and
 	    binds key navigation. Does NOT select, page-flip, layout, save to

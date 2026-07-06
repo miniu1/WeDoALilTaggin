@@ -5,7 +5,6 @@
 #include "EntityJson.h"
 #include "Tag.h"
 #include "TagDetailsViewController.h"
-#include "Theme.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -27,12 +26,13 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 	  m_pDeleteBtn(NULL),
 	  m_pOkBtn(NULL)
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
+}
 
+void TagDetailsView::BuildWidgets()
+{
 	wxBoxSizer* const pRootSizer = new wxBoxSizer(wxVERTICAL);
 
 	m_pTagLabel = new wxStaticText(this, wxID_ANY, wxString());
-	m_pTagLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pRootSizer->Add(m_pTagLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pUsageSection = new DetailWidgets::DetailSection(this, wxEmptyString);
@@ -72,8 +72,6 @@ TagDetailsView::TagDetailsView(wxWindow* pParent, PTag pTag)
 	m_pDeleteBtn->Bind(wxEVT_BUTTON, &TagDetailsView::OnDeleteClicked, this);
 	m_pOkBtn->Bind(wxEVT_BUTTON, &TagDetailsView::OnOkClicked, this);
 	m_pRawCheck->Bind(wxEVT_CHECKBOX, &TagDetailsView::OnRawToggled, this);
-
-	UpdateJson();
 }
 
 ViewController* TagDetailsView::CreateViewController(IModelProvider* pModels)
@@ -117,6 +115,7 @@ void TagDetailsView::RefreshUsage()
 		m_fnNavigate,
 		GetString(STRING_ID::STR_DETAIL_NOT_USED_YET));
 	Layout();
+	ApplyTheme();
 }
 
 void TagDetailsView::UpdateLabels()

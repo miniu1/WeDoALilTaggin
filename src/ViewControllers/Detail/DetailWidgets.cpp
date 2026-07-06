@@ -7,6 +7,7 @@
 #include "SearchWidgets.h"
 #include "TagDetailsView.h"
 #include "Theme.h"
+#include "ThemeWidgets.h"
 #include "UiLayout.h"
 #include "ViewManager.h"
 
@@ -75,6 +76,20 @@ wxColour ResolveParentBackground(wxWindow* pWindow)
 	}
 
 	return cBg;
+}
+
+void ApplyThemeInheritingParentBackground(BaseView* pView)
+{
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	const Theme& theme = Theme::instance();
+	pView->SetBackgroundColour(ResolveParentBackground(pView));
+	pView->SetForegroundColour(theme.Get(ColorRole::Text));
+	ThemeWidgets::ApplyToDescendants(pView, theme);
+	pView->Refresh(false);
 }
 
 } /* anonymous namespace */
@@ -198,6 +213,12 @@ NavChip::NavChip(wxWindow*       pParent,
 	Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
 }
 
+void NavChip::ApplyTheme()
+{
+	ThemeWidgets::ApplyToDescendants(this, Theme::instance());
+	Refresh(false);
+}
+
 void NavChip::OnPaint(wxPaintEvent& /*rEvent*/)
 {
 	wxAutoBufferedPaintDC dc(this);
@@ -276,6 +297,11 @@ TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
 	SetSizer(pSizer);
 }
 
+void TagChip::ApplyTheme()
+{
+	ApplyThemeInheritingParentBackground(this);
+}
+
 /* ------------------------------------------------------------------------- */
 /* AddTagChip                                                                */
 /* ------------------------------------------------------------------------- */
@@ -303,6 +329,12 @@ AddTagChip::AddTagChip(wxWindow* pParent, DetailAction fnOnAdd, const wxString& 
 	Bind(wxEVT_PAINT, &AddTagChip::OnPaint, this);
 	Bind(wxEVT_LEFT_DOWN, &AddTagChip::OnLeftDown, this);
 	Bind(wxEVT_LEFT_UP, &AddTagChip::OnClick, this);
+}
+
+void AddTagChip::ApplyTheme()
+{
+	ThemeWidgets::ApplyToDescendants(this, Theme::instance());
+	Refresh(false);
 }
 
 void AddTagChip::OnPaint(wxPaintEvent& /*rEvent*/)
@@ -383,6 +415,12 @@ InterrogateChip::InterrogateChip(
 	Bind(wxEVT_PAINT, &InterrogateChip::OnPaint, this);
 	Bind(wxEVT_LEFT_DOWN, &InterrogateChip::OnLeftDown, this);
 	Bind(wxEVT_LEFT_UP, &InterrogateChip::OnClick, this);
+}
+
+void InterrogateChip::ApplyTheme()
+{
+	ThemeWidgets::ApplyToDescendants(this, Theme::instance());
+	Refresh(false);
 }
 
 void InterrogateChip::OnPaint(wxPaintEvent& /*rEvent*/)
@@ -491,6 +529,11 @@ AttributeRow::AttributeRow(wxWindow*       pParent,
 	}
 }
 
+void AttributeRow::ApplyTheme()
+{
+	ApplyThemeInheritingParentBackground(this);
+}
+
 void AttributeRow::OnPaint(wxPaintEvent& /*rEvent*/)
 {
 	wxAutoBufferedPaintDC dc(this);
@@ -513,7 +556,6 @@ DetailSection::DetailSection(wxWindow* pParent, const wxString& sTitle)
 	wxFont headerFont = m_pTitleLabel->GetFont();
 	headerFont.MakeBold();
 	m_pTitleLabel->SetFont(headerFont);
-	m_pTitleLabel->SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	pRoot->Add(m_pTitleLabel, 0, wxBOTTOM, UI_LABEL_BOTTOM_MARGIN_PX);
 	pRoot->Add(new RainbowDivider(this), 0, wxEXPAND | wxBOTTOM, UI_SECTION_SPACING_PX);
 
@@ -529,6 +571,11 @@ void DetailSection::SetTitle(const wxString& sTitle)
 	{
 		m_pTitleLabel->SetLabel(sTitle);
 	}
+}
+
+void DetailSection::ApplyTheme()
+{
+	ApplyThemeInheritingParentBackground(this);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -584,8 +631,6 @@ EntityTree::EntityTree(wxWindow* pParent, DetailNav fnNavigate)
 	             wxTR_DEFAULT_STYLE | wxTR_HIDE_ROOT | wxTR_NO_LINES),
 	  m_fnNavigate(std::move(fnNavigate))
 {
-	SetBackgroundColour(Theme::instance().Get(ColorRole::PanelBg));
-	SetForegroundColour(Theme::instance().Get(ColorRole::Text));
 	SetMinSize(wxSize(ATTR_VISUAL_MIN_WIDTH_PX, ATTR_VISUAL_MIN_HEIGHT_PX));
 
 	Bind(wxEVT_TREE_ITEM_ACTIVATED, &EntityTree::OnItemActivated, this);
@@ -802,6 +847,8 @@ void PopulateAttributeRows(wxWindow*      pParent,
 	pSizer->Add(pRoot, 0, wxEXPAND);
 }
 
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 void PopulateEntitySection(wxWindow*      pParent,
                            wxSizer*       pSizer,
                            const std::vector<PEntity>& rEntities,
@@ -840,6 +887,8 @@ void PopulateEntitySection(wxWindow*      pParent,
 	}
 	pSizer->Add(pRoot, rEntities.empty() ? 0 : 1, wxEXPAND);
 }
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 wxString DependencyLabel(const DependencyMapper::Dependency& rDep)
 {

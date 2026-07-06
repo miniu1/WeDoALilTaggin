@@ -48,6 +48,7 @@ public:
 	void SetOnDeleteRequested(OnDeleteRequestedCb fn) { m_fnOnDelete = std::move(fn); }
 
 protected:
+	void BuildWidgets() override;
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:

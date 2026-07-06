@@ -43,12 +43,12 @@ public:
 
 	void UpdateLabels() override;
 
-	/* Builds the child panels, threads pModels into each via their own
-	   FinishInit, then defers to BaseView::FinishInit to create and initialise
-	   this panel's controller. Driven by CatalogView after construction. */
+	/* Builds the layout for ctor-created child panels, threads pModels into each
+	   via FinishInit, then defers to BaseView::FinishInit for theme + controller. */
 	void FinishInit(IModelProvider* pModels) override;
 
 protected:
+	void BuildWidgets() override;
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:

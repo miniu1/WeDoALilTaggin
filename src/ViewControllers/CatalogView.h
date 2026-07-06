@@ -79,8 +79,9 @@ public:
 	void UpdateLabels() override;
 
 protected:
-	/* Builds the model-backed sub-panels with pModels, then defers to
-	   BaseView::FinishInit to create and initialise the controller. */
+	/* Lays out ctor-created sub-panels; FinishInit threads provider into
+	   children then defers to BaseView::FinishInit for theme + controller. */
+	void BuildWidgets() override;
 	void FinishInit(IModelProvider* pModels) override;
 
 	ViewController* CreateViewController(IModelProvider* pModels) override;

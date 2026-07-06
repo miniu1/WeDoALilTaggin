@@ -109,27 +109,16 @@ FileInfoPanel::FileInfoPanel(wxWindow* pParent)
 	  m_pTagsList(NULL),
 	  m_pAttrsList(NULL),
 	  m_pEntitiesList(NULL),
-	  m_pTagsPanel(NULL),
-	  m_pAttrsPanel(NULL),
-	  m_pEntitiesPanel(NULL)
+	  m_pTagsPanel(new FileTagsPanel(this)),
+	  m_pAttrsPanel(new FileAttributesPanel(this)),
+	  m_pEntitiesPanel(new FileEntitiesPanel(this))
 {
-	/* The model-backed child panels are built in FinishInit, once the
-	   provider is available. */
 }
 
-void FileInfoPanel::FinishInit(IModelProvider* pModels)
+void FileInfoPanel::BuildWidgets()
 {
-	/* Build the child panels now that the provider is in hand, before the
-	   base wires up this panel's controller. */
 	m_pSizer = new wxBoxSizer(wxVERTICAL);
 
-	m_pTagsPanel = new FileTagsPanel(this);
-	m_pAttrsPanel = new FileAttributesPanel(this);
-	m_pEntitiesPanel = new FileEntitiesPanel(this);
-
-	/* Proportion 1:1:1 splits only the space left after each child's minimum height.
-	   FileTagsPanel has more fixed chrome (input, buttons, divider), so without this
-	   its minimum is taller and the three stripes look uneven. */
 	const wxSize equalPanelMinSize(-1, 0);
 	m_pTagsPanel->SetMinSize(equalPanelMinSize);
 	m_pAttrsPanel->SetMinSize(equalPanelMinSize);
@@ -140,17 +129,16 @@ void FileInfoPanel::FinishInit(IModelProvider* pModels)
 	m_pSizer->Add(m_pEntitiesPanel, 1, wxEXPAND);
 
 	SetSizer(m_pSizer);
+}
 
+void FileInfoPanel::FinishInit(IModelProvider* pModels)
+{
 	/* Thread the provider into each child panel via FinishInit (the same hook
 	   the factory uses for top-level views), so each builds and initialises its
 	   own controller without keeping the provider itself. */
 	m_pTagsPanel->FinishInit(pModels);
 	m_pAttrsPanel->FinishInit(pModels);
 	m_pEntitiesPanel->FinishInit(pModels);
-
-	/* Selection updates arrive via CatalogViewController, which calls
-	   DisplayTagsInfoBasedOnFile - this panel no longer subscribes to the
-	   FilesPanel itself. */
 
 	/* Create + initialise this panel's controller. */
 	BaseView::FinishInit(pModels);

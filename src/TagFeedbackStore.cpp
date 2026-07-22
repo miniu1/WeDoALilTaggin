@@ -24,7 +24,7 @@ const char kLatestClipSessionSubquery[] =
 	"WHERE model_source IN ('clip', 'manual') "
 	"GROUP BY file_path";
 
-const char kLatestDanbooruSessionSubquery[] =
+const char kLatestPrimarySessionSubquery[] =
 	"SELECT file_path, MAX(CASE WHEN session_id > 0 THEN session_id ELSE id END) AS max_session "
 	"FROM interrogation_feedback "
 	"WHERE model_source = 'danbooru' "
@@ -35,9 +35,9 @@ std::string SqlWithLatestClipSessionSubquery(const char* pszOuterSql)
 	return std::string(pszOuterSql) + kLatestClipSessionSubquery;
 }
 
-std::string SqlWithLatestDanbooruSessionSubquery(const char* pszOuterSql)
+std::string SqlWithLatestPrimarySessionSubquery(const char* pszOuterSql)
 {
-	return std::string(pszOuterSql) + kLatestDanbooruSessionSubquery;
+	return std::string(pszOuterSql) + kLatestPrimarySessionSubquery;
 }
 
 } // namespace
@@ -319,7 +319,7 @@ float TagFeedbackStore::ScoreBiasForTag(const std::string& sTag) const
 	return static_cast<float>((dSum / static_cast<double>(nCount)) * 0.05);
 }
 
-TagFeedbackTrainCollection TagFeedbackStore::CollectClipTrainSamples() const
+TagFeedbackTrainCollection TagFeedbackStore::CollectSecondaryTrainSamples() const
 {
 	TagFeedbackTrainCollection result;
 	result.nRejectedRows    = 0;
@@ -393,10 +393,10 @@ TagFeedbackTrainCollection TagFeedbackStore::CollectClipTrainSamples() const
 	return result;
 }
 
-DanbooruFeedbackSummary TagFeedbackStore::CollectDanbooruFeedbackSummary(
+CAiFeedbackSummary TagFeedbackStore::CollectPrimaryFeedbackSummary(
 	const std::string& sSinceTimestamp) const
 {
-	DanbooruFeedbackSummary summary;
+	CAiFeedbackSummary summary;
 	summary.nUniqueImages    = 0;
 	summary.nAcceptedPairs   = 0;
 	summary.nRejectedPairs   = 0;
@@ -412,7 +412,7 @@ DanbooruFeedbackSummary TagFeedbackStore::CollectDanbooruFeedbackSummary(
 		return summary;
 	}
 
-	const std::string sSql = SqlWithLatestDanbooruSessionSubquery(
+	const std::string sSql = SqlWithLatestPrimarySessionSubquery(
 		"SELECT f.file_path, f.tag, f.score, f.accepted, f.model_fingerprint, f.created_at "
 		"FROM interrogation_feedback f "
 		"INNER JOIN (") +
@@ -439,7 +439,7 @@ DanbooruFeedbackSummary TagFeedbackStore::CollectDanbooruFeedbackSummary(
 		const char* pszFp   = reinterpret_cast<const char*>(sqlite3_column_text(pStmt, 4));
 		const char* pszAt   = reinterpret_cast<const char*>(sqlite3_column_text(pStmt, 5));
 
-		DanbooruFeedbackRow row;
+		CAiFeedbackRow row;
 		row.sImagePath = (NULL != pszPath ? pszPath : "");
 		row.sTag       = (NULL != pszTag ? pszTag : "");
 		row.fScore     = static_cast<float>(dScore);

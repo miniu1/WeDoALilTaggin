@@ -1,7 +1,6 @@
 #ifndef I_TAGS_MODEL_H
 #define I_TAGS_MODEL_H
 
-#include "DeepDanbooru.h"
 #include "File.h"
 
 #include <string>
@@ -45,11 +44,6 @@ public:
 	virtual bool AddTagToEntity(PEntity pEntity, const std::string& sName)   = 0;
 	virtual bool AddValueToAttribute(PAttr pAttr, const std::string& sName)   = 0;
 	virtual bool AddAttributeToEntity(PEntity pEntity, PAttr pAttr)           = 0;
-
-	virtual bool ApplyInterrogationResults(
-		PFile pFile,
-		const std::vector<DeepDanbooruTagSuggestion>& rAll,
-		const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew) = 0;
 };
 
 #endif

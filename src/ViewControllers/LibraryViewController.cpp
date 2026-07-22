@@ -7,9 +7,7 @@
 #include "EntityJson.h"
 #include "LocalizationModel.h"
 
-#include "DeepDanbooru.h"
 #include "HistoryManager.h"
-#include "TagFeedbackStore.h"
 #include "TagManager.h"
 
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
@@ -321,12 +319,9 @@ void LibraryViewController::OnDeleteAll()
 		return;
 	}
 
-	/* TODO(TAG-48): route wipe side effects through IModelProvider (not singleton
-	   managers). Today the controller must know History, DD pending queue, and
-	   feedback store all need clearing after DeleteAllFromDatabase. */
 	HistoryManager::instance().Clear();
-	CDeepDanbooruManager::instance().ClearPendingQueue();
-	TagFeedbackStore::instance().ClearAll();
+	Models()->AiTraining().ClearPendingQueue();
+	Models()->AiTraining().ClearAllFeedback();
 
 	Models()->Library().SetCurrentPage(0u);
 	Models()->Catalog().NotifyChanged();

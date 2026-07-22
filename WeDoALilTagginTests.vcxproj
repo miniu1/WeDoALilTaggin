@@ -80,10 +80,15 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
+    <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
     <ClCompile Include="tests\ImageLayoutTest.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\Ai\AiSuggestionMerger.h" />
+    <ClInclude Include="src\Ai\ITagSuggestionAiModel.h" />
+    <ClInclude Include="src\Ai\InterrogationTypes.h" />
     <ClInclude Include="src\ImageLayout.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

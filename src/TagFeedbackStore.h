@@ -1,57 +1,16 @@
 #ifndef TAG_FEEDBACK_STORE_H
 #define TAG_FEEDBACK_STORE_H
 
+#include "Ai/AiTrainingTypes.h"
+#include "Ai/IAiFeedbackStore.h"
+
 #include <string>
 #include <vector>
 
 struct sqlite3;
 
-struct TagFeedbackTrainRow
-{
-	std::string sImagePath;
-	std::string sTag;
-	float       fScore;
-	std::string sSource;
-};
-
-struct TagFeedbackTrainCollection
-{
-	std::vector<TagFeedbackTrainRow> acceptedSamples;
-	int                              nRejectedRows;
-	int                              nMissingFileRows;
-};
-
-struct DanbooruFeedbackRow
-{
-	std::string sImagePath;
-	std::string sTag;
-	float       fScore;
-	bool        bAccepted;
-	std::string sModelFingerprint;
-	std::string sCreatedAt;
-};
-
-struct DanbooruFeedbackSummary
-{
-	std::vector<DanbooruFeedbackRow> latestSessionRows;
-	int                              nUniqueImages;
-	int                              nAcceptedPairs;
-	int                              nRejectedPairs;
-	int                              nSinceLastTrain;
-};
-
-struct FileFeedbackRow
-{
-	std::string sImagePath;
-	std::string sTag;
-	std::string sSource;
-	bool        bAccepted;
-	int         nSessionId;
-	int         nRowId;
-};
-
-/* Unified accept/reject log for hybrid interrogation (Phase 3). */
-class TagFeedbackStore
+/* Unified accept/reject log for hybrid interrogation. */
+class TagFeedbackStore : public IAiFeedbackStore
 {
 public:
 	static TagFeedbackStore& instance();
@@ -61,7 +20,7 @@ public:
 
 	void EnsureSchema();
 
-	int BeginFeedbackSession();
+	int BeginFeedbackSession() override;
 
 	void Log(
 		const std::string& sFilePath,
@@ -70,26 +29,26 @@ public:
 		const std::string& sSource,
 		bool               bAccepted,
 		int                nSessionId,
-		const std::string& sModelFingerprint = std::string());
+		const std::string& sModelFingerprint = std::string()) override;
 
-	int CountAccepted(const std::string& sTag, const std::string& sSource) const;
+	int CountAccepted(const std::string& sTag, const std::string& sSource) const override;
 
-	float ScoreBiasForTag(const std::string& sTag) const;
+	float ScoreBiasForTag(const std::string& sTag) const override;
 
-	bool ExportFeedbackCsv(const std::string& sOutputPath) const;
+	bool ExportFeedbackCsv(const std::string& sOutputPath) const override;
 
-	TagFeedbackTrainCollection CollectClipTrainSamples() const;
+	TagFeedbackTrainCollection CollectSecondaryTrainSamples() const override;
 
-	DanbooruFeedbackSummary CollectDanbooruFeedbackSummary(
-		const std::string& sSinceTimestamp = std::string()) const;
+	CAiFeedbackSummary CollectPrimaryFeedbackSummary(
+		const std::string& sSinceTimestamp = std::string()) const override;
 
 	void LoadFeedbackForFiles(
 		const std::vector<std::string>& rFilePaths,
-		std::vector<FileFeedbackRow>&   rOutRows) const;
+		std::vector<FileFeedbackRow>&   rOutRows) const override;
 
-	void DeleteFeedbackForPath(const std::string& sFilePath);
+	void DeleteFeedbackForPath(const std::string& sFilePath) override;
 
-	void ClearAll();
+	void ClearAll() override;
 
 private:
 	TagFeedbackStore();

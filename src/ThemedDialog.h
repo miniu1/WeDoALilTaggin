@@ -33,7 +33,7 @@ protected:
 
 	/* Override for dialog-specific theming. The default themes the dialog
 	   chrome and descendants; dialogs with wxCheckListBox special state
-	   (e.g. DeepDanbooruTrainDialog) should override and call the base. */
+	   (e.g. AiTrainReviewDialog) should override and call the base. */
 	virtual void ApplyTheme();
 
 private:

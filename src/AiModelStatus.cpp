@@ -31,7 +31,7 @@ void AppendTagList(std::ostringstream& oss, const std::vector<std::string>& rTag
 
 std::string ClipScriptPath(const DeepDanbooruConfig& cfg)
 {
-	std::string sDir = ResolveClipScriptsDirectory(cfg);
+	std::string sDir = Clip::ResolveScriptsDirectory(cfg);
 	if (sDir.empty())
 	{
 		return std::string();
@@ -92,7 +92,7 @@ AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 	}
 
 	{
-		const std::string sScriptsDir = ResolveClipScriptsDirectory(cfg);
+		const std::string sScriptsDir = Clip::ResolveScriptsDirectory(cfg);
 		const ClipInterrogationProfile profile =
 			ResolveClipProfile(sScriptsDir, cfg.ClipModelName());
 		snapshot.sClipProfileName        = profile.sProfileName;
@@ -102,7 +102,7 @@ AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 		snapshot.fClipAmbiguitySpread    = profile.fAmbiguitySpread;
 	}
 
-	snapshot.clipCandidateTags   = BuildClipTagList(cfg);
+	snapshot.clipCandidateTags   = Clip::BuildTagList(cfg);
 	snapshot.nClipCandidateCount = static_cast<int>(snapshot.clipCandidateTags.size());
 
 	const std::vector<ClipManualTagPair> manualPairs = CollectManualClipTagPairs(cfg);

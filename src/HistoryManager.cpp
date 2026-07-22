@@ -1,6 +1,6 @@
 #include "HistoryManager.h"
 
-#include "DeepDanbooru.h"
+#include "Ai/CAiManager.h"
 #include "File.h"
 #include "Tag.h"
 #include "Attribute.h"
@@ -432,9 +432,9 @@ bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
 	}
 }
 
-bool HistoryManager::ApplyDeepDanbooruTrainSnapshot(const DeepDanbooruTrainSnapshot& snapshot)
+bool HistoryManager::ApplyDeepDanbooruTrainSnapshot(const CAiTrainSnapshot& snapshot)
 {
-	return DeepDanbooruApplyTrainSnapshot(snapshot);
+	return CAiManager::instance().ApplyTrainSnapshot(snapshot);
 }
 
 bool HistoryManager::Undo()

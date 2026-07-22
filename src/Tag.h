@@ -47,10 +47,10 @@ std::ostream& operator<<(std::ostream& out, RTag tag);
 std::ostream& operator<<(std::ostream& out, PTag tag);
 std::istream& operator>>(std::istream& in, RTag tag);
 
-bool operator==(const RTag tag, const RTag other);
-bool operator==(const RTag tag, const std::string str);
-bool operator==(const RTag tag, const char* c_str);
-bool operator!=(const RTag tag, const RTag other);
+bool operator==(RTag tag, RTag other);
+bool operator==(RTag tag, const std::string& str);
+bool operator==(RTag tag, const char* c_str);
+bool operator!=(RTag tag, RTag other);
 
 #endif
 #endif

@@ -49,9 +49,9 @@ bool TagSuggestionDialog::IsTagOnFile(PFile pFile, const std::string& sTag)
 TagSuggestionDialog::TagSuggestionDialog(
 	wxWindow* pParent,
 	PFile pFile,
-	const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
-	const std::vector<DeepDanbooruTagSuggestion>& rClipBelowThreshold,
-	float fClipThreshold)
+	const std::vector<CTagSuggestion>& rSuggestions,
+	const std::vector<CTagSuggestion>& rBelowThresholdDebug,
+	float fDebugThreshold)
 	: ThemedDialog(
 		pParent,
 		wxID_ANY,
@@ -124,15 +124,14 @@ TagSuggestionDialog::TagSuggestionDialog(
 		for (size_t i = 0; i < m_NewSuggestions.size(); ++i)
 		{
 			char szLine[TAG_SUGGEST_LINE_BUF_SIZE];
-			const char* pszSource = m_NewSuggestions[i].sSource.empty()
-				? "danbooru"
-				: m_NewSuggestions[i].sSource.c_str();
+			const std::string sSource =
+				InterrogationSourceToString(m_NewSuggestions[i].eSource);
 			snprintf(
 				szLine,
 				sizeof(szLine),
 				"%.3f  %-8s  %s",
 				m_NewSuggestions[i].fScore,
-				pszSource,
+				sSource.c_str(),
 				m_NewSuggestions[i].sTag.c_str());
 			m_pNewList->Append(wxString(szLine, wxConvUTF8));
 			m_pNewList->Check(i, true);
@@ -160,44 +159,46 @@ TagSuggestionDialog::TagSuggestionDialog(
 		for (size_t i = 0; i < m_OnFileSuggestions.size(); ++i)
 		{
 			char szLine[TAG_SUGGEST_LINE_BUF_SIZE];
-			const char* pszSource = m_OnFileSuggestions[i].sSource.empty()
-				? "danbooru"
-				: m_OnFileSuggestions[i].sSource.c_str();
+			const std::string sSource =
+				InterrogationSourceToString(m_OnFileSuggestions[i].eSource);
 			snprintf(
 				szLine,
 				sizeof(szLine),
 				"%.3f  %-8s  %s",
 				m_OnFileSuggestions[i].fScore,
-				pszSource,
+				sSource.c_str(),
 				m_OnFileSuggestions[i].sTag.c_str());
 			m_pOnFileList->Append(wxString(szLine, wxConvUTF8));
 		}
 	}
 	pTagsColumn->Add(m_pOnFileList, 1, wxEXPAND | wxLEFT | wxRIGHT, UI_FORM_MARGIN_PX);
 
-	if (!rClipBelowThreshold.empty())
+	if (!rBelowThresholdDebug.empty())
 	{
 		wxString sDebugHeader = Localization::instance().GetString(
 			STRING_ID::STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER);
-		if (fClipThreshold > 0.0f)
+		if (fDebugThreshold > 0.0f)
 		{
 			sDebugHeader = wxString::Format(
 				Localization::instance().GetString(
 					STRING_ID::STR_TAG_SUGGESTION_CLIP_DEBUG_HEADER_FMT),
-				fClipThreshold);
+				fDebugThreshold);
 		}
 		pTagsColumn->Add(new wxStaticText(this, wxID_ANY, sDebugHeader), 0, wxLEFT | wxRIGHT | wxTOP, UI_FORM_MARGIN_PX);
 
 		m_pDebugList = new wxListBox(this, wxID_ANY);
-		for (size_t i = 0; i < rClipBelowThreshold.size(); ++i)
+		for (size_t i = 0; i < rBelowThresholdDebug.size(); ++i)
 		{
 			char szLine[TAG_SUGGEST_LINE_BUF_SIZE];
+			const std::string sSource =
+				InterrogationSourceToString(rBelowThresholdDebug[i].eSource);
 			snprintf(
 				szLine,
 				sizeof(szLine),
-				"%.3f  clip      %s",
-				rClipBelowThreshold[i].fScore,
-				rClipBelowThreshold[i].sTag.c_str());
+				"%.3f  %-8s  %s",
+				rBelowThresholdDebug[i].fScore,
+				sSource.c_str(),
+				rBelowThresholdDebug[i].sTag.c_str());
 			m_pDebugList->Append(wxString(szLine, wxConvUTF8));
 		}
 		pTagsColumn->Add(m_pDebugList, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
@@ -226,9 +227,9 @@ TagSuggestionDialog::TagSuggestionDialog(
 	Centre();
 }
 
-std::vector<DeepDanbooruTagSuggestion> TagSuggestionDialog::SelectedSuggestions() const
+std::vector<CTagSuggestion> TagSuggestionDialog::SelectedSuggestions() const
 {
-	std::vector<DeepDanbooruTagSuggestion> selected;
+	std::vector<CTagSuggestion> selected;
 	if (NULL == m_pNewList || m_NewSuggestions.empty())
 	{
 		return selected;

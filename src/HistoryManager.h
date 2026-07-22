@@ -1,6 +1,7 @@
 #ifndef HISTORY_MANAGER_H
 #define HISTORY_MANAGER_H
 
+#include "Ai/AiTrainingTypes.h"
 #include "Top.h" /* ENTITY_ID_T */
 
 #include <string>
@@ -48,41 +49,10 @@ enum class ChangeKind
 	DeepDanbooruTrain
 };
 
-struct DeepDanbooruTrainDbRowSnapshot
-{
-	std::string sMd5;
-	bool        bRowExisted;
-	std::string sTagString;
-	int         nTagCountGeneral;
-	std::string sFileExt;
-};
-
-struct DeepDanbooruTrainFileSnapshot
-{
-	std::string                    sCatalogFilePath;
-	std::string                    sTrainingImagePath;
-	bool                           bCopiedTrainingImage;
-	DeepDanbooruTrainDbRowSnapshot dbRow;
-};
-
-struct DeepDanbooruTrainSnapshot
-{
-	std::string                         sModelBackupPath;
-	std::string                         sTagsBackupPath;
-	bool                                bHadModelBeforeTrain;
-	std::vector<DeepDanbooruTrainFileSnapshot> files;
-	std::vector<std::string>            tagsAddedToTagsTxt;
-	std::vector<std::string>            pendingFilePaths;
-	std::vector<std::string>            pendingTagNames;
-	std::string                         sLastDdTrainAt;
-	bool                                bLastTrainHeadOnly;
-};
-
-struct DeepDanbooruTrainHistoryPayload
-{
-	DeepDanbooruTrainSnapshot before;
-	DeepDanbooruTrainSnapshot after;
-};
+using DeepDanbooruTrainDbRowSnapshot  = CAiTrainDbRowSnapshot;
+using DeepDanbooruTrainFileSnapshot   = CAiTrainFileSnapshot;
+using DeepDanbooruTrainSnapshot       = CAiTrainSnapshot;
+using DeepDanbooruTrainHistoryPayload = CAiTrainHistoryPayload;
 
 /* Snapshot of a File at the moment a change is recorded. Captures everything
    needed to recreate the row + its junction links (tags / attributes /
@@ -210,7 +180,7 @@ private:
 	   Used by Undo/Redo to invert or replay a …ToFile / …FromFile record. */
 	bool ApplyLinkAdd   (const ChangeRecord& rec);
 	bool ApplyLinkRemove(const ChangeRecord& rec);
-	bool ApplyDeepDanbooruTrainSnapshot(const DeepDanbooruTrainSnapshot& snapshot);
+	bool ApplyDeepDanbooruTrainSnapshot(const CAiTrainSnapshot& snapshot);
 
 	wxString ActionLabelForKind(ChangeKind kind) const;
 

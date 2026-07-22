@@ -1,8 +1,8 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "CatalogModel.h"
 
-#include "DeepDanbooru.h"
-#include "TagFeedbackStore.h"
+#include "Ai/CAiManager.h"
+#include "Ai/IAiFeedbackStore.h"
 #include "TagManager.h"
 
 #include <wx/log.h>
@@ -27,7 +27,7 @@ PFile CatalogModel::AddFromPath(const wxString& sPath)
 		return NULL;
 	}
 
-	CDeepDanbooruManager::instance().AddNewFile(pFile);
+	CAiManager::instance().AddNewFile(pFile);
 	FireChanged();
 	return pFile;
 }
@@ -39,7 +39,7 @@ bool CatalogModel::Remove(PFile pFile)
 		return false;
 	}
 
-	CDeepDanbooruManager::instance().RemoveNewFile(pFile);
+	CAiManager::instance().RemoveNewFile(pFile);
 
 	const std::string sFilePath = pFile->GetFilePath();
 
@@ -51,7 +51,7 @@ bool CatalogModel::Remove(PFile pFile)
 
 	if (!sFilePath.empty())
 	{
-		TagFeedbackStore::instance().DeleteFeedbackForPath(sFilePath);
+		CAiManager::instance().Feedback().DeleteFeedbackForPath(sFilePath);
 	}
 
 	FireChanged();

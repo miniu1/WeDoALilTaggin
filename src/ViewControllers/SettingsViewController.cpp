@@ -1,14 +1,14 @@
 #include "SettingsViewController.h"
 
-#include "AiModelReset.h"
+#include "Ai/AiTrainReviewDialog.h"
+#include "Ai/ClipLoraTrainReviewPresenter.h"
 #include "AiModelStatus.h"
-#include "ClipInterrogator.h"
-#include "ClipManualTags.h"
-#include "ClipTrainLoraDialog.h"
-#include "DeepDanbooruConfig.h"
 #include "Localization.h"
+#include "Models/IAiConfigModel.h"
+#include "Models/IModelProvider.h"
 #include "SettingsView.h"
-#include "TagFeedbackStore.h"
+
+#include <string>
 
 #include <wx/busyinfo.h>
 #include <wx/filename.h>
@@ -95,27 +95,27 @@ void SettingsViewController::OnAiModelChanged()
 void SettingsViewController::LoadAiModelSettingsIntoView()
 {
 	SettingsView* const pView = GetView();
-	if (NULL == pView)
+	if (NULL == pView || NULL == Models())
 	{
 		return;
 	}
 
-	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	IAiConfigModel& rConfig = Models()->AiConfig();
 	m_bLoadingAiModelSettings = true;
-	pView->SetDeepDanbooruRoot(cfg.RootDir());
-	pView->SetDeepDanbooruProject(cfg.ProjectName());
-	pView->SetDeepDanbooruPython(cfg.PythonPath());
-	pView->SetDeepDanbooruDatabase(cfg.DatabasePath());
-	pView->SetDeepDanbooruImagesDir(cfg.ImagesDir());
-	pView->SetDeepDanbooruThreshold(cfg.DefaultThreshold());
-	pView->SetDeepDanbooruExpandedThreshold(cfg.ExpandedTagThreshold());
-	pView->SetDeepDanbooruAutoAdd(cfg.AutoAddInterrogation());
-	pView->SetInterrogateBackendIndex(static_cast<int>(cfg.InterrogateBackendMode()));
-	pView->SetClipThreshold(cfg.ClipThreshold());
-	pView->SetClipScriptsDir(cfg.ClipScriptsDir());
-	pView->SetClipPromoteAcceptCount(cfg.ClipPromoteAcceptCount());
-	pView->SetClipAutoPromote(cfg.ClipAutoPromote());
-	pView->SetClipInterrogateDebug(cfg.ClipInterrogateDebug());
+	pView->SetDeepDanbooruRoot(rConfig.RootDir());
+	pView->SetDeepDanbooruProject(rConfig.ProjectName());
+	pView->SetDeepDanbooruPython(rConfig.PythonPath());
+	pView->SetDeepDanbooruDatabase(rConfig.DatabasePath());
+	pView->SetDeepDanbooruImagesDir(rConfig.ImagesDir());
+	pView->SetDeepDanbooruThreshold(rConfig.PrimaryThreshold());
+	pView->SetDeepDanbooruExpandedThreshold(rConfig.ExpandedTagThreshold());
+	pView->SetDeepDanbooruAutoAdd(rConfig.AutoAddInterrogationEnabled());
+	pView->SetInterrogateBackendIndex(static_cast<int>(rConfig.InterrogateBackendMode()));
+	pView->SetClipThreshold(rConfig.SecondaryThreshold());
+	pView->SetClipScriptsDir(rConfig.ClipScriptsDir());
+	pView->SetClipPromoteAcceptCount(rConfig.ClipPromoteAcceptCount());
+	pView->SetClipAutoPromote(rConfig.ClipAutoPromote());
+	pView->SetClipInterrogateDebug(rConfig.ClipInterrogateDebug());
 	m_bLoadingAiModelSettings = false;
 	RefreshAiModelStatus();
 }
@@ -141,32 +141,32 @@ void SettingsViewController::RefreshInterrogationModelSummary()
 void SettingsViewController::SaveAiModelSettingsFromView()
 {
 	SettingsView* const pView = GetView();
-	if (NULL == pView)
+	if (NULL == pView || NULL == Models())
 	{
 		return;
 	}
 
-	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
-	cfg.SetRootDir(pView->GetDeepDanbooruRoot());
-	cfg.SetProjectName(pView->GetDeepDanbooruProject());
-	cfg.SetPythonPath(pView->GetDeepDanbooruPython());
-	cfg.SetDatabasePath(pView->GetDeepDanbooruDatabase());
-	cfg.SetImagesDir(pView->GetDeepDanbooruImagesDir());
-	cfg.SetDefaultThreshold(pView->GetDeepDanbooruThreshold());
-	cfg.SetExpandedTagThreshold(pView->GetDeepDanbooruExpandedThreshold());
-	cfg.SetAutoAddInterrogation(pView->GetDeepDanbooruAutoAdd());
+	IAiConfigModel& rConfig = Models()->AiConfig();
+	rConfig.SetRootDir(pView->GetDeepDanbooruRoot());
+	rConfig.SetProjectName(pView->GetDeepDanbooruProject());
+	rConfig.SetPythonPath(pView->GetDeepDanbooruPython());
+	rConfig.SetDatabasePath(pView->GetDeepDanbooruDatabase());
+	rConfig.SetImagesDir(pView->GetDeepDanbooruImagesDir());
+	rConfig.SetPrimaryThreshold(pView->GetDeepDanbooruThreshold());
+	rConfig.SetExpandedTagThreshold(pView->GetDeepDanbooruExpandedThreshold());
+	rConfig.SetAutoAddInterrogationEnabled(pView->GetDeepDanbooruAutoAdd());
 	const int nBackend = pView->GetInterrogateBackendIndex();
 	if (nBackend >= static_cast<int>(InterrogateBackend::Both)
 		&& nBackend <= static_cast<int>(InterrogateBackend::ClipOnly))
 	{
-		cfg.SetInterrogateBackendMode(static_cast<InterrogateBackend>(nBackend));
+		rConfig.SetInterrogateBackendMode(static_cast<InterrogateBackend>(nBackend));
 	}
-	cfg.SetClipThreshold(pView->GetClipThreshold());
-	cfg.SetClipScriptsDir(pView->GetClipScriptsDir());
-	cfg.SetClipPromoteAcceptCount(pView->GetClipPromoteAcceptCount());
-	cfg.SetClipAutoPromote(pView->GetClipAutoPromote());
-	cfg.SetClipInterrogateDebug(pView->GetClipInterrogateDebug());
-	cfg.Save();
+	rConfig.SetSecondaryThreshold(pView->GetClipThreshold());
+	rConfig.SetClipScriptsDir(pView->GetClipScriptsDir());
+	rConfig.SetClipPromoteAcceptCount(pView->GetClipPromoteAcceptCount());
+	rConfig.SetClipAutoPromote(pView->GetClipAutoPromote());
+	rConfig.SetClipInterrogateDebug(pView->GetClipInterrogateDebug());
+	rConfig.Save();
 }
 
 void SettingsViewController::OnRefreshAiModelStatus()
@@ -178,18 +178,18 @@ void SettingsViewController::OnRefreshAiModelStatus()
 void SettingsViewController::OnResetAiModel()
 {
 	SettingsView* const pView = GetView();
-	if (NULL == pView)
+	if (NULL == pView || NULL == Models())
 	{
 		return;
 	}
 
 	SaveAiModelSettingsFromView();
 
-	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	IAiConfigModel& rConfig = Models()->AiConfig();
 	const wxString sConfirm = wxString::Format(
 		Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_CONFIRM_FMT),
-		wxString(cfg.ProjectName().c_str(), wxConvUTF8),
-		wxString(DeepDanbooruConfig::BaselineProjectName(), wxConvUTF8));
+		wxString(rConfig.ProjectName().c_str(), wxConvUTF8),
+		wxString(rConfig.BaselineProjectName().c_str(), wxConvUTF8));
 
 	wxMessageDialog confirm(
 		pView,
@@ -206,8 +206,8 @@ void SettingsViewController::OnResetAiModel()
 		Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_BTN),
 		pView);
 
-	const AiModelResetResult result = ResetAiModelToBaseline(cfg);
-	if (result.bSuccess)
+	std::string sError;
+	if (rConfig.ResetAiModelToBaseline(&sError))
 	{
 		wxLogStatus("%s",
 			Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_OK));
@@ -217,7 +217,7 @@ void SettingsViewController::OnResetAiModel()
 	{
 		const wxString sFail = wxString::Format(
 			Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_FAIL_FMT),
-			wxString(result.sError.c_str(), wxConvUTF8));
+			wxString(sError.c_str(), wxConvUTF8));
 		wxLogError("%s", sFail);
 		wxLogStatus("%s", sFail);
 	}
@@ -233,21 +233,14 @@ void SettingsViewController::OnTrainClipLora()
 
 	SaveAiModelSettingsFromView();
 
-	const ClipTrainLoraPreview preview = BuildClipTrainLoraPreview();
-	ClipTrainLoraDialog dialog(pView, preview);
-	if (wxID_OK != dialog.ShowModal())
+	CClipLoraTrainReviewPresenter Presenter(Models()->AiTraining());
+	if (wxID_OK != AiTrainReviewDialog::ShowModal(pView, Presenter))
 	{
 		return;
 	}
 
-	if (dialog.IsTrainingBlocked())
+	if (Presenter.IsTrainingBlocked())
 	{
-		return;
-	}
-
-	if (!ExportMergedClipTrainCsv(preview.sTempCsvPath))
-	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_FAIL));
 		return;
 	}
 
@@ -256,7 +249,7 @@ void SettingsViewController::OnTrainClipLora()
 		pView);
 
 	std::string sError;
-	if (ClipTrainLoraFromFeedback(preview.sTempCsvPath, &sError))
+	if (Presenter.StartTraining(&sError))
 	{
 		wxLogMessage("%s", Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_OK));
 		RefreshAiModelStatus();

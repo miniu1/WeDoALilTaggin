@@ -395,7 +395,10 @@ bool ParseClipJsonPayload(
 
 } // namespace
 
-std::vector<std::string> BuildClipTagList(const DeepDanbooruConfig& cfg)
+namespace Clip
+{
+
+std::vector<std::string> BuildTagList(const DeepDanbooruConfig& cfg)
 {
 	TagManager::instance().ReconcileTagsFromDatabase();
 
@@ -433,17 +436,17 @@ std::vector<std::string> BuildClipTagList(const DeepDanbooruConfig& cfg)
 	return std::vector<std::string>(tagSet.begin(), tagSet.end());
 }
 
-std::string ResolveClipScriptsDirectory(const DeepDanbooruConfig& cfg)
+std::string ResolveScriptsDirectory(const DeepDanbooruConfig& cfg)
 {
 	return ResolveClipScriptsDir(cfg);
 }
 
-std::vector<DeepDanbooruTagSuggestion> ClipInterrogateImage(PFile pFile)
+std::vector<DeepDanbooruTagSuggestion> InterrogateImage(PFile pFile)
 {
-	return ClipInterrogateImageEx(pFile, NULL);
+	return InterrogateImageEx(pFile, NULL);
 }
 
-std::vector<DeepDanbooruTagSuggestion> ClipInterrogateImageEx(
+std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 	PFile pFile,
 	std::vector<DeepDanbooruTagSuggestion>* pBelowThreshold)
 {
@@ -456,7 +459,7 @@ std::vector<DeepDanbooruTagSuggestion> ClipInterrogateImageEx(
 	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
 	cfg.EnsureDefaults();
 
-	const std::vector<std::string> clipTags = BuildClipTagList(cfg);
+	const std::vector<std::string> clipTags = BuildTagList(cfg);
 	if (clipTags.empty())
 	{
 		wxLogWarning(
@@ -578,12 +581,12 @@ std::vector<DeepDanbooruTagSuggestion> ClipInterrogateImageEx(
 	return suggestions;
 }
 
-ClipTrainLoraPreview BuildClipTrainLoraPreview()
+TrainLoraPreview BuildTrainLoraPreview()
 {
 	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
 	cfg.EnsureDefaults();
 
-	ClipTrainLoraPreview preview;
+	TrainLoraPreview preview;
 	preview.nEpochs         = 3;
 	preview.fLearningRate   = 1e-5f;
 	preview.bBlocked        = false;
@@ -643,14 +646,14 @@ ClipTrainLoraPreview BuildClipTrainLoraPreview()
 		 it != tagCounts.end();
 		 ++it)
 	{
-		ClipTrainLoraTagSummary summary;
+		TrainLoraTagSummary summary;
 		summary.sTag       = it->first;
 		summary.nPairCount = it->second;
 		preview.tagSummaries.push_back(summary);
 	}
 
 	if (static_cast<int>(collection.acceptedSamples.size())
-			< ClipTrainLoraPreview::MIN_PAIRS
+			< TrainLoraPreview::MIN_PAIRS
 		|| !preview.bScriptExists)
 	{
 		preview.bBlocked = true;
@@ -659,7 +662,7 @@ ClipTrainLoraPreview BuildClipTrainLoraPreview()
 	return preview;
 }
 
-bool ClipTrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psError)
+bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psError)
 {
 	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
 	cfg.EnsureDefaults();
@@ -702,3 +705,5 @@ bool ClipTrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string*
 	cfg.Save();
 	return true;
 }
+
+} /* namespace Clip */

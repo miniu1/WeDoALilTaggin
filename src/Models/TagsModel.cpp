@@ -1,14 +1,8 @@
 #include "TagsModel.h"
 
-#include "ClipManualTags.h"
-#include "DeepDanbooru.h"
-#include "DeepDanbooruConfig.h"
-#include "SuggestionRouter.h"
+#include "Ai/CAiManager.h"
 #include "Tag.h"
-#include "TagFeedbackStore.h"
 #include "TagManager.h"
-
-#include <set>
 
 namespace {
 
@@ -60,47 +54,6 @@ bool AttributeHasValue(PAttr pAttr, const std::string& sName)
 		}
 	}
 	return false;
-}
-
-void LogInterrogationFeedback(
-	PFile pFile,
-	const std::vector<DeepDanbooruTagSuggestion>& rAll,
-	const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew,
-	const ITagsModel&                            rTagsModel)
-{
-	if (NULL == pFile)
-	{
-		return;
-	}
-
-	std::set<std::string> selectedNewTags;
-	for (size_t i = 0; i < rSelectedNew.size(); ++i)
-	{
-		selectedNewTags.insert(rSelectedNew[i].sTag);
-	}
-
-	std::set<std::string> onFileBeforeApply;
-	for (size_t i = 0; i < rAll.size(); ++i)
-	{
-		if (rTagsModel.FileHasTag(pFile, rAll[i].sTag))
-		{
-			onFileBeforeApply.insert(rAll[i].sTag);
-		}
-	}
-
-	TagFeedbackStore& store = TagFeedbackStore::instance();
-	const int nSession = store.BeginFeedbackSession();
-	const std::string sFingerprint = DeepDanbooruConfig::instance().ModelFingerprint();
-	const std::string sPath = pFile->GetFilePath();
-
-	for (size_t i = 0; i < rAll.size(); ++i)
-	{
-		const DeepDanbooruTagSuggestion& item = rAll[i];
-		const std::string sSource = item.sSource.empty() ? "danbooru" : item.sSource;
-		const bool bAccepted = (onFileBeforeApply.find(item.sTag) != onFileBeforeApply.end())
-			|| (selectedNewTags.find(item.sTag) != selectedNewTags.end());
-		store.Log(sPath, item.sTag, item.fScore, sSource, bAccepted, nSession, sFingerprint);
-	}
 }
 
 } /* anonymous namespace */
@@ -165,9 +118,9 @@ PTag TagsModel::ResolveOrCreateTag(const std::string& sName)
 			}
 		}
 		if (NULL != pTagRet
-			&& !CDeepDanbooruManager::instance().DoesTagExist(pTagRet))
+			&& !CAiManager::instance().DoesTagExistInVocabulary(pTagRet))
 		{
-			CDeepDanbooruManager::instance().AddNewTag(pTagRet);
+			CAiManager::instance().AddNewTag(pTagRet);
 		}
 	}
 
@@ -206,10 +159,10 @@ bool TagsModel::AddTagToFileInternal(PFile pFile, PTag pTag, bool bLogManualClip
 		bOk = TagManager::instance().AddTagToFile(pFile, pTag);
 		if (bOk)
 		{
-			CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+			CAiManager::instance().MarkFileDirty(pFile);
 			if (bLogManualClip)
 			{
-				LogManualClipTagIfCandidate(pFile, pTag);
+				CAiManager::instance().OnManualTagAddedToFile(pFile, pTag);
 			}
 		}
 	}
@@ -252,8 +205,8 @@ bool TagsModel::RemoveTagFromFile(PFile pFile, PTag pTag)
 	const bool bOk = TagManager::instance().RemoveTagFromFile(pFile, pTag);
 	if (bOk)
 	{
-		CDeepDanbooruManager::instance().MarkFileDirty(pFile);
-		CDeepDanbooruManager::instance().RemoveNewTagIfUnused(pTag);
+		CAiManager::instance().MarkFileDirty(pFile);
+		CAiManager::instance().RemoveNewTagIfUnused(pTag);
 	}
 	return bOk;
 }
@@ -375,30 +328,3 @@ bool TagsModel::AddAttributeToEntity(PEntity pEntity, PAttr pAttr)
 	return bOk;
 }
 
-bool TagsModel::ApplyInterrogationResults(
-	PFile pFile,
-	const std::vector<DeepDanbooruTagSuggestion>& rAll,
-	const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew)
-{
-	bool bChanged = false;
-
-	if (NULL == pFile)
-	{
-	}
-	else
-	{
-		LogInterrogationFeedback(pFile, rAll, rSelectedNew, *this);
-
-		for (size_t i = 0; i < rSelectedNew.size(); ++i)
-		{
-			if (AddTagByNameToFile(pFile, rSelectedNew[i].sTag, true))
-			{
-				bChanged = true;
-			}
-		}
-
-		MaybePromoteClipTags(rSelectedNew);
-	}
-
-	return bChanged;
-}

@@ -1,6 +1,6 @@
 #include "FileInterrogationHelper.h"
 
-#include "DeepDanbooruConfig.h"
+#include "Ai/InterrogationTypes.h"
 #include "Localization.h"
 #include "Models/IModelProvider.h"
 #include "TagSuggestionDialog.h"
@@ -26,14 +26,14 @@ void InterrogateFileAsync(
 		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_BUSY),
 		pParent);
 
-	DeepDanbooruInterrogateImageAsync(
+	pModels->AiInterrogation().InterrogateImageAsync(
 		pFile,
-		[pParent, pModels, pFile, fnRefresh, pBusy](const InterrogateImageResult& result) mutable
+		[pParent, pModels, pFile, fnRefresh, pBusy](const CInterrogateImageResult& result) mutable
 		{
 			pBusy.reset();
 
 			const bool bHasSuggestions = !result.suggestions.empty();
-			const bool bHasDebug = !result.clipBelowThreshold.empty();
+			const bool bHasDebug = !result.belowThresholdDebug.empty();
 			if (!bHasSuggestions && !bHasDebug)
 			{
 				wxLogMessage(
@@ -43,20 +43,21 @@ void InterrogateFileAsync(
 			}
 
 			auto fnApply = [pModels, pFile, fnRefresh](
-				const std::vector<DeepDanbooruTagSuggestion>& rAll,
-				const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew)
+				const std::vector<CTagSuggestion>& rAll,
+				const std::vector<CTagSuggestion>& rSelectedNew)
 			{
 				const bool bChanged =
-					pModels->Tags().ApplyInterrogationResults(pFile, rAll, rSelectedNew);
+					pModels->AiInterrogation().ApplyInterrogationResults(
+						pFile, rAll, rSelectedNew);
 				if (bChanged && fnRefresh)
 				{
 					fnRefresh();
 				}
 			};
 
-			if (DeepDanbooruConfig::instance().AutoAddInterrogation())
+			if (pModels->AiConfig().AutoAddInterrogationEnabled())
 			{
-				std::vector<DeepDanbooruTagSuggestion> selectedNew;
+				std::vector<CTagSuggestion> selectedNew;
 				for (size_t i = 0; i < result.suggestions.size(); ++i)
 				{
 					if (!pModels->Tags().FileHasTag(pFile, result.suggestions[i].sTag))
@@ -68,13 +69,12 @@ void InterrogateFileAsync(
 				return;
 			}
 
-			const float fClipThreshold = DeepDanbooruConfig::instance().ClipThreshold();
 			TagSuggestionDialog dialog(
 				pParent,
 				pFile,
 				result.suggestions,
-				result.clipBelowThreshold,
-				bHasDebug ? fClipThreshold : 0.0f);
+				result.belowThresholdDebug,
+				result.fDebugThreshold);
 			if (wxID_OK == dialog.ShowModal())
 			{
 				fnApply(result.suggestions, dialog.SelectedSuggestions());

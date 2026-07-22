@@ -3,7 +3,8 @@
 #include "BufferSizes.h"
 #include "DeepDanbooruConfig.h"
 #include "HistoryManager.h"
-#include "SuggestionRouter.h"
+#include "Ai/AiTypeAdapters.h"
+#include "Ai/CAiManager.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
 #include "Top.h"
@@ -547,34 +548,6 @@ bool ParseEvaluateLine(const std::string& sLine, DeepDanbooruTagSuggestion& outS
 	return true;
 }
 
-class InterrogateWorker : public wxThread
-{
-public:
-	InterrogateWorker(PFile pFile, DeepDanbooruInterrogateCallback fnCallback)
-		: wxThread(wxTHREAD_DETACHED),
-		  m_pFile(pFile),
-		  m_fnCallback(std::move(fnCallback))
-	{
-	}
-
-	virtual ExitCode Entry() override
-	{
-		const InterrogateImageResult results = InterrogateImageFull(m_pFile);
-
-		if (m_fnCallback)
-		{
-			wxTheApp->CallAfter([results, fn = m_fnCallback]() {
-				fn(results);
-			});
-		}
-		return static_cast<ExitCode>(0);
-	}
-
-private:
-	PFile m_pFile;
-	DeepDanbooruInterrogateCallback m_fnCallback;
-};
-
 } // namespace
 
 CDeepDanbooruManager& CDeepDanbooruManager::instance()
@@ -976,12 +949,12 @@ void ApplyTrainParamTiers(
 	bool                                  bModelExists,
 	const DeepDanbooruTrainReadiness&     readiness)
 {
-	if (readiness.recommendedMode == DeepDanbooruTrainMode::HeadOnly
-		|| readiness.recommendedMode == DeepDanbooruTrainMode::PartialIdealButUnavailable)
+	if (readiness.eRecommendedMode == DeepDanbooruTrainMode::HeadOnly
+		|| readiness.eRecommendedMode == DeepDanbooruTrainMode::PartialIdealButUnavailable)
 	{
 		params.bHeadOnly = true;
 	}
-	else if (readiness.recommendedMode == DeepDanbooruTrainMode::FullFinetune)
+	else if (readiness.eRecommendedMode == DeepDanbooruTrainMode::FullFinetune)
 	{
 		params.bHeadOnly = false;
 	}
@@ -1126,8 +1099,8 @@ DeepDanbooruTrainReadiness AssessDeepDanbooruTrainReadiness(
 	bool                            bUserWantsFullFinetune)
 {
 	DeepDanbooruTrainReadiness readiness;
-	readiness.level                   = DeepDanbooruTrainReadinessLevel::Good;
-	readiness.recommendedMode         = DeepDanbooruTrainMode::HeadOnly;
+	readiness.eLevel                   = DeepDanbooruTrainReadinessLevel::Good;
+	readiness.eRecommendedMode         = DeepDanbooruTrainMode::HeadOnly;
 	readiness.bPartialModeUnavailable = true;
 	readiness.nPendingFiles           = static_cast<int>(rSelectedFiles.size());
 	readiness.nPendingTags            = 0;
@@ -1206,29 +1179,29 @@ DeepDanbooruTrainReadiness AssessDeepDanbooruTrainReadiness(
 	const int nTotalPendingTags  = static_cast<int>(rPreview.pendingTagNames.size());
 	if (0 == nTotalPendingFiles && 0 == nTotalPendingTags)
 	{
-		readiness.level           = DeepDanbooruTrainReadinessLevel::Blocked;
-		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+		readiness.eLevel           = DeepDanbooruTrainReadinessLevel::Blocked;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::HeadOnly;
 		return readiness;
 	}
 
 	if (0 == readiness.nPendingFiles)
 	{
-		readiness.level           = DeepDanbooruTrainReadinessLevel::Blocked;
-		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+		readiness.eLevel           = DeepDanbooruTrainReadinessLevel::Blocked;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::HeadOnly;
 		return readiness;
 	}
 
 	if (!readiness.bModelExists)
 	{
-		readiness.recommendedMode = DeepDanbooruTrainMode::FullFinetune;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::FullFinetune;
 	}
 	else if (readiness.nPendingFiles < DD_HEAD_ONLY_BATCH_MAX)
 	{
-		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::HeadOnly;
 	}
 	else if (readiness.nPendingFiles < DD_FULL_BATCH_MIN)
 	{
-		readiness.recommendedMode = DeepDanbooruTrainMode::PartialIdealButUnavailable;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::PartialIdealButUnavailable;
 	}
 	else if (readiness.nPendingFiles >= DD_FULL_BATCH_MIN
 		&& readiness.nTrainingDbImages >= 100
@@ -1238,11 +1211,11 @@ DeepDanbooruTrainReadiness AssessDeepDanbooruTrainReadiness(
 				|| readiness.nWorstExistingTagPositives
 					>= DD_FINETUNE_FULL_MIN_POSITIVES_PER_TAG)))
 	{
-		readiness.recommendedMode = DeepDanbooruTrainMode::FullFinetune;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::FullFinetune;
 	}
 	else
 	{
-		readiness.recommendedMode = DeepDanbooruTrainMode::HeadOnly;
+		readiness.eRecommendedMode = DeepDanbooruTrainMode::HeadOnly;
 	}
 
 	bool bInsufficient = false;
@@ -1293,7 +1266,7 @@ DeepDanbooruTrainReadiness AssessDeepDanbooruTrainReadiness(
 
 	if (bInsufficient)
 	{
-		readiness.level = DeepDanbooruTrainReadinessLevel::Insufficient;
+		readiness.eLevel = DeepDanbooruTrainReadinessLevel::Insufficient;
 		return readiness;
 	}
 
@@ -1318,12 +1291,13 @@ DeepDanbooruTrainReadiness AssessDeepDanbooruTrainReadiness(
 	{
 		bMarginal = true;
 	}
-	if (readiness.bModelExists && readiness.nTrainingDbImages < 100)
+	if (readiness.bModelExists
+		&& readiness.nTrainingDbImages < DD_RECOMMENDED_TRAINING_DB_IMAGES)
 	{
 		bMarginal = true;
 	}
 
-	readiness.level = bMarginal
+	readiness.eLevel = bMarginal
 		? DeepDanbooruTrainReadinessLevel::Marginal
 		: DeepDanbooruTrainReadinessLevel::Good;
 	return readiness;
@@ -1582,8 +1556,8 @@ void UpdatePendingFileTrainEntries(
 	{
 		PendingFileTrainEntry& entry = rEntries[i];
 		const bool bSelected = (rSelectedPaths.find(entry.sFilePath) != rSelectedPaths.end());
-		entry.status = ComputePendingFileTrainStatus(
-			entry.file,
+		entry.eStatus = ComputePendingFileTrainStatus(
+			entry.pFile,
 			bSelected,
 			rCoverage,
 			rPendingNewTags,
@@ -1733,7 +1707,7 @@ DeepDanbooruTrainParams ComputeRecommendedTrainParams(
 	preview.readiness.nPendingTags      = nPendingTags;
 	preview.readiness.bModelExists      = preview.bModelExists;
 	preview.readiness.nTrainingDbImages = preview.recommended.nTrainingDbImages;
-	preview.readiness.level = preview.recommended.bBlocked
+	preview.readiness.eLevel = preview.recommended.bBlocked
 		? DeepDanbooruTrainReadinessLevel::Blocked
 		: DeepDanbooruTrainReadinessLevel::Good;
 	return ComputeRecommendedTrainParams(preview);
@@ -1745,7 +1719,7 @@ DeepDanbooruTrainParams ComputeRecommendedTrainParams(
 	DeepDanbooruTrainParams params;
 	params.nEpochCount       = 1;
 	params.fLearningRate     = 0.001f;
-	params.bBlocked          = (DeepDanbooruTrainReadinessLevel::Blocked == rPreview.readiness.level);
+	params.bBlocked          = (DeepDanbooruTrainReadinessLevel::Blocked == rPreview.readiness.eLevel);
 	params.nTrainingDbImages = rPreview.recommended.nTrainingDbImages;
 	params.nMaxEpochCount    = 10;
 	params.bHeadOnly         = false;
@@ -1811,7 +1785,7 @@ DeepDanbooruTrainPreview BuildDeepDanbooruTrainPreview()
 			pendingFiles.push_back(pFile);
 
 			PendingFileTrainEntry entry;
-			entry.file      = pFile;
+			entry.pFile      = pFile;
 			entry.sFilePath = pFile->GetFilePath();
 			char szLine[DD_FEEDBACK_LINE_BUF_SIZE];
 			snprintf(
@@ -1859,14 +1833,14 @@ DeepDanbooruTrainPreview BuildDeepDanbooruTrainPreview()
 		ctx.nMinimumTagCount);
 	preview.recommended.bBlocked = (pendingFiles.empty() && preview.pendingTagNames.empty());
 
-	preview.ddFeedback = TagFeedbackStore::instance().CollectDanbooruFeedbackSummary(
+	preview.primaryFeedback = TagFeedbackStore::instance().CollectPrimaryFeedbackSummary(
 		cfg.LastDdTrainAt());
 
 	std::map<std::string, int> feedbackAccepts;
 	std::map<std::string, int> feedbackRejects;
-	for (size_t i = 0; i < preview.ddFeedback.latestSessionRows.size(); ++i)
+	for (size_t i = 0; i < preview.primaryFeedback.latestSessionRows.size(); ++i)
 	{
-		const DanbooruFeedbackRow& row = preview.ddFeedback.latestSessionRows[i];
+		const CAiFeedbackRow& row = preview.primaryFeedback.latestSessionRows[i];
 		if (row.bAccepted)
 		{
 			++feedbackAccepts[row.sImagePath];
@@ -1908,7 +1882,7 @@ DeepDanbooruTrainPreview BuildDeepDanbooruTrainPreview()
 				pFile->GetBaseName().c_str(),
 				static_cast<int>(pFile->getTags().size()));
 		}
-		preview.ddFeedbackFileLines.push_back(szLine);
+		preview.primaryFeedbackFileLines.push_back(szLine);
 	}
 
 	preview.readiness = AssessDeepDanbooruTrainReadiness(preview, pendingFiles, false);
@@ -2143,7 +2117,7 @@ void FillPreTrainSnapshot(
 	DeepDanbooruTrainSnapshot&    outSnap)
 {
 	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
-	outSnap.sLastDdTrainAt     = cfg.LastDdTrainAt();
+	outSnap.sLastPrimaryTrainAt     = cfg.LastDdTrainAt();
 	outSnap.bLastTrainHeadOnly = cfg.LastTrainHeadOnly();
 	CapturePendingState(
 		allPendingFiles,
@@ -2192,7 +2166,7 @@ void FillPostTrainSnapshot(
 	DeepDanbooruTrainSnapshot&       outSnap)
 {
 	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
-	outSnap.sLastDdTrainAt     = cfg.LastDdTrainAt();
+	outSnap.sLastPrimaryTrainAt     = cfg.LastDdTrainAt();
 	outSnap.bLastTrainHeadOnly = cfg.LastTrainHeadOnly();
 	CapturePendingState(
 		*mgr.GetNewFiles(),
@@ -2299,7 +2273,7 @@ bool ApplyDeepDanbooruTrainSnapshotImpl(const DeepDanbooruTrainSnapshot& snapsho
 
 	DeepDanbooruConfig& cfgMut = DeepDanbooruConfig::instance();
 	cfgMut.SetLastTrainHeadOnly(snapshot.bLastTrainHeadOnly);
-	cfgMut.SetLastDdTrainAt(snapshot.sLastDdTrainAt);
+	cfgMut.SetLastDdTrainAt(snapshot.sLastPrimaryTrainAt);
 	cfgMut.InvalidateModelBackupCache();
 	cfgMut.Save();
 	return true;
@@ -2776,7 +2750,8 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 
 vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateImage(PFile pFile)
 {
-	return InterrogateImageHybrid(pFile);
+	return AiTypeAdapters::FromNeutral(
+		CAiManager::instance().Interrogate(pFile).suggestions);
 }
 
 wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
@@ -2788,24 +2763,6 @@ wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file)
 		tagsArray.Add(wxString(suggestions[i].sTag.c_str(), wxConvUTF8));
 	}
 	return tagsArray;
-}
-
-void DeepDanbooruInterrogateImageAsync(
-	PFile pFile,
-	DeepDanbooruInterrogateCallback fnCallback)
-{
-	if (NULL == pFile || !fnCallback)
-	{
-		return;
-	}
-
-	InterrogateWorker* pWorker = new InterrogateWorker(pFile, fnCallback);
-	if (pWorker->Create() != wxTHREAD_NO_ERROR
-		|| pWorker->Run() != wxTHREAD_NO_ERROR)
-	{
-		delete pWorker;
-		fnCallback(InterrogateImageFull(pFile));
-	}
 }
 
 bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)

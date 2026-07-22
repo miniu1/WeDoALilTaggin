@@ -11,8 +11,8 @@
 /* ================================ TagsModel ============================== */
 /* ========================================================================= */
 /* Mediator for tag/attribute/entity catalog access and file/entity mutations.
-   Delegates storage to TagManager while owning DeepDanbooru pending-queue
-   side effects and interrogation apply orchestration. */
+   Delegates storage to TagManager; AI pending-queue side effects go through
+   CAiManager. */
 /* ========================================================================= */
 class TagsModel : public ITagsModel
 {
@@ -43,11 +43,6 @@ public:
 	bool AddTagToEntity(PEntity pEntity, const std::string& sName) override;
 	bool AddValueToAttribute(PAttr pAttr, const std::string& sName) override;
 	bool AddAttributeToEntity(PEntity pEntity, PAttr pAttr) override;
-
-	bool ApplyInterrogationResults(
-		PFile pFile,
-		const std::vector<DeepDanbooruTagSuggestion>& rAll,
-		const std::vector<DeepDanbooruTagSuggestion>& rSelectedNew) override;
 
 private:
 	bool AddTagToFileInternal(

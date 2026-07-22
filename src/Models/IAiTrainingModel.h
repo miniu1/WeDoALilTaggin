@@ -1,0 +1,100 @@
+#ifndef I_AI_TRAINING_MODEL_H
+#define I_AI_TRAINING_MODEL_H
+
+#include "Ai/AiTrainingTypes.h"
+#include "File.h"
+#include "Tag.h"
+
+#include <set>
+#include <string>
+#include <vector>
+
+/* UI mediator: pending queue, train preview/execute, feedback lifecycle. */
+class IAiTrainingModel
+{
+public:
+	virtual ~IAiTrainingModel() {}
+
+	virtual void MarkFileDirty(PFile pFile) = 0;
+	virtual void AddNewFile(PFile pFile) = 0;
+	virtual void AddNewTag(PTag pTag) = 0;
+	virtual void RemoveNewFile(PFile pFile) = 0;
+	virtual void RemoveNewTagIfUnused(PTag pTag) = 0;
+	virtual void RefreshPending() = 0;
+	virtual void ClearPendingQueue() = 0;
+	virtual void RestorePendingQueue(
+		const std::vector<std::string>& filePaths,
+		const std::vector<std::string>& tagNames) = 0;
+	virtual void LoadPendingFromDisk() = 0;
+
+	virtual int PendingFileCount() const = 0;
+	virtual int PendingTagCount() const = 0;
+
+	virtual const std::vector<PFile>& GetPendingFiles() const = 0;
+	virtual const std::vector<PTag>&  GetPendingTags() const = 0;
+
+	virtual bool DoesTagExistInVocabulary(PTag pTag) const = 0;
+
+	virtual CAiTrainPreview          BuildTrainPreview() const = 0;
+	virtual CAiSecondaryTrainPreview BuildSecondaryTrainPreview() const = 0;
+
+	virtual bool SyncAndTrain(const CAiTrainParams& params) = 0;
+	virtual bool TrainSecondaryFromFeedback(std::string* psError) = 0;
+
+	virtual void InvalidateVocabularyCache() = 0;
+
+	virtual void BuildPendingTagCoverage(
+		const std::vector<PFile>&           rPendingFiles,
+		const std::vector<std::string>&     rPendingNewTags,
+		std::vector<CAiPendingTagCoverage>& rOutCoverage) = 0;
+
+	virtual CAiTrainReadiness AssessReadiness(
+		const CAiTrainPreview&    rPreview,
+		const std::vector<PFile>& rSelectedFiles,
+		bool                      bUserWantsFullFinetune = false) = 0;
+
+	virtual CAiTrainSupervision AssessSupervision(
+		const std::vector<PFile>& rSelectedFiles) = 0;
+
+	virtual bool IsFileEligibleForTraining(
+		PFile                                     pFile,
+		const std::vector<CAiPendingTagCoverage>& rCoverage,
+		const std::vector<std::string>&           rPendingNewTags,
+		std::string*                              pStatusNoteOut = NULL) = 0;
+
+	virtual EAiPendingFileTrainStatus ComputeFileTrainStatus(
+		PFile                                     pFile,
+		bool                                      bSelected,
+		const std::vector<CAiPendingTagCoverage>& rCoverage,
+		const std::vector<std::string>&           rPendingNewTags,
+		std::string*                              pStatusNoteOut = NULL) = 0;
+
+	virtual void UpdateFileTrainEntries(
+		std::vector<CAiPendingFileTrainEntry>&    rEntries,
+		const std::set<std::string>&              rSelectedPaths,
+		const std::vector<CAiPendingTagCoverage>& rCoverage,
+		const std::vector<std::string>&           rPendingNewTags) = 0;
+
+	virtual std::vector<std::string> CollectNewTagsOnFiles(
+		const std::vector<PFile>&       rSelectedFiles,
+		const std::vector<std::string>& rPendingNewTags) = 0;
+
+	virtual void BuildTrainOutcome(
+		const std::vector<PFile>&       rSelectedFiles,
+		const std::vector<std::string>& rPendingNewTags,
+		CAiTrainOutcome&                rOut) = 0;
+
+	virtual CAiTrainParams ComputeRecommendedTrainParams(
+		const CAiTrainPreview& rPreview) = 0;
+
+	virtual CAiTrainParams ComputeRecommendedTrainParams(
+		int nPendingFiles,
+		int nPendingTags) = 0;
+
+	virtual void DeleteFeedbackForPath(const std::string& sFilePath) = 0;
+	virtual void ClearAllFeedback() = 0;
+
+	virtual std::string ModelFingerprint() const = 0;
+};
+
+#endif

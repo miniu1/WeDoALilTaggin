@@ -62,6 +62,20 @@ At runtime, `tags.txt`, `tags.txt.model_backup`, and the ResNet `.h5` path are l
 
 `DeepDanbooruConfig::IsExpandedTag` and `ModelBackupTags()` delegate to this cache. After training or reset, existing code calls `InvalidateModelBackupCache()`, which invalidates the model layer.
 
+### AI stack (`CAiManager`, TAG-18)
+
+Taggin talks to DeepDanbooru / CLIP through a five-layer boundary so UI code never includes backend headers:
+
+| Layer | Role |
+|-------|------|
+| 1. UI | Controllers, `FileInterrogationHelper`, `AiTrainReviewDialog` |
+| 2. Mediator | `IAiInterrogationModel` / `IAiTrainingModel` / `IAiConfigModel` on `IModelProvider` |
+| 3. Concrete UI models | `AiInterrogationModel`, `AiTrainingModel`, `AiConfigModel` — orchestrate via engines only |
+| 4. `CAiManager` | Registry of `ITagSuggestionAiModel` scorers; interrogate/train engines (`IAiInterrogationEngine` / `IAiTrainingEngine`) |
+| 5. Backends | `CDeepDanbooruSuggestionModel`, `CClipSuggestionModel`, `TagFeedbackStore`, `DeepDanbooruConfig`, train services |
+
+Hybrid interrogation merges per-model suggestions in `CAiInterrogationService` via `MergeTagSuggestions` (`AiSuggestionMerger.cpp`) using `OwnsTag` (primary = baseline vocab; secondary = expanded/custom). Threshold preferences live on config (`PrimaryThreshold` / `SecondaryThreshold`), not on the interrogation mediator. Train review uses presenters + `AiTrainReviewDialog` instead of backend-specific dialogs. Settings AI fields load/save through `IAiConfigModel`.
+
 ---
 
 ## 2. Building the Pending Queue (Before Training)
@@ -101,7 +115,7 @@ flowchart TD
 - `CDeepDanbooruManager::AddNewFile` — new catalog files
 - `TagsModel::AddTagToFile` → `MarkFileDirty` — tag edits on a file
 - `AddNewTag` — tags not yet in `tags.txt`
-- `SuggestionRouter` — CLIP promotion after enough accepts
+- `CAiManager::PromoteAcceptedSecondaryTags` / `CAiInterrogationService` — CLIP promotion after enough accepts
 
 The queue is persisted to `settings.ini` and survives app restarts.
 
@@ -187,8 +201,8 @@ flowchart TD
 
 ### Step-by-step
 
-1. **Preview** — `BuildDeepDanbooruTrainPreview()` counts pending files/tags and computes recommended params
-2. **Dialog** — `DeepDanbooruTrainDialog` shows epochs, learning rate, head-only, pending-images-only (overridable)
+1. **Preview** — `IAiTrainingModel::BuildTrainPreview()` counts pending files/tags and computes recommended params
+2. **Dialog** — `AiTrainReviewDialog` + `CDeepDanbooruTrainReviewPresenter` shows epochs, learning rate, head-only, pending-images-only (overridable)
 3. **SyncAndTrain(params)** if you click Start:
 
 #### Phase A — Sync pending → DeepDanbooru
@@ -473,8 +487,10 @@ Unfreezing the last 1–2 ResNet stages (`resnet_custom_v3` in `deepdanbooru/mod
 |------|---------|
 | `src/Ui.cpp` | `OnTrainDeepDanbooru` menu handler |
 | `src/DeepDanbooru.cpp` | Sync, expand, train, recommended params |
-| `src/DeepDanbooruTrainDialog.cpp` | Train preview dialog |
-| `src/SuggestionRouter.cpp` | Hybrid interrogation merge |
+| `src/Ai/AiTrainReviewDialog.cpp` | Generic train review dialog |
+| `src/Ai/DeepDanbooruTrainReviewPresenter.cpp` | DD train review presenter |
+| `src/Ai/AiSuggestionMerger.cpp` | Hybrid interrogation merge (`MergeTagSuggestions`) |
+| `src/Ai/AiInterrogationService.cpp` | Runs suggestion models + merge |
 | `src/ClipInterrogator.cpp` | CLIP Python subprocess |
 | `src/ClipProfiles.cpp` | CLIP filter profile loader |
 | `src/TagFeedbackStore.cpp` | Accept/reject persistence |

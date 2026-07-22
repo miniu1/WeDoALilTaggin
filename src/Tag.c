@@ -136,17 +136,17 @@ RTag Tag::operator=(std::string val)
 	return (*this);
 }
 
-bool operator==(const RTag tag, const RTag other) 
+bool operator==(RTag tag, RTag other) 
 {
 	return tag.getName() == other.getName();
 }
 
-bool operator==(const RTag tag, const string str) 
+bool operator==(RTag tag, const string& str) 
 {
 	return tag.getName() == str;
 }
 
-bool operator==(const RTag tag, const char* c_str) 
+bool operator==(RTag tag, const char* c_str) 
 {
 	bool ret = false;
 
@@ -155,7 +155,7 @@ bool operator==(const RTag tag, const char* c_str)
 	return ret;
 }
 
-bool operator!=(const RTag tag, const RTag other) 
+bool operator!=(RTag tag, RTag other) 
 {
 	return !(tag == other);
 }

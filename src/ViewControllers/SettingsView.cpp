@@ -2,6 +2,7 @@
 
 #include "Localization.h"
 #include "SettingsViewController.h"
+#include "ThemeWidgets.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -213,9 +214,9 @@ void SettingsView::BuildAiModelPage()
 		}
 	});
 
-	wxStaticBoxSizer* const pDdSizer = new wxStaticBoxSizer(
-		wxVERTICAL,
+	wxStaticBoxSizer* const pDdSizer = ThemeWidgets::CreateLabeledStaticBoxSizer(
 		pPage,
+		wxVERTICAL,
 		loc.GetString(STRING_ID::STR_SETTINGS_DD_SECTION));
 	m_pDdSectionBox = pDdSizer->GetStaticBox();
 	wxWindow* const pDdParent = m_pDdSectionBox;
@@ -306,9 +307,9 @@ void SettingsView::BuildAiModelPage()
 	pDdSizer->Add(m_pDdNoteLabel, 0, wxALL, UI_STATIC_BOX_INSET_PX);
 	pPageSizer->Add(pDdSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 
-	wxStaticBoxSizer* const pClipSizer = new wxStaticBoxSizer(
-		wxVERTICAL,
+	wxStaticBoxSizer* const pClipSizer = ThemeWidgets::CreateLabeledStaticBoxSizer(
 		pPage,
+		wxVERTICAL,
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_SECTION));
 	m_pClipSectionBox = pClipSizer->GetStaticBox();
 	wxWindow* const pClipParent = m_pClipSectionBox;

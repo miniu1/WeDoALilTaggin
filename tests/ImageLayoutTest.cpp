@@ -114,6 +114,8 @@ void TestMaximizeButtonClampsNegativeOrigin()
 
 } /* anonymous namespace */
 
+int RunAiSuggestionMergerTests();
+
 int main()
 {
 	TestScaledImageFitsInsideClient();
@@ -123,12 +125,18 @@ int main()
 	TestMaximizeHitTest();
 	TestMaximizeButtonClampsNegativeOrigin();
 
-	if (0 != g_nFailures)
+	const int nMergerFailures = RunAiSuggestionMergerTests();
+
+	if (0 != g_nFailures || 0 != nMergerFailures)
 	{
-		std::fprintf(stderr, "%d test assertion(s) failed.\n", g_nFailures);
+		std::fprintf(
+			stderr,
+			"%d ImageLayout + %d merger test assertion(s) failed.\n",
+			g_nFailures,
+			nMergerFailures);
 		return EXIT_FAILURE;
 	}
 
-	std::printf("All ImageLayout tests passed.\n");
+	std::printf("All unit tests passed.\n");
 	return EXIT_SUCCESS;
 }

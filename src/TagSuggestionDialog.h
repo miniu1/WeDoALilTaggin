@@ -1,7 +1,7 @@
 #ifndef TAG_SUGGESTION_DIALOG_H
 #define TAG_SUGGESTION_DIALOG_H
 
-#include "DeepDanbooru.h"
+#include "Ai/InterrogationTypes.h"
 #include "File.h"
 #include "ThemedDialog.h"
 
@@ -20,11 +20,11 @@ public:
 	TagSuggestionDialog(
 		wxWindow* pParent,
 		PFile pFile,
-		const std::vector<DeepDanbooruTagSuggestion>& rSuggestions,
-		const std::vector<DeepDanbooruTagSuggestion>& rClipBelowThreshold = std::vector<DeepDanbooruTagSuggestion>(),
-		float fClipThreshold = 0.0f);
+		const std::vector<CTagSuggestion>& rSuggestions,
+		const std::vector<CTagSuggestion>& rBelowThresholdDebug = std::vector<CTagSuggestion>(),
+		float fDebugThreshold = 0.0f);
 
-	std::vector<DeepDanbooruTagSuggestion> SelectedSuggestions() const;
+	std::vector<CTagSuggestion> SelectedSuggestions() const;
 
 private:
 	void OnSelectAll(wxCommandEvent& rEvent);
@@ -36,8 +36,8 @@ private:
 	wxCheckListBox* m_pNewList;
 	wxListBox*      m_pOnFileList;
 	wxListBox*      m_pDebugList;
-	std::vector<DeepDanbooruTagSuggestion> m_NewSuggestions;
-	std::vector<DeepDanbooruTagSuggestion> m_OnFileSuggestions;
+	std::vector<CTagSuggestion> m_NewSuggestions;
+	std::vector<CTagSuggestion> m_OnFileSuggestions;
 
 	DECLARE_EVENT_TABLE();
 };

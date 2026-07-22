@@ -1,6 +1,9 @@
 #ifndef DEEPDANBOORU_CONFIG_H
 #define DEEPDANBOORU_CONFIG_H
 
+#include "Ai/AiConfigTypes.h"
+#include "Ai/AiTrainingTypes.h"
+
 #include <set>
 #include <string>
 #include <vector>
@@ -25,25 +28,7 @@ struct DeepDanbooruProjectTrainingContext
 };
 
 /* User-facing / computed training run settings. */
-struct DeepDanbooruTrainParams
-{
-	int   nEpochCount;
-	float fLearningRate;
-	bool  bBlocked;
-	int   nTrainingDbImages;
-	int   nMaxEpochCount;
-	bool  bHeadOnly;
-	bool  bNewImagesOnly;
-	bool  bSkipCheckpoints;
-	std::vector<std::string> selectedFilePaths;
-};
-
-enum class InterrogateBackend
-{
-	Both          = 0,
-	DanbooruOnly  = 1,
-	ClipOnly      = 2
-};
+using DeepDanbooruTrainParams = CAiTrainParams;
 
 /* Persisted DeepDanbooru / model-feedback settings (settings.ini). */
 class DeepDanbooruConfig

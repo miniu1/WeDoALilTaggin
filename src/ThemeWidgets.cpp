@@ -2,12 +2,15 @@
 
 #include "BaseView.h"
 #include "Theme.h"
+#include "ThemedDialog.h"
 #include "ViewManager.h"
 
 #include <wx/button.h>
 #include <wx/checklst.h>
 #include <wx/choice.h>
 #include <wx/listbox.h>
+#include <wx/sizer.h>
+#include <wx/statbox.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
@@ -126,8 +129,9 @@ bool IsControlWidget(wxWindow* pWin)
 
 ColorRole GetDescendantContainerBgRole(const wxWindow* pParent)
 {
-	/* Walk up from pParent; the nearest BaseView ancestor sets container chrome.
-	   Managed views use WindowBg; nested sub-panels (AppView::None) use PanelBg. */
+	/* Walk up from pParent; the nearest BaseView or ThemedDialog ancestor sets
+	   container chrome. Managed views / dialogs use WindowBg; nested sub-panels
+	   (AppView::None) use PanelBg. */
 	for (const wxWindow* pWin = pParent; NULL != pWin; pWin = pWin->GetParent())
 	{
 		const BaseView* const pView = dynamic_cast<const BaseView*>(pWin);
@@ -138,6 +142,10 @@ ColorRole GetDescendantContainerBgRole(const wxWindow* pParent)
 				return ColorRole::WindowBg;
 			}
 			return ColorRole::PanelBg;
+		}
+		if (NULL != dynamic_cast<const ThemedDialog*>(pWin))
+		{
+			return ColorRole::WindowBg;
 		}
 	}
 	return ColorRole::PanelBg;
@@ -211,6 +219,14 @@ void ApplyToWidget(wxWindow* pWin, const Theme& theme, ColorRole kContainerBg)
 	{
 		ApplyButtonTheme(pBtn, theme);
 	}
+	else if (wxStaticBox* const pBox = dynamic_cast<wxStaticBox*>(pWin))
+	{
+		/* Own colours so MSW does not fall back to the system accent for
+		   string-labeled boxes; window-labeled boxes theme via the label
+		   child (see CreateLabeledStaticBox). */
+		pBox->SetOwnBackgroundColour(cContainerBg);
+		pBox->SetOwnForegroundColour(cText);
+	}
 	else
 	{
 		pWin->SetBackgroundColour(cContainerBg);
@@ -219,7 +235,9 @@ void ApplyToWidget(wxWindow* pWin, const Theme& theme, ColorRole kContainerBg)
 
 	if (wxStaticText* const pStatic = dynamic_cast<wxStaticText*>(pWin))
 	{
-		pStatic->SetForegroundColour(cText);
+		/* Own foreground so MSW static-box window labels do not keep the
+		   system accent after keyboard cues / theme redraws. */
+		pStatic->SetOwnForegroundColour(cText);
 	}
 }
 
@@ -277,6 +295,37 @@ void ApplyCheckListBox(wxCheckListBox* pList, const Theme& theme)
 void ApplyCheckListBoxesInTree(wxWindow* pRoot, const Theme& theme)
 {
 	ApplyCheckListBoxesInTreeRecursive(pRoot, theme);
+}
+
+wxStaticBox* CreateLabeledStaticBox(wxWindow* pParent, const wxString& sLabel)
+{
+	wxStaticBox* pBox = NULL;
+	if (NULL == pParent)
+	{
+		return pBox;
+	}
+
+#ifdef wxHAS_WINDOW_LABEL_IN_STATIC_BOX
+	wxStaticText* const pLabel = new wxStaticText(pParent, wxID_ANY, sLabel);
+	pBox = new wxStaticBox(pParent, wxID_ANY, pLabel);
+#else
+	pBox = new wxStaticBox(pParent, wxID_ANY, sLabel);
+#endif
+	return pBox;
+}
+
+wxStaticBoxSizer* CreateLabeledStaticBoxSizer(
+	wxWindow*       pParent,
+	int             nOrient,
+	const wxString& sLabel)
+{
+	wxStaticBoxSizer* pSizer = NULL;
+	wxStaticBox* const pBox = CreateLabeledStaticBox(pParent, sLabel);
+	if (NULL != pBox)
+	{
+		pSizer = new wxStaticBoxSizer(pBox, nOrient);
+	}
+	return pSizer;
 }
 
 } /* ThemeWidgets */

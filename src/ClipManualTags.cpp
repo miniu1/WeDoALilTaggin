@@ -140,7 +140,7 @@ bool WriteClipExemplarManifest(
 TagFeedbackTrainCollection CollectMergedClipTrainSamples()
 {
 	TagFeedbackTrainCollection result =
-		TagFeedbackStore::instance().CollectClipTrainSamples();
+		TagFeedbackStore::instance().CollectSecondaryTrainSamples();
 
 	std::set<std::string> seen;
 	for (size_t i = 0; i < result.acceptedSamples.size(); ++i)

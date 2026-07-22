@@ -1,52 +1,32 @@
 #ifndef CLIP_INTERROGATOR_H
 #define CLIP_INTERROGATOR_H
 
+#include "Ai/AiTrainingTypes.h"
 #include "DeepDanbooru.h"
 
 #include <vector>
 
-struct ClipTrainLoraTagSummary
-{
-	std::string sTag;
-	int         nPairCount;
-};
-
-/* Snapshot shown before CLIP LoRA training from feedback. */
-struct ClipTrainLoraPreview
-{
-	static const int MIN_PAIRS = 5;
-
-	std::string              sFeedbackDbPath;
-	std::string              sTempCsvPath;
-	std::string              sOutputPath;
-	std::string              sPythonPath;
-	std::string              sScriptPath;
-	bool                     bScriptExists;
-	std::string              sClipModel;
-	std::string              sClipPretrained;
-	int                      nEpochs;
-	float                    fLearningRate;
-	std::vector<std::string> pairLines;
-	std::vector<ClipTrainLoraTagSummary> tagSummaries;
-	int                      nUniqueImages;
-	int                      nRejectedRows;
-	int                      nMissingFileRows;
-	bool                     bBlocked;
-};
-
-ClipTrainLoraPreview BuildClipTrainLoraPreview();
-
 /* Phase 2 CLIP sidecar: scores custom/expanded tags via Python open_clip script. */
-std::vector<std::string> BuildClipTagList(const DeepDanbooruConfig& cfg);
-std::string ResolveClipScriptsDirectory(const DeepDanbooruConfig& cfg);
+namespace Clip
+{
 
-std::vector<DeepDanbooruTagSuggestion> ClipInterrogateImage(PFile pFile);
+using TrainLoraTagSummary = CAiSecondaryTrainTagSummary;
+using TrainLoraPreview    = CAiSecondaryTrainPreview;
 
-/* Same as ClipInterrogateImage; fills clipBelowThreshold when debug is enabled in settings. */
-std::vector<DeepDanbooruTagSuggestion> ClipInterrogateImageEx(
-	PFile pFile,
+TrainLoraPreview BuildTrainLoraPreview();
+
+std::vector<std::string> BuildTagList(const DeepDanbooruConfig& cfg);
+std::string              ResolveScriptsDirectory(const DeepDanbooruConfig& cfg);
+
+std::vector<DeepDanbooruTagSuggestion> InterrogateImage(PFile pFile);
+
+/* Same as InterrogateImage; fills below-threshold when debug is enabled in settings. */
+std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
+	PFile                                   pFile,
 	std::vector<DeepDanbooruTagSuggestion>* pBelowThreshold);
 
-bool ClipTrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psError);
+bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psError);
+
+} /* namespace Clip */
 
 #endif

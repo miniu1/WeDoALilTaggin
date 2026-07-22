@@ -32,20 +32,20 @@ Terms used throughout this guide:
 
 ## 1. What the sidecar is
 
-Taggin’s `C++` app does **not** embed CLIP directly. In **Hybrid** or **CLIP-only** interrogation mode, `ClipInterrogator.cpp` spawns a Python subprocess running `interrogate.py` (OpenCLIP + PyTorch). The script returns JSON; `C++` merges CLIP suggestions with DeepDanbooru output in `SuggestionRouter.cpp`.
+Taggin’s `C++` app does **not** embed CLIP directly. In **Hybrid** or **CLIP-only** interrogation mode, `ClipInterrogator.cpp` spawns a Python subprocess running `interrogate.py` (OpenCLIP + PyTorch). The script returns JSON; `CAiInterrogationService` merges CLIP suggestions with DeepDanbooru output via `MergeTagSuggestions` (`AiSuggestionMerger.cpp`).
 
 ```mermaid
 flowchart LR
-  User[Interrogate image] --> Router[SuggestionRouter]
-  Router --> DD[DeepDanbooru.exe]
-  Router --> Clip[ClipInterrogator.cpp]
-  Clip --> Py["interrogate.py\n(OpenCLIP)"]
+  User[Interrogate image] --> Svc[CAiInterrogationService]
+  Svc --> DD[CDeepDanbooruSuggestionModel]
+  Svc --> Clip[CClipSuggestionModel]
+  Clip --> ClipCpp[ClipInterrogator.cpp]
+  ClipCpp --> Py["interrogate.py\n(OpenCLIP)"]
   ClipManual[ClipManualTags.cpp] -->|exemplar manifest| Py
   Profiles[profiles.json] -->|filter cutoffs| Py
-  Py -->|JSON suggestions| Clip
-  DD --> Router
-  Clip --> Router
-  Router --> Dialog[TagSuggestionDialog]
+  Py -->|JSON suggestions| ClipCpp
+  Svc --> Merge[MergeTagSuggestions]
+  Merge --> Dialog[TagSuggestionDialog]
 ```
 
 | Component | Role |
@@ -55,7 +55,8 @@ flowchart LR
 | `interrogate.py` | Encodes image + exemplars; scores tags; applies filters |
 | `profiles.json` | Model-specific prototype floor, margins, ambiguity spread |
 | `prompt_bank.json` | Optional per-tag text prompts (text-only tags) |
-| `SuggestionRouter.cpp` | Merges Danbooru + CLIP; handles CLIP auto-promote |
+| `AiSuggestionMerger.cpp` | Merges Danbooru + CLIP (`OwnsTag` / max score) |
+| `AiInterrogationService.cpp` | Runs registered models; hybrid merge; CLIP auto-promote |
 
 Scripts are copied to the build output on post-build (`scripts/taggin_clip/*` → `Debug/scripts/taggin_clip/`).
 
@@ -288,7 +289,8 @@ LoRA improves text/image alignment for your feedback history; prototype matching
 | `src/ClipInterrogator.cpp` | Subprocess invocation |
 | `src/ClipProfiles.cpp` | `C++` profile resolution |
 | `src/ClipManualTags.cpp` | Exemplar manifest from catalog |
-| `src/SuggestionRouter.cpp` | Merge + auto-promote |
+| `src/Ai/AiSuggestionMerger.cpp` | Merge (`MergeTagSuggestions`) |
+| `src/Ai/AiInterrogationService.cpp` | Model run + auto-promote |
 | `src/AiModelStatus.cpp` | Model status report includes profile |
 
 ---

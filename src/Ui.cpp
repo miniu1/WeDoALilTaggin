@@ -44,8 +44,9 @@
 #include "Entity.h"
 #include "File.h"
 
-#include "DeepDanbooru.h"
-#include "DeepDanbooruTrainDialog.h"
+#include "Ai/AiTrainReviewDialog.h"
+#include "Ai/CAiManager.h"
+#include "Ai/DeepDanbooruTrainReviewPresenter.h"
 
 #include "HistoryManager.h"
 #include "Localization.h"
@@ -611,14 +612,18 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 {
 	(void)rEvent;
 
-	const DeepDanbooruTrainPreview preview = BuildDeepDanbooruTrainPreview();
-	DeepDanbooruTrainDialog dialog(this, preview);
-	if (wxID_OK != dialog.ShowModal())
+	if (NULL == m_pModels)
 	{
 		return;
 	}
 
-	if (dialog.IsTrainingBlocked())
+	CDeepDanbooruTrainReviewPresenter Presenter(m_pModels->AiTraining());
+	if (wxID_OK != AiTrainReviewDialog::ShowModal(this, Presenter))
+	{
+		return;
+	}
+
+	if (Presenter.IsTrainingBlocked())
 	{
 		return;
 	}
@@ -627,9 +632,10 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 		Localization::instance().GetString(STRING_ID::STR_DD_TRAIN_BUSY),
 		this);
 
-	if (!CDeepDanbooruManager::instance().SyncAndTrain(dialog.GetTrainParams()))
+	std::string sError;
+	if (!Presenter.StartTraining(&sError))
 	{
-		wxLogError("DeepDanbooru training could not be started.");
+		wxLogError("%s", sError);
 	}
 }
 
@@ -1164,7 +1170,7 @@ bool TagginApp::OnInit()
 	// TODO: these guys should all have init functions, and we should be calling that instead.
 	//       perhaps we can loop through all managers and just call init() on them?
 	TagManager::instance().LoadAllFromDatabase();
-	CDeepDanbooruManager::instance().LoadPendingFromDisk();
+	CAiManager::instance().LoadPendingFromDisk();
 	Localization::instance().Init();
 	Theme::instance().Load();
 

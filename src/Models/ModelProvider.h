@@ -3,6 +3,10 @@
 
 #include "IModelProvider.h"
 
+#include "Ai/CAiManager.h"
+#include "AiConfigModel.h"
+#include "AiInterrogationModel.h"
+#include "AiTrainingModel.h"
 #include "CatalogModel.h"
 #include "TagsModel.h"
 #include "LibraryModel.h"
@@ -19,11 +23,29 @@
 class ModelProvider : public IModelProvider
 {
 public:
-	ICatalogModel&       Catalog()       override { return m_catalog; }
-	ILibraryModel&       Library()       override { return m_library; }
-	ISearchResultsModel& SearchResults() override { return m_searchResults; }
-	ITagsModel&          Tags()          override { return m_tags; }
-	ILocalizationModel&  Localization()  override { return m_localization; }
+	ModelProvider()
+		: m_aiTraining(
+			CAiManager::instance(),
+			CAiManager::instance().Feedback(),
+			CAiManager::instance().Config()),
+		  m_aiInterrogation(
+			CAiManager::instance(),
+			CAiManager::instance().Feedback(),
+			CAiManager::instance().Config(),
+			CAiManager::instance(),
+			m_tags),
+		  m_aiConfig(CAiManager::instance().Config())
+	{
+	}
+
+	ICatalogModel&         Catalog()         override { return m_catalog; }
+	ILibraryModel&         Library()         override { return m_library; }
+	ISearchResultsModel&   SearchResults()   override { return m_searchResults; }
+	ITagsModel&            Tags()            override { return m_tags; }
+	ILocalizationModel&    Localization()    override { return m_localization; }
+	IAiInterrogationModel& AiInterrogation() override { return m_aiInterrogation; }
+	IAiTrainingModel&      AiTraining()      override { return m_aiTraining; }
+	IAiConfigModel&        AiConfig()        override { return m_aiConfig; }
 
 private:
 	CatalogModel       m_catalog;
@@ -31,6 +53,9 @@ private:
 	SearchResultsModel m_searchResults;
 	TagsModel          m_tags;
 	LocalizationModel  m_localization;
+	AiTrainingModel    m_aiTraining;
+	AiInterrogationModel m_aiInterrogation;
+	AiConfigModel      m_aiConfig;
 };
 
 #endif

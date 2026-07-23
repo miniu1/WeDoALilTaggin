@@ -175,6 +175,7 @@
   <string key="STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL">안정된 CLIP 태그를 Danbooru 어휘로 자동 승격</string>
   <string key="STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL">제안 대화상자에 임계값 미만 CLIP 점수 표시</string>
   <string key="STR_SETTINGS_AI_MODEL_STATUS_LABEL">모델 상태 및 어휘:</string>
+  <string key="STR_SETTINGS_AI_MODEL_STATUS_LOADING">모델 상태 로드 중...</string>
   <string key="STR_SETTINGS_AI_MODEL_STATUS_REFRESH_BTN">새로고침</string>
   <string key="STR_SETTINGS_AI_MODEL_RESET_BTN">모델 재설정...</string>
   <string key="STR_SETTINGS_AI_MODEL_RESET_CONFIRM_FMT">프로젝트 "%s"의 DeepDanbooru 모델을 재설정하시겠습니까?

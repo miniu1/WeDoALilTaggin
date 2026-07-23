@@ -8,16 +8,69 @@
 #include "Models/IModelProvider.h"
 #include "SettingsView.h"
 
+#include <functional>
+#include <memory>
 #include <string>
 
+#include <wx/app.h>
 #include <wx/busyinfo.h>
 #include <wx/filename.h>
 #include <wx/msgdlg.h>
 #include <wx/stdpaths.h>
+#include <wx/thread.h>
+
+namespace {
+
+class AiModelStatusWorker : public wxThread
+{
+public:
+	using FinishedCb = std::function<void(unsigned /*unGeneration*/, std::string /*sReport*/)>;
+
+	AiModelStatusWorker(unsigned unGeneration, FinishedCb fnFinished)
+		: wxThread(wxTHREAD_DETACHED),
+		  m_unGeneration(unGeneration),
+		  m_fnFinished(std::move(fnFinished))
+	{
+	}
+
+	virtual ExitCode Entry() override
+	{
+		// TODO: an object dump occurs here if the application is closed during this call.
+		const AiModelStatusSnapshot snapshot = BuildAiModelStatusSnapshot();
+		const std::string sReport = FormatAiModelStatusReport(snapshot);
+		if (m_fnFinished && NULL != wxTheApp)
+		{
+			wxTheApp->CallAfter(
+				[fn = m_fnFinished, unGeneration = m_unGeneration, sReport]() mutable
+				{
+					fn(unGeneration, sReport);
+				});
+		}
+		/* If CallAfter cannot be posted (shutdown), the controller destructor
+		   clears in-flight flags; the weak alive-token drops late callbacks. */
+
+		return static_cast<ExitCode>(0);
+	}
+
+private:
+	unsigned   m_unGeneration;
+	FinishedCb m_fnFinished;
+};
+
+} // namespace
 
 SettingsViewController::SettingsViewController(SettingsView* pView, IModelProvider* pModels)
-	: Base(pView, pModels)
+	: Base(pView, pModels),
+	  m_pAsyncAliveToken(std::make_shared<char>())
 {
+}
+
+SettingsViewController::~SettingsViewController()
+{
+	++m_unAiModelStatusGeneration;
+	m_bAiModelStatusRefreshInFlight = false;
+	m_bAiModelStatusRefreshQueued = false;
+	m_pAsyncAliveToken.reset();
 }
 
 void SettingsViewController::Init()
@@ -57,7 +110,6 @@ void SettingsViewController::Init()
 void SettingsViewController::OnLanguageChanged()
 {
 	ViewController::OnLanguageChanged();
-	RefreshAiModelStatus();
 }
 
 void SettingsViewController::OnCategoryChanged(int nCategoryIndex)
@@ -117,7 +169,22 @@ void SettingsViewController::LoadAiModelSettingsIntoView()
 	pView->SetClipAutoPromote(rConfig.ClipAutoPromote());
 	pView->SetClipInterrogateDebug(rConfig.ClipInterrogateDebug());
 	m_bLoadingAiModelSettings = false;
-	RefreshAiModelStatus();
+
+	/* Defer the heavy snapshot until the AI Model category is selected so
+	   app startup / Settings init stay responsive. */
+	ShowAiModelStatusLoadingPlaceholder();
+}
+
+void SettingsViewController::ShowAiModelStatusLoadingPlaceholder()
+{
+	SettingsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	pView->SetAiModelStatusReport(
+		Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_MODEL_STATUS_LOADING));
 }
 
 void SettingsViewController::RefreshAiModelStatus()
@@ -128,9 +195,84 @@ void SettingsViewController::RefreshAiModelStatus()
 		return;
 	}
 
-	const AiModelStatusSnapshot snapshot = BuildAiModelStatusSnapshot();
-	pView->SetAiModelStatusReport(
-		wxString(FormatAiModelStatusReport(snapshot).c_str(), wxConvUTF8));
+	++m_unAiModelStatusGeneration;
+	const unsigned unGeneration = m_unAiModelStatusGeneration;
+
+	ShowAiModelStatusLoadingPlaceholder();
+
+	if (m_bAiModelStatusRefreshInFlight)
+	{
+		m_bAiModelStatusRefreshQueued = true;
+		return;
+	}
+
+	StartAiModelStatusWorker(unGeneration);
+}
+
+void SettingsViewController::StartAiModelStatusWorker(unsigned unGeneration)
+{
+	m_bAiModelStatusRefreshInFlight = true;
+	m_bAiModelStatusRefreshQueued = false;
+
+	const std::weak_ptr<char> pAlive = m_pAsyncAliveToken;
+	AiModelStatusWorker* const pWorker = new AiModelStatusWorker(
+		unGeneration,
+		[this, pAlive](unsigned unResultGeneration, std::string sReport)
+		{
+			if (pAlive.expired())
+			{
+				return;
+			}
+			OnAiModelStatusWorkerFinished(unResultGeneration, sReport);
+		});
+
+	if (wxTHREAD_NO_ERROR != pWorker->Create() || wxTHREAD_NO_ERROR != pWorker->Run())
+	{
+		delete pWorker;
+		m_bAiModelStatusRefreshInFlight = false;
+
+		const AiModelStatusSnapshot snapshot = BuildAiModelStatusSnapshot();
+		OnAiModelStatusWorkerFinished(
+			unGeneration,
+			FormatAiModelStatusReport(snapshot));
+	}
+}
+
+void SettingsViewController::OnAiModelStatusWorkerFinished(
+	unsigned unGeneration,
+	const std::string& sReport)
+{
+	m_bAiModelStatusRefreshInFlight = false;
+
+	const EAiModelStatusApplyAction eAction = DecideAiModelStatusApply(
+		unGeneration,
+		m_unAiModelStatusGeneration,
+		m_bAiModelStatusRefreshQueued);
+
+	if (EAiModelStatusApplyAction::RefreshAgain == eAction)
+	{
+		m_bAiModelStatusRefreshQueued = false;
+		RefreshAiModelStatus();
+	}
+	else if (EAiModelStatusApplyAction::ApplyReport == eAction)
+	{
+		ApplyAiModelStatusReport(sReport);
+	}
+	else
+	{
+		/* Ignore stale result. */
+	}
+}
+
+void SettingsViewController::ApplyAiModelStatusReport(const std::string& sReport)
+{
+	SettingsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	pView->SetAiModelStatusReport(wxString(sReport.c_str(), wxConvUTF8));
 }
 
 void SettingsViewController::RefreshInterrogationModelSummary()

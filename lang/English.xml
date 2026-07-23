@@ -230,6 +230,7 @@ Good — Meets recommended file and per-tag minimums for the suggested training 
   <string key="STR_SETTINGS_CLIP_AUTO_PROMOTE_LABEL">Auto-promote stable CLIP tags to Danbooru vocabulary</string>
   <string key="STR_SETTINGS_CLIP_INTERROGATE_DEBUG_LABEL">Show CLIP scores below threshold in suggestion dialog</string>
   <string key="STR_SETTINGS_AI_MODEL_STATUS_LABEL">Model status and vocabulary:</string>
+  <string key="STR_SETTINGS_AI_MODEL_STATUS_LOADING">Loading model status...</string>
   <string key="STR_SETTINGS_AI_MODEL_STATUS_REFRESH_BTN">Refresh</string>
   <string key="STR_SETTINGS_CLIP_TRAIN_LORA_BTN">Train CLIP LoRA from feedback...</string>
   <string key="STR_SETTINGS_CLIP_TRAIN_LORA_BUSY">Training CLIP LoRA from feedback export...</string>

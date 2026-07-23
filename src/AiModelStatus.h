@@ -4,6 +4,14 @@
 #include <string>
 #include <vector>
 
+/* Decision for applying an async status-worker result on the UI thread. */
+enum class EAiModelStatusApplyAction
+{
+	ApplyReport,
+	RefreshAgain,
+	Ignore
+};
+
 struct AiModelStatusSnapshot
 {
 	std::string sModelPath;
@@ -39,5 +47,29 @@ struct AiModelStatusSnapshot
 
 AiModelStatusSnapshot BuildAiModelStatusSnapshot();
 std::string FormatAiModelStatusReport(const AiModelStatusSnapshot& snapshot);
+
+/* Pure helper for async refresh coalesce / stale-result handling. */
+inline EAiModelStatusApplyAction DecideAiModelStatusApply(
+	unsigned unResultGeneration,
+	unsigned unLatestGeneration,
+	bool     bRefreshQueued)
+{
+	EAiModelStatusApplyAction eAction = EAiModelStatusApplyAction::Ignore;
+
+	if (bRefreshQueued)
+	{
+		eAction = EAiModelStatusApplyAction::RefreshAgain;
+	}
+	else if (unResultGeneration == unLatestGeneration)
+	{
+		eAction = EAiModelStatusApplyAction::ApplyReport;
+	}
+	else
+	{
+		eAction = EAiModelStatusApplyAction::Ignore;
+	}
+
+	return eAction;
+}
 
 #endif

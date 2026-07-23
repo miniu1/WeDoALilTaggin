@@ -115,6 +115,7 @@ void TestMaximizeButtonClampsNegativeOrigin()
 } /* anonymous namespace */
 
 int RunAiSuggestionMergerTests();
+int RunAiModelStatusTests();
 
 int main()
 {
@@ -126,14 +127,16 @@ int main()
 	TestMaximizeButtonClampsNegativeOrigin();
 
 	const int nMergerFailures = RunAiSuggestionMergerTests();
+	const int nAiModelStatusFailures = RunAiModelStatusTests();
 
-	if (0 != g_nFailures || 0 != nMergerFailures)
+	if (0 != g_nFailures || 0 != nMergerFailures || 0 != nAiModelStatusFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status test assertion(s) failed.\n",
 			g_nFailures,
-			nMergerFailures);
+			nMergerFailures,
+			nAiModelStatusFailures);
 		return EXIT_FAILURE;
 	}
 

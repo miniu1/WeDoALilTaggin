@@ -1,134 +1,201 @@
 #include "Ai/AiTrainingService.h"
 
-#include "ClipInterrogator.h"
-#include "ClipManualTags.h"
-#include "DeepDanbooru.h"
-
-CAiTrainPreview CAiTrainingService::BuildPrimaryTrainPreview() const
+CAiTrainPreview CAiTrainingService::BuildCatalogTrainPreview(
+	const IAiModelTrainingBackend* pTraining) const
 {
-	return BuildDeepDanbooruTrainPreview();
-}
-
-CAiSecondaryTrainPreview CAiTrainingService::BuildSecondaryTrainPreview() const
-{
-	return Clip::BuildTrainLoraPreview();
-}
-
-bool CAiTrainingService::SyncAndTrainPrimary(const CAiTrainParams& params) const
-{
-	return CDeepDanbooruManager::instance().SyncAndTrain(params);
-}
-
-bool CAiTrainingService::TrainSecondaryFromFeedback(std::string* psError) const
-{
-	const CAiSecondaryTrainPreview preview = BuildSecondaryTrainPreview();
-	bool bOk = false;
-
-	if (preview.bBlocked)
+	CAiTrainPreview preview;
+	if (NULL != pTraining)
 	{
-		if (NULL != psError)
-		{
-			*psError = "Secondary training is blocked (missing script or insufficient pairs).";
-		}
+		preview = pTraining->BuildCatalogTrainPreview();
 	}
-	else if (!ExportMergedClipTrainCsv(preview.sTempCsvPath))
+	return preview;
+}
+
+CAiSecondaryTrainPreview CAiTrainingService::BuildFeedbackTrainPreview(
+	const IAiModelTrainingBackend* pTraining) const
+{
+	CAiSecondaryTrainPreview preview;
+	preview.bBlocked = true;
+	if (NULL != pTraining)
+	{
+		preview = pTraining->BuildFeedbackTrainPreview();
+	}
+	return preview;
+}
+
+bool CAiTrainingService::Train(
+	IAiModelTrainingBackend* pTraining,
+	CAiTrainParams&          rParams,
+	std::string*             psError) const
+{
+	bool bOk = false;
+	if (NULL == pTraining)
 	{
 		if (NULL != psError)
 		{
-			*psError = "Failed to export merged training CSV.";
+			*psError = "No training backend available.";
 		}
 	}
 	else
 	{
-		bOk = Clip::TrainLoraFromFeedback(preview.sTempCsvPath, psError);
+		bOk = pTraining->Train(rParams, psError);
 	}
-
 	return bOk;
 }
 
-bool CAiTrainingService::ApplyTrainSnapshot(const CAiTrainSnapshot& snapshot) const
+bool CAiTrainingService::ApplyTrainSnapshot(
+	IAiModelTrainingBackend* pTraining,
+	const CAiTrainSnapshot&  snapshot) const
 {
-	return DeepDanbooruApplyTrainSnapshot(snapshot);
+	bool bOk = false;
+	if (NULL != pTraining)
+	{
+		bOk = pTraining->ApplyTrainSnapshot(snapshot);
+	}
+	return bOk;
 }
 
 void CAiTrainingService::BuildPendingTagCoverage(
+	const IAiModelTrainingBackend*      pTraining,
 	const std::vector<PFile>&           rPendingFiles,
 	const std::vector<std::string>&     rPendingNewTags,
 	std::vector<CAiPendingTagCoverage>& rOutCoverage) const
 {
-	::BuildPendingTagCoverage(rPendingFiles, rPendingNewTags, rOutCoverage);
+	if (NULL == pTraining)
+	{
+		rOutCoverage.clear();
+	}
+	else
+	{
+		pTraining->BuildPendingTagCoverage(
+			rPendingFiles, rPendingNewTags, rOutCoverage);
+	}
 }
 
 CAiTrainReadiness CAiTrainingService::AssessReadiness(
-	const CAiTrainPreview&    rPreview,
-	const std::vector<PFile>& rSelectedFiles,
-	bool                      bUserWantsFullFinetune) const
+	const IAiModelTrainingBackend* pTraining,
+	const CAiTrainPreview&         rPreview,
+	const std::vector<PFile>&      rSelectedFiles,
+	bool                           bUserWantsFullFinetune) const
 {
-	return AssessDeepDanbooruTrainReadiness(
-		rPreview, rSelectedFiles, bUserWantsFullFinetune);
+	CAiTrainReadiness readiness;
+	if (NULL != pTraining)
+	{
+		readiness = pTraining->AssessReadiness(
+			rPreview, rSelectedFiles, bUserWantsFullFinetune);
+	}
+	return readiness;
 }
 
 CAiTrainSupervision CAiTrainingService::AssessSupervision(
-	const std::vector<PFile>& rSelectedFiles) const
+	const IAiModelTrainingBackend* pTraining,
+	const std::vector<PFile>&      rSelectedFiles) const
 {
-	return AssessDeepDanbooruTrainSupervision(rSelectedFiles);
+	CAiTrainSupervision supervision;
+	if (NULL != pTraining)
+	{
+		supervision = pTraining->AssessSupervision(rSelectedFiles);
+	}
+	return supervision;
 }
 
 bool CAiTrainingService::IsFileEligibleForTraining(
+	const IAiModelTrainingBackend*            pTraining,
 	PFile                                     pFile,
 	const std::vector<CAiPendingTagCoverage>& rCoverage,
 	const std::vector<std::string>&           rPendingNewTags,
 	std::string*                              pStatusNoteOut) const
 {
-	return IsPendingFileEligibleForTraining(
-		pFile, rCoverage, rPendingNewTags, pStatusNoteOut);
+	bool bOk = false;
+	if (NULL != pTraining)
+	{
+		bOk = pTraining->IsFileEligibleForTraining(
+			pFile, rCoverage, rPendingNewTags, pStatusNoteOut);
+	}
+	return bOk;
 }
 
 EAiPendingFileTrainStatus CAiTrainingService::ComputeFileTrainStatus(
+	const IAiModelTrainingBackend*            pTraining,
 	PFile                                     pFile,
 	bool                                      bSelected,
 	const std::vector<CAiPendingTagCoverage>& rCoverage,
 	const std::vector<std::string>&           rPendingNewTags,
 	std::string*                              pStatusNoteOut) const
 {
-	return ComputePendingFileTrainStatus(
-		pFile, bSelected, rCoverage, rPendingNewTags, pStatusNoteOut);
+	EAiPendingFileTrainStatus eStatus = EAiPendingFileTrainStatus::NoTrainingData;
+	if (NULL != pTraining)
+	{
+		eStatus = pTraining->ComputeFileTrainStatus(
+			pFile, bSelected, rCoverage, rPendingNewTags, pStatusNoteOut);
+	}
+	return eStatus;
 }
 
 void CAiTrainingService::UpdateFileTrainEntries(
+	const IAiModelTrainingBackend*            pTraining,
 	std::vector<CAiPendingFileTrainEntry>&    rEntries,
 	const std::set<std::string>&              rSelectedPaths,
 	const std::vector<CAiPendingTagCoverage>& rCoverage,
 	const std::vector<std::string>&           rPendingNewTags) const
 {
-	UpdatePendingFileTrainEntries(
-		rEntries, rSelectedPaths, rCoverage, rPendingNewTags);
+	if (NULL != pTraining)
+	{
+		pTraining->UpdateFileTrainEntries(
+			rEntries, rSelectedPaths, rCoverage, rPendingNewTags);
+	}
 }
 
 std::vector<std::string> CAiTrainingService::CollectNewTagsOnFiles(
+	const IAiModelTrainingBackend*  pTraining,
 	const std::vector<PFile>&       rSelectedFiles,
 	const std::vector<std::string>& rPendingNewTags) const
 {
-	return ::CollectNewTagsOnFiles(rSelectedFiles, rPendingNewTags);
+	std::vector<std::string> tags;
+	if (NULL != pTraining)
+	{
+		tags = pTraining->CollectNewTagsOnFiles(rSelectedFiles, rPendingNewTags);
+	}
+	return tags;
 }
 
 void CAiTrainingService::BuildTrainOutcome(
+	const IAiModelTrainingBackend*  pTraining,
 	const std::vector<PFile>&       rSelectedFiles,
 	const std::vector<std::string>& rPendingNewTags,
 	CAiTrainOutcome&                rOut) const
 {
-	BuildDeepDanbooruTrainOutcome(rSelectedFiles, rPendingNewTags, rOut);
+	if (NULL == pTraining)
+	{
+		rOut = CAiTrainOutcome();
+	}
+	else
+	{
+		pTraining->BuildTrainOutcome(rSelectedFiles, rPendingNewTags, rOut);
+	}
 }
 
 CAiTrainParams CAiTrainingService::ComputeRecommendedTrainParams(
-	const CAiTrainPreview& rPreview) const
+	const IAiModelTrainingBackend* pTraining,
+	const CAiTrainPreview&         rPreview) const
 {
-	return ::ComputeRecommendedTrainParams(rPreview);
+	CAiTrainParams params;
+	if (NULL != pTraining)
+	{
+		params = pTraining->ComputeRecommendedTrainParams(rPreview);
+	}
+	return params;
 }
 
 CAiTrainParams CAiTrainingService::ComputeRecommendedTrainParams(
-	int nPendingFiles,
-	int nPendingTags) const
+	const IAiModelTrainingBackend* pTraining,
+	int                            nPendingFiles,
+	int                            nPendingTags) const
 {
-	return ::ComputeRecommendedTrainParams(nPendingFiles, nPendingTags);
+	CAiTrainParams params;
+	if (NULL != pTraining)
+	{
+		params = pTraining->ComputeRecommendedTrainParams(nPendingFiles, nPendingTags);
+	}
+	return params;
 }

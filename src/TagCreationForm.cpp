@@ -8,6 +8,7 @@
 #include "Models/ILocalizationModel.h"
 #include "Models/IModelProvider.h"
 #include "Tag.h"
+#include "TagAutocompleteCompleter.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -36,13 +37,7 @@ TagCreationForm::TagCreationForm(wxWindow* pParent, PFile /*pSelectedFile*/, IMo
 
 	if (NULL != Models())
 	{
-		wxArrayString options;
-		const std::vector<std::string> names = Models()->Tags().TagNamesForAutocomplete();
-		for (size_t i = 0; i < names.size(); ++i)
-		{
-			options.Add(names[i]);
-		}
-		m_pTagInput->AutoComplete(options);
+		BindTagAutocomplete(m_pTagInput, &Models()->Tags());
 	}
 
 	wxBoxSizer* const pInputSizer = new wxBoxSizer(wxHORIZONTAL);

@@ -5,6 +5,7 @@
 #include "HistoryManager.h"
 #include "Ai/AiTypeAdapters.h"
 #include "Ai/CAiManager.h"
+#include "Models/TagNamePrefixIndex.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
 #include "Top.h"
@@ -27,7 +28,9 @@
 #include <wx/app.h>
 #include <wx/arrstr.h>
 #include <wx/datetime.h>
+#include <wx/file.h>
 #include <wx/fileconf.h>
+#include <wx/filename.h>
 #include <wx/log.h>
 #include <wx/string.h>
 #include <wx/thread.h>
@@ -556,6 +559,18 @@ CDeepDanbooruManager& CDeepDanbooruManager::instance()
 	return s;
 }
 
+CDeepDanbooruManager::CDeepDanbooruManager()
+	: m_bLoadingPending(false)
+	, m_bVocabularyLoaded(false)
+	, m_bVocabularyInvalidated(true)
+	, m_unVocabularyGeneration(0)
+	, m_bTagsFileExists(false)
+	, m_bBackupFileExists(false)
+	, m_bModelFileExists(false)
+	, m_bSortedVocabularyDirty(true)
+{
+}
+
 bool CDeepDanbooruManager::ContainsFile(PFile pFile) const
 {
 	if (NULL == pFile)
@@ -937,7 +952,318 @@ int CDeepDanbooruManager::PendingTagCount(void) const
 
 bool CDeepDanbooruManager::DoesTagExist(PTag pTag) const
 {
-	return DeepDanbooruDoesTagExist(pTag);
+	if (NULL == pTag)
+	{
+		return false;
+	}
+	return ContainsTag(pTag->getName());
+}
+
+std::string CDeepDanbooruManager::TrimTagLine(std::string sLine)
+{
+	while (!sLine.empty()
+		&& ('\r' == sLine.back() || '\n' == sLine.back() || ' ' == sLine.back()
+			|| '\t' == sLine.back()))
+	{
+		sLine.pop_back();
+	}
+	return sLine;
+}
+
+wxDateTime CDeepDanbooruManager::FileModTime(const std::string& sPath)
+{
+	const wxString sWxPath(sPath.c_str(), wxConvUTF8);
+	if (!wxFileExists(sWxPath))
+	{
+		return wxDateTime();
+	}
+	return wxFileModificationTime(sWxPath);
+}
+
+void CDeepDanbooruManager::InvalidateVocabularyCache()
+{
+	++m_unVocabularyGeneration;
+	m_bVocabularyInvalidated = true;
+	m_bSortedVocabularyDirty = true;
+	m_sortedVocabularyTags.clear();
+}
+
+bool CDeepDanbooruManager::NeedsVocabularyReload() const
+{
+	if (m_bVocabularyInvalidated || !m_bVocabularyLoaded)
+	{
+		return true;
+	}
+
+	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	cfg.EnsureDefaults();
+
+	if (m_sCachedRoot != cfg.RootDir() || m_sCachedProject != cfg.ProjectName())
+	{
+		return true;
+	}
+
+	const std::string sTagsPath   = cfg.TagsFilePath();
+	const std::string sBackupPath = sTagsPath + ".model_backup";
+	const std::string sModelPath  = cfg.ModelPath();
+
+	if (sTagsPath != m_sTagsPath || sBackupPath != m_sBackupPath
+		|| sModelPath != m_sModelPath)
+	{
+		return true;
+	}
+
+	return FileModTime(sTagsPath) != m_tagsMtime
+		|| FileModTime(sBackupPath) != m_backupMtime
+		|| FileModTime(sModelPath) != m_modelMtime;
+}
+
+void CDeepDanbooruManager::LoadVocabularyFromDisk() const
+{
+	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	cfg.EnsureDefaults();
+
+	m_sCachedRoot    = cfg.RootDir();
+	m_sCachedProject = cfg.ProjectName();
+	m_sTagsPath      = cfg.TagsFilePath();
+	m_sBackupPath    = m_sTagsPath + ".model_backup";
+
+	const DeepDanbooruProjectModelInfo modelInfo = cfg.ResolveProjectModel();
+	m_sModelPath       = modelInfo.sModelPath;
+	m_bModelFileExists = modelInfo.bModelFileExists;
+
+	m_tags.clear();
+	m_tagSet.clear();
+	m_tagToIndex.clear();
+	m_baselineTags.clear();
+	m_bSortedVocabularyDirty = true;
+	m_sortedVocabularyTags.clear();
+
+	m_tagsMtime   = FileModTime(m_sTagsPath);
+	m_backupMtime = FileModTime(m_sBackupPath);
+	m_modelMtime  = FileModTime(m_sModelPath);
+
+	{
+		std::ifstream in(m_sTagsPath.c_str());
+		m_bTagsFileExists = in.good();
+		if (in)
+		{
+			std::string sLine;
+			while (std::getline(in, sLine))
+			{
+				sLine = TrimTagLine(sLine);
+				if (!sLine.empty())
+				{
+					m_tagToIndex[sLine] = static_cast<int>(m_tags.size());
+					m_tags.push_back(sLine);
+					m_tagSet.insert(sLine);
+				}
+			}
+		}
+	}
+
+	{
+		std::ifstream backupIn(m_sBackupPath.c_str());
+		m_bBackupFileExists = backupIn.good();
+		if (backupIn)
+		{
+			std::string sLine;
+			while (std::getline(backupIn, sLine))
+			{
+				sLine = TrimTagLine(sLine);
+				if (!sLine.empty())
+				{
+					m_baselineTags.insert(sLine);
+				}
+			}
+		}
+	}
+}
+
+void CDeepDanbooruManager::EnsureVocabularyFresh() const
+{
+	if (NeedsVocabularyReload())
+	{
+		ReloadVocabulary();
+	}
+}
+
+void CDeepDanbooruManager::ReloadVocabulary() const
+{
+	LoadVocabularyFromDisk();
+	m_bVocabularyLoaded      = true;
+	m_bVocabularyInvalidated = false;
+}
+
+void CDeepDanbooruManager::EnsureSortedVocabulary() const
+{
+	EnsureVocabularyFresh();
+	if (!m_bSortedVocabularyDirty)
+	{
+	}
+	else
+	{
+		m_sortedVocabularyTags = m_tags;
+		TagNamePrefixIndex::SortUnique(m_sortedVocabularyTags);
+		m_bSortedVocabularyDirty = false;
+	}
+}
+
+int CDeepDanbooruManager::TagCount() const
+{
+	EnsureVocabularyFresh();
+	return static_cast<int>(m_tags.size());
+}
+
+const std::string& CDeepDanbooruManager::TagAt(int nIndex) const
+{
+	EnsureVocabularyFresh();
+	static const std::string sEmpty;
+	if (nIndex < 0 || nIndex >= static_cast<int>(m_tags.size()))
+	{
+		return sEmpty;
+	}
+	return m_tags[static_cast<size_t>(nIndex)];
+}
+
+bool CDeepDanbooruManager::ContainsTag(const std::string& sTag) const
+{
+	EnsureVocabularyFresh();
+	return m_tagSet.find(sTag) != m_tagSet.end();
+}
+
+bool CDeepDanbooruManager::HasModelBackup() const
+{
+	EnsureVocabularyFresh();
+	return !m_baselineTags.empty();
+}
+
+bool CDeepDanbooruManager::IsExpandedTag(const std::string& sTag) const
+{
+	EnsureVocabularyFresh();
+	if (m_baselineTags.empty())
+	{
+		return false;
+	}
+	return m_baselineTags.find(sTag) == m_baselineTags.end();
+}
+
+const std::vector<std::string>& CDeepDanbooruManager::Tags() const
+{
+	EnsureVocabularyFresh();
+	return m_tags;
+}
+
+const std::set<std::string>& CDeepDanbooruManager::TagSet() const
+{
+	EnsureVocabularyFresh();
+	return m_tagSet;
+}
+
+const std::set<std::string>& CDeepDanbooruManager::BaselineTags() const
+{
+	EnsureVocabularyFresh();
+	return m_baselineTags;
+}
+
+const std::vector<std::string>& CDeepDanbooruManager::VocabularyTags() const
+{
+	EnsureSortedVocabulary();
+	return m_sortedVocabularyTags;
+}
+
+std::vector<std::string> CDeepDanbooruManager::ExpandedTags() const
+{
+	EnsureVocabularyFresh();
+	std::vector<std::string> expanded;
+	if (!HasModelBackup())
+	{
+		return expanded;
+	}
+	for (size_t i = 0; i < m_tags.size(); ++i)
+	{
+		if (IsExpandedTag(m_tags[i]))
+		{
+			expanded.push_back(m_tags[i]);
+		}
+	}
+	return expanded;
+}
+
+std::vector<std::string> CDeepDanbooruManager::CatalogDiff(
+	const std::set<std::string>& catalogTagNames) const
+{
+	EnsureVocabularyFresh();
+	std::vector<std::string> catalogOnly;
+	for (std::set<std::string>::const_iterator it = catalogTagNames.begin();
+		it != catalogTagNames.end();
+		++it)
+	{
+		if (m_tagSet.find(*it) == m_tagSet.end())
+		{
+			catalogOnly.push_back(*it);
+		}
+	}
+	return catalogOnly;
+}
+
+std::string CDeepDanbooruManager::TagsFilePath() const
+{
+	EnsureVocabularyFresh();
+	return m_sTagsPath;
+}
+
+bool CDeepDanbooruManager::TagsFileExists() const
+{
+	EnsureVocabularyFresh();
+	return m_bTagsFileExists;
+}
+
+std::string CDeepDanbooruManager::ModelPath() const
+{
+	EnsureVocabularyFresh();
+	return m_sModelPath;
+}
+
+bool CDeepDanbooruManager::ModelFileExists() const
+{
+	EnsureVocabularyFresh();
+	return m_bModelFileExists;
+}
+
+std::string CDeepDanbooruManager::ModelFingerprint() const
+{
+	EnsureVocabularyFresh();
+	std::ostringstream ss;
+	ss << m_sModelPath;
+	if (m_bModelFileExists && m_modelMtime.IsValid())
+	{
+		ss << '|' << m_modelMtime.FormatISOCombined().ToStdString();
+	}
+	else
+	{
+		ss << "|missing";
+	}
+	return ss.str();
+}
+
+std::string CDeepDanbooruManager::VocabularyCacheKey() const
+{
+	EnsureVocabularyFresh();
+	std::ostringstream ss;
+	ss << m_sTagsPath << '|' << m_tags.size() << '|';
+	if (m_bTagsFileExists && m_tagsMtime.IsValid())
+	{
+		ss << m_tagsMtime.FormatISOCombined().ToStdString();
+	}
+	else
+	{
+		ss << "missing";
+	}
+	/* Generation changes on every InvalidateVocabularyCache(), so callers that
+	   clear caches without a tags.txt mtime/size change still refresh. */
+	ss << "|g" << m_unVocabularyGeneration;
+	return ss.str();
 }
 
 namespace {
@@ -2423,12 +2749,7 @@ bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 
 bool DeepDanbooruDoesTagExist(Tag* pTag)
 {
-	if (NULL == pTag)
-	{
-		return false;
-	}
-
-	return TagNameExistsInTagsFile(pTag->getName());
+	return CDeepDanbooruManager::instance().DoesTagExist(pTag);
 }
 
 void DeepDanbooruBackupTagsFileIfNeeded(void)
@@ -2496,6 +2817,12 @@ void DeepDanbooruAddTagtoTagsTextFile(PTag pTag)
 
 	fprintf(pTagsFile, "%s\n", pTag->getName().c_str());
 	fclose(pTagsFile);
+
+	/* Primary suggestion model InvalidateVocabularyCache() clears the manager
+	   tags.txt cache; CAiManager also drops its union bookkeeping.
+	   TODO: replace with an event bus when available. */
+	CAiManager::instance().InvalidateVocabularyCache(
+		EAiVocabularyInvalidateTarget::Primary);
 }
 
 void DeepDanbooruAddTagToTagsTextFileIfNotExist(PTag pTag)

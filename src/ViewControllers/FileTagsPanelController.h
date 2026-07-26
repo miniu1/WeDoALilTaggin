@@ -3,11 +3,11 @@
 
 #include "ViewController.h"
 
-#include <wx/arrstr.h>
 #include <wx/string.h>
 
 class FileTagsPanel;
 class IModelProvider;
+class wxTextCtrl;
 
 /* ========================================================================= */
 /* ======================== FileTagsPanelController ======================== */
@@ -39,9 +39,8 @@ public:
 	   and record the removal in the history manager. */
 	void HandleRemoveTag(int nSelection);
 
-	/* Catalog-wide tag names for the quick-input autocomplete. The view owns
-	   applying these to its text control; the data lookup lives here. */
-	wxArrayString BuildTagAutocompleteOptions() const;
+	/* Wire prefix autocomplete on the quick-input field via ITagsModel. */
+	void BindTagInputAutocomplete(wxTextCtrl* pTagInput);
 };
 
 #endif

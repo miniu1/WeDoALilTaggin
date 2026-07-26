@@ -1,6 +1,6 @@
 #include "Ai/AiSuggestionMerger.h"
+#include "Ai/IAiModelBackend.h"
 #include "Ai/InterrogationTypes.h"
-#include "Ai/ITagSuggestionAiModel.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -49,21 +49,33 @@ void ExpectEqFloat(float fActual, float fExpected, const char* pszMessage)
 	}
 }
 
-class MockSuggestionModel : public ITagSuggestionAiModel
+class MockModelBackend
+	: public IAiModelBackend
+	, public IAiModelInterrogationBackend
 {
 public:
-	MockSuggestionModel(
-		EInterrogationSource eSource,
-		const std::string&   sId,
-		bool                 bOwnsAll)
-		: m_eSource(eSource),
+	MockModelBackend(
+		EAiBackendRole     eRole,
+		const std::string& sId,
+		bool               bOwnsAll)
+		: m_eRole(eRole),
 		  m_sId(sId),
 		  m_bOwnsAll(bOwnsAll)
 	{
 	}
 
-	EInterrogationSource Source() const override { return m_eSource; }
-	std::string          Id() const override { return m_sId; }
+	std::string    Id() const override { return m_sId; }
+	EAiBackendRole Role() const override { return m_eRole; }
+
+	IAiModelInterrogationBackend* Interrogation() override { return this; }
+	const IAiModelInterrogationBackend* Interrogation() const override
+	{
+		return this;
+	}
+	IAiModelTrainingBackend* Training() override { return NULL; }
+	const IAiModelTrainingBackend* Training() const override { return NULL; }
+	IAiModelVocabularyBackend* Vocabulary() override { return NULL; }
+	const IAiModelVocabularyBackend* Vocabulary() const override { return NULL; }
 
 	CInterrogateImageResult Interrogate(File* /*pFile*/) override
 	{
@@ -90,17 +102,17 @@ public:
 	void AddOwnedTag(const std::string& sTag) { m_ownedTags.push_back(sTag); }
 
 private:
-	EInterrogationSource    m_eSource;
-	std::string             m_sId;
-	bool                    m_bOwnsAll;
+	EAiBackendRole           m_eRole;
+	std::string              m_sId;
+	bool                     m_bOwnsAll;
 	std::vector<std::string> m_ownedTags;
-	CInterrogateImageResult m_result;
+	CInterrogateImageResult  m_result;
 };
 
 CTagSuggestion MakeSuggestion(
-	const std::string&     sTag,
-	float                  fScore,
-	EInterrogationSource   eSource)
+	const std::string&   sTag,
+	float                fScore,
+	EInterrogationSource eSource)
 {
 	CTagSuggestion item;
 	item.sTag = sTag;
@@ -111,9 +123,9 @@ CTagSuggestion MakeSuggestion(
 
 void TestPrimaryOwnsBaselineSecondaryOwnsCustom()
 {
-	MockSuggestionModel primary(EInterrogationSource::Primary, "primary", false);
+	MockModelBackend primary(EAiBackendRole::Primary, "primary", false);
 	primary.AddOwnedTag("1girl");
-	MockSuggestionModel secondary(EInterrogationSource::Secondary, "secondary", false);
+	MockModelBackend secondary(EAiBackendRole::Secondary, "secondary", false);
 	secondary.AddOwnedTag("my_oc");
 
 	CInterrogateImageResult primaryResult;
@@ -128,16 +140,15 @@ void TestPrimaryOwnsBaselineSecondaryOwnsCustom()
 	secondaryResult.suggestions.push_back(
 		MakeSuggestion("extra_clip", 0.6f, EInterrogationSource::Secondary));
 
-	std::vector<ITagSuggestionAiModel*> models;
-	models.push_back(&primary);
-	models.push_back(&secondary);
+	std::vector<IAiModelBackend*> backends;
+	backends.push_back(&primary);
+	backends.push_back(&secondary);
 
 	std::vector<CInterrogateImageResult> results;
 	results.push_back(primaryResult);
 	results.push_back(secondaryResult);
 
-	const std::vector<CTagSuggestion> merged = MergeTagSuggestions(models, results);
-	/* Primary drops my_oc (not OwnsTag); secondary keeps my_oc + extra_clip. */
+	const std::vector<CTagSuggestion> merged = MergeTagSuggestions(backends, results);
 	ExpectEq(static_cast<int>(merged.size()), 3, "merge keeps owned + secondary-source tags");
 
 	ExpectTrue(merged[0].sTag == "1girl", "highest score first: 1girl");
@@ -149,8 +160,8 @@ void TestPrimaryOwnsBaselineSecondaryOwnsCustom()
 
 void TestHigherScoreWinsOnConflict()
 {
-	MockSuggestionModel primary(EInterrogationSource::Primary, "primary", true);
-	MockSuggestionModel secondary(EInterrogationSource::Secondary, "secondary", true);
+	MockModelBackend primary(EAiBackendRole::Primary, "primary", true);
+	MockModelBackend secondary(EAiBackendRole::Secondary, "secondary", true);
 
 	CInterrogateImageResult primaryResult;
 	primaryResult.suggestions.push_back(
@@ -159,14 +170,14 @@ void TestHigherScoreWinsOnConflict()
 	secondaryResult.suggestions.push_back(
 		MakeSuggestion("shared", 0.95f, EInterrogationSource::Secondary));
 
-	std::vector<ITagSuggestionAiModel*> models;
-	models.push_back(&primary);
-	models.push_back(&secondary);
+	std::vector<IAiModelBackend*> backends;
+	backends.push_back(&primary);
+	backends.push_back(&secondary);
 	std::vector<CInterrogateImageResult> results;
 	results.push_back(primaryResult);
 	results.push_back(secondaryResult);
 
-	const std::vector<CTagSuggestion> merged = MergeTagSuggestions(models, results);
+	const std::vector<CTagSuggestion> merged = MergeTagSuggestions(backends, results);
 	ExpectEq(static_cast<int>(merged.size()), 1, "conflict collapses to one tag");
 	ExpectEqFloat(merged[0].fScore, 0.95f, "higher score wins");
 	ExpectTrue(
@@ -176,9 +187,9 @@ void TestHigherScoreWinsOnConflict()
 
 void TestThirdModelParticipatesWithoutMergerEdits()
 {
-	MockSuggestionModel a(EInterrogationSource::Primary, "a", true);
-	MockSuggestionModel b(EInterrogationSource::Secondary, "b", true);
-	MockSuggestionModel c(EInterrogationSource::Secondary, "c", true);
+	MockModelBackend a(EAiBackendRole::Primary, "a", true);
+	MockModelBackend b(EAiBackendRole::Secondary, "b", true);
+	MockModelBackend c(EAiBackendRole::Secondary, "c", true);
 
 	CInterrogateImageResult ra;
 	ra.suggestions.push_back(MakeSuggestion("a_tag", 0.5f, EInterrogationSource::Primary));
@@ -187,16 +198,16 @@ void TestThirdModelParticipatesWithoutMergerEdits()
 	CInterrogateImageResult rc;
 	rc.suggestions.push_back(MakeSuggestion("c_tag", 0.7f, EInterrogationSource::Secondary));
 
-	std::vector<ITagSuggestionAiModel*> models;
-	models.push_back(&a);
-	models.push_back(&b);
-	models.push_back(&c);
+	std::vector<IAiModelBackend*> backends;
+	backends.push_back(&a);
+	backends.push_back(&b);
+	backends.push_back(&c);
 	std::vector<CInterrogateImageResult> results;
 	results.push_back(ra);
 	results.push_back(rb);
 	results.push_back(rc);
 
-	const std::vector<CTagSuggestion> merged = MergeTagSuggestions(models, results);
+	const std::vector<CTagSuggestion> merged = MergeTagSuggestions(backends, results);
 	ExpectEq(static_cast<int>(merged.size()), 3, "third model suggestions participate");
 	ExpectTrue(merged[0].sTag == "c_tag", "c_tag highest");
 }
@@ -217,6 +228,10 @@ void TestSourceStringRoundTrip()
 	ExpectTrue(
 		InterrogationSourceToString(EInterrogationSource::Secondary) == "clip",
 		"Secondary -> clip");
+	ExpectTrue(
+		EAiBackendRole::Secondary
+			== RoleFromInterrogationSource(EInterrogationSource::Secondary),
+		"Secondary source maps to Secondary role");
 }
 
 } /* anonymous namespace */

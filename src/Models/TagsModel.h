@@ -5,13 +5,15 @@
 
 #include "File.h"
 
+#include <string>
 #include <vector>
 
 /* ========================================================================= */
 /* ================================ TagsModel ============================== */
 /* ========================================================================= */
 /* Mediator for tag/attribute/entity catalog access and file/entity mutations.
-   Delegates storage to TagManager; AI pending-queue side effects go through
+   Delegates storage to TagManager; autocomplete merges catalog matches with
+   CAiManager suggestion vocabularies; AI pending-queue side effects go through
    CAiManager. */
 /* ========================================================================= */
 class TagsModel : public ITagsModel
@@ -22,7 +24,10 @@ public:
 	const std::vector<PEntity>& AllEntities() const override;
 
 	void ReconcileTags() override;
-	std::vector<std::string> TagNamesForAutocomplete() const override;
+	std::vector<std::string> TagNamesMatchingPrefix(
+		const std::string& sPrefix,
+		size_t             unMaxResults =
+			TagNamePrefixIndex::kTagAutocompleteMaxResults) const override;
 
 	PTag ResolveOrCreateTag(const std::string& sName) override;
 

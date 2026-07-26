@@ -95,7 +95,6 @@ private:
 	std::vector<EntityCreationSubEntityInput> m_stagedSubEntities;
 
 	wxArrayString      m_entityNameAutocomplete;
-	wxArrayString      m_tagAutocompleteOptions;
 	wxArrayString      m_attrAutocompleteOptions;
 
 	AttributeCreateFn m_fnCreateAttribute;

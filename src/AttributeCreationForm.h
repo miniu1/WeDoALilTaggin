@@ -44,7 +44,6 @@ private:
 	wxBoxSizer*           m_pValuesSizer;
 	wxButton*             m_pAddValueBtn;
 	std::vector<wxTextCtrl*> m_valueInputs;
-	wxArrayString         m_tagAutocompleteOptions;
 	LanguageListenerId    m_languageListenerId;
 
 	DECLARE_EVENT_TABLE();

@@ -451,8 +451,12 @@ bool CDeepDanbooruTrainReviewPresenter::StartTraining(std::string* psError)
 	}
 	else
 	{
-		bSuccess = m_rTraining.SyncAndTrain(GetPrimaryTrainParams());
-		if (!bSuccess && NULL != psError) { *psError = "DeepDanbooru training could not be started."; }
+		CAiTrainParams Params = GetPrimaryTrainParams();
+		bSuccess = m_rTraining.Train(EAiBackendRole::Primary, Params, psError);
+		if ((!bSuccess) && (NULL != psError) && (psError->empty()))
+		{
+			*psError = "DeepDanbooru training could not be started.";
+		}
 	}
 	return bSuccess;
 }

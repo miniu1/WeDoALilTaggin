@@ -13,6 +13,7 @@
 
 #include "Localization.h"
 #include "Models/IModelProvider.h"
+#include "TagAutocompleteCompleter.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -90,13 +91,6 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent, IModelProvider* pModel
 		}
 		m_entityNameAutocomplete.Sort();
 
-		const std::vector<std::string> tagNames =
-			m_pModels->Tags().TagNamesForAutocomplete();
-		for (size_t i = 0; i < tagNames.size(); ++i)
-		{
-			m_tagAutocompleteOptions.Add(tagNames[i]);
-		}
-
 		std::set<wxString> seenAttrDisplays;
 		const std::vector<PAttr>& rAttrs = m_pModels->Tags().AllAttributes();
 		for (size_t i = 0; i < rAttrs.size(); ++i)
@@ -157,9 +151,9 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent, IModelProvider* pModel
 		wxTE_PROCESS_ENTER);
 	m_pTagInput->SetHint(
 		loc.GetString(STRING_ID::STR_ENTITY_CREATION_TAG_PLACEHOLDER));
-	if (!m_tagAutocompleteOptions.IsEmpty())
+	if (NULL != m_pModels)
 	{
-		m_pTagInput->AutoComplete(m_tagAutocompleteOptions);
+		BindTagAutocomplete(m_pTagInput, &m_pModels->Tags());
 	}
 	m_pTagInput->Bind(wxEVT_TEXT_ENTER, &EntityCreationForm::OnTagEnter, this);
 

@@ -130,5 +130,6 @@ CAiTrainParams CClipLoraTrainReviewPresenter::GetPrimaryTrainParams() const
 
 bool CClipLoraTrainReviewPresenter::StartTraining(std::string* psError)
 {
-	return m_rTraining.TrainSecondaryFromFeedback(psError);
+	CAiTrainParams Params = GetPrimaryTrainParams();
+	return m_rTraining.Train(EAiBackendRole::Secondary, Params, psError);
 }

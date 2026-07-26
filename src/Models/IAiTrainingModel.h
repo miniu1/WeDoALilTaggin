@@ -2,6 +2,7 @@
 #define I_AI_TRAINING_MODEL_H
 
 #include "Ai/AiTrainingTypes.h"
+#include "Ai/InterrogationTypes.h"
 #include "File.h"
 #include "Tag.h"
 
@@ -38,10 +39,13 @@ public:
 	virtual CAiTrainPreview          BuildTrainPreview() const = 0;
 	virtual CAiSecondaryTrainPreview BuildSecondaryTrainPreview() const = 0;
 
-	virtual bool SyncAndTrain(const CAiTrainParams& params) = 0;
-	virtual bool TrainSecondaryFromFeedback(std::string* psError) = 0;
+	virtual bool Train(
+		EAiBackendRole  eRole,
+		CAiTrainParams& rParams,
+		std::string*    psError) = 0;
 
-	virtual void InvalidateVocabularyCache() = 0;
+	virtual void InvalidateVocabularyCache(
+		EAiVocabularyInvalidateTarget eTarget = EAiVocabularyInvalidateTarget::All) = 0;
 
 	virtual void BuildPendingTagCoverage(
 		const std::vector<PFile>&           rPendingFiles,

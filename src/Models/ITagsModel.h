@@ -2,6 +2,7 @@
 #define I_TAGS_MODEL_H
 
 #include "File.h"
+#include "TagNamePrefixIndex.h"
 
 #include <string>
 #include <vector>
@@ -23,7 +24,13 @@ public:
 	virtual const std::vector<PEntity>& AllEntities() const   = 0;
 
 	virtual void ReconcileTags() = 0;
-	virtual std::vector<std::string> TagNamesForAutocomplete() const = 0;
+
+	/* ASCII case-insensitive prefix match: catalog (TagManager) unioned with
+	   suggestion-model vocabularies (CAiManager). Returns at most
+	   unMaxResults names; does not copy either full list to the UI. */
+	virtual std::vector<std::string> TagNamesMatchingPrefix(
+		const std::string& sPrefix,
+		size_t unMaxResults = TagNamePrefixIndex::kTagAutocompleteMaxResults) const = 0;
 
 	virtual PTag ResolveOrCreateTag(const std::string& sName) = 0;
 

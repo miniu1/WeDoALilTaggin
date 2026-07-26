@@ -2,6 +2,7 @@
 #define AI_TRAINING_SERVICE_H
 
 #include "Ai/AiTrainingTypes.h"
+#include "Ai/IAiModelTrainingBackend.h"
 #include "File.h"
 #include "Tag.h"
 
@@ -9,37 +10,51 @@
 #include <string>
 #include <vector>
 
-/* TAG-31: training/preview helpers delegated from CAiManager. */
+/* Training helpers delegated from CAiManager. Dispatches through a selected
+   IAiModelTrainingBackend - no concrete DD/CLIP includes. Manager-internal. */
 class CAiTrainingService
 {
 public:
-	CAiTrainPreview          BuildPrimaryTrainPreview() const;
-	CAiSecondaryTrainPreview BuildSecondaryTrainPreview() const;
+	CAiTrainPreview BuildCatalogTrainPreview(
+		const IAiModelTrainingBackend* pTraining) const;
 
-	bool SyncAndTrainPrimary(const CAiTrainParams& params) const;
-	bool TrainSecondaryFromFeedback(std::string* psError) const;
-	bool ApplyTrainSnapshot(const CAiTrainSnapshot& snapshot) const;
+	CAiSecondaryTrainPreview BuildFeedbackTrainPreview(
+		const IAiModelTrainingBackend* pTraining) const;
+
+	bool Train(
+		IAiModelTrainingBackend* pTraining,
+		CAiTrainParams&          rParams,
+		std::string*             psError) const;
+
+	bool ApplyTrainSnapshot(
+		IAiModelTrainingBackend*    pTraining,
+		const CAiTrainSnapshot&     snapshot) const;
 
 	void BuildPendingTagCoverage(
-		const std::vector<PFile>&           rPendingFiles,
-		const std::vector<std::string>&     rPendingNewTags,
+		const IAiModelTrainingBackend*  pTraining,
+		const std::vector<PFile>&       rPendingFiles,
+		const std::vector<std::string>& rPendingNewTags,
 		std::vector<CAiPendingTagCoverage>& rOutCoverage) const;
 
 	CAiTrainReadiness AssessReadiness(
-		const CAiTrainPreview&    rPreview,
-		const std::vector<PFile>& rSelectedFiles,
-		bool                      bUserWantsFullFinetune) const;
+		const IAiModelTrainingBackend* pTraining,
+		const CAiTrainPreview&         rPreview,
+		const std::vector<PFile>&      rSelectedFiles,
+		bool                           bUserWantsFullFinetune) const;
 
 	CAiTrainSupervision AssessSupervision(
-		const std::vector<PFile>& rSelectedFiles) const;
+		const IAiModelTrainingBackend* pTraining,
+		const std::vector<PFile>&      rSelectedFiles) const;
 
 	bool IsFileEligibleForTraining(
+		const IAiModelTrainingBackend*            pTraining,
 		PFile                                     pFile,
 		const std::vector<CAiPendingTagCoverage>& rCoverage,
 		const std::vector<std::string>&           rPendingNewTags,
 		std::string*                              pStatusNoteOut) const;
 
 	EAiPendingFileTrainStatus ComputeFileTrainStatus(
+		const IAiModelTrainingBackend*            pTraining,
 		PFile                                     pFile,
 		bool                                      bSelected,
 		const std::vector<CAiPendingTagCoverage>& rCoverage,
@@ -47,26 +62,31 @@ public:
 		std::string*                              pStatusNoteOut) const;
 
 	void UpdateFileTrainEntries(
+		const IAiModelTrainingBackend*            pTraining,
 		std::vector<CAiPendingFileTrainEntry>&    rEntries,
 		const std::set<std::string>&              rSelectedPaths,
 		const std::vector<CAiPendingTagCoverage>& rCoverage,
 		const std::vector<std::string>&           rPendingNewTags) const;
 
 	std::vector<std::string> CollectNewTagsOnFiles(
+		const IAiModelTrainingBackend*  pTraining,
 		const std::vector<PFile>&       rSelectedFiles,
 		const std::vector<std::string>& rPendingNewTags) const;
 
 	void BuildTrainOutcome(
+		const IAiModelTrainingBackend*  pTraining,
 		const std::vector<PFile>&       rSelectedFiles,
 		const std::vector<std::string>& rPendingNewTags,
 		CAiTrainOutcome&                rOut) const;
 
 	CAiTrainParams ComputeRecommendedTrainParams(
-		const CAiTrainPreview& rPreview) const;
+		const IAiModelTrainingBackend* pTraining,
+		const CAiTrainPreview&         rPreview) const;
 
 	CAiTrainParams ComputeRecommendedTrainParams(
-		int nPendingFiles,
-		int nPendingTags) const;
+		const IAiModelTrainingBackend* pTraining,
+		int                            nPendingFiles,
+		int                            nPendingTags) const;
 };
 
 #endif

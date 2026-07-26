@@ -174,10 +174,10 @@ ViewController* FileTagsPanel::CreateViewController(IModelProvider* pModels)
 
 void FileTagsPanel::FinishInit(IModelProvider* pModels)
 {
-	/* Create + initialise the controller, then seed the autocomplete (whose
-	   options are sourced from the controller). */
+	/* Create + initialise the controller, then bind the prefix completer once.
+	   The completer queries ITagsModel per keystroke - no full-list refresh. */
 	BaseView::FinishInit(pModels);
-	RefreshTagInputAutocomplete();
+	BindTagInputAutocomplete();
 
 	Layout();
 	Refresh();
@@ -219,18 +219,13 @@ void FileTagsPanel::ClearQuickInput()
 	}
 }
 
-void FileTagsPanel::RefreshTagInputAutocomplete()
+void FileTagsPanel::BindTagInputAutocomplete()
 {
-	if (NULL == m_pTagInput)
-	{
-		return;
-	}
 	FileTagsPanelController* const pController = GetController();
-	if (NULL == pController)
+	if (NULL != pController)
 	{
-		return;
+		pController->BindTagInputAutocomplete(m_pTagInput);
 	}
-	m_pTagInput->AutoComplete(pController->BuildTagAutocompleteOptions());
 }
 
 void FileTagsPanel::OnTagQuickInputEnter(wxCommandEvent& rEvent)
@@ -298,7 +293,6 @@ void FileTagsPanel::PopulateTags(const std::vector<PFile>& rFiles)
 		{
 			m_pTagInput->Clear();
 		}
-		RefreshTagInputAutocomplete();
 		return;
 	}
 
@@ -318,7 +312,6 @@ void FileTagsPanel::PopulateTags(const std::vector<PFile>& rFiles)
 	{
 		m_pTagInput->Clear();
 	}
-	RefreshTagInputAutocomplete();
 }
 
 wxString FileTagsPanel::GetTagsListString(int nSelection) const

@@ -116,6 +116,8 @@ void TestMaximizeButtonClampsNegativeOrigin()
 
 int RunAiSuggestionMergerTests();
 int RunAiModelStatusTests();
+int RunTagAutocompleteTests();
+int RunSuggestionVocabularyCacheTests();
 
 int main()
 {
@@ -128,15 +130,23 @@ int main()
 
 	const int nMergerFailures = RunAiSuggestionMergerTests();
 	const int nAiModelStatusFailures = RunAiModelStatusTests();
+	const int nTagAutocompleteFailures = RunTagAutocompleteTests();
+	const int nSuggestionVocabFailures = RunSuggestionVocabularyCacheTests();
 
-	if (0 != g_nFailures || 0 != nMergerFailures || 0 != nAiModelStatusFailures)
+	if (0 != g_nFailures
+		|| 0 != nMergerFailures
+		|| 0 != nAiModelStatusFailures
+		|| 0 != nTagAutocompleteFailures
+		|| 0 != nSuggestionVocabFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d tag autocomplete + %d suggestion vocab test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
-			nAiModelStatusFailures);
+			nAiModelStatusFailures,
+			nTagAutocompleteFailures,
+			nSuggestionVocabFailures);
 		return EXIT_FAILURE;
 	}
 

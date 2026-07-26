@@ -3,17 +3,20 @@
 
 #include "Ai/IAiInterrogationEngine.h"
 #include "Ai/IAiTrainingEngine.h"
-#include "Ai/ITagSuggestionAiModel.h"
+#include "Ai/IAiModelBackend.h"
+#include "Ai/SuggestionVocabularyCache.h"
 
 #include <set>
+#include <string>
 #include <vector>
 
 class IAiFeedbackStore;
 class IAiConfigStore;
 
-/* Central backend AI authority: suggestion-model registry, interrogation
-   via CAiInterrogationService (which owns MergeTagSuggestions), and
-   training/pending-queue surface (wraps CDeepDanbooruManager today). */
+/* Central backend AI authority: model-backend registry, interrogation merge,
+   and training dispatch. Concrete DD/CLIP knowledge lives only in adapters.
+   Capability getters on IAiModelBackend are used only inside this manager and
+   its private services - never returned to UI / other modules. */
 class CAiManager : public IAiInterrogationEngine, public IAiTrainingEngine
 {
 public:
@@ -22,12 +25,14 @@ public:
 	CAiManager(const CAiManager&)            = delete;
 	CAiManager& operator=(const CAiManager&) = delete;
 
-	void RegisterSuggestionModel(ITagSuggestionAiModel* pModel);
-	void EnsureDefaultSuggestionModels();
+	void RegisterModelBackend(IAiModelBackend* pBackend);
+	void EnsureDefaultModelBackends();
 
 	/* Test helper: replace registry and suppress default DD/CLIP registration. */
-	void SetSuggestionModelsForTest(
-		const std::vector<ITagSuggestionAiModel*>& rModels);
+	void SetModelBackendsForTest(const std::vector<IAiModelBackend*>& rBackends);
+
+	/* Union of VocabularyTags() from backends that expose vocabulary. */
+	const std::vector<std::string>& SuggestionVocabularyTags() const;
 
 	IAiFeedbackStore& Feedback();
 	IAiConfigStore&   Config();
@@ -61,18 +66,24 @@ public:
 
 	bool DoesTagExistInVocabulary(PTag pTag) const override;
 
-	CAiTrainPreview          BuildPrimaryTrainPreview() const override;
+	CAiTrainPreview BuildTrainPreview(EAiBackendRole eRole) const override;
+	CAiSecondaryTrainPreview BuildFeedbackTrainPreview(
+		EAiBackendRole eRole) const override;
+	bool Train(
+		EAiBackendRole  eRole,
+		CAiTrainParams& rParams,
+		std::string*    psError) override;
+
+	CAiTrainPreview BuildPrimaryTrainPreview() const override;
 	CAiSecondaryTrainPreview BuildSecondaryTrainPreview() const override;
 
-	bool SyncAndTrainPrimary(const CAiTrainParams& params) override;
-	bool TrainSecondaryFromFeedback(std::string* psError) override;
-
 	bool ApplyTrainSnapshot(const CAiTrainSnapshot& snapshot) override;
-	void InvalidateVocabularyCache() override;
+	void InvalidateVocabularyCache(
+		EAiVocabularyInvalidateTarget eTarget = EAiVocabularyInvalidateTarget::All) override;
 
 	void BuildPendingTagCoverage(
-		const std::vector<PFile>&        rPendingFiles,
-		const std::vector<std::string>&  rPendingNewTags,
+		const std::vector<PFile>&           rPendingFiles,
+		const std::vector<std::string>&     rPendingNewTags,
 		std::vector<CAiPendingTagCoverage>& rOutCoverage) override;
 
 	CAiTrainReadiness AssessReadiness(
@@ -84,23 +95,23 @@ public:
 		const std::vector<PFile>& rSelectedFiles) override;
 
 	bool IsFileEligibleForTraining(
-		PFile                                  pFile,
+		PFile                                     pFile,
 		const std::vector<CAiPendingTagCoverage>& rCoverage,
-		const std::vector<std::string>&        rPendingNewTags,
-		std::string*                           pStatusNoteOut = NULL) override;
+		const std::vector<std::string>&           rPendingNewTags,
+		std::string*                              pStatusNoteOut = NULL) override;
 
 	EAiPendingFileTrainStatus ComputeFileTrainStatus(
-		PFile                                  pFile,
-		bool                                   bSelected,
+		PFile                                     pFile,
+		bool                                      bSelected,
 		const std::vector<CAiPendingTagCoverage>& rCoverage,
-		const std::vector<std::string>&        rPendingNewTags,
-		std::string*                           pStatusNoteOut = NULL) override;
+		const std::vector<std::string>&           rPendingNewTags,
+		std::string*                              pStatusNoteOut = NULL) override;
 
 	void UpdateFileTrainEntries(
-		std::vector<CAiPendingFileTrainEntry>& rEntries,
-		const std::set<std::string>&           rSelectedPaths,
+		std::vector<CAiPendingFileTrainEntry>&    rEntries,
+		const std::set<std::string>&              rSelectedPaths,
 		const std::vector<CAiPendingTagCoverage>& rCoverage,
-		const std::vector<std::string>&        rPendingNewTags) override;
+		const std::vector<std::string>&           rPendingNewTags) override;
 
 	std::vector<std::string> CollectNewTagsOnFiles(
 		const std::vector<PFile>&       rSelectedFiles,
@@ -121,8 +132,16 @@ public:
 private:
 	CAiManager();
 
-	std::vector<ITagSuggestionAiModel*> m_suggestionModels;
-	bool                                m_bDefaultsRegistered;
+	void ClearSuggestionVocabularyCaches() const;
+
+	IAiModelBackend* FindBackendByRole(EAiBackendRole eRole) const;
+	IAiModelTrainingBackend* TrainingBackend(EAiBackendRole eRole) const;
+	IAiModelTrainingBackend* PrimaryTrainingBackend() const;
+
+	std::vector<IAiModelBackend*> m_modelBackends;
+	bool                          m_bDefaultsRegistered;
+
+	mutable CSuggestionVocabularyCache m_suggestionVocabularyCache;
 };
 
 #endif

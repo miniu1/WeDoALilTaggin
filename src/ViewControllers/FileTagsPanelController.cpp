@@ -8,6 +8,7 @@
 #include "FileTagsPanel.h"
 #include "File.h"
 #include "Localization.h"
+#include "TagAutocompleteCompleter.h"
 #include "TagCreationForm.h"
 
 FileTagsPanelController::FileTagsPanelController(
@@ -186,13 +187,14 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 	pPanel->PopulateTags(rFiles);
 }
 
-wxArrayString FileTagsPanelController::BuildTagAutocompleteOptions() const
+void FileTagsPanelController::BindTagInputAutocomplete(wxTextCtrl* pTagInput)
 {
-	wxArrayString options;
-	const std::vector<std::string> names = Models()->Tags().TagNamesForAutocomplete();
-	for (size_t i = 0; i < names.size(); ++i)
+	if (NULL == pTagInput || NULL == Models())
 	{
-		options.Add(names[i]);
 	}
-	return options;
+	else
+	{
+		BindTagAutocomplete(pTagInput, &Models()->Tags());
+	}
 }
+

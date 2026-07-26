@@ -13,27 +13,36 @@ bool SuggestionScoreGreater(const CTagSuggestion& a, const CTagSuggestion& b)
 } /* anonymous namespace */
 
 std::vector<CTagSuggestion> MergeTagSuggestions(
-	const std::vector<ITagSuggestionAiModel*>&  rModels,
+	const std::vector<IAiModelBackend*>&        rBackends,
 	const std::vector<CInterrogateImageResult>& rModelResults)
 {
 	std::map<std::string, CTagSuggestion> merged;
 
-	for (size_t m = 0; m < rModels.size() && m < rModelResults.size(); ++m)
+	for (size_t m = 0; m < rBackends.size() && m < rModelResults.size(); ++m)
 	{
-		ITagSuggestionAiModel* const pModel = rModels[m];
+		IAiModelBackend* const pBackend = rBackends[m];
 		const CInterrogateImageResult& rResult = rModelResults[m];
-		if (NULL == pModel)
+		if (NULL == pBackend)
 		{
 			continue;
 		}
 
+		IAiModelInterrogationBackend* const pInterrogation = pBackend->Interrogation();
+		if (NULL == pInterrogation)
+		{
+			continue;
+		}
+
+		const EInterrogationSource eSource =
+			InterrogationSourceFromRole(pBackend->Role());
+
 		for (size_t i = 0; i < rResult.suggestions.size(); ++i)
 		{
 			const CTagSuggestion& item = rResult.suggestions[i];
-			bool bKeep = pModel->OwnsTag(item.sTag);
+			bool bKeep = pInterrogation->OwnsTag(item.sTag);
 			if (!bKeep
-				&& EInterrogationSource::Secondary == pModel->Source()
-				&& item.eSource == pModel->Source())
+				&& EInterrogationSource::Secondary == eSource
+				&& item.eSource == eSource)
 			{
 				bKeep = true;
 			}

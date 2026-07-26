@@ -3,57 +3,73 @@
 #include "Ai/CAiManager.h"
 #include "Tag.h"
 #include "TagManager.h"
+#include "TagNamePrefixIndex.h"
 
 namespace {
 
 PTag FindTagByName(const std::string& sName)
 {
+	PTag pFound = NULL;
 	const std::vector<PTag>& rTags = TagManager::instance().tags();
 	for (size_t i = 0; i < rTags.size(); ++i)
 	{
 		const PTag pTag = rTags.at(i);
-		if (NULL != pTag && *pTag == sName)
+		if (NULL != pTag
+			&& TagNamePrefixIndex::AsciiEqualCI(pTag->getName(), sName))
 		{
-			return pTag;
+			pFound = pTag;
+			break;
 		}
 	}
-	return NULL;
+	return pFound;
 }
 
 bool EntityHasTag(PEntity pEntity, const std::string& sName)
 {
+	bool bHasTag = false;
+
 	if (NULL == pEntity || sName.empty())
 	{
-		return false;
 	}
-
-	const std::vector<PTag>& rTags = pEntity->GetTags();
-	for (size_t i = 0; i < rTags.size(); ++i)
+	else
 	{
-		if (NULL != rTags[i] && rTags[i]->getName() == sName)
+		const std::vector<PTag>& rTags = pEntity->GetTags();
+		for (size_t i = 0; i < rTags.size(); ++i)
 		{
-			return true;
+			if (NULL != rTags[i]
+				&& TagNamePrefixIndex::AsciiEqualCI(rTags[i]->getName(), sName))
+			{
+				bHasTag = true;
+				break;
+			}
 		}
 	}
-	return false;
+
+	return bHasTag;
 }
 
 bool AttributeHasValue(PAttr pAttr, const std::string& sName)
 {
+	bool bHasValue = false;
+
 	if (NULL == pAttr || sName.empty())
 	{
-		return false;
 	}
-
-	const std::vector<PTag>& rVals = pAttr->getVals();
-	for (size_t i = 0; i < rVals.size(); ++i)
+	else
 	{
-		if (NULL != rVals[i] && rVals[i]->getName() == sName)
+		const std::vector<PTag>& rVals = pAttr->getVals();
+		for (size_t i = 0; i < rVals.size(); ++i)
 		{
-			return true;
+			if (NULL != rVals[i]
+				&& TagNamePrefixIndex::AsciiEqualCI(rVals[i]->getName(), sName))
+			{
+				bHasValue = true;
+				break;
+			}
 		}
 	}
-	return false;
+
+	return bHasValue;
 }
 
 } /* anonymous namespace */
@@ -78,19 +94,31 @@ void TagsModel::ReconcileTags()
 	TagManager::instance().ReconcileTagsFromDatabase();
 }
 
-std::vector<std::string> TagsModel::TagNamesForAutocomplete() const
+std::vector<std::string> TagsModel::TagNamesMatchingPrefix(
+	const std::string& sPrefix,
+	size_t             unMaxResults) const
 {
-	std::vector<std::string> names;
-	const std::vector<PTag>& rTags = AllTags();
-	names.reserve(rTags.size());
-	for (size_t i = 0; i < rTags.size(); ++i)
+	std::vector<std::string> merged;
+
+	if (0 == unMaxResults)
 	{
-		if (NULL != rTags.at(i))
-		{
-			names.push_back(rTags.at(i)->getName());
-		}
 	}
-	return names;
+	else
+	{
+		const std::vector<std::string> catalogMatches =
+			TagManager::instance().TagNamesMatchingPrefix(sPrefix, unMaxResults);
+		const std::vector<std::string> suggestionMatches =
+			TagNamePrefixIndex::NamesMatchingPrefix(
+				CAiManager::instance().SuggestionVocabularyTags(),
+				sPrefix,
+				unMaxResults);
+		merged = TagNamePrefixIndex::MergeMatchedNameLists(
+			catalogMatches,
+			suggestionMatches,
+			unMaxResults);
+	}
+
+	return merged;
 }
 
 PTag TagsModel::ResolveOrCreateTag(const std::string& sName)
@@ -136,7 +164,8 @@ bool TagsModel::FileHasTag(PFile pFile, const std::string& sName) const
 		const std::vector<PTag>& rTags = pFile->getTags();
 		for (size_t i = 0; i < rTags.size(); ++i)
 		{
-			if (NULL != rTags[i] && rTags[i]->getName() == sName)
+			if (NULL != rTags[i]
+				&& TagNamePrefixIndex::AsciiEqualCI(rTags[i]->getName(), sName))
 			{
 				bHasTag = true;
 				break;

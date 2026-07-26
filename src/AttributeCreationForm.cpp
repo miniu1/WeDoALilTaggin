@@ -11,6 +11,7 @@
 #include "Models/ILocalizationModel.h"
 #include "Models/IModelProvider.h"
 #include "Tag.h"
+#include "TagAutocompleteCompleter.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -59,15 +60,6 @@ AttributeCreationForm::AttributeCreationForm(wxWindow* pParent, IModelProvider* 
 	  m_pAddValueBtn(NULL),
 	  m_languageListenerId(0)
 {
-	if (NULL != Models())
-	{
-		const std::vector<std::string> names = Models()->Tags().TagNamesForAutocomplete();
-		for (size_t i = 0; i < names.size(); ++i)
-		{
-			m_tagAutocompleteOptions.Add(names[i]);
-		}
-	}
-
 	wxArrayString attrAutocompleteOptions;
 	std::set<wxString> seenAttrNames;
 	if (NULL != Models())
@@ -297,9 +289,9 @@ wxTextCtrl* AttributeCreationForm::CreateValueInput(const wxString& sInitial)
 		wxTE_PROCESS_ENTER);
 	pInput->SetHint(
 		Loc().GetString(STRING_ID::STR_ATTR_CREATION_VALUE_PLACEHOLDER));
-	if (!m_tagAutocompleteOptions.IsEmpty())
+	if (NULL != Models())
 	{
-		pInput->AutoComplete(m_tagAutocompleteOptions);
+		BindTagAutocomplete(pInput, &Models()->Tags());
 	}
 	pInput->Bind(wxEVT_TEXT_ENTER, &AttributeCreationForm::OnValueEnter, this);
 	return pInput;

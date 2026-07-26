@@ -2,7 +2,9 @@
 #define TAG_MANAGER_H
 
 #include "File.h" /* entity, attribute, tag */
+#include "TagNamePrefixIndex.h"
 
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -38,6 +40,15 @@ public:
 	const std::vector<PAttr>&   attributes() const;
 	const std::vector<PEntity>& entities() const;
 	const std::vector<PFile>&   files() const;
+
+	/* O(1) catalog size. Entries in tags() are non-null. */
+	size_t TagCount() const;
+
+	/* ASCII case-insensitive prefix match over the in-memory catalog only.
+	   Returns at most unMaxResults names; does not copy the full list. */
+	std::vector<std::string> TagNamesMatchingPrefix(
+		const std::string& sPrefix,
+		size_t unMaxResults = TagNamePrefixIndex::kTagAutocompleteMaxResults) const;
 
 	/* ----------------------------------------------------------------------- */
 	/* Database persistence (sqlite). Each function manages its own connection. */
@@ -126,6 +137,9 @@ private:
 	/* Same as ReindexFile for tags created via CreateTag() -> SaveTagToDatabase(). */
 	void ReindexTag(PTag pTag);
 
+	void InvalidateTagNameIndex() const;
+	void EnsureTagNameIndex() const;
+
 	std::vector<PTag>    m_tags;
 	std::vector<PAttr>   m_attributes;
 	std::vector<PEntity> m_entities;
@@ -135,6 +149,10 @@ private:
 	std::unordered_map<ENTITY_ID_T, PAttr>   m_attributeById;
 	std::unordered_map<ENTITY_ID_T, PEntity> m_entityById;
 	std::unordered_map<ENTITY_ID_T, PFile>   m_fileById;
+
+	/* Pointers into m_tags, sorted by ASCII case-insensitive name. */
+	mutable bool              m_bTagNameIndexDirty = true;
+	mutable std::vector<PTag> m_tagsSortedByName;
 };
 
 #endif

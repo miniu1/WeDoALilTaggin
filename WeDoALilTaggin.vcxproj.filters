@@ -57,16 +57,19 @@
     <ClCompile Include="src\Ai\CAiManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Ai\ClipLoraTrainReviewPresenter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\Ai\ClipSuggestionModel.cpp">
+    <ClCompile Include="src\Ai\ClipModelBackend.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Ai\DeepDanbooruConfigStore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\Ai\DeepDanbooruSuggestionModel.cpp">
+    <ClCompile Include="src\Ai\DeepDanbooruModelBackend.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Ai\DeepDanbooruTrainReviewPresenter.cpp">
@@ -145,6 +148,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Models\DeepDanbooruModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Models\TagNamePrefixIndex.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ViewControllers\TagAutocompleteCompleter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Models\FileModel.cpp">
@@ -341,19 +350,34 @@
     <ClInclude Include="src\Ai\CAiManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Ai\SuggestionVocabularyCache.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Ai\ClipLoraTrainReviewPresenter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\Ai\ClipSuggestionModel.h">
+    <ClInclude Include="src\Ai\ClipModelBackend.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\DeepDanbooruConfigStore.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\Ai\DeepDanbooruSuggestionModel.h">
+    <ClInclude Include="src\Ai\DeepDanbooruModelBackend.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\DeepDanbooruTrainReviewPresenter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\IAiModelBackend.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\IAiModelInterrogationBackend.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\IAiModelTrainingBackend.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\IAiModelVocabularyBackend.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\IAiConfigStore.h">
@@ -366,9 +390,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\IAiTrainingEngine.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Ai\ITagSuggestionAiModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\InterrogationTypes.h">
@@ -423,6 +444,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Models\DeepDanbooruModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Models\TagNamePrefixIndex.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\TagAutocompleteCompleter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Models\FileModel.h">

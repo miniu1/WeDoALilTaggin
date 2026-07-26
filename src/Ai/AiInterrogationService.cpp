@@ -20,8 +20,8 @@ CAiInterrogationService::CAiInterrogationService(IAiConfigStore& rConfig)
 }
 
 CInterrogateImageResult CAiInterrogationService::Interrogate(
-	const std::vector<ITagSuggestionAiModel*>& rModels,
-	File*                                      pFile) const
+	const std::vector<IAiModelBackend*>& rBackends,
+	File*                                pFile) const
 {
 	CInterrogateImageResult result;
 	if (NULL == pFile)
@@ -31,17 +31,23 @@ CInterrogateImageResult CAiInterrogationService::Interrogate(
 
 	const InterrogateBackend backend = m_rConfig.InterrogateBackendMode();
 	std::vector<CInterrogateImageResult> modelResults;
-	modelResults.resize(rModels.size());
+	modelResults.resize(rBackends.size());
 
-	for (size_t i = 0; i < rModels.size(); ++i)
+	for (size_t i = 0; i < rBackends.size(); ++i)
 	{
-		ITagSuggestionAiModel* const pModel = rModels[i];
-		if (NULL == pModel)
+		IAiModelBackend* const pBackend = rBackends[i];
+		if (NULL == pBackend)
 		{
 			continue;
 		}
 
-		const bool bPrimary = (EInterrogationSource::Primary == pModel->Source());
+		IAiModelInterrogationBackend* const pInterrogation = pBackend->Interrogation();
+		if (NULL == pInterrogation)
+		{
+			continue;
+		}
+
+		const bool bPrimary = (EAiBackendRole::Primary == pBackend->Role());
 		const bool bRun =
 			(InterrogateBackend::Both == backend)
 			|| (InterrogateBackend::DanbooruOnly == backend && bPrimary)
@@ -49,7 +55,7 @@ CInterrogateImageResult CAiInterrogationService::Interrogate(
 
 		if (bRun)
 		{
-			modelResults[i] = pModel->Interrogate(pFile);
+			modelResults[i] = pInterrogation->Interrogate(pFile);
 			if (modelResults[i].fDebugThreshold > result.fDebugThreshold)
 			{
 				result.fDebugThreshold = modelResults[i].fDebugThreshold;
@@ -76,7 +82,7 @@ CInterrogateImageResult CAiInterrogationService::Interrogate(
 	}
 	else
 	{
-		result.suggestions = MergeTagSuggestions(rModels, modelResults);
+		result.suggestions = MergeTagSuggestions(rBackends, modelResults);
 	}
 
 	return result;

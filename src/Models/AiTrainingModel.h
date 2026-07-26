@@ -38,10 +38,13 @@ public:
 	CAiTrainPreview          BuildTrainPreview() const override;
 	CAiSecondaryTrainPreview BuildSecondaryTrainPreview() const override;
 
-	bool SyncAndTrain(const CAiTrainParams& params) override;
-	bool TrainSecondaryFromFeedback(std::string* psError) override;
+	bool Train(
+		EAiBackendRole  eRole,
+		CAiTrainParams& rParams,
+		std::string*    psError) override;
 
-	void InvalidateVocabularyCache() override;
+	void InvalidateVocabularyCache(
+		EAiVocabularyInvalidateTarget eTarget = EAiVocabularyInvalidateTarget::All) override;
 
 	void BuildPendingTagCoverage(
 		const std::vector<PFile>&           rPendingFiles,

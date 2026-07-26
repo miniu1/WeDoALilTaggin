@@ -1,6 +1,7 @@
 #ifndef DEEPDANBOORU_H
 #define DEEPDANBOORU_H
 
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -14,7 +15,9 @@ class wxArrayString;
 #include "DeepDanbooruConfig.h"
 #include "TagFeedbackStore.h"
 
-/* Compatibility aliases — prefer CAi* / CTagSuggestion names in new code. */
+#include <wx/datetime.h>
+
+/* Compatibility aliases - prefer CAi* / CTagSuggestion names in new code. */
 using PendingTagCoverage            = CAiPendingTagCoverage;
 using DeepDanbooruTrainTagOutcomeRow = CAiTrainTagOutcomeRow;
 using DeepDanbooruTrainOutcome      = CAiTrainOutcome;
@@ -140,10 +143,39 @@ public:
 
 	bool DoesTagExist(PTag pTag) const;
 
+	/* ---- Vocabulary / model metadata (owns tags.txt cache) -------------- */
+	void EnsureVocabularyFresh() const;
+	void ReloadVocabulary() const;
+	void InvalidateVocabularyCache();
+
+	int  TagCount() const;
+	const std::string& TagAt(int nIndex) const;
+	bool ContainsTag(const std::string& sTag) const;
+	bool IsExpandedTag(const std::string& sTag) const;
+	bool HasModelBackup() const;
+
+	/* File order (model head index). */
+	const std::vector<std::string>& Tags() const;
+	const std::set<std::string>&    TagSet() const;
+	const std::set<std::string>&    BaselineTags() const;
+
+	/* Sorted ASCII case-insensitive view for autocomplete. */
+	const std::vector<std::string>& VocabularyTags() const;
+
+	std::vector<std::string> ExpandedTags() const;
+	std::vector<std::string> CatalogDiff(const std::set<std::string>& catalogTagNames) const;
+
+	std::string TagsFilePath() const;
+	bool        TagsFileExists() const;
+	std::string ModelPath() const;
+	bool        ModelFileExists() const;
+	std::string ModelFingerprint() const;
+	std::string VocabularyCacheKey() const;
+
 	bool SyncAndTrain(const DeepDanbooruTrainParams& params);
 
 private:
-	CDeepDanbooruManager() = default;
+	CDeepDanbooruManager();
 
 	bool ContainsFile(PFile pFile) const;
 	bool ContainsTag(PTag pTag)  const;
@@ -154,9 +186,41 @@ private:
 	void PruneUnusedNewTags(void);
 	void RemoveNewTag(PTag pTag);
 
+	bool NeedsVocabularyReload() const;
+	void LoadVocabularyFromDisk() const;
+	void EnsureSortedVocabulary() const;
+
+	static std::string TrimTagLine(std::string sLine);
+	static wxDateTime  FileModTime(const std::string& sPath);
+
 	std::vector<PFile> m_NewFiles;
 	std::vector<PTag>  m_NewTags;
-	bool               m_bLoadingPending = false;
+	bool               m_bLoadingPending;
+
+	mutable bool         m_bVocabularyLoaded;
+	mutable bool         m_bVocabularyInvalidated;
+	mutable unsigned int m_unVocabularyGeneration;
+	mutable std::string  m_sCachedRoot;
+	mutable std::string  m_sCachedProject;
+
+	mutable std::string m_sTagsPath;
+	mutable std::string m_sBackupPath;
+	mutable std::string m_sModelPath;
+	mutable wxDateTime  m_tagsMtime;
+	mutable wxDateTime  m_backupMtime;
+	mutable wxDateTime  m_modelMtime;
+
+	mutable bool m_bTagsFileExists;
+	mutable bool m_bBackupFileExists;
+	mutable bool m_bModelFileExists;
+
+	mutable std::vector<std::string>   m_tags;
+	mutable std::set<std::string>      m_tagSet;
+	mutable std::set<std::string>      m_baselineTags;
+	mutable std::map<std::string, int> m_tagToIndex;
+
+	mutable bool                     m_bSortedVocabularyDirty;
+	mutable std::vector<std::string> m_sortedVocabularyTags;
 };
 
 bool DeepDanbooruDoesTagExist(Tag* pTag);

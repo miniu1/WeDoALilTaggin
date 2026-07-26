@@ -74,6 +74,7 @@ void TagManager::releaseAll()
 	m_attributeById.clear();
 	m_entityById.clear();
 	m_fileById.clear();
+	InvalidateTagNameIndex();
 }
 
 bool TagManager::addTag(PTag pTag)
@@ -105,6 +106,7 @@ bool TagManager::addTag(PTag pTag)
 				if (std::find(m_tags.begin(), m_tags.end(), pTag) == m_tags.end())
 				{
 					m_tags.push_back(pTag);
+					InvalidateTagNameIndex();
 				}
 				return true;
 			}
@@ -118,6 +120,7 @@ bool TagManager::addTag(PTag pTag)
 	if (std::find(m_tags.begin(), m_tags.end(), pTag) == m_tags.end())
 	{
 		m_tags.push_back(pTag);
+		InvalidateTagNameIndex();
 	}
 	m_tagById.insert({ id, pTag });
 
@@ -218,6 +221,7 @@ void TagManager::ReindexTag(PTag pTag)
 	if (std::find(m_tags.begin(), m_tags.end(), pTag) == m_tags.end())
 	{
 		m_tags.push_back(pTag);
+		InvalidateTagNameIndex();
 	}
 
 	// Add the tag to the map if it has a valid id
@@ -288,6 +292,108 @@ File* TagManager::getFileById(ENTITY_ID_T id) const
 const std::vector<PTag>& TagManager::tags() const
 {
 	return m_tags;
+}
+
+size_t TagManager::TagCount() const
+{
+	return m_tags.size();
+}
+
+void TagManager::InvalidateTagNameIndex() const
+{
+	m_bTagNameIndexDirty = true;
+}
+
+void TagManager::EnsureTagNameIndex() const
+{
+	if (!m_bTagNameIndexDirty)
+	{
+	}
+	else
+	{
+		m_tagsSortedByName.clear();
+		m_tagsSortedByName.reserve(m_tags.size());
+		for (size_t i = 0; i < m_tags.size(); ++i)
+		{
+			if (NULL != m_tags[i])
+			{
+				m_tagsSortedByName.push_back(m_tags[i]);
+			}
+		}
+		std::sort(
+			m_tagsSortedByName.begin(),
+			m_tagsSortedByName.end(),
+			[](PTag pLeft, PTag pRight) {
+				return TagNamePrefixIndex::AsciiLessCI(
+					pLeft->getName(),
+					pRight->getName());
+			});
+		m_tagsSortedByName.erase(
+			std::unique(
+				m_tagsSortedByName.begin(),
+				m_tagsSortedByName.end(),
+				[](PTag pLeft, PTag pRight) {
+					return pLeft->getName() == pRight->getName();
+				}),
+			m_tagsSortedByName.end());
+		m_bTagNameIndexDirty = false;
+	}
+}
+
+std::vector<std::string> TagManager::TagNamesMatchingPrefix(
+	const std::string& sPrefix,
+	size_t             unMaxResults) const
+{
+	std::vector<std::string> catalogMatches;
+
+	if (0 == unMaxResults)
+	{
+	}
+	else
+	{
+		EnsureTagNameIndex();
+
+		if (m_tagsSortedByName.empty())
+		{
+		}
+		else if (sPrefix.empty())
+		{
+			const size_t unCount =
+				(m_tagsSortedByName.size() < unMaxResults)
+					? m_tagsSortedByName.size()
+					: unMaxResults;
+			catalogMatches.reserve(unCount);
+			for (size_t i = 0; i < unCount; ++i)
+			{
+				catalogMatches.push_back(m_tagsSortedByName[i]->getName());
+			}
+		}
+		else
+		{
+			const std::vector<PTag>::const_iterator itBegin = std::lower_bound(
+				m_tagsSortedByName.begin(),
+				m_tagsSortedByName.end(),
+				sPrefix,
+				[](PTag pTag, const std::string& sPref) {
+					return TagNamePrefixIndex::AsciiLessCI(pTag->getName(), sPref);
+				});
+
+			for (std::vector<PTag>::const_iterator it = itBegin;
+				 it != m_tagsSortedByName.end()
+					 && catalogMatches.size() < unMaxResults;
+				 ++it)
+			{
+				const std::string& sName = (*it)->getName();
+				if (!TagNamePrefixIndex::StartsWithCI(sName, sPrefix))
+				{
+					break;
+				}
+				catalogMatches.push_back(sName);
+			}
+		}
+	}
+
+	return catalogMatches;
 }
 
 const std::vector<PAttr>& TagManager::attributes() const
@@ -2993,6 +3099,7 @@ void TagManager::ReconcileTagsFromDatabase()
 
 		PTag pTag = new Tag(nTagId, pszName);
 		m_tags.push_back(pTag);
+		InvalidateTagNameIndex();
 		ReindexTag(pTag);
 	}
 

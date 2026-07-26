@@ -66,7 +66,7 @@ protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
-	void RefreshTagInputAutocomplete();
+	void BindTagInputAutocomplete();
 
 	std::vector<PFile> m_selectedFiles;
 	wxSizer* m_pSizer;

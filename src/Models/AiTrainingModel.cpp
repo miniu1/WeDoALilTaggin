@@ -88,27 +88,26 @@ bool AiTrainingModel::DoesTagExistInVocabulary(PTag pTag) const
 
 CAiTrainPreview AiTrainingModel::BuildTrainPreview() const
 {
-	return m_rEngine.BuildPrimaryTrainPreview();
+	return m_rEngine.BuildTrainPreview(EAiBackendRole::Primary);
 }
 
 CAiSecondaryTrainPreview AiTrainingModel::BuildSecondaryTrainPreview() const
 {
-	return m_rEngine.BuildSecondaryTrainPreview();
+	return m_rEngine.BuildFeedbackTrainPreview(EAiBackendRole::Secondary);
 }
 
-bool AiTrainingModel::SyncAndTrain(const CAiTrainParams& params)
+bool AiTrainingModel::Train(
+	EAiBackendRole  eRole,
+	CAiTrainParams& rParams,
+	std::string*    psError)
 {
-	return m_rEngine.SyncAndTrainPrimary(params);
+	return m_rEngine.Train(eRole, rParams, psError);
 }
 
-bool AiTrainingModel::TrainSecondaryFromFeedback(std::string* psError)
+void AiTrainingModel::InvalidateVocabularyCache(
+	EAiVocabularyInvalidateTarget eTarget)
 {
-	return m_rEngine.TrainSecondaryFromFeedback(psError);
-}
-
-void AiTrainingModel::InvalidateVocabularyCache()
-{
-	m_rEngine.InvalidateVocabularyCache();
+	m_rEngine.InvalidateVocabularyCache(eTarget);
 }
 
 void AiTrainingModel::BuildPendingTagCoverage(

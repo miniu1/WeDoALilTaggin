@@ -1,7 +1,7 @@
 #ifndef AI_INTERROGATION_SERVICE_H
 #define AI_INTERROGATION_SERVICE_H
 
-#include "Ai/ITagSuggestionAiModel.h"
+#include "Ai/IAiModelBackend.h"
 #include "Ai/InterrogationTypes.h"
 #include "File.h"
 
@@ -9,15 +9,15 @@
 
 class IAiConfigStore;
 
-/* TAG-31: run enabled suggestion models and merge results. */
+/* TAG-31: run enabled model backends and merge results. Manager-internal. */
 class CAiInterrogationService
 {
 public:
 	explicit CAiInterrogationService(IAiConfigStore& rConfig);
 
 	CInterrogateImageResult Interrogate(
-		const std::vector<ITagSuggestionAiModel*>& rModels,
-		File*                                      pFile) const;
+		const std::vector<IAiModelBackend*>& rBackends,
+		File*                                pFile) const;
 
 private:
 	IAiConfigStore& m_rConfig;

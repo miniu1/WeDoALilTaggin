@@ -3,16 +3,15 @@
 #include "Ai/AiInterrogationService.h"
 #include "Ai/AiTrainingService.h"
 #include "Ai/AiTypeAdapters.h"
-#include "Ai/ClipSuggestionModel.h"
+#include "Ai/ClipModelBackend.h"
 #include "Ai/DeepDanbooruConfigStore.h"
-#include "Ai/DeepDanbooruSuggestionModel.h"
+#include "Ai/DeepDanbooruModelBackend.h"
 #include "ClipManualTags.h"
-#include "DeepDanbooru.h"
-#include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
 
 #include <mutex>
+#include <string>
 
 #include <wx/app.h>
 
@@ -72,15 +71,16 @@ CAiManager::CAiManager()
 {
 }
 
-void CAiManager::RegisterSuggestionModel(ITagSuggestionAiModel* pModel)
+void CAiManager::RegisterModelBackend(IAiModelBackend* pBackend)
 {
-	if (NULL != pModel)
+	if (NULL != pBackend)
 	{
-		m_suggestionModels.push_back(pModel);
+		m_modelBackends.push_back(pBackend);
+		ClearSuggestionVocabularyCaches();
 	}
 }
 
-void CAiManager::EnsureDefaultSuggestionModels()
+void CAiManager::EnsureDefaultModelBackends()
 {
 	static std::mutex s_defaultsMutex;
 	std::lock_guard<std::mutex> Lock(s_defaultsMutex);
@@ -89,18 +89,61 @@ void CAiManager::EnsureDefaultSuggestionModels()
 		return;
 	}
 
-	static CDeepDanbooruSuggestionModel s_dd;
-	static CClipSuggestionModel         s_clip;
-	RegisterSuggestionModel(&s_dd);
-	RegisterSuggestionModel(&s_clip);
+	static CDeepDanbooruModelBackend s_dd;
+	static CClipModelBackend         s_clip;
+	RegisterModelBackend(&s_dd);
+	RegisterModelBackend(&s_clip);
 	m_bDefaultsRegistered = true;
 }
 
-void CAiManager::SetSuggestionModelsForTest(
-	const std::vector<ITagSuggestionAiModel*>& rModels)
+void CAiManager::SetModelBackendsForTest(
+	const std::vector<IAiModelBackend*>& rBackends)
 {
-	m_suggestionModels = rModels;
+	m_modelBackends = rBackends;
 	m_bDefaultsRegistered = true;
+	ClearSuggestionVocabularyCaches();
+}
+
+void CAiManager::ClearSuggestionVocabularyCaches() const
+{
+	m_suggestionVocabularyCache.Clear();
+}
+
+IAiModelBackend* CAiManager::FindBackendByRole(EAiBackendRole eRole) const
+{
+	IAiModelBackend* pFound = NULL;
+	for (size_t i = 0; i < m_modelBackends.size(); ++i)
+	{
+		IAiModelBackend* const pBackend = m_modelBackends[i];
+		if (NULL != pBackend && pBackend->Role() == eRole)
+		{
+			pFound = pBackend;
+			break;
+		}
+	}
+	return pFound;
+}
+
+IAiModelTrainingBackend* CAiManager::TrainingBackend(EAiBackendRole eRole) const
+{
+	IAiModelTrainingBackend* pTraining = NULL;
+	IAiModelBackend* const pBackend = FindBackendByRole(eRole);
+	if (NULL != pBackend)
+	{
+		pTraining = pBackend->Training();
+	}
+	return pTraining;
+}
+
+IAiModelTrainingBackend* CAiManager::PrimaryTrainingBackend() const
+{
+	return TrainingBackend(EAiBackendRole::Primary);
+}
+
+const std::vector<std::string>& CAiManager::SuggestionVocabularyTags() const
+{
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	return m_suggestionVocabularyCache.EnsureFresh(m_modelBackends);
 }
 
 IAiFeedbackStore& CAiManager::Feedback()
@@ -111,14 +154,14 @@ IAiFeedbackStore& CAiManager::Feedback()
 IAiConfigStore& CAiManager::Config()
 {
 	/* TODO(TAG-78): Config() is hard-wired to CDeepDanbooruConfigStore.
-	   Register an IAiConfigStore (same pattern as RegisterSuggestionModel). */
+	   Register an IAiConfigStore (same pattern as RegisterModelBackend). */
 	return CDeepDanbooruConfigStore::instance();
 }
 
 CInterrogateImageResult CAiManager::Interrogate(PFile pFile)
 {
-	EnsureDefaultSuggestionModels();
-	return InterrogationService().Interrogate(m_suggestionModels, pFile);
+	EnsureDefaultModelBackends();
+	return InterrogationService().Interrogate(m_modelBackends, pFile);
 }
 
 void CAiManager::InterrogateAsync(PFile pFile, CAiInterrogateCallback fnCallback)
@@ -182,109 +225,253 @@ void CAiManager::OnManualTagAddedToFile(PFile pFile, PTag pTag)
 
 void CAiManager::MarkFileDirty(PFile pFile)
 {
-	CDeepDanbooruManager::instance().MarkFileDirty(pFile);
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->MarkFileDirty(pFile);
+	}
 }
 
 void CAiManager::AddNewFile(PFile pFile)
 {
-	CDeepDanbooruManager::instance().AddNewFile(pFile);
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->AddNewFile(pFile);
+	}
 }
 
 void CAiManager::AddNewTag(PTag pTag)
 {
-	CDeepDanbooruManager::instance().AddNewTag(pTag);
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->AddNewTag(pTag);
+	}
 }
 
 void CAiManager::RemoveNewFile(PFile pFile)
 {
-	CDeepDanbooruManager::instance().RemoveNewFile(pFile);
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->RemoveNewFile(pFile);
+	}
 }
 
 void CAiManager::RemoveNewTagIfUnused(PTag pTag)
 {
-	CDeepDanbooruManager::instance().RemoveNewTagIfUnused(pTag);
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->RemoveNewTagIfUnused(pTag);
+	}
 }
 
 void CAiManager::RefreshPending()
 {
-	CDeepDanbooruManager::instance().RefreshPending();
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->RefreshPending();
+	}
 }
 
 void CAiManager::ClearPendingQueue()
 {
-	CDeepDanbooruManager::instance().ClearPendingQueue();
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->ClearPendingQueue();
+	}
 }
 
 void CAiManager::RestorePendingQueue(
 	const std::vector<std::string>& filePaths,
 	const std::vector<std::string>& tagNames)
 {
-	CDeepDanbooruManager::instance().RestorePendingQueue(filePaths, tagNames);
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->RestorePendingQueue(filePaths, tagNames);
+	}
 }
 
 void CAiManager::LoadPendingFromDisk()
 {
-	CDeepDanbooruManager::instance().LoadPendingFromDisk();
+	EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	if (NULL != pTraining)
+	{
+		pTraining->LoadPendingFromDisk();
+	}
 }
 
 int CAiManager::PendingFileCount() const
 {
-	return CDeepDanbooruManager::instance().PendingFileCount();
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	int nCount = 0;
+	if (NULL != pTraining)
+	{
+		nCount = pTraining->PendingFileCount();
+	}
+	return nCount;
 }
 
 int CAiManager::PendingTagCount() const
 {
-	return CDeepDanbooruManager::instance().PendingTagCount();
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	int nCount = 0;
+	if (NULL != pTraining)
+	{
+		nCount = pTraining->PendingTagCount();
+	}
+	return nCount;
 }
 
 const std::vector<PFile>& CAiManager::GetPendingFiles() const
 {
-	return *CDeepDanbooruManager::instance().GetNewFiles();
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	static const std::vector<PFile> s_empty;
+	if (NULL == pTraining)
+	{
+		return s_empty;
+	}
+	return pTraining->GetPendingFiles();
 }
 
 const std::vector<PTag>& CAiManager::GetPendingTags() const
 {
-	return *CDeepDanbooruManager::instance().GetNewTags();
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	static const std::vector<PTag> s_empty;
+	if (NULL == pTraining)
+	{
+		return s_empty;
+	}
+	return pTraining->GetPendingTags();
 }
 
 bool CAiManager::DoesTagExistInVocabulary(PTag pTag) const
 {
-	return CDeepDanbooruManager::instance().DoesTagExist(pTag);
-}
-
-CAiTrainPreview CAiManager::BuildPrimaryTrainPreview() const
-{
-	return TrainingService().BuildPrimaryTrainPreview();
-}
-
-CAiSecondaryTrainPreview CAiManager::BuildSecondaryTrainPreview() const
-{
-	return TrainingService().BuildSecondaryTrainPreview();
-}
-
-bool CAiManager::SyncAndTrainPrimary(const CAiTrainParams& params)
-{
-	const bool bOk = TrainingService().SyncAndTrainPrimary(params);
-	if (bOk)
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
+	bool bExists = false;
+	if (NULL != pTraining)
 	{
-		InvalidateVocabularyCache();
+		bExists = pTraining->DoesTagExistInVocabulary(pTag);
+	}
+	return bExists;
+}
+
+CAiTrainPreview CAiManager::BuildTrainPreview(EAiBackendRole eRole) const
+{
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	return TrainingService().BuildCatalogTrainPreview(TrainingBackend(eRole));
+}
+
+CAiSecondaryTrainPreview CAiManager::BuildFeedbackTrainPreview(
+	EAiBackendRole eRole) const
+{
+	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
+	return TrainingService().BuildFeedbackTrainPreview(TrainingBackend(eRole));
+}
+
+bool CAiManager::Train(
+	EAiBackendRole  eRole,
+	CAiTrainParams& rParams,
+	std::string*    psError)
+{
+	EnsureDefaultModelBackends();
+
+	IAiModelBackend* const pBackend = FindBackendByRole(eRole);
+	IAiModelTrainingBackend* pTraining = NULL;
+	if (NULL != pBackend)
+	{
+		pTraining = pBackend->Training();
+	}
+
+	const bool bOk = TrainingService().Train(pTraining, rParams, psError);
+	if ((bOk) && (NULL != pBackend) && (NULL != pBackend->Vocabulary()))
+	{
+		pBackend->Vocabulary()->InvalidateVocabularyCache();
+		ClearSuggestionVocabularyCaches();
 	}
 	return bOk;
 }
 
-bool CAiManager::TrainSecondaryFromFeedback(std::string* psError)
+CAiTrainPreview CAiManager::BuildPrimaryTrainPreview() const
 {
-	return TrainingService().TrainSecondaryFromFeedback(psError);
+	return BuildTrainPreview(EAiBackendRole::Primary);
+}
+
+CAiSecondaryTrainPreview CAiManager::BuildSecondaryTrainPreview() const
+{
+	return BuildFeedbackTrainPreview(EAiBackendRole::Secondary);
 }
 
 bool CAiManager::ApplyTrainSnapshot(const CAiTrainSnapshot& snapshot)
 {
-	return TrainingService().ApplyTrainSnapshot(snapshot);
+	EnsureDefaultModelBackends();
+	const bool bOk = TrainingService().ApplyTrainSnapshot(
+		PrimaryTrainingBackend(), snapshot);
+	if (bOk)
+	{
+		InvalidateVocabularyCache(EAiVocabularyInvalidateTarget::Primary);
+	}
+	return bOk;
 }
 
-void CAiManager::InvalidateVocabularyCache()
+void CAiManager::InvalidateVocabularyCache(EAiVocabularyInvalidateTarget eTarget)
 {
-	CDeepDanbooruModel::instance().Invalidate();
+	EnsureDefaultModelBackends();
+
+	for (size_t i = 0; i < m_modelBackends.size(); ++i)
+	{
+		IAiModelBackend* const pBackend = m_modelBackends[i];
+		if (NULL == pBackend)
+		{
+			continue;
+		}
+
+		bool bInvalidate = false;
+		if (EAiVocabularyInvalidateTarget::All == eTarget)
+		{
+			bInvalidate = true;
+		}
+		else if (EAiVocabularyInvalidateTarget::Primary == eTarget
+			&& EAiBackendRole::Primary == pBackend->Role())
+		{
+			bInvalidate = true;
+		}
+		else if (EAiVocabularyInvalidateTarget::Secondary == eTarget
+			&& EAiBackendRole::Secondary == pBackend->Role())
+		{
+			bInvalidate = true;
+		}
+
+		if (bInvalidate)
+		{
+			IAiModelVocabularyBackend* const pVocab = pBackend->Vocabulary();
+			if (NULL != pVocab)
+			{
+				pVocab->InvalidateVocabularyCache();
+			}
+		}
+	}
+
+	ClearSuggestionVocabularyCaches();
 }
 
 void CAiManager::BuildPendingTagCoverage(
@@ -292,8 +479,12 @@ void CAiManager::BuildPendingTagCoverage(
 	const std::vector<std::string>&     rPendingNewTags,
 	std::vector<CAiPendingTagCoverage>& rOutCoverage)
 {
+	EnsureDefaultModelBackends();
 	TrainingService().BuildPendingTagCoverage(
-		rPendingFiles, rPendingNewTags, rOutCoverage);
+		PrimaryTrainingBackend(),
+		rPendingFiles,
+		rPendingNewTags,
+		rOutCoverage);
 }
 
 CAiTrainReadiness CAiManager::AssessReadiness(
@@ -301,14 +492,20 @@ CAiTrainReadiness CAiManager::AssessReadiness(
 	const std::vector<PFile>& rSelectedFiles,
 	bool                      bUserWantsFullFinetune)
 {
+	EnsureDefaultModelBackends();
 	return TrainingService().AssessReadiness(
-		rPreview, rSelectedFiles, bUserWantsFullFinetune);
+		PrimaryTrainingBackend(),
+		rPreview,
+		rSelectedFiles,
+		bUserWantsFullFinetune);
 }
 
 CAiTrainSupervision CAiManager::AssessSupervision(
 	const std::vector<PFile>& rSelectedFiles)
 {
-	return TrainingService().AssessSupervision(rSelectedFiles);
+	EnsureDefaultModelBackends();
+	return TrainingService().AssessSupervision(
+		PrimaryTrainingBackend(), rSelectedFiles);
 }
 
 bool CAiManager::IsFileEligibleForTraining(
@@ -317,8 +514,13 @@ bool CAiManager::IsFileEligibleForTraining(
 	const std::vector<std::string>&           rPendingNewTags,
 	std::string*                              pStatusNoteOut)
 {
+	EnsureDefaultModelBackends();
 	return TrainingService().IsFileEligibleForTraining(
-		pFile, rCoverage, rPendingNewTags, pStatusNoteOut);
+		PrimaryTrainingBackend(),
+		pFile,
+		rCoverage,
+		rPendingNewTags,
+		pStatusNoteOut);
 }
 
 EAiPendingFileTrainStatus CAiManager::ComputeFileTrainStatus(
@@ -328,8 +530,14 @@ EAiPendingFileTrainStatus CAiManager::ComputeFileTrainStatus(
 	const std::vector<std::string>&           rPendingNewTags,
 	std::string*                              pStatusNoteOut)
 {
+	EnsureDefaultModelBackends();
 	return TrainingService().ComputeFileTrainStatus(
-		pFile, bSelected, rCoverage, rPendingNewTags, pStatusNoteOut);
+		PrimaryTrainingBackend(),
+		pFile,
+		bSelected,
+		rCoverage,
+		rPendingNewTags,
+		pStatusNoteOut);
 }
 
 void CAiManager::UpdateFileTrainEntries(
@@ -338,15 +546,22 @@ void CAiManager::UpdateFileTrainEntries(
 	const std::vector<CAiPendingTagCoverage>& rCoverage,
 	const std::vector<std::string>&           rPendingNewTags)
 {
+	EnsureDefaultModelBackends();
 	TrainingService().UpdateFileTrainEntries(
-		rEntries, rSelectedPaths, rCoverage, rPendingNewTags);
+		PrimaryTrainingBackend(),
+		rEntries,
+		rSelectedPaths,
+		rCoverage,
+		rPendingNewTags);
 }
 
 std::vector<std::string> CAiManager::CollectNewTagsOnFiles(
 	const std::vector<PFile>&       rSelectedFiles,
 	const std::vector<std::string>& rPendingNewTags)
 {
-	return TrainingService().CollectNewTagsOnFiles(rSelectedFiles, rPendingNewTags);
+	EnsureDefaultModelBackends();
+	return TrainingService().CollectNewTagsOnFiles(
+		PrimaryTrainingBackend(), rSelectedFiles, rPendingNewTags);
 }
 
 void CAiManager::BuildTrainOutcome(
@@ -354,18 +569,24 @@ void CAiManager::BuildTrainOutcome(
 	const std::vector<std::string>& rPendingNewTags,
 	CAiTrainOutcome&                rOut)
 {
-	TrainingService().BuildTrainOutcome(rSelectedFiles, rPendingNewTags, rOut);
+	EnsureDefaultModelBackends();
+	TrainingService().BuildTrainOutcome(
+		PrimaryTrainingBackend(), rSelectedFiles, rPendingNewTags, rOut);
 }
 
 CAiTrainParams CAiManager::ComputeRecommendedTrainParams(
 	const CAiTrainPreview& rPreview)
 {
-	return TrainingService().ComputeRecommendedTrainParams(rPreview);
+	EnsureDefaultModelBackends();
+	return TrainingService().ComputeRecommendedTrainParams(
+		PrimaryTrainingBackend(), rPreview);
 }
 
 CAiTrainParams CAiManager::ComputeRecommendedTrainParams(
 	int nPendingFiles,
 	int nPendingTags)
 {
-	return TrainingService().ComputeRecommendedTrainParams(nPendingFiles, nPendingTags);
+	EnsureDefaultModelBackends();
+	return TrainingService().ComputeRecommendedTrainParams(
+		PrimaryTrainingBackend(), nPendingFiles, nPendingTags);
 }

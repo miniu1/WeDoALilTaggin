@@ -13,6 +13,41 @@ enum class EInterrogationSource
 	Secondary
 };
 
+/* Role of a registered IAiModelBackend under CAiManager. */
+enum class EAiBackendRole
+{
+	Primary,
+	Secondary
+};
+
+/* Which registered model backend(s) should drop cached vocabulary. */
+enum class EAiVocabularyInvalidateTarget
+{
+	All,
+	Primary,
+	Secondary
+};
+
+inline EInterrogationSource InterrogationSourceFromRole(EAiBackendRole eRole)
+{
+	EInterrogationSource eRet = EInterrogationSource::Primary;
+	if (EAiBackendRole::Secondary == eRole)
+	{
+		eRet = EInterrogationSource::Secondary;
+	}
+	return eRet;
+}
+
+inline EAiBackendRole RoleFromInterrogationSource(EInterrogationSource eSource)
+{
+	EAiBackendRole eRet = EAiBackendRole::Primary;
+	if (EInterrogationSource::Secondary == eSource)
+	{
+		eRet = EAiBackendRole::Secondary;
+	}
+	return eRet;
+}
+
 struct CTagSuggestion
 {
 	std::string            sTag;

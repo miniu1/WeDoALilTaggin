@@ -8,6 +8,7 @@
 #include <set>
 
 #include "FileTagsPanelController.h"
+#include "Localization.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -138,7 +139,10 @@ void FileTagsPanel::BuildWidgets()
 	m_pAddTagBtn = MakeIconButton(
 		this, GUI_ADD_TAG_BUTTON_ID, wxT("icons/add.png"), wxT("+"));
 	m_pInterrogateBtn = MakeIconButton(
-		this, GUI_ID_INTERROGATE_BTN_PRESS, wxT("icons/ai-technology.png"), wxT("AI"));
+		this,
+		GUI_ID_INTERROGATE_BTN_PRESS,
+		wxT("icons/ai-technology.png"),
+		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_CHIP_LABEL));
 	pBtnRow->Add(m_pAddTagBtn, 0, wxRIGHT, UI_FILE_PANEL_INNER_MARGIN_PX);
 	pBtnRow->Add(m_pInterrogateBtn, 0);
 	m_pSizer->Add(pBtnRow, 0, wxALIGN_LEFT | wxBOTTOM, UI_FILE_PANEL_INNER_MARGIN_PX);
@@ -162,6 +166,8 @@ void FileTagsPanel::UpdateLabels()
 	{
 		m_pInterrogateBtn->SetToolTip(
 			GetString(STRING_ID::STR_TAG_INTERROGATE_TOOLTIP));
+		m_pInterrogateBtn->SetLabel(
+			GetString(STRING_ID::STR_TAG_INTERROGATE_CHIP_LABEL));
 	}
 }
 

@@ -3,6 +3,7 @@
 #include "EntityDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
 #include "EntityJson.h"
+#include "Localization.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
@@ -28,7 +29,10 @@ wxString EntityTitleLabel(PEntity pEntity)
 	{
 		return wxString::FromUTF8(pDisp->getName().c_str());
 	}
-	return wxString::Format(wxT("Entity #%lu"), pEntity->GetId());
+	return wxString::Format(
+		Localization::instance().GetString(STRING_ID::STR_ENTITY_ID_FMT),
+		Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY),
+		pEntity->GetId());
 }
 
 } /* anonymous namespace */

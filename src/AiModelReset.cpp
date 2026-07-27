@@ -2,6 +2,7 @@
 
 #include "DeepDanbooru.h"
 #include "DeepDanbooruConfig.h"
+#include "Localization.h"
 #include "Top.h"
 #include "Util.h"
 
@@ -18,6 +19,18 @@ namespace {
 wxString ToWxPath(const std::string& sPath)
 {
 	return wxString(sPath.c_str(), wxConvUTF8);
+}
+
+std::string LocUtf8(STRING_ID eId)
+{
+	return std::string(Localization::instance().GetString(eId).utf8_str());
+}
+
+std::string LocFmtPath(STRING_ID eId, const std::string& sPath)
+{
+	return std::string(wxString::Format(
+		Localization::instance().GetString(eId),
+		wxString::FromUTF8(sPath.c_str())).utf8_str());
 }
 
 bool RemoveDirectoryRecursive(const wxString& sDirPath)
@@ -128,7 +141,7 @@ bool ResetTrainingDatabase(const std::string& sDatabasePath, std::string* psErro
 	{
 		if (NULL != psError)
 		{
-			*psError = "Training database path is not configured.";
+			*psError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_DB_PATH);
 		}
 		return false;
 	}
@@ -151,7 +164,8 @@ bool ResetTrainingDatabase(const std::string& sDatabasePath, std::string* psErro
 		}
 		if (NULL != psError)
 		{
-			*psError = "Failed to create training database at " + sDatabasePath;
+			*psError = LocFmtPath(
+				STRING_ID::STR_SETTINGS_AI_RESET_ERR_DB_CREATE_FMT, sDatabasePath);
 		}
 		return false;
 	}
@@ -161,7 +175,7 @@ bool ResetTrainingDatabase(const std::string& sDatabasePath, std::string* psErro
 
 	if (!bOk && NULL != psError)
 	{
-		*psError = "Failed to initialize training database schema.";
+		*psError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_DB_SCHEMA);
 	}
 	return bOk;
 }
@@ -239,13 +253,15 @@ AiModelResetResult ResetAiModelToBaseline(const DeepDanbooruConfig& cfg)
 
 	if (sActiveProjectPath.empty() || sBaselineProjectPath.empty())
 	{
-		result.sError = "DeepDanbooru root or project name is not configured.";
+		result.sError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_ROOT_PROJECT);
 		return result;
 	}
 
 	if (!wxDirExists(ToWxPath(sBaselineProjectPath)))
 	{
-		result.sError = "Baseline project folder not found: " + sBaselineProjectPath;
+		result.sError = LocFmtPath(
+			STRING_ID::STR_SETTINGS_AI_RESET_ERR_BASELINE_FOLDER_FMT,
+			sBaselineProjectPath);
 		return result;
 	}
 
@@ -253,14 +269,17 @@ AiModelResetResult ResetAiModelToBaseline(const DeepDanbooruConfig& cfg)
 		DeepDanbooruConfig::ResolveProjectModel(cfg.RootDir(), sBaselineProject);
 	if (baselineModel.sModelPath.empty() || !baselineModel.bModelFileExists)
 	{
-		result.sError = "Baseline model file not found: " + baselineModel.sModelPath;
+		result.sError = LocFmtPath(
+			STRING_ID::STR_SETTINGS_AI_RESET_ERR_BASELINE_MODEL_FMT,
+			baselineModel.sModelPath);
 		return result;
 	}
 
 	const std::string sBaselineTags = JoinPath(sBaselineProjectPath, "tags.txt");
 	if (!wxFileExists(ToWxPath(sBaselineTags)))
 	{
-		result.sError = "Baseline tags.txt not found: " + sBaselineTags;
+		result.sError = LocFmtPath(
+			STRING_ID::STR_SETTINGS_AI_RESET_ERR_BASELINE_TAGS_FMT, sBaselineTags);
 		return result;
 	}
 
@@ -271,7 +290,7 @@ AiModelResetResult ResetAiModelToBaseline(const DeepDanbooruConfig& cfg)
 	wxString sTempDir;
 	if (!CreateStagingDirectory(sTempDir))
 	{
-		result.sError = "Failed to create temporary directory for baseline files.";
+		result.sError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_TEMP_DIR);
 		return result;
 	}
 
@@ -282,14 +301,14 @@ AiModelResetResult ResetAiModelToBaseline(const DeepDanbooruConfig& cfg)
 	if (!wxCopyFile(ToWxPath(baselineModel.sModelPath), sTempModel, true)
 		|| !wxCopyFile(ToWxPath(sBaselineTags), sTempTags, true))
 	{
-		result.sError = "Failed to stage baseline model or tags for reset.";
+		result.sError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_STAGE_MODEL_TAGS);
 		RemoveDirectoryRecursive(sTempDir);
 		return result;
 	}
 	if (bHasBaselineBackup
 		&& !wxCopyFile(ToWxPath(sBaselineBackup), sTempBackup, true))
 	{
-		result.sError = "Failed to stage baseline tags.txt.model_backup for reset.";
+		result.sError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_STAGE_BACKUP);
 		RemoveDirectoryRecursive(sTempDir);
 		return result;
 	}
@@ -313,14 +332,14 @@ AiModelResetResult ResetAiModelToBaseline(const DeepDanbooruConfig& cfg)
 	if (!wxCopyFile(sTempModel, ToWxPath(sActiveModelPath), true)
 		|| !wxCopyFile(sTempTags, ToWxPath(cfg.TagsFilePath()), true))
 	{
-		result.sError = "Failed to restore baseline model or tags.";
+		result.sError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_RESTORE_MODEL_TAGS);
 		RemoveDirectoryRecursive(sTempDir);
 		return result;
 	}
 	if (bHasBaselineBackup
 		&& !wxCopyFile(sTempBackup, ToWxPath(JoinPath(sActiveProjectPath, "tags.txt.model_backup")), true))
 	{
-		result.sError = "Failed to restore baseline tags.txt.model_backup.";
+		result.sError = LocUtf8(STRING_ID::STR_SETTINGS_AI_RESET_ERR_RESTORE_BACKUP);
 		RemoveDirectoryRecursive(sTempDir);
 		return result;
 	}
@@ -329,7 +348,8 @@ AiModelResetResult ResetAiModelToBaseline(const DeepDanbooruConfig& cfg)
 
 	if (!ClearDirectoryContents(ToWxPath(cfg.ImagesDir())))
 	{
-		result.sError = "Failed to clear training images directory: " + cfg.ImagesDir();
+		result.sError = LocFmtPath(
+			STRING_ID::STR_SETTINGS_AI_RESET_ERR_CLEAR_IMAGES_FMT, cfg.ImagesDir());
 		return result;
 	}
 

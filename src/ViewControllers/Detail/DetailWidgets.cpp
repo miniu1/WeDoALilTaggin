@@ -50,7 +50,10 @@ wxString EntityDisplayName(PEntity pEntity)
 	{
 		return TagNameOrEmpty(pDisp);
 	}
-	return wxString::Format(wxT("%s #%lu"), Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY), pEntity->GetId());
+	return wxString::Format(
+		Localization::instance().GetString(STRING_ID::STR_ENTITY_ID_FMT),
+		Localization::instance().GetString(STRING_ID::STR_KIND_ENTITY),
+		pEntity->GetId());
 }
 
 wxColour ResolveParentBackground(wxWindow* pWindow)
@@ -406,7 +409,8 @@ InterrogateChip::InterrogateChip(
 		: sTooltip;
 	SetToolTip(sTip);
 
-	static const wxString sLabel(wxT("AI"));
+	const wxString sLabel =
+		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_CHIP_LABEL);
 	const int nPadH = 9;
 	const int nPadV = 4;
 	const wxSize textSize = GetTextExtent(sLabel);
@@ -442,7 +446,8 @@ void InterrogateChip::OnPaint(wxPaintEvent& /*rEvent*/)
 	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
 	dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 
-	static const wxString sLabel(wxT("AI"));
+	const wxString sLabel =
+		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_CHIP_LABEL);
 	dc.SetTextForeground(theme.Get(ColorRole::Text));
 	dc.SetBackgroundMode(wxTRANSPARENT);
 	dc.DrawLabel(sLabel, GetClientRect(), wxALIGN_CENTER);

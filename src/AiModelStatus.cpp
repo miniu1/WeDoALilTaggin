@@ -4,6 +4,7 @@
 #include "ClipManualTags.h"
 #include "ClipProfiles.h"
 #include "DeepDanbooruConfig.h"
+#include "Localization.h"
 #include "Models/DeepDanbooruModel.h"
 #include "TagManager.h"
 
@@ -13,6 +14,16 @@
 #include <sstream>
 
 namespace {
+
+std::string ToUtf8(const wxString& sText)
+{
+	return std::string(sText.utf8_str());
+}
+
+std::string LocUtf8(STRING_ID eId)
+{
+	return ToUtf8(Localization::instance().GetString(eId));
+}
 
 void AppendTagList(std::ostringstream& oss, const std::vector<std::string>& rTags, int nMaxLines)
 {
@@ -25,7 +36,9 @@ void AppendTagList(std::ostringstream& oss, const std::vector<std::string>& rTag
 	}
 	if (static_cast<int>(rTags.size()) > nLimit)
 	{
-		oss << "  ... (" << (static_cast<int>(rTags.size()) - nLimit) << " more)\n";
+		oss << ToUtf8(wxString::Format(
+			Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_STATUS_MORE_FMT),
+			static_cast<int>(rTags.size()) - nLimit));
 	}
 }
 
@@ -42,6 +55,13 @@ std::string ClipScriptPath(const DeepDanbooruConfig& cfg)
 	}
 	sDir += "interrogate.py";
 	return sDir;
+}
+
+std::string PresenceSuffix(bool bExists)
+{
+	return LocUtf8(bExists
+		? STRING_ID::STR_SETTINGS_AI_STATUS_FOUND
+		: STRING_ID::STR_SETTINGS_AI_STATUS_MISSING);
 }
 
 } // namespace
@@ -112,67 +132,69 @@ AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 	{
 		++exemplarCounts[manualPairs[i].sTag];
 	}
+	Localization& Loc = Localization::instance();
 	for (std::map<std::string, int>::const_iterator it = exemplarCounts.begin();
 		it != exemplarCounts.end();
 		++it)
 	{
-		std::ostringstream line;
-		line << it->first << " (" << it->second << " image(s))";
-		snapshot.manualExemplarSummaries.push_back(line.str());
+		snapshot.manualExemplarSummaries.push_back(ToUtf8(wxString::Format(
+			Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_IMAGES_FMT),
+			wxString::FromUTF8(it->first.c_str()),
+			it->second)));
 	}
 
 	switch (cfg.InterrogateBackendMode())
 	{
 	case InterrogateBackend::DanbooruOnly:
-		snapshot.sInterrogateBackend = "Danbooru only";
+		snapshot.sInterrogateBackend = LocUtf8(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_DD);
 		break;
 	case InterrogateBackend::ClipOnly:
-		snapshot.sInterrogateBackend = "CLIP only";
+		snapshot.sInterrogateBackend = LocUtf8(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_CLIP);
 		break;
 	default:
-		snapshot.sInterrogateBackend = "Hybrid (Danbooru + CLIP)";
+		snapshot.sInterrogateBackend = LocUtf8(STRING_ID::STR_SETTINGS_INTERROGATE_BACKEND_BOTH);
 		break;
 	}
 
 	if (!snapshot.bModelExists)
 	{
 		snapshot.diagnosticLines.push_back(
-			"DeepDanbooru model file not found — Danbooru interrogation will fail.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_MODEL_MISSING));
 	}
 	if (!snapshot.bModelBackupExists)
 	{
 		snapshot.diagnosticLines.push_back(
-			"No tags.txt.model_backup snapshot — expanded/custom tags cannot be detected until the first custom tag is synced for training.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_NO_BACKUP));
 	}
 	if (0 == snapshot.nClipCandidateCount)
 	{
 		snapshot.diagnosticLines.push_back(
-			"CLIP candidate tag list is empty — CLIP interrogation will return no suggestions.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_CLIP_EMPTY));
 		if (0 == snapshot.nExpandedTagCount && snapshot.catalogOnlyTags.empty())
 		{
 			snapshot.diagnosticLines.push_back(
-				"Add custom tags to your catalog or train DeepDanbooru with new tags to populate CLIP candidates.");
+				LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_ADD_CUSTOM));
 		}
 	}
 	if (!snapshot.bClipScriptExists)
 	{
 		snapshot.diagnosticLines.push_back(
-			"interrogate.py not found — rebuild the app or set the CLIP scripts folder.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_INTERROGATE_PY));
 	}
 	if (snapshot.nManualExemplarPairCount > 0)
 	{
 		snapshot.diagnosticLines.push_back(
-			"Manual-tag CLIP prototypes are active — interrogation compares against your tagged exemplar images.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_MANUAL_ACTIVE));
 	}
 	else if (snapshot.nClipCandidateCount > 0)
 	{
 		snapshot.diagnosticLines.push_back(
-			"No manual exemplars yet — tag files with custom tags to teach CLIP from your examples.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_NO_EXEMPLARS));
 	}
 	if (InterrogateBackend::DanbooruOnly == cfg.InterrogateBackendMode())
 	{
 		snapshot.diagnosticLines.push_back(
-			"Interrogation backend is Danbooru only — CLIP is disabled.");
+			LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_DD_ONLY));
 	}
 
 	return snapshot;
@@ -180,75 +202,114 @@ AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 
 std::string FormatAiModelStatusReport(const AiModelStatusSnapshot& snapshot)
 {
+	Localization& Loc = Localization::instance();
 	std::ostringstream oss;
-	oss << "=== DeepDanbooru ===\n";
-	oss << "Model: " << snapshot.sModelPath;
-	oss << (snapshot.bModelExists ? " (found)\n" : " (missing)\n");
-	oss << "tags.txt: " << snapshot.nTagsTxtCount << " tag(s)\n";
-	oss << "Baseline snapshot (tags.txt.model_backup): ";
-	oss << (snapshot.bModelBackupExists
-		? std::to_string(snapshot.nBaseTagCount) + " base tag(s)\n"
-		: "missing\n");
-	oss << "Expanded/custom tags (in tags.txt, not in baseline): "
-		<< snapshot.nExpandedTagCount << '\n';
-	if (!snapshot.expandedTags.empty())
-	{
-		oss << "Expanded vocabulary:\n";
-		AppendTagList(oss, snapshot.expandedTags, 64);
-	}
-	oss << "Last training mode: " << snapshot.sLastTrainMode << '\n';
 
-	if (!snapshot.catalogOnlyTags.empty())
+	oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_SECTION_DD) << '\n';
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_MODEL_FMT),
+		wxString::FromUTF8(snapshot.sModelPath.c_str()),
+		wxString::FromUTF8(PresenceSuffix(snapshot.bModelExists).c_str())));
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_TAGS_TXT_FMT),
+		snapshot.nTagsTxtCount));
+	oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_BASELINE_LABEL);
+	if (snapshot.bModelBackupExists)
 	{
-		oss << "Catalog-only tags (Taggin DB, not yet in tags.txt): "
-			<< snapshot.catalogOnlyTags.size() << '\n';
-		AppendTagList(oss, snapshot.catalogOnlyTags, 32);
-	}
-
-	oss << "\n=== CLIP sidecar ===\n";
-	oss << "Backend: " << snapshot.sInterrogateBackend << '\n';
-	oss << "Model: " << snapshot.sClipModel << " / " << snapshot.sClipPretrained << '\n';
-	oss << "Filter profile: " << snapshot.sClipProfileName;
-	if (!snapshot.sClipProfileDescription.empty())
-	{
-		oss << " — " << snapshot.sClipProfileDescription;
-	}
-	oss << '\n';
-	oss << "  prototype_floor=" << snapshot.fClipPrototypeFloor
-		<< "  relative_margin=" << snapshot.fClipRelativeMargin
-		<< "  ambiguity_spread=" << snapshot.fClipAmbiguitySpread << '\n';
-	oss << "Script: " << snapshot.sClipScriptPath;
-	oss << (snapshot.bClipScriptExists ? " (found)\n" : " (missing)\n");
-	if (!snapshot.sClipLoraPath.empty())
-	{
-		oss << "LoRA adapter: " << snapshot.sClipLoraPath;
-		oss << (snapshot.bClipLoraExists ? " (loaded on next CLIP run)\n" : " (path set, file missing)\n");
+		oss << ToUtf8(wxString::Format(
+			Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_BASE_TAGS_FMT),
+			snapshot.nBaseTagCount));
 	}
 	else
 	{
-		oss << "LoRA adapter: none (zero-shot OpenCLIP only)\n";
+		oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_BASELINE_MISSING);
 	}
-	oss << "CLIP candidate tags (scored at interrogation): "
-		<< snapshot.nClipCandidateCount << '\n';
-	oss << "Manual-tag exemplar pairs (prototype matching): "
-		<< snapshot.nManualExemplarPairCount << '\n';
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_EXPANDED_COUNT_FMT),
+		snapshot.nExpandedTagCount));
+	if (!snapshot.expandedTags.empty())
+	{
+		oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_EXPANDED_VOCAB);
+		AppendTagList(oss, snapshot.expandedTags, 64);
+	}
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_LAST_TRAIN_FMT),
+		wxString::FromUTF8(snapshot.sLastTrainMode.c_str())));
+
+	if (!snapshot.catalogOnlyTags.empty())
+	{
+		oss << ToUtf8(wxString::Format(
+			Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_CATALOG_ONLY_FMT),
+			snapshot.catalogOnlyTags.size()));
+		AppendTagList(oss, snapshot.catalogOnlyTags, 32);
+	}
+
+	oss << '\n' << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_SECTION_CLIP) << '\n';
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_BACKEND_FMT),
+		wxString::FromUTF8(snapshot.sInterrogateBackend.c_str())));
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_CLIP_MODEL_FMT),
+		wxString::FromUTF8(snapshot.sClipModel.c_str()),
+		wxString::FromUTF8(snapshot.sClipPretrained.c_str())));
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_FILTER_PROFILE_FMT),
+		wxString::FromUTF8(snapshot.sClipProfileName.c_str())));
+	if (!snapshot.sClipProfileDescription.empty())
+	{
+		oss << ToUtf8(wxString::Format(
+			Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_PROFILE_DESC_FMT),
+			wxString::FromUTF8(snapshot.sClipProfileDescription.c_str())));
+	}
+	oss << '\n';
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_FILTER_PARAMS_FMT),
+		static_cast<double>(snapshot.fClipPrototypeFloor),
+		static_cast<double>(snapshot.fClipRelativeMargin),
+		static_cast<double>(snapshot.fClipAmbiguitySpread)));
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_SCRIPT_FMT),
+		wxString::FromUTF8(snapshot.sClipScriptPath.c_str()),
+		wxString::FromUTF8(PresenceSuffix(snapshot.bClipScriptExists).c_str())));
+	if (!snapshot.sClipLoraPath.empty())
+	{
+		const std::string sLoraSuffix = LocUtf8(snapshot.bClipLoraExists
+			? STRING_ID::STR_SETTINGS_AI_STATUS_LORA_LOADED
+			: STRING_ID::STR_SETTINGS_AI_STATUS_LORA_FILE_MISSING);
+		oss << ToUtf8(wxString::Format(
+			Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_LORA_PATH_FMT),
+			wxString::FromUTF8(snapshot.sClipLoraPath.c_str()),
+			wxString::FromUTF8(sLoraSuffix.c_str())));
+	}
+	else
+	{
+		oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_LORA_NONE);
+	}
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_CLIP_CANDIDATES_FMT),
+		snapshot.nClipCandidateCount));
+	oss << ToUtf8(wxString::Format(
+		Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_MANUAL_PAIRS_FMT),
+		snapshot.nManualExemplarPairCount));
 	if (!snapshot.manualExemplarSummaries.empty())
 	{
-		oss << "Exemplars by tag:\n";
+		oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_EXEMPLARS_BY_TAG);
 		AppendTagList(oss, snapshot.manualExemplarSummaries, 32);
 	}
 	if (!snapshot.clipCandidateTags.empty())
 	{
-		oss << "CLIP vocabulary:\n";
+		oss << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_CLIP_VOCAB);
 		AppendTagList(oss, snapshot.clipCandidateTags, 64);
 	}
 
 	if (!snapshot.diagnosticLines.empty())
 	{
-		oss << "\n=== Diagnostics ===\n";
+		oss << '\n' << LocUtf8(STRING_ID::STR_SETTINGS_AI_STATUS_SECTION_DIAG) << '\n';
 		for (size_t i = 0; i < snapshot.diagnosticLines.size(); ++i)
 		{
-			oss << "- " << snapshot.diagnosticLines[i] << '\n';
+			oss << ToUtf8(wxString::Format(
+				Loc.GetString(STRING_ID::STR_SETTINGS_AI_STATUS_DIAG_ITEM_FMT),
+				wxString::FromUTF8(snapshot.diagnosticLines[i].c_str())));
 		}
 	}
 

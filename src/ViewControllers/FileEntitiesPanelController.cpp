@@ -719,7 +719,10 @@ wxString FileEntitiesPanelController::FormatEntityDisplay(PEntity pEntity)
 	}
 
 	const size_t nTags = pEntity->GetTags().size();
-	return wxString::Format(wxT("%s - %zu tags"), wxString(sName), nTags);
+	return wxString::Format(
+		Localization::instance().GetString(STRING_ID::STR_ENTITY_DISPLAY_TAGS_FMT),
+		wxString::FromUTF8(sName.c_str()),
+		nTags);
 }
 
 PEntity FileEntitiesPanelController::ResolveEntityByDisplay(

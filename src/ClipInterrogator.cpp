@@ -5,6 +5,7 @@
 #include "ClipProfiles.h"
 #include "DeepDanbooru.h"
 #include "DeepDanbooruConfig.h"
+#include "Localization.h"
 #include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
@@ -674,7 +675,9 @@ bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psE
 	{
 		if (NULL != psError)
 		{
-			*psError = "train_lora.py not found in CLIP scripts directory.";
+			*psError = std::string(
+				Localization::instance().GetString(
+					STRING_ID::STR_CLIP_TRAIN_SCRIPT_MISSING).utf8_str());
 		}
 		return false;
 	}

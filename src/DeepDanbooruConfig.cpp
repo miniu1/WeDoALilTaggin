@@ -1,5 +1,6 @@
 #include "DeepDanbooruConfig.h"
 
+#include "Localization.h"
 #include "Models/DeepDanbooruModel.h"
 #include "Top.h"
 #include "Util.h"
@@ -482,11 +483,10 @@ const std::set<std::string>& DeepDanbooruConfig::ModelBackupTags() const
 
 std::string DeepDanbooruConfig::LastTrainModeLabel() const
 {
-	if (m_bLastTrainHeadOnly)
-	{
-		return std::string("head-only (classifier layer, last completed train)");
-	}
-	return std::string("full model fine-tune or unknown (last completed train was not head-only)");
+	const STRING_ID eId = m_bLastTrainHeadOnly
+		? STRING_ID::STR_SETTINGS_AI_STATUS_TRAIN_HEAD_ONLY
+		: STRING_ID::STR_SETTINGS_AI_STATUS_TRAIN_FULL_OR_UNKNOWN;
+	return std::string(Localization::instance().GetString(eId).utf8_str());
 }
 
 const char* DeepDanbooruConfig::BaselineProjectName()

@@ -181,6 +181,7 @@ void FileEntitiesPanel::UpdateLabels()
 	{
 		m_pAddEntityBtn->SetToolTip(GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP));
 	}
+	RefreshEntityInputAutocomplete();
 }
 
 ViewController* FileEntitiesPanel::CreateViewController(IModelProvider* pModels)

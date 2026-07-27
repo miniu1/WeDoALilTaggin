@@ -111,7 +111,8 @@ void LibraryViewController::RefreshView()
 	for (size_t i = 0; i < m_pageItems.size(); ++i)
 	{
 		const ILibraryModel::Item& it = m_pageItems[i];
-		labels.push_back(wxString::Format(wxT("%s: %s"),
+		labels.push_back(wxString::Format(
+			Tr(STRING_ID::STR_SEARCH_RESULT_FMT),
 			KindLabel(Loc(), it.kind),
 			wxString::FromUTF8(it.sLabel.c_str())));
 	}

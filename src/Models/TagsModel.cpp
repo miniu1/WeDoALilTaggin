@@ -1,6 +1,7 @@
 #include "TagsModel.h"
 
-#include "Ai/CAiManager.h"
+#include "Ai/IAiInterrogationEngine.h"
+#include "Ai/IAiTrainingEngine.h"
 #include "Tag.h"
 #include "TagManager.h"
 #include "TagNamePrefixIndex.h"
@@ -74,6 +75,14 @@ bool AttributeHasValue(PAttr pAttr, const std::string& sName)
 
 } /* anonymous namespace */
 
+TagsModel::TagsModel(
+	IAiTrainingEngine&      rTraining,
+	IAiInterrogationEngine& rInterrogation)
+	: m_rTraining(rTraining),
+	  m_rInterrogation(rInterrogation)
+{
+}
+
 const std::vector<PTag>& TagsModel::AllTags() const
 {
 	return TagManager::instance().tags();
@@ -109,7 +118,7 @@ std::vector<std::string> TagsModel::TagNamesMatchingPrefix(
 			TagManager::instance().TagNamesMatchingPrefix(sPrefix, unMaxResults);
 		const std::vector<std::string> suggestionMatches =
 			TagNamePrefixIndex::NamesMatchingPrefix(
-				CAiManager::instance().SuggestionVocabularyTags(),
+				m_rTraining.SuggestionVocabularyTags(),
 				sPrefix,
 				unMaxResults);
 		merged = TagNamePrefixIndex::MergeMatchedNameLists(
@@ -146,9 +155,9 @@ PTag TagsModel::ResolveOrCreateTag(const std::string& sName)
 			}
 		}
 		if (NULL != pTagRet
-			&& !CAiManager::instance().DoesTagExistInVocabulary(pTagRet))
+			&& !m_rTraining.DoesTagExistInVocabulary(pTagRet))
 		{
-			CAiManager::instance().AddNewTag(pTagRet);
+			m_rTraining.AddNewTag(pTagRet);
 		}
 	}
 
@@ -188,10 +197,10 @@ bool TagsModel::AddTagToFileInternal(PFile pFile, PTag pTag, bool bLogManualClip
 		bOk = TagManager::instance().AddTagToFile(pFile, pTag);
 		if (bOk)
 		{
-			CAiManager::instance().MarkFileDirty(pFile);
+			m_rTraining.MarkFileDirty(pFile);
 			if (bLogManualClip)
 			{
-				CAiManager::instance().OnManualTagAddedToFile(pFile, pTag);
+				m_rInterrogation.OnManualTagAddedToFile(pFile, pTag);
 			}
 		}
 	}
@@ -234,8 +243,8 @@ bool TagsModel::RemoveTagFromFile(PFile pFile, PTag pTag)
 	const bool bOk = TagManager::instance().RemoveTagFromFile(pFile, pTag);
 	if (bOk)
 	{
-		CAiManager::instance().MarkFileDirty(pFile);
-		CAiManager::instance().RemoveNewTagIfUnused(pTag);
+		m_rTraining.MarkFileDirty(pFile);
+		m_rTraining.RemoveNewTagIfUnused(pTag);
 	}
 	return bOk;
 }
@@ -279,6 +288,16 @@ bool TagsModel::AddEntityToFile(PFile pFile, PEntity pEntity)
 bool TagsModel::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 {
 	return TagManager::instance().RemoveEntityFromFile(pFile, pEntity);
+}
+
+bool TagsModel::PersistEntity(PEntity pEntity)
+{
+	return TagManager::instance().SaveEntityToDatabase(pEntity);
+}
+
+bool TagsModel::AddSubEntity(PEntity pParent, PEntity pSubEntity)
+{
+	return TagManager::instance().AddSubEntity(pParent, pSubEntity);
 }
 
 bool TagsModel::AddTagToEntity(PEntity pEntity, const std::string& sName)
@@ -356,4 +375,3 @@ bool TagsModel::AddAttributeToEntity(PEntity pEntity, PAttr pAttr)
 
 	return bOk;
 }
-

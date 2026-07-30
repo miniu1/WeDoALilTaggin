@@ -5,15 +5,13 @@
 #include <set>
 #include <vector>
 
-#include "Attribute.h"
 #include "AttributeCreationForm.h"
+#include "DomainObjectBuilders.h"
 #include "EntityCreationForm.h"
 #include "FileEntitiesPanel.h"
 #include "File.h"
+#include "IModelProvider.h"
 #include "Localization.h"
-#include "Tag.h"
-#include "TagManager.h"
-#include "UiHelpers.h"
 
 namespace {
 
@@ -68,26 +66,32 @@ std::vector<EntityCreationSubEntityInput> CollectSubEntitiesFromForm(
 	return subs;
 }
 
-bool PersistSubEntityTree(
-	IModelProvider*                     pModels,
-	PEntity                             pParent,
-	const EntityCreationSubEntityInput& rSub)
+bool CollectFormInputs(
+	EntityCreationForm*           pForm,
+	std::vector<wxString>&        rTagLines,
+	std::vector<PAttr>&           rAttrs,
+	std::vector<EntityCreationSubEntityInput>& rSubs)
 {
-	PEntity pSubEntity = NULL;
-	if (!FileEntitiesPanelController::PersistNewSubEntityForParent(
-		pModels, pParent, rSub.name, rSub.tags, rSub.attributes, &pSubEntity)
-		|| NULL == pSubEntity)
+	if (NULL == pForm)
 	{
 		return false;
 	}
 
-	for (size_t i = 0; i < rSub.subEntities.size(); ++i)
+	rTagLines.clear();
+	rAttrs.clear();
+	for (int i = 0; i < pForm->GetNumInputTags(); ++i)
 	{
-		if (!PersistSubEntityTree(pModels, pSubEntity, rSub.subEntities.at(i)))
+		rTagLines.push_back(pForm->GetInputTagAtIndex(i));
+	}
+	for (int i = 0; i < pForm->GetNumInputAttributes(); ++i)
+	{
+		PAttr const pAttr = pForm->GetInputAttributeAtIndex(i);
+		if (NULL != pAttr)
 		{
-			return false;
+			rAttrs.push_back(pAttr);
 		}
 	}
+	rSubs = CollectSubEntitiesFromForm(pForm);
 	return true;
 }
 
@@ -162,26 +166,16 @@ void FileEntitiesPanelController::AddEntityViaForm(const wxString& sPrefillName)
 	if (wxID_OK == pForm->ShowModal())
 	{
 		std::vector<wxString> tagLines;
-		for (int i = 0; i < pForm->GetNumInputTags(); ++i)
-		{
-			tagLines.push_back(pForm->GetInputTagAtIndex(i));
-		}
-
 		std::vector<PAttr> attrs;
-		for (int i = 0; i < pForm->GetNumInputAttributes(); ++i)
+		std::vector<EntityCreationSubEntityInput> subs;
+		if (CollectFormInputs(pForm, tagLines, attrs, subs))
 		{
-			PAttr const pAttr = pForm->GetInputAttributeAtIndex(i);
-			if (NULL != pAttr)
-			{
-				attrs.push_back(pAttr);
-			}
+			CreateAndAttachEntityToSelectedFiles(
+				pForm->GetInputEntityName(),
+				tagLines,
+				attrs,
+				subs);
 		}
-
-		CreateEntityForFile(
-			pForm->GetInputEntityName(),
-			tagLines,
-			attrs,
-			CollectSubEntitiesFromForm(pForm));
 	}
 
 	pForm->Destroy();
@@ -193,77 +187,87 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
 	PFile           pFile,
 	const wxString& sPrefillName)
 {
+	bool bSaved = false;
+
 	if (NULL == pParent || NULL == pModels || NULL == pFile)
 	{
-		return false;
 	}
-
-	EntityCreationForm* const pForm = new EntityCreationForm(pParent, pModels);
-	if (!sPrefillName.IsEmpty())
+	else
 	{
-		pForm->SetInputEntityName(sPrefillName);
-	}
-
-	pForm->SetAttributeCreateHandler(
-		[pModels](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
+		EntityCreationForm* const pForm = new EntityCreationForm(pParent, pModels);
+		if (!sPrefillName.IsEmpty())
 		{
-			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent, pModels);
-			if (!sName.IsEmpty())
-			{
-				pAttrForm->SetInputAttrName(sName);
-			}
-			if (!sValue.IsEmpty())
-			{
-				pAttrForm->SetInputAttrValue(sValue);
-			}
+			pForm->SetInputEntityName(sPrefillName);
+		}
 
-			PAttr pResult = NULL;
-			if (wxID_OK == pAttrForm->ShowModal())
+		pForm->SetAttributeCreateHandler(
+			[pModels](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
 			{
-				PTag pAttrName = pModels->Tags().ResolveOrCreateTag(
-					pAttrForm->GetInputAttrName().ToStdString());
-				std::vector<PTag> attrValues;
-				for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
+				AttributeCreationForm* const pAttrForm =
+					new AttributeCreationForm(pDlgParent, pModels);
+				if (!sName.IsEmpty())
 				{
-					attrValues.push_back(
-						pModels->Tags().ResolveOrCreateTag(
-							pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+					pAttrForm->SetInputAttrName(sName);
 				}
-				pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
-			}
-			pAttrForm->Destroy();
-			return pResult;
-		});
+				if (!sValue.IsEmpty())
+				{
+					pAttrForm->SetInputAttrValue(sValue);
+				}
 
-	bool bSaved = false;
-	if (wxID_OK == pForm->ShowModal())
-	{
-		std::vector<wxString> tagLines;
-		for (int i = 0; i < pForm->GetNumInputTags(); ++i)
-		{
-			tagLines.push_back(pForm->GetInputTagAtIndex(i));
-		}
+				PAttr pResult = NULL;
+				if (wxID_OK == pAttrForm->ShowModal())
+				{
+					PTag pAttrName = MakeTag(
+						pAttrForm->GetInputAttrName().ToStdString());
+					std::vector<PTag> attrValues;
+					for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
+					{
+						PTag const pVal = MakeTag(
+							pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
+						if (NULL != pVal)
+						{
+							attrValues.push_back(pVal);
+						}
+					}
+					pResult = MakeAttribute(pAttrName, attrValues);
+				}
+				pAttrForm->Destroy();
+				return pResult;
+			});
 
-		std::vector<PAttr> attrs;
-		for (int i = 0; i < pForm->GetNumInputAttributes(); ++i)
+		if (wxID_OK == pForm->ShowModal())
 		{
-			PAttr const pAttr = pForm->GetInputAttributeAtIndex(i);
-			if (NULL != pAttr)
+			std::vector<wxString> tagLines;
+			std::vector<PAttr> attrs;
+			std::vector<EntityCreationSubEntityInput> subs;
+			if (CollectFormInputs(pForm, tagLines, attrs, subs))
 			{
-				attrs.push_back(pAttr);
+				PEntity pCreated = CreateEntity(
+					pForm->GetInputEntityName(),
+					tagLines,
+					attrs,
+					subs);
+				if (NULL == pCreated)
+				{
+				}
+				else if (!pModels->Tags().AddEntityToFile(pFile, pCreated))
+				{
+					wxLogError(
+						"%s",
+						Localization::instance().GetString(
+							STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+					DestroyEntityTree(pCreated);
+				}
+				else
+				{
+					bSaved = true;
+				}
 			}
 		}
 
-		bSaved = PersistNewEntityForFile(
-			pModels,
-			pFile,
-			pForm->GetInputEntityName(),
-			tagLines,
-			attrs,
-			CollectSubEntitiesFromForm(pForm));
+		pForm->Destroy();
 	}
 
-	pForm->Destroy();
 	return bSaved;
 }
 
@@ -273,92 +277,87 @@ bool FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
 	PEntity         pParentEntity,
 	const wxString& sPrefillName)
 {
+	bool bSaved = false;
+
 	if (NULL == pParent || NULL == pModels || NULL == pParentEntity)
 	{
-		return false;
 	}
-
-	EntityCreationForm* const pForm = new EntityCreationForm(pParent, pModels);
-	if (!sPrefillName.IsEmpty())
+	else
 	{
-		pForm->SetInputEntityName(sPrefillName);
-	}
-
-	pForm->SetAttributeCreateHandler(
-		[pModels](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
+		EntityCreationForm* const pForm = new EntityCreationForm(pParent, pModels);
+		if (!sPrefillName.IsEmpty())
 		{
-			AttributeCreationForm* const pAttrForm = new AttributeCreationForm(pDlgParent, pModels);
-			if (!sName.IsEmpty())
-			{
-				pAttrForm->SetInputAttrName(sName);
-			}
-			if (!sValue.IsEmpty())
-			{
-				pAttrForm->SetInputAttrValue(sValue);
-			}
+			pForm->SetInputEntityName(sPrefillName);
+		}
 
-			PAttr pResult = NULL;
-			if (wxID_OK == pAttrForm->ShowModal())
+		pForm->SetAttributeCreateHandler(
+			[pModels](wxWindow* pDlgParent, const wxString& sName, const wxString& sValue)
 			{
-				PTag pAttrName = pModels->Tags().ResolveOrCreateTag(
-					pAttrForm->GetInputAttrName().ToStdString());
-				std::vector<PTag> attrValues;
-				for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
+				AttributeCreationForm* const pAttrForm =
+					new AttributeCreationForm(pDlgParent, pModels);
+				if (!sName.IsEmpty())
 				{
-					attrValues.push_back(
-						pModels->Tags().ResolveOrCreateTag(
-							pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+					pAttrForm->SetInputAttrName(sName);
 				}
-				pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
-			}
-			pAttrForm->Destroy();
-			return pResult;
-		});
-
-	bool bSaved = false;
-	if (wxID_OK == pForm->ShowModal())
-	{
-		std::vector<wxString> tagLines;
-		for (int i = 0; i < pForm->GetNumInputTags(); ++i)
-		{
-			tagLines.push_back(pForm->GetInputTagAtIndex(i));
-		}
-
-		std::vector<PAttr> attrs;
-		for (int i = 0; i < pForm->GetNumInputAttributes(); ++i)
-		{
-			PAttr const pAttr = pForm->GetInputAttributeAtIndex(i);
-			if (NULL != pAttr)
-			{
-				attrs.push_back(pAttr);
-			}
-		}
-
-		PEntity pCreatedSub = NULL;
-		bSaved = PersistNewSubEntityForParent(
-			pModels,
-			pParentEntity,
-			pForm->GetInputEntityName(),
-			tagLines,
-			attrs,
-			&pCreatedSub);
-
-		if (bSaved && NULL != pCreatedSub)
-		{
-			const std::vector<EntityCreationSubEntityInput> nestedSubs =
-				CollectSubEntitiesFromForm(pForm);
-			for (size_t i = 0; i < nestedSubs.size(); ++i)
-			{
-				if (!PersistSubEntityTree(pModels, pCreatedSub, nestedSubs.at(i)))
+				if (!sValue.IsEmpty())
 				{
-					bSaved = false;
-					break;
+					pAttrForm->SetInputAttrValue(sValue);
+				}
+
+				PAttr pResult = NULL;
+				if (wxID_OK == pAttrForm->ShowModal())
+				{
+					PTag pAttrName = MakeTag(
+						pAttrForm->GetInputAttrName().ToStdString());
+					std::vector<PTag> attrValues;
+					for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
+					{
+						PTag const pVal = MakeTag(
+							pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
+						if (NULL != pVal)
+						{
+							attrValues.push_back(pVal);
+						}
+					}
+					pResult = MakeAttribute(pAttrName, attrValues);
+				}
+				pAttrForm->Destroy();
+				return pResult;
+			});
+
+		if (wxID_OK == pForm->ShowModal())
+		{
+			std::vector<wxString> tagLines;
+			std::vector<PAttr> attrs;
+			std::vector<EntityCreationSubEntityInput> subs;
+			if (CollectFormInputs(pForm, tagLines, attrs, subs))
+			{
+				PEntity pCreated = CreateEntity(
+					pForm->GetInputEntityName(),
+					tagLines,
+					attrs,
+					subs);
+				if (NULL == pCreated)
+				{
+				}
+				else if (!pModels->Tags().AddSubEntity(pParentEntity, pCreated))
+				{
+					wxLogError(
+						"%s",
+						Localization::instance().GetString(
+							STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+					DestroyEntityTree(pCreated);
+				}
+				else
+				{
+					bSaved = true;
 				}
 			}
 		}
+
+		pForm->Destroy();
 	}
 
-	pForm->Destroy();
 	return bSaved;
 }
 
@@ -380,16 +379,18 @@ PAttr FileEntitiesPanelController::CreateAttributeViaForm(
 	PAttr pResult = NULL;
 	if (wxID_OK == pAttrForm->ShowModal())
 	{
-		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
-			pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = MakeTag(pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); ++i)
 		{
-			attrValues.push_back(
-				Models()->Tags().ResolveOrCreateTag(
-					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+			PTag const pVal = MakeTag(
+				pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
+			if (NULL != pVal)
+			{
+				attrValues.push_back(pVal);
+			}
 		}
-		pResult = CreateAttribute(new Attribute(pAttrName, attrValues));
+		pResult = MakeAttribute(pAttrName, attrValues);
 	}
 
 	pAttrForm->Destroy();
@@ -414,246 +415,62 @@ void FileEntitiesPanelController::AddExistingEntityToFile(PEntity pEntity)
 	pPanel->PopulateEntities(rFiles);
 }
 
-bool FileEntitiesPanelController::CreateEntityForFile(
+bool FileEntitiesPanelController::CreateAndAttachEntityToSelectedFiles(
 	const wxString&              sEntityName,
 	const std::vector<wxString>& rTagLines,
 	const std::vector<PAttr>&    rAttrs,
 	const std::vector<EntityCreationSubEntityInput>& rSubEntities)
 {
+	bool bAnySaved = false;
+
 	FileEntitiesPanel* const pPanel = GetView();
 	if (NULL == pPanel)
 	{
-		return false;
 	}
-	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
-	if (rFiles.empty())
+	else
 	{
-		return false;
-	}
-
-	bool bAnySaved = false;
-	PEntity pSharedEntity = NULL;
-	for (size_t f = 0; f < rFiles.size(); ++f)
-	{
-		if (NULL == rFiles[f])
+		const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
+		if (rFiles.empty())
 		{
-			continue;
 		}
-		if (NULL == pSharedEntity)
+		else
 		{
-			PEntity pCreated = NULL;
-			if (PersistNewEntityForFile(
-				Models(), rFiles[f], sEntityName, rTagLines, rAttrs,
-				rSubEntities, &pCreated)
-				&& NULL != pCreated)
+			PEntity pCreated = CreateEntity(
+				sEntityName, rTagLines, rAttrs, rSubEntities);
+			if (NULL == pCreated)
 			{
-				pSharedEntity = pCreated;
-				bAnySaved = true;
+			}
+			else
+			{
+				for (size_t f = 0; f < rFiles.size(); ++f)
+				{
+					if (NULL == rFiles[f])
+					{
+						continue;
+					}
+					if (Models()->Tags().AddEntityToFile(rFiles[f], pCreated))
+					{
+						bAnySaved = true;
+					}
+				}
+
+				if (!bAnySaved)
+				{
+					wxLogError(
+						"%s",
+						Localization::instance().GetString(
+							STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+					DestroyEntityTree(pCreated);
+				}
+				else
+				{
+					pPanel->PopulateEntities(rFiles);
+				}
 			}
 		}
-		else if (Models()->Tags().AddEntityToFile(rFiles[f], pSharedEntity))
-		{
-			bAnySaved = true;
-		}
 	}
-	if (bAnySaved)
-	{
-		pPanel->PopulateEntities(rFiles);
-	}
+
 	return bAnySaved;
-}
-
-bool FileEntitiesPanelController::PersistNewEntity(
-	IModelProvider*              pModels,
-	const wxString&              sEntityName,
-	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs,
-	PEntity*                     pOutEntity)
-{
-	wxString sName = sEntityName;
-	sName.Trim(true);
-	sName.Trim(false);
-	if (sName.IsEmpty())
-	{
-		wxLogWarning(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_EMPTY_NAME));
-		return false;
-	}
-
-	if (NULL == pModels)
-	{
-		return false;
-	}
-
-	PEntity const pNewEntity = new Entity();
-
-	PAttr const pNameAttr = CreateAttribute(
-		new Attribute("name", sName.ToStdString()));
-	if (NULL != pNameAttr)
-	{
-		pNewEntity->AddAttribute(pNameAttr);
-	}
-
-	const wxString sTagsPlaceholder = Localization::instance().GetString(
-		STRING_ID::STR_ENTITY_CREATION_TAGS_PLACEHOLDER);
-	for (size_t i = 0; i < rTagLines.size(); ++i)
-	{
-		wxString sTag = rTagLines.at(i);
-		sTag.Trim(true);
-		sTag.Trim(false);
-		if (sTag.IsEmpty() || sTag == sTagsPlaceholder)
-		{
-			continue;
-		}
-
-		PTag const pTag = pModels->Tags().ResolveOrCreateTag(sTag.ToStdString());
-		if (NULL != pTag)
-		{
-			pNewEntity->AddTag(pTag);
-		}
-	}
-
-	for (size_t i = 0; i < rAttrs.size(); ++i)
-	{
-		PAttr const pAttr = rAttrs.at(i);
-		if (NULL != pAttr)
-		{
-			pNewEntity->AddAttribute(pAttr);
-		}
-	}
-
-	// TODO: we shouldn't be accessing the tag manager directly here, we should be using the model provider.
-	TagManager& rMgr = TagManager::instance();
-	if (!rMgr.SaveEntityToDatabase(pNewEntity))
-	{
-		delete pNewEntity;
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return false;
-	}
-	if (!rMgr.addEntity(pNewEntity))
-	{
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return false;
-	}
-	if (!rMgr.SaveEntityTagsToDatabase(pNewEntity))
-	{
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return false;
-	}
-	if (!rMgr.SaveEntityAttributesToDatabase(pNewEntity))
-	{
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return false;
-	}
-
-	if (NULL != pOutEntity)
-	{
-		*pOutEntity = pNewEntity;
-	}
-
-	return true;
-}
-
-bool FileEntitiesPanelController::PersistNewSubEntityForParent(
-	IModelProvider*              pModels,
-	PEntity                      pParent,
-	const wxString&              sEntityName,
-	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs,
-	PEntity*                     pOutEntity)
-{
-	if (NULL == pParent || NULL == pModels)
-	{
-		return false;
-	}
-
-	PEntity pSubEntity = NULL;
-	if (!PersistNewEntity(pModels, sEntityName, rTagLines, rAttrs, &pSubEntity))
-	{
-		return false;
-	}
-
-	TagManager& rMgr = TagManager::instance();
-	if (!rMgr.SaveEntitySubEntityToDatabase(pParent, pSubEntity))
-	{
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return false;
-	}
-
-	pParent->AddSubEntity(pSubEntity);
-
-	if (NULL != pOutEntity)
-	{
-		*pOutEntity = pSubEntity;
-	}
-
-	return true;
-}
-
-bool FileEntitiesPanelController::PersistNewEntityForFile(
-	IModelProvider*              pModels,
-	PFile                        pFile,
-	const wxString&              sEntityName,
-	const std::vector<wxString>& rTagLines,
-	const std::vector<PAttr>&    rAttrs,
-	const std::vector<EntityCreationSubEntityInput>& rSubEntities,
-	PEntity*                     ppCreatedEntity)
-{
-	if (NULL != ppCreatedEntity)
-	{
-		*ppCreatedEntity = NULL;
-	}
-	if (NULL == pModels || NULL == pFile)
-	{
-		return false;
-	}
-
-	PEntity pNewEntity = NULL;
-	if (!PersistNewEntity(pModels, sEntityName, rTagLines, rAttrs, &pNewEntity))
-	{
-		return false;
-	}
-
-	for (size_t i = 0; i < rSubEntities.size(); ++i)
-	{
-		if (!PersistSubEntityTree(pModels, pNewEntity, rSubEntities.at(i)))
-		{
-			return false;
-		}
-	}
-
-	if (!pModels->Tags().AddEntityToFile(pFile, pNewEntity))
-	{
-		wxLogError(
-			"%s",
-			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
-		return false;
-	}
-
-	if (NULL != ppCreatedEntity)
-	{
-		*ppCreatedEntity = pNewEntity;
-	}
-
-	return true;
 }
 
 void FileEntitiesPanelController::HandleDeleteEntity(int nSelection)

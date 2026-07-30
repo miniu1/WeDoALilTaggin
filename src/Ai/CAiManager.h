@@ -31,9 +31,6 @@ public:
 	/* Test helper: replace registry and suppress default DD/CLIP registration. */
 	void SetModelBackendsForTest(const std::vector<IAiModelBackend*>& rBackends);
 
-	/* Union of VocabularyTags() from backends that expose vocabulary. */
-	const std::vector<std::string>& SuggestionVocabularyTags() const;
-
 	IAiFeedbackStore& Feedback();
 	IAiConfigStore&   Config();
 
@@ -65,6 +62,7 @@ public:
 	const std::vector<PTag>&  GetPendingTags() const override;
 
 	bool DoesTagExistInVocabulary(PTag pTag) const override;
+	const std::vector<std::string>& SuggestionVocabularyTags() const override;
 
 	CAiTrainPreview BuildTrainPreview(EAiBackendRole eRole) const override;
 	CAiSecondaryTrainPreview BuildFeedbackTrainPreview(

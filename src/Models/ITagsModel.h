@@ -26,8 +26,8 @@ public:
 	virtual void ReconcileTags() = 0;
 
 	/* ASCII case-insensitive prefix match: catalog (TagManager) unioned with
-	   suggestion-model vocabularies (CAiManager). Returns at most
-	   unMaxResults names; does not copy either full list to the UI. */
+	   suggestion-model vocabularies. Returns at most unMaxResults names; does
+	   not copy either full list to the UI. */
 	virtual std::vector<std::string> TagNamesMatchingPrefix(
 		const std::string& sPrefix,
 		size_t unMaxResults = TagNamePrefixIndex::kTagAutocompleteMaxResults) const = 0;
@@ -47,6 +47,12 @@ public:
 	virtual bool RemoveAttributeFromFile(PFile pFile, PAttr pAttr)  = 0;
 	virtual bool AddEntityToFile(PFile pFile, PEntity pEntity)      = 0;
 	virtual bool RemoveEntityFromFile(PFile pFile, PEntity pEntity) = 0;
+
+	/* Persist entity row + tags/attrs/sub-entities and register in catalog. */
+	virtual bool PersistEntity(PEntity pEntity) = 0;
+
+	/* Persist child if needed, link under parent in memory and DB. */
+	virtual bool AddSubEntity(PEntity pParent, PEntity pSubEntity) = 0;
 
 	virtual bool AddTagToEntity(PEntity pEntity, const std::string& sName)   = 0;
 	virtual bool AddValueToAttribute(PAttr pAttr, const std::string& sName)   = 0;

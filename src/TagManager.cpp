@@ -1,7 +1,9 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "TagManager.h"
 
+#include "Ai/CAiManager.h"
 #include "HistoryManager.h"
+#include "Ai/IAiFeedbackStore.h"
 #include "Top.h"
 
 #include <wx/log.h>
@@ -229,6 +231,69 @@ void TagManager::ReindexTag(PTag pTag)
 	if (id > INVALID_ID)
 	{
 		m_tagById.insert({ id, pTag });
+	}
+}
+
+void TagManager::ReindexAttribute(PAttr pAttr)
+{
+	if (NULL == pAttr)
+	{
+		return;
+	}
+
+	for (auto it = m_attributeById.begin(); it != m_attributeById.end(); )
+	{
+		if (it->second == pAttr)
+		{
+			it = m_attributeById.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	if (std::find(m_attributes.begin(), m_attributes.end(), pAttr) == m_attributes.end())
+	{
+		m_attributes.push_back(pAttr);
+	}
+
+	const ENTITY_ID_T id = pAttr->GetId();
+	if (id > INVALID_ID)
+	{
+		m_attributeById.insert({ id, pAttr });
+	}
+}
+
+void TagManager::ReindexEntity(PEntity pEntity)
+{
+	if (NULL == pEntity)
+	{
+		return;
+	}
+
+	// Clear every map slot that still points at this entity
+	for (auto it = m_entityById.begin(); it != m_entityById.end(); )
+	{
+		if (it->second == pEntity)
+		{
+			it = m_entityById.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	if (std::find(m_entities.begin(), m_entities.end(), pEntity) == m_entities.end())
+	{
+		m_entities.push_back(pEntity);
+	}
+
+	const ENTITY_ID_T id = pEntity->GetId();
+	if (id > INVALID_ID)
+	{
+		m_entityById.insert({ id, pEntity });
 	}
 }
 
@@ -1269,6 +1334,32 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 		sqlite3_close(pDatabase);
 	}
 
+	if (bRet)
+	{
+		const ENTITY_ID_T nId = pAttr->GetId();
+		PAttr pExisting = (nId > INVALID_ID) ? getAttributeById(nId) : NULL;
+		if (NULL == pExisting)
+		{
+			if (!addAttribute(pAttr))
+			{
+				ReindexAttribute(pAttr);
+			}
+		}
+		else if (pExisting != pAttr)
+		{
+			/* Same DB row (e.g. name_tag_id already existed); catalog already
+			   holds a pointer for this id. Keep success so file/entity links
+			   still proceed with this object (valid id). */
+			wxLogDebug(
+				"SaveAttributeToDatabase: attribute id %d already in catalog; skip duplicate register.",
+				static_cast<int>(nId));
+		}
+		else
+		{
+			ReindexAttribute(pAttr);
+		}
+	}
+
 	return bRet;
 }
 
@@ -1284,42 +1375,100 @@ bool TagManager::SaveEntityToDatabase(PEntity pEntity)
 	{
 		wxLogError("Incoming entity is NULL!");
 	}
-	else if (DoesEntityExistInDatabase(pEntity))
-	{
-		bRet = true;
-	}
-	else if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
-	{
-		wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
-	}
 	else
 	{
-		static const char szInsert[] = "INSERT INTO entities DEFAULT VALUES;";
-
-		if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+		bool bRowOk = DoesEntityExistInDatabase(pEntity);
+		if (bRowOk)
 		{
-			wxLogError("Failed to prepare entity insert: %d", nSqlite3Ret);
 		}
-		else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+		else if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
 		{
-			wxLogError("Failed to execute entity insert: %d", nSqlite3Ret);
+			wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
 		}
 		else
 		{
-			pEntity->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pDatabase)));
-			bRet = true;
+			static const char szInsert[] = "INSERT INTO entities DEFAULT VALUES;";
+
+			if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+			{
+				wxLogError("Failed to prepare entity insert: %d", nSqlite3Ret);
+			}
+			else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+			{
+				wxLogError("Failed to execute entity insert: %d", nSqlite3Ret);
+			}
+			else
+			{
+				pEntity->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pDatabase)));
+				bRowOk = true;
+			}
+
+			if (NULL != pSqlStmt)
+			{
+				sqlite3_finalize(pSqlStmt);
+				pSqlStmt = NULL;
+			}
 		}
 
-		if (NULL != pSqlStmt)
+		if (NULL != pDatabase)
 		{
-			sqlite3_finalize(pSqlStmt);
-			pSqlStmt = NULL;
+			sqlite3_close(pDatabase);
+			pDatabase = NULL;
 		}
-	}
 
-	if (NULL != pDatabase)
-	{
-		sqlite3_close(pDatabase);
+		if (bRowOk)
+		{
+			const ENTITY_ID_T nId = pEntity->GetId();
+			PEntity pExisting = (nId > INVALID_ID) ? getEntityById(nId) : NULL;
+			if (NULL == pExisting)
+			{
+				if (!addEntity(pEntity))
+				{
+					ReindexEntity(pEntity);
+				}
+			}
+			else if (pExisting != pEntity)
+			{
+				wxLogError("SaveEntityToDatabase: entity id collision for id %d", static_cast<int>(nId));
+				bRowOk = false;
+			}
+			else
+			{
+				ReindexEntity(pEntity);
+			}
+		}
+
+		if (bRowOk)
+		{
+			bRet = true;
+			if (!SaveEntityTagsToDatabase(pEntity))
+			{
+				bRet = false;
+			}
+			if (!SaveEntityAttributesToDatabase(pEntity))
+			{
+				bRet = false;
+			}
+
+			const std::vector<Entity*>& rSubs = pEntity->GetSubEntities();
+			for (size_t i = 0; i < rSubs.size(); ++i)
+			{
+				PEntity pSub = rSubs[i];
+				if (NULL == pSub)
+				{
+					continue;
+				}
+				if (!SaveEntityToDatabase(pSub))
+				{
+					bRet = false;
+					continue;
+				}
+				if (!SaveEntitySubEntityToDatabase(pEntity, pSub))
+				{
+					bRet = false;
+				}
+			}
+		}
 	}
 
 	return bRet;
@@ -2855,17 +3004,35 @@ bool TagManager::SaveFileToDatabase(PFile pFile)
 
 bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
 {
+	bool bOk = false;
+
 	if (NULL == pFile || NULL == pTag)
 	{
-		return false;
 	}
-	pFile->addTag(pTag);
-	if (!SaveFileTagsToDatabase(pFile))
+	else
 	{
-		return false;
+		/* Persist + catalog (ReindexTag) before the file_tags link; SaveFileTags
+		   assumes tags already have valid ids. */
+		SaveTagToDatabase(pTag);
+		if (static_cast<int>(pTag->GetId()) <= INVALID_ID)
+		{
+			wxLogError("AddTagToFile: tag could not be persisted.");
+		}
+		else
+		{
+			pFile->addTag(pTag);
+			if (!SaveFileTagsToDatabase(pFile))
+			{
+			}
+			else
+			{
+				HistoryManager::instance().RecordTagAddedToFile(pFile, pTag);
+				bOk = true;
+			}
+		}
 	}
-	HistoryManager::instance().RecordTagAddedToFile(pFile, pTag);
-	return true;
+
+	return bOk;
 }
 
 bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
@@ -2885,17 +3052,30 @@ bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
 
 bool TagManager::AddAttributeToFile(PFile pFile, PAttr pAttr)
 {
+	bool bOk = false;
+
 	if (NULL == pFile || NULL == pAttr)
 	{
-		return false;
 	}
-	pFile->addAttribute(pAttr);
-	if (!SaveFileAttributesToDatabase(pFile))
+	else if (!SaveAttributeToDatabase(pAttr))
 	{
-		return false;
+		/* SaveAttributeToDatabase persists tags/attr row and registers the
+		   attribute in the in-memory catalog (addAttribute / ReindexAttribute). */
 	}
-	HistoryManager::instance().RecordAttributeAddedToFile(pFile, pAttr);
-	return true;
+	else
+	{
+		pFile->addAttribute(pAttr);
+		if (!SaveFileAttributesToDatabase(pFile))
+		{
+		}
+		else
+		{
+			HistoryManager::instance().RecordAttributeAddedToFile(pFile, pAttr);
+			bOk = true;
+		}
+	}
+
+	return bOk;
 }
 
 bool TagManager::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
@@ -2915,17 +3095,28 @@ bool TagManager::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
 
 bool TagManager::AddEntityToFile(PFile pFile, PEntity pEntity)
 {
+	bool bOk = false;
+
 	if (NULL == pFile || NULL == pEntity)
 	{
-		return false;
 	}
-	pFile->addEntity(pEntity);
-	if (!SaveFileEntitiesToDatabase(pFile))
+	else if (!SaveEntityToDatabase(pEntity))
 	{
-		return false;
 	}
-	HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
-	return true;
+	else
+	{
+		pFile->addEntity(pEntity);
+		if (!SaveFileEntitiesToDatabase(pFile))
+		{
+		}
+		else
+		{
+			HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
+			bOk = true;
+		}
+	}
+
+	return bOk;
 }
 
 bool TagManager::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
@@ -2941,6 +3132,49 @@ bool TagManager::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 	}
 	HistoryManager::instance().RecordEntityRemovedFromFile(pFile, pEntity);
 	return true;
+}
+
+bool TagManager::AddSubEntity(PEntity pParent, PEntity pSubEntity)
+{
+	bool bOk = false;
+
+	if (NULL == pParent || NULL == pSubEntity)
+	{
+	}
+	else if (!SaveEntityToDatabase(pSubEntity))
+	{
+	}
+	else if (!SaveEntityToDatabase(pParent))
+	{
+		/* Parent row + graph must exist before the junction insert. */
+	}
+	else
+	{
+		const std::vector<Entity*>& rSubs = pParent->GetSubEntities();
+		bool bAlreadyLinked = false;
+		for (size_t i = 0; i < rSubs.size(); ++i)
+		{
+			if (rSubs[i] == pSubEntity)
+			{
+				bAlreadyLinked = true;
+				break;
+			}
+		}
+		if (!bAlreadyLinked)
+		{
+			pParent->AddSubEntity(pSubEntity);
+		}
+
+		if (!SaveEntitySubEntityToDatabase(pParent, pSubEntity))
+		{
+		}
+		else
+		{
+			bOk = true;
+		}
+	}
+
+	return bOk;
 }
 
 bool TagManager::CommitNewFile(PFile pFile)
@@ -3061,6 +3295,9 @@ bool TagManager::DeleteAllFromDatabase()
 	if (bOk)
 	{
 		clear();
+		HistoryManager::instance().Clear();
+		CAiManager::instance().ClearPendingQueue();
+		CAiManager::instance().Feedback().ClearAll();
 	}
 	return bOk;
 }

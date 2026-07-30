@@ -1,7 +1,6 @@
 #ifndef FILE_INTERROGATION_HELPER_H
 #define FILE_INTERROGATION_HELPER_H
 
-#include "DeepDanbooru.h"
 #include "File.h"
 
 #include <functional>

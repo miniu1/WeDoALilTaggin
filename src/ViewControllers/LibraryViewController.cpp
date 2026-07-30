@@ -7,9 +7,6 @@
 #include "EntityJson.h"
 #include "LocalizationModel.h"
 
-#include "HistoryManager.h"
-#include "TagManager.h"
-
 #include "TagDetailsView.h"       /* TagDetailsArgs       */
 #include "AttributeDetailsView.h" /* AttributeDetailsArgs */
 #include "EntityDetailsView.h"    /* EntityDetailsArgs    */
@@ -100,7 +97,7 @@ void LibraryViewController::RefreshView()
 		return;
 	}
 
-	TagManager::instance().ReconcileTagsFromDatabase();
+	Models()->Tags().ReconcileTags();
 
 	Models()->Library().Recompute();
 	m_pageItems = Models()->Library().ItemsOnPage();
@@ -313,19 +310,14 @@ void LibraryViewController::OnDeleteAll()
 		return;
 	}
 
-	if (!TagManager::instance().DeleteAllFromDatabase())
+	if (!Models()->Catalog().DeleteAll())
 	{
 		wxLogError("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED));
 		wxLogStatus("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED));
 		return;
 	}
 
-	HistoryManager::instance().Clear();
-	Models()->AiTraining().ClearPendingQueue();
-	Models()->AiTraining().ClearAllFeedback();
-
 	Models()->Library().SetCurrentPage(0u);
-	Models()->Catalog().NotifyChanged();
 	RefreshView();
 
 	wxLogStatus("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_DONE));

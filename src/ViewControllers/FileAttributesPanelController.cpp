@@ -10,8 +10,7 @@
 #include "FileAttributesPanel.h"
 #include "File.h"
 #include "Tag.h"
-#include "TagManager.h"
-#include "UiHelpers.h"
+#include "DomainObjectBuilders.h"
 
 namespace {
 
@@ -161,18 +160,19 @@ void FileAttributesPanelController::AddAttributeViaForm(
 
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
-		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
-			pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = MakeTag(pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
 		{
-			attrValues.push_back(
-				Models()->Tags().ResolveOrCreateTag(
-					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString())
-			);
+			PTag const pVal = MakeTag(
+				pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
+			if (NULL != pVal)
+			{
+				attrValues.push_back(pVal);
+			}
 		}
 
-		PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
+		PAttr pNewAttribute = MakeAttribute(pAttrName, attrValues);
 		for (size_t f = 0; f < rFiles.size(); ++f)
 		{
 			if (NULL != rFiles[f])

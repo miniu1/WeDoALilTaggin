@@ -18,8 +18,9 @@ class wxWindow;
 /* ========================================================================= */
 /* ====================== FileEntitiesPanelController ====================== */
 /* ========================================================================= */
-/* Controller for FileEntitiesPanel. Owns entity creation dialog flow and
-   persistence through TagManager. */
+/* Controller for FileEntitiesPanel. Owns entity creation dialog flow.
+   In-memory entity graphs are built locally; persistence goes through
+   ITagsModel::AddEntityToFile / AddSubEntity only. */
 /* ========================================================================= */
 class FileEntitiesPanelController : public TypedController<FileEntitiesPanel>
 {
@@ -37,7 +38,9 @@ public:
 	static wxString FormatEntityDisplay(PEntity pEntity);
 	const std::vector<PEntity>& GetAllEntities() const;
 
-	bool CreateEntityForFile(
+	/* Build an in-memory entity (tags/attrs/subs), then Attach to each selected
+	   file via Tags().AddEntityToFile. */
+	bool CreateAndAttachEntityToSelectedFiles(
 		const wxString&              sEntityName,
 		const std::vector<wxString>& rTagLines,
 		const std::vector<PAttr>&    rAttrs,
@@ -49,31 +52,6 @@ public:
 		IModelProvider* pModels,
 		PFile           pFile,
 		const wxString& sPrefillName);
-
-	static bool PersistNewEntityForFile(
-		IModelProvider*              pModels,
-		PFile                        pFile,
-		const wxString&              sEntityName,
-		const std::vector<wxString>& rTagLines,
-		const std::vector<PAttr>&    rAttrs,
-		const std::vector<EntityCreationSubEntityInput>& rSubEntities =
-			std::vector<EntityCreationSubEntityInput>(),
-		PEntity*                     ppCreatedEntity = NULL);
-
-	static bool PersistNewEntity(
-		IModelProvider*              pModels,
-		const wxString&              sEntityName,
-		const std::vector<wxString>& rTagLines,
-		const std::vector<PAttr>&    rAttrs,
-		PEntity*                     pOutEntity);
-
-	static bool PersistNewSubEntityForParent(
-		IModelProvider*              pModels,
-		PEntity                      pParent,
-		const wxString&              sEntityName,
-		const std::vector<wxString>& rTagLines,
-		const std::vector<PAttr>&    rAttrs,
-		PEntity*                     pOutEntity = NULL);
 
 	static bool ShowEntityCreationFormAndPersistSubEntity(
 		wxWindow*       pParent,

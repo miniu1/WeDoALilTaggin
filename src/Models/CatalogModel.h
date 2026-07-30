@@ -10,6 +10,9 @@
 #include <functional>
 #include <vector>
 
+class IAiFeedbackStore;
+class IAiTrainingEngine;
+
 /* ========================================================================= */
 /* ============================== CatalogModel ============================= */
 /* ========================================================================= */
@@ -17,31 +20,21 @@
    to TagManager while exposing a per-view data API (list, add, remove, save)
    and a change-notification callback so the controller can refresh the
    FilesPanel without the view touching TagManager directly. Implements
-   ICatalogModel so controllers depend only on the interface. */
+   ICatalogModel so controllers depend only on the interface. AI pending-queue
+   / feedback side effects go through injected engine/store refs. */
 /* ========================================================================= */
 class CatalogModel : public ICatalogModel
 {
 public:
-	/* Non-owning view of TagManager's file vector. */
+	CatalogModel(IAiTrainingEngine& rTraining, IAiFeedbackStore& rFeedback);
+
 	const std::vector<PFile>& Files() const override;
 
-	/* Register a path as a new catalog file: creates the File, registers it
-	   with TagManager, persists to the database, records history, and runs
-	   add side-effects (new-files log, DeepDanbooru). Returns the new file
-	   on success, NULL on failure. Fires OnChanged when the catalog changes. */
 	PFile AddFromPath(const wxString& sPath) override;
-
-	/* Remove a file from the catalog (database + in-memory). The caller is
-	   responsible for any confirmation UI. Returns true on success. Fires
-	   OnChanged when the catalog changes. */
 	bool Remove(PFile pFile) override;
-
-	/* Persist modifications to an existing file and notify listeners.
-	   Growth point for future in-catalog edit operations. */
 	bool Save(PFile pFile) override;
+	bool DeleteAll() override;
 
-	/* Notify listeners that the underlying catalog changed externally (e.g.
-	   Undo / Redo already mutated TagManager). Does not touch TagManager. */
 	void NotifyChanged() override;
 
 	void SetOnChanged(OnChangedCb fn) override { m_fnOnChanged = std::move(fn); }
@@ -49,7 +42,9 @@ public:
 private:
 	void FireChanged();
 
-	OnChangedCb m_fnOnChanged;
+	IAiTrainingEngine& m_rTraining;
+	IAiFeedbackStore&  m_rFeedback;
+	OnChangedCb        m_fnOnChanged;
 };
 
 #endif

@@ -69,7 +69,8 @@ public:
 	/* Persists an Attribute (and its name/value tags) plus attribute_values links. */
 	bool SaveAttributeToDatabase(PAttr pAttribute);
 
-	/* Inserts a row into `entities` if one does not already exist for pEntity. */
+	/* Ensures an entity row exists, registers it in the in-memory catalog when
+	   missing, then persists tags / attributes / sub-entities (recursive). */
 	bool SaveEntityToDatabase(PEntity pEntity);
 
 	/* Returns true when a row in `entities` matches pEntity->GetId(). */
@@ -114,13 +115,17 @@ public:
 	bool AddEntityToFile(PFile pFile, PEntity pEntity);
 	bool RemoveEntityFromFile(PFile pFile, PEntity pEntity);
 
+	/* Persists pSubEntity (and graph), links it under pParent in memory and DB. */
+	bool AddSubEntity(PEntity pParent, PEntity pSubEntity);
+
 	/* Takes ownership of pFile on success; deletes it on failure. */
 	bool CommitNewFile(PFile pFile);
 
 	/* Captures history, deletes from DB and memory. */
 	bool DeleteFile(PFile pFile);
 
-	/* Wipes every row from Tags.db (transactional) and clears in-memory state. */
+	/* Wipes every row from Tags.db (transactional), clears in-memory state,
+	   then resets history / AI pending queue / feedback (until TAG-43 bus). */
 	bool DeleteAllFromDatabase();
 
 	/* Loads tag rows from Tags.db that are missing from the in-memory catalog
@@ -136,6 +141,10 @@ private:
 	void ReindexFile(PFile pFile);
 	/* Same as ReindexFile for tags created via CreateTag() -> SaveTagToDatabase(). */
 	void ReindexTag(PTag pTag);
+	/* Same as ReindexFile after SaveAttributeToDatabase assigns a real id. */
+	void ReindexAttribute(PAttr pAttr);
+	/* Same as ReindexFile after SaveEntityToDatabase assigns a real id. */
+	void ReindexEntity(PEntity pEntity);
 
 	void InvalidateTagNameIndex() const;
 	void EnsureTagNameIndex() const;

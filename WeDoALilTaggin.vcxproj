@@ -59,6 +59,7 @@
     <ClCompile Include="src\Models\AiInterrogationModel.cpp" />
     <ClCompile Include="src\Models\AiTrainingModel.cpp" />
     <ClCompile Include="src\DependencyMapper.cpp" />
+    <ClCompile Include="src\DomainObjectBuilders.cpp" />
     <ClCompile Include="src\Entity.c" />
     <ClCompile Include="src\EntityJson.cpp" />
     <ClCompile Include="src\ViewControllers\EntityDetailsView.cpp" />
@@ -179,6 +180,7 @@
     <ClInclude Include="src\Models\IAiInterrogationModel.h" />
     <ClInclude Include="src\Models\IAiTrainingModel.h" />
     <ClInclude Include="src\DependencyMapper.h" />
+    <ClInclude Include="src\DomainObjectBuilders.h" />
     <ClInclude Include="src\Entity.h" />
     <ClInclude Include="src\EntityJson.h" />
     <ClInclude Include="src\ViewControllers\EntityDetailsView.h" />

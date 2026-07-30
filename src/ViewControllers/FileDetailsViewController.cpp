@@ -14,7 +14,7 @@
 #include "File.h"
 #include "ImagePreviewDialog.h"
 #include "TagCreationForm.h"
-#include "UiHelpers.h"
+#include "DomainObjectBuilders.h"
 
 FileDetailsViewController::FileDetailsViewController(
 	FileDetailsView* pView, IModelProvider* pModels)
@@ -142,17 +142,19 @@ void FileDetailsViewController::HandleAddAttribute()
 	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
-		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
-			pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = MakeTag(pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
 		{
-			attrValues.push_back(
-				Models()->Tags().ResolveOrCreateTag(
-					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+			PTag const pVal = MakeTag(
+				pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
+			if (NULL != pVal)
+			{
+				attrValues.push_back(pVal);
+			}
 		}
 
-		PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
+		PAttr pNewAttribute = MakeAttribute(pAttrName, attrValues);
 		Models()->Tags().AddAttributeToFile(pFile, pNewAttribute);
 		pView->Rebuild();
 	}

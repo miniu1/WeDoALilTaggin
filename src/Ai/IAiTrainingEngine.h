@@ -38,6 +38,9 @@ public:
 
 	virtual bool DoesTagExistInVocabulary(PTag pTag) const = 0;
 
+	/* Union of suggestion-backend vocabulary tag names (sorted). */
+	virtual const std::vector<std::string>& SuggestionVocabularyTags() const = 0;
+
 	/* Role-parameterized preview / train. */
 	virtual CAiTrainPreview BuildTrainPreview(EAiBackendRole eRole) const = 0;
 	virtual CAiSecondaryTrainPreview BuildFeedbackTrainPreview(

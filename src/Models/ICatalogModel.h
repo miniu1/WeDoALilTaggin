@@ -37,6 +37,10 @@ public:
 	/* Persist modifications to an existing file and notify listeners. */
 	virtual bool Save(PFile pFile) = 0;
 
+	/* Wipe all TagManager data (DB + memory) and notify listeners. Side effects
+	   such as history / AI pending / feedback clear live inside TagManager. */
+	virtual bool DeleteAll() = 0;
+
 	/* Notify listeners that the underlying catalog changed externally. */
 	virtual void NotifyChanged() = 0;
 

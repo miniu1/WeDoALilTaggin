@@ -24,7 +24,13 @@ class ModelProvider : public IModelProvider
 {
 public:
 	ModelProvider()
-		: m_aiTraining(
+		: m_catalog(
+			CAiManager::instance(),
+			CAiManager::instance().Feedback()),
+		  m_tags(
+			CAiManager::instance(),
+			CAiManager::instance()),
+		  m_aiTraining(
 			CAiManager::instance(),
 			CAiManager::instance().Feedback(),
 			CAiManager::instance().Config()),

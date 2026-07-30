@@ -11,7 +11,7 @@
 #include "EntityDetailsView.h"
 #include "FileEntitiesPanelController.h"
 #include "Tag.h"
-#include "UiHelpers.h"
+#include "DomainObjectBuilders.h"
 
 EntityDetailsViewController::EntityDetailsViewController(
 	EntityDetailsView* pView, IModelProvider* pModels)
@@ -84,14 +84,16 @@ void EntityDetailsViewController::HandleAddAttribute()
 	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
 	if (pAttrForm->ShowModal() == wxID_OK)
 	{
-		PTag pAttrName = Models()->Tags().ResolveOrCreateTag(
-			pAttrForm->GetInputAttrName().ToStdString());
+		PTag pAttrName = MakeTag(pAttrForm->GetInputAttrName().ToStdString());
 		std::vector<PTag> attrValues;
 		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
 		{
-			attrValues.push_back(
-				Models()->Tags().ResolveOrCreateTag(
-					pAttrForm->GetInputAttrValueAtIndex(i).ToStdString()));
+			PTag const pVal = MakeTag(
+				pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
+			if (NULL != pVal)
+			{
+				attrValues.push_back(pVal);
+			}
 		}
 
 		if (NULL == pAttrName)
@@ -100,7 +102,7 @@ void EntityDetailsViewController::HandleAddAttribute()
 		}
 		else
 		{
-			PAttr pNewAttribute = CreateAttribute(new Attribute(pAttrName, attrValues));
+			PAttr pNewAttribute = MakeAttribute(pAttrName, attrValues);
 			if (!Models()->Tags().AddAttributeToEntity(pEntity, pNewAttribute))
 			{
 				wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));

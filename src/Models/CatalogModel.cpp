@@ -1,11 +1,17 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "CatalogModel.h"
 
-#include "Ai/CAiManager.h"
 #include "Ai/IAiFeedbackStore.h"
+#include "Ai/IAiTrainingEngine.h"
 #include "TagManager.h"
 
 #include <wx/log.h>
+
+CatalogModel::CatalogModel(IAiTrainingEngine& rTraining, IAiFeedbackStore& rFeedback)
+	: m_rTraining(rTraining),
+	  m_rFeedback(rFeedback)
+{
+}
 
 const std::vector<PFile>& CatalogModel::Files() const
 {
@@ -27,7 +33,7 @@ PFile CatalogModel::AddFromPath(const wxString& sPath)
 		return NULL;
 	}
 
-	CAiManager::instance().AddNewFile(pFile);
+	m_rTraining.AddNewFile(pFile);
 	FireChanged();
 	return pFile;
 }
@@ -39,7 +45,7 @@ bool CatalogModel::Remove(PFile pFile)
 		return false;
 	}
 
-	CAiManager::instance().RemoveNewFile(pFile);
+	m_rTraining.RemoveNewFile(pFile);
 
 	const std::string sFilePath = pFile->GetFilePath();
 
@@ -51,7 +57,7 @@ bool CatalogModel::Remove(PFile pFile)
 
 	if (!sFilePath.empty())
 	{
-		CAiManager::instance().Feedback().DeleteFeedbackForPath(sFilePath);
+		m_rFeedback.DeleteFeedbackForPath(sFilePath);
 	}
 
 	FireChanged();
@@ -70,6 +76,22 @@ bool CatalogModel::Save(PFile pFile)
 	{
 		FireChanged();
 	}
+	return bOk;
+}
+
+bool CatalogModel::DeleteAll()
+{
+	bool bOk = false;
+
+	if (!TagManager::instance().DeleteAllFromDatabase())
+	{
+	}
+	else
+	{
+		FireChanged();
+		bOk = true;
+	}
+
 	return bOk;
 }
 

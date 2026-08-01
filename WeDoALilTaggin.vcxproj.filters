@@ -228,6 +228,9 @@
     <ClCompile Include="src\Attribute.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\AttributeDbIdentity.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\AttributeCreationForm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -621,6 +624,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Attribute.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\AttributeDbIdentity.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\AttributeCreationForm.h">

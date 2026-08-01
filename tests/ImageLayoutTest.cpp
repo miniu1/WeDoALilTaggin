@@ -118,6 +118,7 @@ int RunAiSuggestionMergerTests();
 int RunAiModelStatusTests();
 int RunTagAutocompleteTests();
 int RunSuggestionVocabularyCacheTests();
+int RunAttributeDbIdentityTests();
 
 int main()
 {
@@ -132,21 +133,24 @@ int main()
 	const int nAiModelStatusFailures = RunAiModelStatusTests();
 	const int nTagAutocompleteFailures = RunTagAutocompleteTests();
 	const int nSuggestionVocabFailures = RunSuggestionVocabularyCacheTests();
+	const int nAttributeDbIdentityFailures = RunAttributeDbIdentityTests();
 
 	if (0 != g_nFailures
 		|| 0 != nMergerFailures
 		|| 0 != nAiModelStatusFailures
 		|| 0 != nTagAutocompleteFailures
-		|| 0 != nSuggestionVocabFailures)
+		|| 0 != nSuggestionVocabFailures
+		|| 0 != nAttributeDbIdentityFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status + %d tag autocomplete + %d suggestion vocab test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d tag autocomplete + %d suggestion vocab + %d attribute db identity test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
 			nAiModelStatusFailures,
 			nTagAutocompleteFailures,
-			nSuggestionVocabFailures);
+			nSuggestionVocabFailures,
+			nAttributeDbIdentityFailures);
 		return EXIT_FAILURE;
 	}
 

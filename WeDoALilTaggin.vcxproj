@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Attribute.c" />
+    <ClCompile Include="src\AttributeDbIdentity.cpp" />
     <ClCompile Include="src\AttributeCreationForm.cpp" />
     <ClCompile Include="src\BaseForm.cpp" />
     <ClCompile Include="src\EntityCreationForm.cpp" />
@@ -116,6 +117,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Attribute.h" />
+    <ClInclude Include="src\AttributeDbIdentity.h" />
     <ClInclude Include="src\AttributeCreationForm.h" />
     <ClInclude Include="src\BaseForm.h" />
     <ClInclude Include="src\EntityCreationForm.h" />

@@ -69,6 +69,11 @@ public:
 	/* Persists an Attribute (and its name/value tags) plus attribute_values links. */
 	bool SaveAttributeToDatabase(PAttr pAttribute);
 
+	/* Returns true when an attributes row exists with the same name tag and the
+	   same attribute_values set. On match, sets pAttr->SetId() to that row id.
+	   Name and value tags must already have valid persisted ids. */
+	bool DoesAttributeExistInDatabase(PAttr pAttribute);
+
 	/* Ensures an entity row exists, registers it in the in-memory catalog when
 	   missing, then persists tags / attributes / sub-entities (recursive). */
 	bool SaveEntityToDatabase(PEntity pEntity);

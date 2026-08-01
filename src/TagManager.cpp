@@ -2,6 +2,7 @@
 #include "TagManager.h"
 
 #include "Ai/CAiManager.h"
+#include "AttributeDbIdentity.h"
 #include "HistoryManager.h"
 #include "Ai/IAiFeedbackStore.h"
 #include "Top.h"
@@ -1187,134 +1188,109 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 			}
 			if (bTagsOk)
 			{
-				if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
+				if (DoesAttributeExistInDatabase(pAttr))
+				{
+					wxLogDebug(
+						"Attribute name_tag_id [%d] with matching values already in database (id = %d)",
+						static_cast<int>(pNameT->GetId()),
+						static_cast<int>(pAttr->GetId()));
+					bRet = true;
+				}
+				else if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
 				{
 					wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
 				}
 				else
 				{
 					const int nNameTagId = static_cast<int>(pNameT->GetId());
-					static const char szSelect[] = "SELECT id FROM attributes WHERE name_tag_id = ?;";
+					static const char szInsert[] = "INSERT INTO attributes (name_tag_id) VALUES (?);";
 
-					if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szSelect, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+					if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare attribute lookup: %d", nSqlite3Ret);
+						wxLogError("Failed to prepare attribute insert: %d", nSqlite3Ret);
 					}
 					else if ((nSqlite3Ret = sqlite3_bind_int(pSqlStmt, 1, nNameTagId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind name_tag_id: %d", nSqlite3Ret);
+						wxLogError("Failed to bind name_tag_id for insert: %d", nSqlite3Ret);
+					}
+					else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+					{
+						wxLogError("Failed to execute attribute insert: %d", nSqlite3Ret);
 					}
 					else
 					{
-						nSqlite3Ret = sqlite3_step(pSqlStmt);
-						if (nSqlite3Ret == SQLITE_ROW)
+						const sqlite3_int64 nAttrRowId = sqlite3_last_insert_rowid(pDatabase);
+						pAttr->SetId(static_cast<ENTITY_ID_T>(nAttrRowId));
+
+						sqlite3_finalize(pSqlStmt);
+						pSqlStmt = NULL;
+
+						static const char szValIns[] =
+							"INSERT INTO attribute_values (attribute_id, value_tag_id) VALUES (?, ?);";
+						if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szValIns, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 						{
-							pAttr->SetId(
-								static_cast<ENTITY_ID_T>(sqlite3_column_int(pSqlStmt, 0))
-							);
-							wxLogDebug("Attribute for name_tag_id [%d] already in database (id = %d)", nNameTagId, (int)pAttr->GetId());
-							sqlite3_finalize(pSqlStmt);
-							pSqlStmt = NULL;
-							bRet     = true;
-						}
-						else if (nSqlite3Ret != SQLITE_DONE)
-						{
-							wxLogError("sqlite3_step() failed on attribute lookup: %d", nSqlite3Ret);
+							wxLogError("Failed to prepare attribute_values insert: %d", nSqlite3Ret);
 						}
 						else
 						{
-							sqlite3_finalize(pSqlStmt);
-							pSqlStmt = NULL;
+							bool                     bValuesOk = true;
+							const std::vector<PTag>& rValsInner = pAttr->getVals();
 
-							static const char szInsert[] = "INSERT INTO attributes (name_tag_id) VALUES (?);";
-							if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+							for (size_t i = 0; i < rValsInner.size(); i++)
 							{
-								wxLogError("Failed to prepare attribute insert: %d", nSqlite3Ret);
-							}
-							else if ((nSqlite3Ret = sqlite3_bind_int(pSqlStmt, 1, nNameTagId)) != SQLITE_OK)
-							{
-								wxLogError("Failed to bind name_tag_id for insert: %d", nSqlite3Ret);
-							}
-							else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
-							{
-								wxLogError("Failed to execute attribute insert: %d", nSqlite3Ret);
-							}
-							else
-							{
-								const sqlite3_int64 nAttrRowId = sqlite3_last_insert_rowid(pDatabase);
-								pAttr->SetId(static_cast<ENTITY_ID_T>(nAttrRowId));
-
-								sqlite3_finalize(pSqlStmt);
-								pSqlStmt = NULL;
-
-								static const char szValIns[] =
-									"INSERT INTO attribute_values (attribute_id, value_tag_id) VALUES (?, ?);";
-								if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szValIns, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+								PTag pValTag = rValsInner[i];
+								if (NULL == pValTag)
 								{
-									wxLogError("Failed to prepare attribute_values insert: %d", nSqlite3Ret);
+									wxLogError("Attribute value tag is NULL at index [%d]", (int)i);
+									bValuesOk = false;
+									break;
 								}
-								else
+								if (static_cast<int>(pValTag->GetId()) <= INVALID_ID)
 								{
-									bool                     bValuesOk = true;
-									const std::vector<PTag>& rValsInner = pAttr->getVals();
-
-									for (size_t i = 0; i < rValsInner.size(); i++)
-									{
-										PTag pValTag = rValsInner[i];
-										if (NULL == pValTag)
-										{
-											wxLogError("Attribute value tag is NULL at index [%d]", (int)i);
-											bValuesOk = false;
-											break;
-										}
-										if (static_cast<int>(pValTag->GetId()) <= INVALID_ID)
-										{
-											wxLogError(
-												"Value tag at index [%d] is not persisted; save tags first.",
-												(int)i
-											);
-											bValuesOk = false;
-											break;
-										}
-										if ((nSqlite3Ret = sqlite3_bind_int64(pSqlStmt, 1, nAttrRowId)) != SQLITE_OK)
-										{
-											wxLogError("Failed to bind attribute_id: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-										if (
-											(nSqlite3Ret = sqlite3_bind_int(
-												pSqlStmt,
-												2,
-												static_cast<int>(pValTag->GetId())
-											)) != SQLITE_OK
-										)
-										{
-											wxLogError("Failed to bind value_tag_id: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-										nSqlite3Ret = sqlite3_step(pSqlStmt);
-										if (nSqlite3Ret != SQLITE_DONE)
-										{
-											wxLogError("Failed to insert attribute_values row: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-										nSqlite3Ret = sqlite3_reset(pSqlStmt);
-										if (nSqlite3Ret != SQLITE_OK)
-										{
-											wxLogError("sqlite3_reset failed: %d", nSqlite3Ret);
-											bValuesOk = false;
-											break;
-										}
-									}
-
-									if (bValuesOk)
-									{
-										bRet = true;
-									}
+									wxLogError(
+										"Value tag at index [%d] is not persisted; save tags first.",
+										(int)i
+									);
+									bValuesOk = false;
+									break;
 								}
+								if ((nSqlite3Ret = sqlite3_bind_int64(pSqlStmt, 1, nAttrRowId)) != SQLITE_OK)
+								{
+									wxLogError("Failed to bind attribute_id: %d", nSqlite3Ret);
+									bValuesOk = false;
+									break;
+								}
+								if (
+									(nSqlite3Ret = sqlite3_bind_int(
+										pSqlStmt,
+										2,
+										static_cast<int>(pValTag->GetId())
+									)) != SQLITE_OK
+								)
+								{
+									wxLogError("Failed to bind value_tag_id: %d", nSqlite3Ret);
+									bValuesOk = false;
+									break;
+								}
+								nSqlite3Ret = sqlite3_step(pSqlStmt);
+								if (nSqlite3Ret != SQLITE_DONE)
+								{
+									wxLogError("Failed to insert attribute_values row: %d", nSqlite3Ret);
+									bValuesOk = false;
+									break;
+								}
+								nSqlite3Ret = sqlite3_reset(pSqlStmt);
+								if (nSqlite3Ret != SQLITE_OK)
+								{
+									wxLogError("sqlite3_reset failed: %d", nSqlite3Ret);
+									bValuesOk = false;
+									break;
+								}
+							}
+
+							if (bValuesOk)
+							{
+								bRet = true;
 							}
 						}
 					}
@@ -1347,9 +1323,9 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 		}
 		else if (pExisting != pAttr)
 		{
-			/* Same DB row (e.g. name_tag_id already existed); catalog already
-			   holds a pointer for this id. Keep success so file/entity links
-			   still proceed with this object (valid id). */
+			/* Same DB row (name tag + value set already existed); catalog
+			   already holds a pointer for this id. Keep success so file/entity
+			   links still proceed with this object (valid id). */
 			wxLogDebug(
 				"SaveAttributeToDatabase: attribute id %d already in catalog; skip duplicate register.",
 				static_cast<int>(nId));
@@ -1361,6 +1337,79 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 	}
 
 	return bRet;
+}
+
+bool TagManager::DoesAttributeExistInDatabase(PAttr pAttr)
+{
+	bool     bExists   = false;
+	sqlite3* pDatabase = NULL;
+
+	if (NULL == pAttr)
+	{
+		wxLogError("Attribute is NULL");
+	}
+	else if (NULL == pAttr->getName())
+	{
+		wxLogError("Attribute has no name tag");
+	}
+	else if (static_cast<int>(pAttr->getName()->GetId()) <= INVALID_ID)
+	{
+		wxLogError("Attribute name tag is not persisted");
+	}
+	else
+	{
+		bool                     bValueTagsOk = true;
+		std::vector<int>         valueTagIds;
+		const std::vector<PTag>& rVals = pAttr->getVals();
+
+		for (size_t i = 0; i < rVals.size(); ++i)
+		{
+			PTag pVal = rVals[i];
+			if (NULL == pVal)
+			{
+				continue;
+			}
+			if (static_cast<int>(pVal->GetId()) <= INVALID_ID)
+			{
+				wxLogError(
+					"DoesAttributeExistInDatabase: value tag at index [%d] is not persisted",
+					static_cast<int>(i));
+				bValueTagsOk = false;
+				break;
+			}
+			valueTagIds.push_back(static_cast<int>(pVal->GetId()));
+		}
+
+		if (!bValueTagsOk)
+		{
+		}
+		else if (sqlite3_open(TAGGING_DATABASE_FILEPATH, &pDatabase) != SQLITE_OK)
+		{
+			wxLogError(
+				"Failed to open main database file (%s)",
+				TAGGING_DATABASE_FILEPATH);
+		}
+		else
+		{
+			int nFoundId = 0;
+			if (AttributeDbIdentity::FindAttributeIdByNameAndValues(
+					pDatabase,
+					static_cast<int>(pAttr->getName()->GetId()),
+					valueTagIds,
+					&nFoundId))
+			{
+				pAttr->SetId(static_cast<ENTITY_ID_T>(nFoundId));
+				bExists = true;
+			}
+		}
+	}
+
+	if (NULL != pDatabase)
+	{
+		sqlite3_close(pDatabase);
+	}
+
+	return bExists;
 }
 
 bool TagManager::SaveEntityToDatabase(PEntity pEntity)
@@ -2196,8 +2245,8 @@ bool TagManager::SaveFileAttributesToDatabase(PFile pFile)
 						}
 					}
 
-					/* SaveAttributeToDatabase is idempotent (SELECT then INSERT for `attributes`
-					   only when missing), but skip it if this attribute and all of its tags
+					/* SaveAttributeToDatabase is idempotent (reuse by name+values,
+					   else INSERT), but skip it if this attribute and all of its tags
 					   already have valid ids from a prior load or save. */
 					{
 						bool bNeedAttrSave = false;

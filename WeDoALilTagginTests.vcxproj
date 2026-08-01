@@ -55,7 +55,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -70,7 +70,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -82,10 +82,17 @@
   <ItemGroup>
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
+    <ClCompile Include="src\AttributeDbIdentity.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
     <ClCompile Include="src\Models\TagNamePrefixIndex.cpp" />
+    <ClCompile Include="sqlite-amalgamation-3420000\sqlite3.c">
+      <CompileAs>CompileAsC</CompileAs>
+      <PreprocessorDefinitions>SQLITE_OMIT_LOAD_EXTENSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
     <ClCompile Include="tests\AiModelStatusTest.cpp" />
     <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
+    <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />
     <ClCompile Include="tests\ImageLayoutTest.cpp" />
     <ClCompile Include="tests\SuggestionVocabularyCacheTest.cpp" />
     <ClCompile Include="tests\TagAutocompleteTest.cpp" />
@@ -99,6 +106,7 @@
     <ClInclude Include="src\Ai\InterrogationTypes.h" />
     <ClInclude Include="src\Ai\SuggestionVocabularyCache.h" />
     <ClInclude Include="src\AiModelStatus.h" />
+    <ClInclude Include="src\AttributeDbIdentity.h" />
     <ClInclude Include="src\ImageLayout.h" />
     <ClInclude Include="src\Models\TagNamePrefixIndex.h" />
   </ItemGroup>

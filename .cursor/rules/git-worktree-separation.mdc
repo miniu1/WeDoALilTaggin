@@ -1,5 +1,0 @@
----
-alwaysApply: true
----
-
-Always create a new worktree using git when working on a new task, feature, bug, etc. This allows for agent parallelism

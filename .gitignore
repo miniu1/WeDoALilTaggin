@@ -73,3 +73,6 @@ __pycache__/
 
 # Local scratch / agent temp files
 tmp_*.txt
+
+# Exclude chat files
+chats/

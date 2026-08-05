@@ -99,13 +99,16 @@ ViewController* BaseView::CreateViewController(IModelProvider* pModels)
 
 void BaseView::FinishInit(IModelProvider* pModels)
 {
+	WireController(pModels);
 	BuildWidgets();
 	ApplyTheme();
-	WireController(pModels);
+	if (NULL != Controller())
+	{
+		Controller()->Init();
+	}
 }
 
 void BaseView::WireController(IModelProvider* pModels)
 {
 	SetController(CreateViewController(pModels));
-	Controller()->Init();
 }

@@ -108,6 +108,11 @@
   <string key="STR_MENU_SETTINGS">&amp;Settings</string>
   <string key="STR_MENU_TRAIN">&amp;Train</string>
   <string key="STR_MENU_TRAIN_DEEPDANBOORU">&amp;Train DeepDanbooru</string>
+  <string key="STR_SIDEBAR_CATALOG">Catalog</string>
+  <string key="STR_SIDEBAR_LIBRARY">Library</string>
+  <string key="STR_SIDEBAR_SETTINGS">Settings</string>
+  <string key="STR_SIDEBAR_COLLAPSE_TOOLTIP">Collapse sidebar</string>
+  <string key="STR_SIDEBAR_EXPAND_TOOLTIP">Expand sidebar</string>
   <string key="STR_DD_TRAIN_TITLE">Train DeepDanbooru</string>
   <string key="STR_DD_TRAIN_INTRO">Review the project and pending changes below, then start training when ready.</string>
   <string key="STR_DD_TRAIN_PROJECT_SECTION">Project</string>

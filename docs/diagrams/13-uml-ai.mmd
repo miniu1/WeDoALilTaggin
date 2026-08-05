@@ -1,0 +1,73 @@
+%% AI subsystem relationships (src/Ai + DeepDanbooru + CLIP)
+%% Cursor Mermaid preview: flowchart only (not classDiagram). See src-uml-full.puml for members.
+
+flowchart TB
+  subgraph Engines["Engine interfaces"]
+    IAiInterrogationEngine["IAiInterrogationEngine"]
+    IAiTrainingEngine["IAiTrainingEngine"]
+    ITagSuggestionAiModel["ITagSuggestionAiModel"]
+    IAiConfigStore["IAiConfigStore"]
+    IAiFeedbackStore["IAiFeedbackStore"]
+    IAiTrainReviewPresenter["IAiTrainReviewPresenter"]
+  end
+
+  subgraph Manager["CAiManager"]
+    CAiManager["CAiManager\n«singleton»"]
+    CAiInterrogationService["CAiInterrogationService"]
+    CAiTrainingService["CAiTrainingService"]
+    CAiSuggestionMerger["CAiSuggestionMerger"]
+  end
+
+  subgraph Suggestion["Suggestion models"]
+    CDeepDanbooruSuggestionModel["CDeepDanbooruSuggestionModel"]
+    CClipSuggestionModel["CClipSuggestionModel"]
+  end
+
+  subgraph Stores["Stores / config"]
+    CDeepDanbooruConfigStore["CDeepDanbooruConfigStore"]
+    TagFeedbackStore["TagFeedbackStore"]
+    DeepDanbooruConfig["DeepDanbooruConfig"]
+    CDeepDanbooruModel["CDeepDanbooruModel\n«singleton vocab cache»"]
+  end
+
+  subgraph Backends["Backends"]
+    CDeepDanbooruManager["CDeepDanbooruManager"]
+    Clip["Clip «namespace»"]
+  end
+
+  subgraph UI["Train review UI"]
+    CAiTrainReviewDialog["CAiTrainReviewDialog"]
+    CDeepDanbooruTrainReviewPresenter["CDeepDanbooruTrainReviewPresenter"]
+    CClipLoraTrainReviewPresenter["CClipLoraTrainReviewPresenter"]
+    AiTrainingModel["AiTrainingModel"]
+  end
+
+  IAiInterrogationEngine -.->|implements| CAiManager
+  IAiTrainingEngine -.->|implements| CAiManager
+  ITagSuggestionAiModel -.->|implements| CDeepDanbooruSuggestionModel
+  ITagSuggestionAiModel -.->|implements| CClipSuggestionModel
+  IAiConfigStore -.->|implements| CDeepDanbooruConfigStore
+  IAiFeedbackStore -.->|implements| TagFeedbackStore
+  IAiTrainReviewPresenter -.->|implements| CDeepDanbooruTrainReviewPresenter
+  IAiTrainReviewPresenter -.->|implements| CClipLoraTrainReviewPresenter
+
+  CAiManager --> CAiInterrogationService
+  CAiManager --> CAiTrainingService
+  CAiManager -->|registry| ITagSuggestionAiModel
+  CAiManager --> IAiConfigStore
+  CAiManager --> IAiFeedbackStore
+  CAiInterrogationService --> CAiSuggestionMerger
+
+  CDeepDanbooruSuggestionModel -.-> CDeepDanbooruManager
+  CClipSuggestionModel -.-> Clip
+  CDeepDanbooruConfigStore --> DeepDanbooruConfig
+  DeepDanbooruConfig -->|IsExpandedTag / baseline| CDeepDanbooruModel
+  Clip -->|BuildTagList ContainsTag| CDeepDanbooruModel
+  CAiManager -->|InvalidateVocabularyCache| CDeepDanbooruModel
+  CAiTrainingService -.-> CDeepDanbooruManager
+  CAiTrainingService -.-> Clip
+
+  CAiTrainReviewDialog --> IAiTrainReviewPresenter
+  CDeepDanbooruTrainReviewPresenter --> AiTrainingModel
+  CClipLoraTrainReviewPresenter --> AiTrainingModel
+  AiTrainingModel -.->|InvalidateVocabularyCache| CAiManager

@@ -40,6 +40,9 @@ public:
 	   this (via their controller) rather than calling Localization directly. */
 	wxString Tr(STRING_ID kStringId) const;
 
+	/* Builtin English default for kStringId (ignores the active language). */
+	wxString TrDefault(STRING_ID kStringId) const;
+
 	/* Push localized labels into the controlled view. Controllers override
 	   OnLanguageChanged() when they need extra refresh beyond UpdateLabels(). */
 	void LocalizeView();

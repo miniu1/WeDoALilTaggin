@@ -32,4 +32,11 @@
 #define UI_CHIP_CORNER_RADIUS_PX            9
 #define UI_TOOLBAR_BTN_CORNER_RADIUS_PX     3
 
+/* Frame sidebar chrome: fixed width from English nav labels; font is
+   default GUI point size * NUM/DEN (1.5x). Horizontal pad is measured as
+   this many 'M' characters on each side of the widest label. */
+#define UI_SIDEBAR_NAV_FONT_SCALE_NUM       3
+#define UI_SIDEBAR_NAV_FONT_SCALE_DEN       2
+#define UI_SIDEBAR_LABEL_PAD_CHARS          2
+
 #endif

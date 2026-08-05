@@ -1,0 +1,61 @@
+%% WeDoALilTaggin — src/ architecture overview (UML package / dependency view)
+%% Target: UI → Models (mediator) → managers / AI engines.
+%% Remaining controller→TagManager/History leaks: 16-uml-controller-singletons.mmd (TAG-48).
+
+flowchart TB
+  subgraph Shell["App Shell"]
+    TagginApp["TagginApp : wxApp"]
+    TagginFrame["TagginFrame : wxFrame"]
+    ViewManager["ViewManager"]
+    ViewLayout["ViewLayout"]
+    ViewFactory["ViewFactory"]
+  end
+
+  subgraph UI["UI Layer — Views / Controllers"]
+    BaseView["BaseView / TypedView"]
+    ViewCtrl["ViewController / TypedController"]
+    Forms["BaseForm / Dialogs"]
+  end
+
+  subgraph Models["Models — Mediator"]
+    IModelProvider["IModelProvider"]
+    ModelProvider["ModelProvider"]
+    DomainModels["Catalog / Library / Tags / Search / Localization"]
+    AiModels["AiInterrogation / AiTraining / AiConfig"]
+  end
+
+  subgraph Domain["Domain + Persistence"]
+    TagManager["TagManager"]
+    HistoryManager["HistoryManager"]
+    Entities["File / Tag / Attr / Entity"]
+    SearchEngine["SearchEngine"]
+  end
+
+  subgraph AI["AI Backend"]
+    CAiManager["CAiManager"]
+    DD["CDeepDanbooruManager"]
+    Clip["Clip namespace"]
+    Stores["Config / Feedback stores"]
+  end
+
+  TagginApp --> TagginFrame
+  TagginFrame --> ModelProvider
+  TagginFrame --> ViewLayout
+  TagginFrame --> ViewManager
+  ViewManager --> ViewLayout
+  ViewLayout --> ViewFactory
+  ViewFactory --> BaseView
+  BaseView --> ViewCtrl
+  ViewCtrl --> IModelProvider
+  ModelProvider -.implements.-> IModelProvider
+  ModelProvider --> DomainModels
+  ModelProvider --> AiModels
+  DomainModels --> TagManager
+  DomainModels --> HistoryManager
+  TagManager --> Entities
+  AiModels --> CAiManager
+  CAiManager --> DD
+  CAiManager --> Clip
+  CAiManager --> Stores
+  Forms --> IModelProvider
+  SearchEngine --> TagManager

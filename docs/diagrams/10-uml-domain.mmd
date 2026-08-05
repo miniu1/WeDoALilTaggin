@@ -1,0 +1,40 @@
+%% Domain entity relationships (src/)
+%% Note: Cursor Mermaid preview supports flowchart/graph, not classDiagram.
+%% Full class members live in src-uml-full.puml.
+
+flowchart TB
+  subgraph Domain["Domain entities"]
+    UniqueGenericEntity["UniqueGenericEntity"]
+    Tag["Tag"]
+    Attribute["Attribute"]
+    Entity["Entity"]
+    File["File"]
+  end
+
+  subgraph Services["Persistence / search"]
+    TagManager["TagManager\n«singleton»"]
+    HistoryManager["HistoryManager\n«singleton»"]
+    SearchFilter["SearchFilter"]
+    SearchEngine["SearchEngine\n«namespace»"]
+  end
+
+  UniqueGenericEntity -->|inherits| Tag
+  UniqueGenericEntity -->|inherits| Attribute
+  UniqueGenericEntity -->|inherits| Entity
+  UniqueGenericEntity -->|inherits| File
+
+  Attribute -->|name + values| Tag
+  Entity --> Tag
+  Entity --> Attribute
+  Entity -->|sub-entities| Entity
+  File --> Tag
+  File --> Attribute
+  File --> Entity
+
+  TagManager -->|owns| Tag
+  TagManager -->|owns| Attribute
+  TagManager -->|owns| Entity
+  TagManager -->|owns| File
+  HistoryManager -.->|undo/redo| TagManager
+  SearchEngine --> SearchFilter
+  SearchEngine -.->|resolve terms| TagManager

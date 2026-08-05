@@ -1,0 +1,327 @@
+@startuml WeDoALilTaggin_src_UML
+title WeDoALilTaggin — src/ Class Diagram (layered)
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+hide empty members
+
+' =========================================================================
+' Domain
+' =========================================================================
+package "Domain" #E8F0FE {
+  class UniqueGenericEntity {
+    #m_unId : ENTITY_ID_T
+  }
+  class Tag
+  class Attribute
+  class Entity
+  class File
+  UniqueGenericEntity <|-- Tag
+  UniqueGenericEntity <|-- Attribute
+  UniqueGenericEntity <|-- Entity
+  UniqueGenericEntity <|-- File
+  Attribute o--> Tag
+  Entity o--> Tag
+  Entity o--> Attribute
+  Entity o--> Entity : sub
+  File o--> Tag
+  File o--> Attribute
+  File o--> Entity
+}
+
+package "Persistence / Services" #FCE8E6 {
+  class TagManager <<singleton>>
+  class HistoryManager <<singleton>>
+  class SearchFilter
+  class SearchEngine <<namespace>>
+  TagManager o--> File
+  TagManager o--> Tag
+  TagManager o--> Attribute
+  TagManager o--> Entity
+  HistoryManager ..> TagManager
+  SearchEngine ..> SearchFilter
+  SearchEngine ..> TagManager
+}
+
+' =========================================================================
+' Models (mediator)
+' =========================================================================
+package "Models (Mediator)" #E6F4EA {
+  interface IModelProvider {
+    +Catalog()
+    +Library()
+    +SearchResults()
+    +Tags()
+    +Localization()
+    +AiInterrogation()
+    +AiTraining()
+    +AiConfig()
+  }
+  class ModelProvider
+
+  interface ICatalogModel
+  interface ILibraryModel
+  interface ISearchResultsModel
+  interface ITagsModel
+  interface ILocalizationModel
+  interface IAiInterrogationModel
+  interface IAiTrainingModel
+  interface IAiConfigModel
+
+  class CatalogModel
+  class LibraryModel
+  class SearchResultsModel
+  class TagsModel
+  class LocalizationModel
+  class AiInterrogationModel
+  class AiTrainingModel
+  class AiConfigModel
+  class "TagNamePrefixIndex" as TagNamePrefixIndex <<namespace>>
+  class CDeepDanbooruModel <<singleton>> {
+    EnsureFresh()
+    Invalidate()
+    ContainsTag()
+    IsExpandedTag()
+    ExpandedTags()
+    CatalogDiff()
+  }
+
+  IModelProvider <|.. ModelProvider
+  ICatalogModel <|.. CatalogModel
+  ILibraryModel <|.. LibraryModel
+  ISearchResultsModel <|.. SearchResultsModel
+  ITagsModel <|.. TagsModel
+  ILocalizationModel <|.. LocalizationModel
+  IAiInterrogationModel <|.. AiInterrogationModel
+  IAiTrainingModel <|.. AiTrainingModel
+  IAiConfigModel <|.. AiConfigModel
+
+  ModelProvider *-- CatalogModel
+  ModelProvider *-- LibraryModel
+  ModelProvider *-- SearchResultsModel
+  ModelProvider *-- TagsModel
+  ModelProvider *-- LocalizationModel
+  ModelProvider *-- AiInterrogationModel
+  ModelProvider *-- AiTrainingModel
+  ModelProvider *-- AiConfigModel
+  note right of CDeepDanbooruModel
+    Not owned by ModelProvider.
+    Cached tags.txt / backup / .h5 metadata.
+  end note
+
+  CatalogModel ..> TagManager
+  CatalogModel ..> CAiManager : pending + feedback
+  LibraryModel ..> TagManager
+  SearchResultsModel ..> SearchEngine
+  TagsModel ..> TagManager
+  TagsModel ..> TagNamePrefixIndex
+  AiInterrogationModel --> TagsModel
+}
+
+' =========================================================================
+' AI
+' =========================================================================
+package "AI Backend" #FEF7E0 {
+  interface IAiInterrogationEngine
+  interface IAiTrainingEngine
+  interface ITagSuggestionAiModel
+  interface IAiConfigStore
+  interface IAiFeedbackStore
+  interface IAiTrainReviewPresenter
+
+  class CAiManager <<singleton>>
+  class CAiInterrogationService
+  class CAiTrainingService
+  class CAiSuggestionMerger
+  class CDeepDanbooruSuggestionModel
+  class CClipSuggestionModel
+  class CDeepDanbooruConfigStore
+  class TagFeedbackStore
+  class DeepDanbooruConfig
+  class CDeepDanbooruManager <<singleton>>
+  class "Clip" as ClipNS <<namespace>>
+  class CDeepDanbooruTrainReviewPresenter
+  class CClipLoraTrainReviewPresenter
+
+  IAiInterrogationEngine <|.. CAiManager
+  IAiTrainingEngine <|.. CAiManager
+  ITagSuggestionAiModel <|.. CDeepDanbooruSuggestionModel
+  ITagSuggestionAiModel <|.. CClipSuggestionModel
+  IAiConfigStore <|.. CDeepDanbooruConfigStore
+  IAiFeedbackStore <|.. TagFeedbackStore
+  IAiTrainReviewPresenter <|.. CDeepDanbooruTrainReviewPresenter
+  IAiTrainReviewPresenter <|.. CClipLoraTrainReviewPresenter
+
+  CAiManager o--> ITagSuggestionAiModel
+  CAiManager --> CAiInterrogationService
+  CAiManager --> CAiTrainingService
+  CAiManager --> IAiConfigStore
+  CAiManager --> IAiFeedbackStore
+  CAiManager ..> CDeepDanbooruModel : InvalidateVocabularyCache
+  CAiInterrogationService --> CAiSuggestionMerger
+  CDeepDanbooruSuggestionModel ..> CDeepDanbooruManager
+  CClipSuggestionModel ..> ClipNS
+  CDeepDanbooruConfigStore --> DeepDanbooruConfig
+  DeepDanbooruConfig ..> CDeepDanbooruModel : IsExpandedTag / baseline
+  ClipNS ..> CDeepDanbooruModel : BuildTagList / ContainsTag
+  CAiTrainingService ..> CDeepDanbooruManager
+  CAiTrainingService ..> ClipNS
+
+  AiInterrogationModel --> IAiInterrogationEngine
+  AiInterrogationModel --> IAiFeedbackStore
+  AiInterrogationModel --> IAiConfigStore
+  AiInterrogationModel --> IAiTrainingEngine
+  AiTrainingModel --> IAiTrainingEngine
+  AiTrainingModel --> IAiFeedbackStore
+  AiTrainingModel --> IAiConfigStore
+  AiTrainingModel ..> CAiManager : InvalidateVocabularyCache
+  AiConfigModel --> IAiConfigStore
+  TagsModel ..> CAiManager
+}
+
+' =========================================================================
+' UI MVC
+' =========================================================================
+package "UI — MVC Core" #F3E8FD {
+  class TagginApp
+  class TagginFrame
+  class ViewManager <<singleton>>
+  class ViewLayout
+  class ViewFactory <<static>>
+  class BaseView
+  class "TypedView<T>" as TypedView
+  class ViewController
+  class "TypedController<T>" as TypedController
+  class FormController
+  class ThemedDialog
+  class BaseForm
+
+  TagginApp --> TagginFrame
+  TagginFrame *-- ModelProvider
+  TagginFrame --> ViewLayout
+  TagginFrame --> ViewManager
+  ViewManager --> ViewLayout
+  ViewLayout --> ViewFactory
+  ViewFactory ..> BaseView : creates
+  BaseView <|-- TypedView
+  ViewController <|-- TypedController
+  BaseView *-- ViewController : owns
+  TypedController --> IModelProvider : Models()
+  ThemedDialog <|-- BaseForm
+  BaseForm --> FormController
+  FormController --> IModelProvider
+}
+
+package "UI — Content Views" #EDE7F6 {
+  class CatalogView
+  class LibraryView
+  class SearchResultsView
+  class TagDetailsView
+  class AttributeDetailsView
+  class EntityDetailsView
+  class FileDetailsView
+  class SettingsView
+
+  class CatalogViewController
+  class LibraryViewController
+  class SearchResultsViewController
+  class TagDetailsViewController
+  class AttributeDetailsViewController
+  class EntityDetailsViewController
+  class FileDetailsViewController
+  class SettingsViewController
+
+  TypedView <|-- CatalogView
+  TypedView <|-- LibraryView
+  TypedView <|-- SearchResultsView
+  TypedView <|-- TagDetailsView
+  TypedView <|-- AttributeDetailsView
+  TypedView <|-- EntityDetailsView
+  TypedView <|-- FileDetailsView
+  TypedView <|-- SettingsView
+
+  TypedController <|-- CatalogViewController
+  TypedController <|-- LibraryViewController
+  TypedController <|-- SearchResultsViewController
+  TypedController <|-- TagDetailsViewController
+  TypedController <|-- AttributeDetailsViewController
+  TypedController <|-- EntityDetailsViewController
+  TypedController <|-- FileDetailsViewController
+  TypedController <|-- SettingsViewController
+
+  ViewLayout o-- CatalogView
+  ViewLayout o-- LibraryView
+  ViewLayout o-- SearchResultsView
+  ViewLayout o-- TagDetailsView
+  ViewLayout o-- AttributeDetailsView
+  ViewLayout o-- EntityDetailsView
+  ViewLayout o-- FileDetailsView
+  ViewLayout o-- SettingsView
+}
+
+package "UI — Catalog Panels" #E8EAF6 {
+  class FilesPanel
+  class FileInfoPanel
+  class FileTagsPanel
+  class FileAttributesPanel
+  class FileEntitiesPanel
+  class ImageViewer
+  class ImagePreviewViewer
+  class ImagePreviewPanel
+
+  class FileInfoPanelController
+  class FileTagsPanelController
+  class FileAttributesPanelController
+  class FileEntitiesPanelController
+
+  BaseView <|-- FilesPanel
+  TypedView <|-- FileInfoPanel
+  TypedView <|-- FileTagsPanel
+  TypedView <|-- FileAttributesPanel
+  TypedView <|-- FileEntitiesPanel
+  BaseView <|-- ImageViewer
+  ImageViewer <|-- ImagePreviewViewer
+  BaseView <|-- ImagePreviewPanel
+
+  TypedController <|-- FileInfoPanelController
+  TypedController <|-- FileTagsPanelController
+  TypedController <|-- FileAttributesPanelController
+  TypedController <|-- FileEntitiesPanelController
+
+  CatalogView *-- FilesPanel
+  CatalogView *-- FileInfoPanel
+  FileInfoPanel *-- FileTagsPanel
+  FileInfoPanel *-- FileAttributesPanel
+  FileInfoPanel *-- FileEntitiesPanel
+  FileInfoPanel *-- ImageViewer
+}
+
+package "UI — Dialogs / Forms" #FFF3E0 {
+  class TagCreationForm
+  class AttributeCreationForm
+  class LibraryEditDialog
+  class EntityCreationForm
+  class TagSuggestionDialog
+  class ImagePreviewDialog
+  class CAiTrainReviewDialog
+
+  BaseForm <|-- TagCreationForm
+  BaseForm <|-- AttributeCreationForm
+  BaseForm <|-- LibraryEditDialog
+  ThemedDialog <|-- EntityCreationForm
+  ThemedDialog <|-- TagSuggestionDialog
+  ThemedDialog <|-- ImagePreviewDialog
+  ThemedDialog <|-- CAiTrainReviewDialog
+  CAiTrainReviewDialog --> IAiTrainReviewPresenter
+}
+
+note right of IModelProvider
+  UI controllers/forms access
+  all business data only through
+  IModelProvider (mediator).
+  They do not call TagManager,
+  CDeepDanbooruManager, or Clip
+  directly.
+end note
+
+@enduml

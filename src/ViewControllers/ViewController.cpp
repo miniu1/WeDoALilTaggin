@@ -36,6 +36,11 @@ wxString ViewController::Tr(STRING_ID kStringId) const
 	return Loc().GetString(kStringId);
 }
 
+wxString ViewController::TrDefault(STRING_ID kStringId) const
+{
+	return Loc().GetDefaultString(kStringId);
+}
+
 void ViewController::LocalizeView()
 {
 	BaseView* const pView = GetView();

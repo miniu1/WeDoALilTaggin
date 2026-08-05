@@ -1,0 +1,127 @@
+%% MVC view / controller relationships (src/ViewControllers + shell)
+%% Cursor Mermaid preview: flowchart only (not classDiagram). See src-uml-full.puml for members.
+%% Controller → singleton inventory: 16-uml-controller-singletons.mmd
+
+flowchart TB
+  subgraph Shell["App shell"]
+    TagginApp["TagginApp : wxApp"]
+    TagginFrame["TagginFrame : wxFrame"]
+    ViewManager["ViewManager"]
+    ViewLayout["ViewLayout"]
+    ViewFactory["ViewFactory"]
+  end
+
+  subgraph MvcCore["MVC core"]
+    wxPanel["wxPanel"]
+    BaseView["BaseView"]
+    TypedView["TypedView TController"]
+    ViewController["ViewController"]
+    TypedController["TypedController TView"]
+    IModelProvider["IModelProvider"]
+  end
+
+  subgraph ContentViews["Content views"]
+    CatalogView["CatalogView"]
+    LibraryView["LibraryView"]
+    SearchResultsView["SearchResultsView"]
+    TagDetailsView["TagDetailsView"]
+    AttributeDetailsView["AttributeDetailsView"]
+    EntityDetailsView["EntityDetailsView"]
+    FileDetailsView["FileDetailsView"]
+    SettingsView["SettingsView"]
+  end
+
+  subgraph Controllers["Controllers"]
+    CatalogVC["CatalogViewController"]
+    LibraryVC["LibraryViewController"]
+    SearchVC["SearchResultsViewController"]
+    TagDetailsVC["TagDetailsViewController"]
+    AttrDetailsVC["AttributeDetailsViewController"]
+    EntityDetailsVC["EntityDetailsViewController"]
+    FileDetailsVC["FileDetailsViewController"]
+    SettingsVC["SettingsViewController"]
+  end
+
+  subgraph Panels["Catalog panels"]
+    FilesPanel["FilesPanel"]
+    FileInfoPanel["FileInfoPanel"]
+    FileTagsPanel["FileTagsPanel"]
+    FileAttributesPanel["FileAttributesPanel"]
+    FileEntitiesPanel["FileEntitiesPanel"]
+    ImageViewer["ImageViewer"]
+    ImagePreviewViewer["ImagePreviewViewer"]
+  end
+
+  subgraph Dialogs["Dialogs / forms"]
+    ThemedDialog["ThemedDialog : wxDialog"]
+    BaseForm["BaseForm"]
+    FormController["FormController"]
+    TagCreationForm["TagCreationForm"]
+    AttributeCreationForm["AttributeCreationForm"]
+    LibraryEditDialog["LibraryEditDialog"]
+    EntityCreationForm["EntityCreationForm"]
+    TagSuggestionDialog["TagSuggestionDialog"]
+    CAiTrainReviewDialog["CAiTrainReviewDialog"]
+  end
+
+  TagginApp --> TagginFrame
+  TagginFrame --> ViewLayout
+  TagginFrame --> ViewManager
+  TagginFrame --> IModelProvider
+  ViewManager --> ViewLayout
+  ViewLayout --> ViewFactory
+  ViewFactory -.->|creates| BaseView
+
+  wxPanel -->|inherits| BaseView
+  BaseView -->|inherits| TypedView
+  ViewController -->|inherits| TypedController
+  BaseView -->|owns| ViewController
+  TypedController -->|Models| IModelProvider
+
+  TypedView -->|inherits| CatalogView
+  TypedView -->|inherits| LibraryView
+  TypedView -->|inherits| SearchResultsView
+  TypedView -->|inherits| TagDetailsView
+  TypedView -->|inherits| AttributeDetailsView
+  TypedView -->|inherits| EntityDetailsView
+  TypedView -->|inherits| FileDetailsView
+  TypedView -->|inherits| SettingsView
+  TypedView -->|inherits| FileInfoPanel
+  TypedView -->|inherits| FileTagsPanel
+  TypedView -->|inherits| FileAttributesPanel
+  TypedView -->|inherits| FileEntitiesPanel
+
+  BaseView -->|inherits| FilesPanel
+  BaseView -->|inherits| ImageViewer
+  ImageViewer -->|inherits| ImagePreviewViewer
+
+  TypedController -->|inherits| CatalogVC
+  TypedController -->|inherits| LibraryVC
+  TypedController -->|inherits| SearchVC
+  TypedController -->|inherits| TagDetailsVC
+  TypedController -->|inherits| AttrDetailsVC
+  TypedController -->|inherits| EntityDetailsVC
+  TypedController -->|inherits| FileDetailsVC
+  TypedController -->|inherits| SettingsVC
+
+  CatalogView --> FilesPanel
+  CatalogView --> FileInfoPanel
+  FileInfoPanel --> FileTagsPanel
+  FileInfoPanel --> FileAttributesPanel
+  FileInfoPanel --> FileEntitiesPanel
+  FileInfoPanel --> ImageViewer
+
+  ViewLayout --> CatalogView
+  ViewLayout --> LibraryView
+  ViewLayout --> SearchResultsView
+  ViewLayout --> SettingsView
+
+  ThemedDialog -->|inherits| BaseForm
+  BaseForm --> FormController
+  FormController --> IModelProvider
+  BaseForm -->|inherits| TagCreationForm
+  BaseForm -->|inherits| AttributeCreationForm
+  BaseForm -->|inherits| LibraryEditDialog
+  ThemedDialog -->|inherits| EntityCreationForm
+  ThemedDialog -->|inherits| TagSuggestionDialog
+  ThemedDialog -->|inherits| CAiTrainReviewDialog

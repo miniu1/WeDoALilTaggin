@@ -1,0 +1,91 @@
+%% ViewControllers / views → managers & singletons (current call sites)
+%% Companion to 11-uml-mvc.mmd (structure) and 12-uml-models.mmd (mediator).
+%% Domain leaks are TAG-48 targets; Localization / Theme / ViewManager are UI infra.
+%% No ViewControllers call CAiManager, CDeepDanbooruManager, or TagFeedbackStore today.
+
+flowchart TB
+  subgraph Controllers["View controllers"]
+    LibraryVC["LibraryViewController"]
+    CatalogVC["CatalogViewController"]
+    SearchVC["SearchResultsViewController"]
+    SettingsVC["SettingsViewController"]
+    FileTagsPC["FileTagsPanelController"]
+    FileAttrsPC["FileAttributesPanelController"]
+    FileEntitiesPC["FileEntitiesPanelController"]
+    FileDetailsVC["FileDetailsViewController"]
+    EntityDetailsVC["EntityDetailsViewController"]
+    AttrDetailsVC["AttributeDetailsViewController"]
+    ViewCtrlBase["ViewController «base»"]
+  end
+
+  subgraph Views["Views / shared widgets"]
+    SettingsView["SettingsView"]
+    FileTagsPanel["FileTagsPanel"]
+    EntityDetailsView["EntityDetailsView"]
+    DetailWidgets["DetailWidgets"]
+    BaseView["BaseView"]
+  end
+
+  subgraph DomainLeaks["Domain singletons — TAG-48 leaks"]
+    TagManager["TagManager"]
+    HistoryManager["HistoryManager"]
+  end
+
+  subgraph UiInfra["UI infrastructure singletons"]
+    Localization["Localization"]
+    Theme["Theme"]
+    ViewManager["ViewManager"]
+  end
+
+  subgraph Models["IModelProvider — mediated domain"]
+    Catalog["Catalog"]
+    Library["Library"]
+    Tags["Tags"]
+    SearchResults["SearchResults"]
+    AiTraining["AiTraining"]
+    AiConfig["AiConfig"]
+    AiInterrogation["AiInterrogation"]
+  end
+
+  %% Domain leaks
+  LibraryVC -->|Reconcile + DeleteAll| TagManager
+  LibraryVC -->|Clear on DeleteAll| HistoryManager
+  FileEntitiesPC -->|entity / sub-entity persist| TagManager
+
+  %% Mediated domain
+  LibraryVC --> Library
+  LibraryVC --> Catalog
+  LibraryVC -->|pending + feedback wipe| AiTraining
+  CatalogVC --> Catalog
+  SearchVC --> SearchResults
+  SettingsVC --> AiConfig
+  SettingsVC -->|CLIP LoRA train| AiTraining
+  FileTagsPC --> Tags
+  FileTagsPC -.->|via helper| AiInterrogation
+  FileAttrsPC --> Tags
+  FileEntitiesPC --> Tags
+  FileDetailsVC --> Tags
+  FileDetailsVC -.->|via helper| AiInterrogation
+  EntityDetailsVC --> Tags
+  AttrDetailsVC --> Tags
+
+  %% Navigation
+  LibraryVC --> ViewManager
+  CatalogVC --> ViewManager
+  SearchVC --> ViewManager
+  ViewCtrlBase --> ViewManager
+  DetailWidgets --> ViewManager
+
+  %% Localization
+  FileEntitiesPC --> Localization
+  FileTagsPC --> Localization
+  SettingsVC --> Localization
+  SettingsView --> Localization
+  FileTagsPanel --> Localization
+  EntityDetailsView --> Localization
+  DetailWidgets --> Localization
+
+  %% Theme
+  ViewCtrlBase --> Theme
+  BaseView --> Theme
+  DetailWidgets --> Theme

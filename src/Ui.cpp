@@ -75,6 +75,8 @@
 #include "CatalogView.h"
 #include "FileDetailsView.h"
 #include "ImageViewer.h"
+#include "SideBarView.h"
+#include "ViewNavLink.h"
 
 /* ========================================================================= */
 /* ================================ Defines ================================ */
@@ -91,6 +93,8 @@
 
 /* Matches prior default window dimensions; frame cannot shrink below this. */
 #define TAGGIN_FRAME_MIN_SIZE_DIM_PX   768
+#define SIDEBAR_COLLAPSE_ICON_PATH     wxT("icons/collapse.png")
+#define SIDEBAR_EXPAND_ICON_PATH       wxT("icons/expand.png")
 /* FILES_PANEL_THUMB_* layout constants now live in UiIds.h (shared with
    FilesPanel.cpp). */
 
@@ -156,6 +160,8 @@ private:
 	void OnToggleDarkMode    (wxCommandEvent& rEvent);
 	/* Toolbar search icon: reveal / collapse the global search bar. */
 	void OnToggleSearchBar   (wxCommandEvent& rEvent);
+	/* Frame-owned sidebar collapse / expand control. */
+	void OnToggleSidebar     (wxCommandEvent& rEvent);
 	/* Drives the enabled state of the Edit > Undo / Redo menu items. */
 	void OnUpdateUndo        (wxUpdateUIEvent& rEvent);
 	void OnUpdateRedo        (wxUpdateUIEvent& rEvent);
@@ -166,6 +172,12 @@ private:
 	/* Refresh frame-owned chrome for the active theme. Content views self-theme
 	   via ViewController listeners registered in Init(). */
 	void ApplyFrameTheme();
+
+	/* Sync the sidebar toggle bitmap + tooltip with m_bSidebarExpanded. */
+	void UpdateSidebarToggleAppearance();
+
+	/* Build the frame-owned SideBarView and its collapse/expand toggle. */
+	void CreateSideBarView();
 
 	/* Sync visible file panels after Undo/Redo mutates in-memory state. */
 	void RefreshAfterHistoryChange();
@@ -192,6 +204,10 @@ private:
 
 	wxBitmapButton*    m_pSearchToggleBtn;
 	SearchBarPanel*    m_pSearchBarPanel;
+	SideBarView*       m_pSideBarView;
+	wxBitmapButton*    m_pSidebarToggleBtn;
+	wxBoxSizer*        m_pBodySizer;
+	bool               m_bSidebarExpanded;
 	ViewLayout*        m_pLayout;
 	IModelProvider*    m_pModels;
 	LanguageListenerId m_languageListenerId;
@@ -356,6 +372,14 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 // This is the actual main window frame
 TagginFrame::TagginFrame(wxWindow* parent)
 	: wxFrame(parent, wxID_ANY, wxEmptyString),
+	  m_pSearchToggleBtn(NULL),
+	  m_pSearchBarPanel(NULL),
+	  m_pSideBarView(NULL),
+	  m_pSidebarToggleBtn(NULL),
+	  m_pBodySizer(NULL),
+	  m_bSidebarExpanded(true),
+	  m_pLayout(NULL),
+	  m_pModels(NULL),
 	  m_languageListenerId(0),
 	  m_themeListenerId(0)
 {
@@ -366,9 +390,6 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	/* Match the child panels' background so the padding around the divider
 	   line does not show the default (gray) frame background as a band. */
 	SetBackgroundColour(Theme::instance().Get(ColorRole::WindowBg));
-
-	m_pLayout = NULL;
-	m_pModels = NULL;
 
 	const Localization& loc = Localization::instance();
 
@@ -456,6 +477,8 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	m_pLayout = new ViewLayout(this, m_pModels);
 	m_pLayout->Init();
 
+	CreateSideBarView();
+
 	/* Result-row behaviour (drilling each row kind into its own read-only
 	   detail view: Tag / Attribute / Entity / File) lives entirely in the
 	   SearchResultsViewController now, so the frame no longer wires any
@@ -489,15 +512,26 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	}
 
 	/* Outer column: a thin top toolbar holding the search icon, then the
-	   (collapsed) global search bar it reveals, then the layout's content
-	   slot (which holds the mutually exclusive content views). */
+	   (collapsed) global search bar it reveals, then a horizontal body row
+	   with the sidebar, its collapse toggle, and the layout content slot. */
 	wxBoxSizer* pTopBar = new wxBoxSizer(wxHORIZONTAL);
 	pTopBar->Add(m_pSearchToggleBtn, 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
 
+	m_pBodySizer = new wxBoxSizer(wxHORIZONTAL);
+	/* Sidebar keeps a fixed width from its English nav labels; only the
+	   content column grows with the frame. */
+	m_pBodySizer->Add(m_pSideBarView, 0, wxEXPAND);
+	m_pBodySizer->Add(
+		m_pSidebarToggleBtn,
+		0,
+		wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT,
+		UI_LABEL_TIGHT_BOTTOM_PX);
+	m_pBodySizer->Add(m_pLayout->GetContentSizer(), 1, wxEXPAND);
+
 	wxBoxSizer* pSizer = new wxBoxSizer(wxVERTICAL);
-	pSizer->Add(pTopBar,                      0, wxEXPAND);
-	pSizer->Add(m_pSearchBarPanel,            0, wxEXPAND);
-	pSizer->Add(m_pLayout->GetContentSizer(), 1, wxEXPAND);
+	pSizer->Add(pTopBar,           0, wxEXPAND);
+	pSizer->Add(m_pSearchBarPanel, 0, wxEXPAND);
+	pSizer->Add(m_pBodySizer,      1, wxEXPAND);
 
 	SetSizer(pSizer);
 
@@ -607,6 +641,17 @@ void TagginFrame::ApplyFrameTheme()
 		m_pSearchBarPanel->ApplyTheme();
 	}
 
+	if (NULL != m_pSideBarView)
+	{
+		m_pSideBarView->ApplyTheme();
+	}
+
+	if (NULL != m_pSidebarToggleBtn)
+	{
+		ThemeWidgets::ApplyToWidget(m_pSidebarToggleBtn, theme);
+		m_pSidebarToggleBtn->Refresh(false);
+	}
+
 	Refresh(false);
 }
 
@@ -704,6 +749,13 @@ void TagginFrame::UpdateFrameLabels()
 	{
 		m_pSearchBarPanel->UpdateLabels();
 	}
+
+	if (NULL != m_pSideBarView)
+	{
+		m_pSideBarView->UpdateLabels();
+	}
+
+	UpdateSidebarToggleAppearance();
 }
 
 TagginFrame::~TagginFrame()
@@ -815,6 +867,83 @@ void TagginFrame::OnToggleSearchBar(wxCommandEvent& rEvent)
 	{
 		m_pSearchBarPanel->GetSearchCtrl()->SetFocus();
 	}
+	Layout();
+}
+
+void TagginFrame::CreateSideBarView()
+{
+	/* Frame-owned navigation sidebar (not a stacked AppView). Wired through
+	   FinishInit so its controller receives language/theme updates. */
+	std::vector<NavLink> NavLinks;
+	NavLinks.push_back(NavLink{ AppView::Catalog, STRING_ID::STR_SIDEBAR_CATALOG });
+	NavLinks.push_back(NavLink{ AppView::Library, STRING_ID::STR_SIDEBAR_LIBRARY });
+	NavLinks.push_back(NavLink{ AppView::Settings, STRING_ID::STR_SIDEBAR_SETTINGS });
+	m_pSideBarView = new SideBarView(this, NavLinks);
+	m_pSideBarView->FinishInit(m_pModels);
+
+	wxImage CollapseImage(SIDEBAR_COLLAPSE_ICON_PATH, wxBITMAP_TYPE_PNG);
+	if (CollapseImage.IsOk())
+	{
+		CollapseImage.Rescale(
+			UI_FORM_ICON_SIZE_PX,
+			UI_FORM_ICON_SIZE_PX,
+			wxIMAGE_QUALITY_HIGH);
+		m_pSidebarToggleBtn = new wxBitmapButton(
+			this,
+			GUI_ID_SIDEBAR_TOGGLE,
+			wxBitmap(CollapseImage),
+			wxDefaultPosition,
+			wxDefaultSize,
+			wxBU_EXACTFIT);
+	}
+	else
+	{
+		m_pSidebarToggleBtn = new wxBitmapButton(
+			this,
+			GUI_ID_SIDEBAR_TOGGLE,
+			wxArtProvider::GetBitmap(wxART_GO_BACK, wxART_BUTTON));
+	}
+	m_pSidebarToggleBtn->Bind(wxEVT_BUTTON, &TagginFrame::OnToggleSidebar, this);
+	UpdateSidebarToggleAppearance();
+}
+
+void TagginFrame::UpdateSidebarToggleAppearance()
+{
+	if (NULL == m_pSidebarToggleBtn)
+	{
+		return;
+	}
+
+	const Localization& loc = Localization::instance();
+	const wxString sIconPath =
+		m_bSidebarExpanded ? SIDEBAR_COLLAPSE_ICON_PATH : SIDEBAR_EXPAND_ICON_PATH;
+	wxImage IconImage(sIconPath, wxBITMAP_TYPE_PNG);
+	if (IconImage.IsOk())
+	{
+		IconImage.Rescale(
+			UI_FORM_ICON_SIZE_PX,
+			UI_FORM_ICON_SIZE_PX,
+			wxIMAGE_QUALITY_HIGH);
+		m_pSidebarToggleBtn->SetBitmapLabel(wxBitmap(IconImage));
+	}
+
+	m_pSidebarToggleBtn->SetToolTip(
+		m_bSidebarExpanded
+			? loc.GetString(STRING_ID::STR_SIDEBAR_COLLAPSE_TOOLTIP)
+			: loc.GetString(STRING_ID::STR_SIDEBAR_EXPAND_TOOLTIP));
+}
+
+void TagginFrame::OnToggleSidebar(wxCommandEvent& rEvent)
+{
+	(void)rEvent;
+	if (NULL == m_pSideBarView || NULL == m_pBodySizer)
+	{
+		return;
+	}
+
+	m_bSidebarExpanded = !m_bSidebarExpanded;
+	m_pBodySizer->Show(m_pSideBarView, m_bSidebarExpanded, true);
+	UpdateSidebarToggleAppearance();
 	Layout();
 }
 

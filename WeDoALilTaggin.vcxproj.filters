@@ -198,6 +198,15 @@
     <ClCompile Include="src\ViewControllers\SettingsViewController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ViewControllers\SideBarView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ViewControllers\SideBarViewController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ViewControllers\ViewNavLink.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Tag.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -573,6 +582,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ViewControllers\SettingsViewController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\SideBarView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\SideBarViewController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ViewControllers\ViewNavLink.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\SearchWidgets.h">

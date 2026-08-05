@@ -1,0 +1,53 @@
+%% CDeepDanbooruModel interactions — cached DD vocabulary (tags.txt / backup / .h5)
+%% Not part of IModelProvider; singleton cache used by config, CLIP, status, training.
+
+flowchart TB
+  subgraph Disk["DeepDanbooru project on disk"]
+    TagsTxt["tags.txt"]
+    Backup["tags.txt.model_backup"]
+    ModelH5["model .h5"]
+  end
+
+  subgraph Cache["Models layer"]
+    CDeepDanbooruModel["CDeepDanbooruModel\n«singleton»\nEnsureFresh / Invalidate / Reload\nContainsTag / IsExpandedTag\nExpandedTags / CatalogDiff"]
+  end
+
+  subgraph ConfigFacade["Config facade"]
+    DeepDanbooruConfig["DeepDanbooruConfig\nIsExpandedTag\nHasModelBackupSnapshot\nModelBackupTags\nInvalidateModelBackupCache"]
+  end
+
+  subgraph Consumers["Direct consumers"]
+    ClipBuild["Clip::BuildTagList"]
+    ClipManual["ClipManualTags\nIsClipCandidateTag"]
+    AiStatus["BuildAiModelStatusSnapshot"]
+    CAiManager["CAiManager\nInvalidateVocabularyCache"]
+  end
+
+  subgraph Indirect["Via DeepDanbooruConfig.IsExpandedTag"]
+    DdSuggest["CDeepDanbooruSuggestionModel\nOwnsTag"]
+    ClipSuggest["CClipSuggestionModel\nOwnsTag"]
+  end
+
+  subgraph UIPath["UI path into invalidate"]
+    AiTrainingModel["AiTrainingModel"]
+    SettingsOrTrain["Settings / train flow"]
+  end
+
+  TagsTxt --> CDeepDanbooruModel
+  Backup --> CDeepDanbooruModel
+  ModelH5 --> CDeepDanbooruModel
+
+  DeepDanbooruConfig -->|delegates vocab queries| CDeepDanbooruModel
+  DeepDanbooruConfig -->|InvalidateModelBackupCache| CDeepDanbooruModel
+
+  ClipBuild -->|EnsureFresh Tags ContainsTag| CDeepDanbooruModel
+  ClipManual -->|ContainsTag| CDeepDanbooruModel
+  AiStatus -->|path counts expanded CatalogDiff| CDeepDanbooruModel
+  CAiManager -->|Invalidate| CDeepDanbooruModel
+
+  ClipBuild --> DeepDanbooruConfig
+  ClipSuggest --> DeepDanbooruConfig
+  DdSuggest --> DeepDanbooruConfig
+
+  SettingsOrTrain --> AiTrainingModel
+  AiTrainingModel -->|InvalidateVocabularyCache| CAiManager

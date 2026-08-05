@@ -25,10 +25,11 @@ class IModelProvider;  /* forward decl - injected model mediator */
      2. Controller ownership (MVC): every view owns a ViewController from
         construction onward. BaseView installs a default base controller in its
         constructor; ViewFactory-driven views override CreateViewController()
-        and FinishInit(pModels) swaps in the concrete controller after the
-        sub-widgets exist, threading the model provider straight through to the
-        controller (the view never stores it). The view deletes whichever
-        controller it holds in its destructor.
+        and FinishInit(pModels) swaps in the concrete controller before
+        BuildWidgets/ApplyTheme, then calls Init() after those so wiring can
+        touch real widgets. The model provider is threaded into the controller
+        (the view never stores it). The view deletes whichever controller it
+        holds in its destructor.
 
    BaseView deliberately does NOT expose a typed GetController() accessor.
    Views that own a concrete controller derive from TypedView<TController>
@@ -103,11 +104,12 @@ public:
 	void Dismiss();
 
 	/* Called once by ViewFactory after the concrete view is fully constructed.
-	   Invokes CreateViewController(pModels) (virtual) and Init() on the result.
-	   pModels is threaded through to the controller; the view does not keep it.
-	   Virtual so a view that needs the provider to build model-backed
-	   sub-widgets (e.g. CatalogView) can override, create them, and then call
-	   BaseView::FinishInit(pModels) to wire up the controller. */
+	   Order: WireController (install concrete controller) → BuildWidgets →
+	   ApplyTheme → Controller()->Init(). Init stays last so controllers can
+	   bind to widgets created in BuildWidgets. pModels is threaded into the
+	   controller; the view does not keep it. Virtual so a view that needs the
+	   provider for child FinishInit (e.g. CatalogView) can override, init
+	   children, then call BaseView::FinishInit(pModels). */
 	virtual void FinishInit(IModelProvider* pModels);
 
 protected:
@@ -124,9 +126,8 @@ protected:
 	   controller, wired to pModels. Default returns a base ViewController. */
 	virtual ViewController* CreateViewController(IModelProvider* pModels);
 
-	/* Install the concrete controller and run Init(). Split out so views that
-	   override FinishInit() can thread sub-panel setup between BuildWidgets()
-	   and controller wiring. */
+	/* Install the concrete controller (CreateViewController + SetController).
+	   Does not call Init(); FinishInit runs Init after BuildWidgets. */
 	void WireController(IModelProvider* pModels);
 
 	ViewController* m_pController; /* owned; deleted in the destructor */

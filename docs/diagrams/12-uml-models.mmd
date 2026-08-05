@@ -1,0 +1,79 @@
+%% Model mediator layer (src/Models)
+%% Cursor Mermaid preview: flowchart only (not classDiagram). See src-uml-full.puml for members.
+%% Who still bypasses this layer: 16-uml-controller-singletons.mmd
+
+flowchart TB
+  subgraph Facade["Mediator facade"]
+    IModelProvider["IModelProvider\n«interface»"]
+    ModelProvider["ModelProvider"]
+  end
+
+  subgraph Interfaces["Model interfaces"]
+    ICatalogModel["ICatalogModel"]
+    ILibraryModel["ILibraryModel"]
+    ISearchResultsModel["ISearchResultsModel"]
+    ITagsModel["ITagsModel"]
+    ILocalizationModel["ILocalizationModel"]
+    IAiInterrogationModel["IAiInterrogationModel"]
+    IAiTrainingModel["IAiTrainingModel"]
+    IAiConfigModel["IAiConfigModel"]
+  end
+
+  subgraph Concrete["Concrete models — via IModelProvider"]
+    CatalogModel["CatalogModel"]
+    LibraryModel["LibraryModel"]
+    SearchResultsModel["SearchResultsModel"]
+    TagsModel["TagsModel"]
+    LocalizationModel["LocalizationModel"]
+    AiInterrogationModel["AiInterrogationModel"]
+    AiTrainingModel["AiTrainingModel"]
+    AiConfigModel["AiConfigModel"]
+  end
+
+  subgraph Helpers["Helpers — not in IModelProvider"]
+    TagNamePrefixIndex["TagNamePrefixIndex\n«namespace»"]
+    CDeepDanbooruModel["CDeepDanbooruModel\n«singleton vocab cache»"]
+  end
+
+  subgraph Backends["Backends"]
+    TagManager["TagManager"]
+    SearchEngine["SearchEngine"]
+    CAiManager["CAiManager"]
+    Localization["Localization"]
+  end
+
+  IModelProvider -.->|implements| ModelProvider
+  ModelProvider --> CatalogModel
+  ModelProvider --> LibraryModel
+  ModelProvider --> SearchResultsModel
+  ModelProvider --> TagsModel
+  ModelProvider --> LocalizationModel
+  ModelProvider --> AiInterrogationModel
+  ModelProvider --> AiTrainingModel
+  ModelProvider --> AiConfigModel
+
+  ICatalogModel -.->|implements| CatalogModel
+  ILibraryModel -.->|implements| LibraryModel
+  ISearchResultsModel -.->|implements| SearchResultsModel
+  ITagsModel -.->|implements| TagsModel
+  ILocalizationModel -.->|implements| LocalizationModel
+  IAiInterrogationModel -.->|implements| AiInterrogationModel
+  IAiTrainingModel -.->|implements| AiTrainingModel
+  IAiConfigModel -.->|implements| AiConfigModel
+
+  CatalogModel -.->|files CRUD| TagManager
+  CatalogModel -.->|pending + feedback| CAiManager
+  LibraryModel -.-> TagManager
+  SearchResultsModel -.-> SearchEngine
+  SearchEngine -.-> TagManager
+  TagsModel -.-> TagManager
+  TagsModel -.->|pending / vocab / CLIP| CAiManager
+  TagsModel -.->|autocomplete merge| TagNamePrefixIndex
+  LocalizationModel -.-> Localization
+
+  AiInterrogationModel -->|IAiInterrogationEngine\nIAiFeedbackStore\nIAiConfigStore\nIAiTrainingEngine| CAiManager
+  AiInterrogationModel --> TagsModel
+  AiTrainingModel -->|IAiTrainingEngine\nIAiFeedbackStore\nIAiConfigStore| CAiManager
+  AiConfigModel -->|IAiConfigStore| CAiManager
+  AiTrainingModel -.->|InvalidateVocabularyCache| CAiManager
+  CAiManager -->|Invalidate| CDeepDanbooruModel

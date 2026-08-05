@@ -1,0 +1,55 @@
+%% Supporting UI widgets / utilities (src/)
+%% Cursor Mermaid preview: flowchart only (not classDiagram). See src-uml-full.puml for members.
+
+flowchart TB
+  subgraph Bases["Bases"]
+    BaseView["BaseView"]
+    wxControl["wxControl"]
+    wxPopup["wxPopupTransientWindow"]
+    wxTreeCtrl["wxTreeCtrl"]
+  end
+
+  subgraph Search["Search chrome"]
+    SearchBarPanel["SearchBarPanel"]
+    SearchChip["SearchChip"]
+    SuggestionPopup["SuggestionPopup"]
+    RainbowDivider["RainbowDivider"]
+    FilterIconButton["FilterIconButton"]
+    ThumbnailSizeButton["ThumbnailSizeButton"]
+  end
+
+  subgraph Detail["Detail widgets"]
+    NavChip["NavChip"]
+    TagChip["TagChip"]
+    AddTagChip["AddTagChip"]
+    InterrogateChip["InterrogateChip"]
+    AttributeRow["AttributeRow"]
+    DetailSection["DetailSection"]
+    EntityTree["EntityTree"]
+  end
+
+  subgraph Helpers["Helpers"]
+    FileInterrogationHelper["FileInterrogationHelper"]
+    IModelProvider["IModelProvider"]
+    TagSuggestionDialog["TagSuggestionDialog"]
+  end
+
+  BaseView -->|inherits| SearchBarPanel
+  BaseView -->|inherits| SearchChip
+  BaseView -->|inherits| RainbowDivider
+  BaseView -->|inherits| NavChip
+  BaseView -->|inherits| TagChip
+  BaseView -->|inherits| AddTagChip
+  BaseView -->|inherits| InterrogateChip
+  BaseView -->|inherits| AttributeRow
+  BaseView -->|inherits| DetailSection
+
+  wxControl -->|inherits| FilterIconButton
+  wxControl -->|inherits| ThumbnailSizeButton
+  wxPopup -->|inherits| SuggestionPopup
+  wxTreeCtrl -->|inherits| EntityTree
+
+  SearchBarPanel --> SearchChip
+  SearchBarPanel --> SuggestionPopup
+  FileInterrogationHelper -.-> IModelProvider
+  FileInterrogationHelper -.-> TagSuggestionDialog

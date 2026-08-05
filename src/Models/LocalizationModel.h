@@ -15,6 +15,7 @@ public:
 	static ILocalizationModel& Default();
 
 	wxString GetString(STRING_ID kStringId) const override;
+	wxString GetDefaultString(STRING_ID kStringId) const override;
 
 	Language CurrentLanguage() const override;
 	void     SetLanguage(Language lang) override;

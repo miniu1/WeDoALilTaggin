@@ -54,6 +54,11 @@ static const StringEntry kStringTable[] = {
 	{ STRING_ID::STR_MENU_SETTINGS, wxT("STR_MENU_SETTINGS"), wxT("&Settings") },
 	{ STRING_ID::STR_MENU_DARK_MODE, wxT("STR_MENU_DARK_MODE"), wxT("&Dark Mode") },
 	{ STRING_ID::STR_MENU_TRAIN_DEEPDANBOORU, wxT("STR_MENU_TRAIN_DEEPDANBOORU"), wxT("&Train DeepDanbooru") },
+	{ STRING_ID::STR_SIDEBAR_CATALOG, wxT("STR_SIDEBAR_CATALOG"), wxT("Catalog") },
+	{ STRING_ID::STR_SIDEBAR_LIBRARY, wxT("STR_SIDEBAR_LIBRARY"), wxT("Library") },
+	{ STRING_ID::STR_SIDEBAR_SETTINGS, wxT("STR_SIDEBAR_SETTINGS"), wxT("Settings") },
+	{ STRING_ID::STR_SIDEBAR_COLLAPSE_TOOLTIP, wxT("STR_SIDEBAR_COLLAPSE_TOOLTIP"), wxT("Collapse sidebar") },
+	{ STRING_ID::STR_SIDEBAR_EXPAND_TOOLTIP, wxT("STR_SIDEBAR_EXPAND_TOOLTIP"), wxT("Expand sidebar") },
 	{ STRING_ID::STR_DD_TRAIN_TITLE, wxT("STR_DD_TRAIN_TITLE"), wxT("Train DeepDanbooru") },
 	{ STRING_ID::STR_DD_TRAIN_INTRO, wxT("STR_DD_TRAIN_INTRO"), wxT("Review the project and pending changes below, then start training when ready.") },
 	{ STRING_ID::STR_DD_TRAIN_PROJECT_SECTION, wxT("STR_DD_TRAIN_PROJECT_SECTION"), wxT("Project") },
@@ -676,4 +681,20 @@ wxString Localization::GetString(STRING_ID kStringId) const
 	}
 
 	return strIt->second;
+}
+
+wxString Localization::GetDefaultString(STRING_ID kStringId) const
+{
+	wxString sResult = wxString::Format(wxT("<str %d>"), static_cast<int>(kStringId));
+
+	for (const StringEntry& entry : kStringTable)
+	{
+		if (entry.id == kStringId)
+		{
+			sResult = entry.english;
+			break;
+		}
+	}
+
+	return sResult;
 }

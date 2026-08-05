@@ -61,6 +61,11 @@ enum class STRING_ID
 	STR_MENU_SETTINGS,
 	STR_MENU_DARK_MODE,
 	STR_MENU_TRAIN_DEEPDANBOORU,
+	STR_SIDEBAR_CATALOG,
+	STR_SIDEBAR_LIBRARY,
+	STR_SIDEBAR_SETTINGS,
+	STR_SIDEBAR_COLLAPSE_TOOLTIP,
+	STR_SIDEBAR_EXPAND_TOOLTIP,
 
 	/* ----- DeepDanbooru train review dialog ----- */
 	STR_DD_TRAIN_TITLE,
@@ -443,6 +448,10 @@ public:
 	void Save();
 
 	wxString GetString(STRING_ID kStringId) const;
+
+	/* Builtin English default for kStringId, independent of the active
+	   language (and of lang/*.xml overlays). */
+	wxString GetDefaultString(STRING_ID kStringId) const;
 
 	Language CurrentLanguage() const;
 	void     SetLanguage(Language lang);

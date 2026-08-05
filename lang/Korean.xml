@@ -108,6 +108,11 @@
   <string key="STR_MENU_SETTINGS">설정(&amp;S)</string>
   <string key="STR_MENU_TRAIN">학습(&amp;T)</string>
   <string key="STR_MENU_TRAIN_DEEPDANBOORU">DeepDanbooru 학습(&amp;T)</string>
+  <string key="STR_SIDEBAR_CATALOG">카탈로그</string>
+  <string key="STR_SIDEBAR_LIBRARY">라이브러리</string>
+  <string key="STR_SIDEBAR_SETTINGS">설정</string>
+  <string key="STR_SIDEBAR_COLLAPSE_TOOLTIP">사이드바 접기</string>
+  <string key="STR_SIDEBAR_EXPAND_TOOLTIP">사이드바 펼치기</string>
   <string key="STR_DD_TRAIN_TITLE">DeepDanbooru 학습</string>
   <string key="STR_DD_TRAIN_INTRO">아래 프로젝트와 대기 중인 변경 사항을 확인한 뒤 학습을 시작하세요.</string>
   <string key="STR_DD_TRAIN_PROJECT_SECTION">프로젝트</string>

@@ -100,6 +100,9 @@
     <ClCompile Include="src\ViewControllers\SearchResultsViewController.cpp" />
     <ClCompile Include="src\ViewControllers\SettingsView.cpp" />
     <ClCompile Include="src\ViewControllers\SettingsViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\SideBarView.cpp" />
+    <ClCompile Include="src\ViewControllers\SideBarViewController.cpp" />
+    <ClCompile Include="src\ViewControllers\ViewNavLink.cpp" />
     <ClCompile Include="src\Tag.c" />
     <ClCompile Include="src\TagCreationForm.cpp" />
     <ClCompile Include="src\TagSuggestionDialog.cpp" />
@@ -225,6 +228,9 @@
     <ClInclude Include="src\ViewControllers\SearchResultsViewController.h" />
     <ClInclude Include="src\ViewControllers\SettingsView.h" />
     <ClInclude Include="src\ViewControllers\SettingsViewController.h" />
+    <ClInclude Include="src\ViewControllers\SideBarView.h" />
+    <ClInclude Include="src\ViewControllers\SideBarViewController.h" />
+    <ClInclude Include="src\ViewControllers\ViewNavLink.h" />
     <ClInclude Include="src\SearchWidgets.h" />
     <ClInclude Include="src\Tag.h" />
     <ClInclude Include="src\TagCreationForm.h" />

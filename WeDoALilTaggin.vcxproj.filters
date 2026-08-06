@@ -42,6 +42,9 @@
     <ClCompile Include="src\Ai\AiInterrogationService.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Ai\AiThreadSafety.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -333,6 +336,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\AiInterrogationService.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\AiThreadSafety.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\AiSuggestionMerger.h">

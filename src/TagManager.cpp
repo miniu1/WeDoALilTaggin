@@ -1,6 +1,8 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "TagManager.h"
 
+#include "Ai/AiThreadSafety.h"
+
 #include "Ai/CAiManager.h"
 #include "AttributeDbIdentity.h"
 #include "HistoryManager.h"
@@ -59,11 +61,13 @@ TagManager& TagManager::instance()
 
 TagManager::~TagManager()
 {
+	AiThreadSafety::Lock guard;
 	releaseAll();
 }
 
 void TagManager::clear()
 {
+	AiThreadSafety::Lock guard;
 	releaseAll();
 }
 
@@ -82,6 +86,7 @@ void TagManager::releaseAll()
 
 bool TagManager::addTag(PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	if (pTag == NULL)
 	{
 		return false;
@@ -132,6 +137,7 @@ bool TagManager::addTag(PTag pTag)
 
 bool TagManager::addAttribute(PAttr pAttribute)
 {
+	AiThreadSafety::Lock guard;
 	if (pAttribute == NULL)
 	{
 		return false;
@@ -148,6 +154,7 @@ bool TagManager::addAttribute(PAttr pAttribute)
 
 bool TagManager::addEntity(PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	if (pEntity == NULL)
 	{
 		return false;
@@ -164,6 +171,7 @@ bool TagManager::addEntity(PEntity pEntity)
 
 bool TagManager::addFile(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	if (pFile == NULL)
 	{
 		return false;
@@ -300,6 +308,7 @@ void TagManager::ReindexEntity(PEntity pEntity)
 
 bool TagManager::removeFile(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	if (pFile == NULL)
 	{
 		return false;
@@ -333,35 +342,41 @@ bool TagManager::removeFile(PFile pFile)
 
 Tag* TagManager::getTagById(ENTITY_ID_T id) const
 {
+	AiThreadSafety::Lock guard;
 	const auto it = m_tagById.find(id);
 	return it != m_tagById.end() ? it->second : NULL;
 }
 
 Attr* TagManager::getAttributeById(ENTITY_ID_T id) const
 {
+	AiThreadSafety::Lock guard;
 	const auto it = m_attributeById.find(id);
 	return it != m_attributeById.end() ? it->second : NULL;
 }
 
 Entity* TagManager::getEntityById(ENTITY_ID_T id) const
 {
+	AiThreadSafety::Lock guard;
 	const auto it = m_entityById.find(id);
 	return it != m_entityById.end() ? it->second : NULL;
 }
 
 File* TagManager::getFileById(ENTITY_ID_T id) const
 {
+	AiThreadSafety::Lock guard;
 	const auto it = m_fileById.find(id);
 	return it != m_fileById.end() ? it->second : NULL;
 }
 
 const std::vector<PTag>& TagManager::tags() const
 {
+	AiThreadSafety::Lock guard;
 	return m_tags;
 }
 
 size_t TagManager::TagCount() const
 {
+	AiThreadSafety::Lock guard;
 	return m_tags.size();
 }
 
@@ -410,6 +425,7 @@ std::vector<std::string> TagManager::TagNamesMatchingPrefix(
 	const std::string& sPrefix,
 	size_t             unMaxResults) const
 {
+	AiThreadSafety::Lock guard;
 	std::vector<std::string> catalogMatches;
 
 	if (0 == unMaxResults)
@@ -464,16 +480,19 @@ std::vector<std::string> TagManager::TagNamesMatchingPrefix(
 
 const std::vector<PAttr>& TagManager::attributes() const
 {
+	AiThreadSafety::Lock guard;
 	return m_attributes;
 }
 
 const std::vector<PEntity>& TagManager::entities() const
 {
+	AiThreadSafety::Lock guard;
 	return m_entities;
 }
 
 const std::vector<PFile>& TagManager::files() const
 {
+	AiThreadSafety::Lock guard;
 	return m_files;
 }
 
@@ -483,6 +502,7 @@ const std::vector<PFile>& TagManager::files() const
 
 void TagManager::LoadAllFromDatabase()
 {
+	AiThreadSafety::Lock guard;
 	int           nRet                                = RET_OK;
 	sqlite3*      pDatabase                           = NULL;
 	sqlite3_stmt* pSelecFilesStatement                = NULL;
@@ -1031,18 +1051,22 @@ void TagManager::LoadAllFromDatabase()
 
 void TagManager::LoadAllTagsFromDatabase()
 {
+	AiThreadSafety::Lock guard;
 }
 
 void TagManager::LoadAllAttributesFromDatabase()
 {
+	AiThreadSafety::Lock guard;
 }
 
 void TagManager::LoadAllEntitiesFromDatabase()
 {
+	AiThreadSafety::Lock guard;
 }
 
 void TagManager::SaveTagToDatabase(PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	sqlite3*      pTagsDatabase                 = NULL;
 	sqlite3_stmt* pSqlStmt                      = NULL;
 	const char*   pszDatabaseFilePath           = TAGGING_DATABASE_FILEPATH;
@@ -1139,6 +1163,7 @@ void TagManager::SaveTagToDatabase(PTag pTag)
 
 bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet                    = false;
 	sqlite3*      pDatabase               = NULL;
 	sqlite3_stmt* pSqlStmt                = NULL;
@@ -1341,6 +1366,7 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 
 bool TagManager::DoesAttributeExistInDatabase(PAttr pAttr)
 {
+	AiThreadSafety::Lock guard;
 	bool     bExists   = false;
 	sqlite3* pDatabase = NULL;
 
@@ -1414,6 +1440,7 @@ bool TagManager::DoesAttributeExistInDatabase(PAttr pAttr)
 
 bool TagManager::SaveEntityToDatabase(PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet                    = false;
 	sqlite3*      pDatabase               = NULL;
 	sqlite3_stmt* pSqlStmt                = NULL;
@@ -1525,6 +1552,7 @@ bool TagManager::SaveEntityToDatabase(PEntity pEntity)
 
 bool TagManager::DoesEntityExistInDatabase(PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	sqlite3* pDatabase     = NULL;
 	bool     bEntityExists = false;
 
@@ -1572,6 +1600,7 @@ bool TagManager::DoesEntityExistInDatabase(PEntity pEntity)
 
 bool TagManager::SaveEntityTagsToDatabase(PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet               = false;
 	int           nSqlRet            = SQLITE_ERROR;
 	sqlite3*      pDatabase          = NULL;
@@ -1732,6 +1761,7 @@ bool TagManager::SaveEntityTagsToDatabase(PEntity pEntity)
 
 bool TagManager::SaveEntityAttributesToDatabase(PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet               = false;
 	int           nSqlRet            = SQLITE_ERROR;
 	sqlite3*      pDatabase          = NULL;
@@ -1890,6 +1920,7 @@ bool TagManager::SaveEntityAttributesToDatabase(PEntity pEntity)
 
 bool TagManager::SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEntity)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet               = false;
 	int           nSqlRet            = SQLITE_ERROR;
 	sqlite3*      pDatabase          = NULL;
@@ -1976,6 +2007,7 @@ bool TagManager::SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEnti
 
 bool TagManager::SaveFileEntitiesToDatabase(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet                 = false;
 	int           nSqlRet              = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase        = NULL;
@@ -2162,6 +2194,7 @@ bool TagManager::SaveFileEntitiesToDatabase(PFile pFile)
 
 bool TagManager::SaveFileAttributesToDatabase(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet                 = false;
 	int           nSqlRet              = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase        = NULL;
@@ -2363,6 +2396,7 @@ bool TagManager::SaveFileAttributesToDatabase(PFile pFile)
 
 bool TagManager::DeleteFileFromDatabase(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	int           nSqlRet            = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase      = NULL;
 	sqlite3_stmt* pSqlStmt           = NULL;
@@ -2497,6 +2531,7 @@ bool TagManager::DeleteFileFromDatabase(PFile pFile)
 
 bool TagManager::RemoveFileTagFromDatabase(PFile pFile, PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	int           nSqlRet              = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase        = NULL;
 	sqlite3_stmt* pSqlStmt             = NULL;
@@ -2576,6 +2611,7 @@ bool TagManager::RemoveFileTagFromDatabase(PFile pFile, PTag pTag)
 
 bool TagManager::RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr)
 {
+	AiThreadSafety::Lock guard;
 	int           nSqlRet            = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase      = NULL;
 	sqlite3_stmt* pSqlStmt           = NULL;
@@ -2655,6 +2691,7 @@ bool TagManager::RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr)
 
 bool TagManager::RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	int           nSqlRet            = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase      = NULL;
 	sqlite3_stmt* pSqlStmt           = NULL;
@@ -2734,6 +2771,7 @@ bool TagManager::RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity)
 
 bool TagManager::SaveFileTagsToDatabase(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet                 = false;
 	int           nSqlRet              = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase        = NULL;
@@ -2922,6 +2960,7 @@ bool TagManager::SaveFileTagsToDatabase(PFile pFile)
 
 bool TagManager::SaveFileToDatabase(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	bool          bRet                 = false;
 	int           nSqlRet              = SQLITE_ERROR;
 	sqlite3*      pTagsDatabase        = NULL;
@@ -3053,6 +3092,7 @@ bool TagManager::SaveFileToDatabase(PFile pFile)
 
 bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	bool bOk = false;
 
 	if (NULL == pFile || NULL == pTag)
@@ -3086,6 +3126,7 @@ bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
 
 bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile || NULL == pTag)
 	{
 		return false;
@@ -3101,6 +3142,7 @@ bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
 
 bool TagManager::AddAttributeToFile(PFile pFile, PAttr pAttr)
 {
+	AiThreadSafety::Lock guard;
 	bool bOk = false;
 
 	if (NULL == pFile || NULL == pAttr)
@@ -3129,6 +3171,7 @@ bool TagManager::AddAttributeToFile(PFile pFile, PAttr pAttr)
 
 bool TagManager::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile || NULL == pAttr)
 	{
 		return false;
@@ -3144,6 +3187,7 @@ bool TagManager::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
 
 bool TagManager::AddEntityToFile(PFile pFile, PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	bool bOk = false;
 
 	if (NULL == pFile || NULL == pEntity)
@@ -3170,6 +3214,7 @@ bool TagManager::AddEntityToFile(PFile pFile, PEntity pEntity)
 
 bool TagManager::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile || NULL == pEntity)
 	{
 		return false;
@@ -3185,6 +3230,7 @@ bool TagManager::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 
 bool TagManager::AddSubEntity(PEntity pParent, PEntity pSubEntity)
 {
+	AiThreadSafety::Lock guard;
 	bool bOk = false;
 
 	if (NULL == pParent || NULL == pSubEntity)
@@ -3228,6 +3274,7 @@ bool TagManager::AddSubEntity(PEntity pParent, PEntity pSubEntity)
 
 bool TagManager::CommitNewFile(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile)
 	{
 		return false;
@@ -3248,6 +3295,7 @@ bool TagManager::CommitNewFile(PFile pFile)
 
 bool TagManager::DeleteFile(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile)
 	{
 		return false;
@@ -3267,6 +3315,7 @@ bool TagManager::DeleteFile(PFile pFile)
 
 bool TagManager::DeleteAllFromDatabase()
 {
+	AiThreadSafety::Lock guard;
 	int      nSqlRet            = SQLITE_ERROR;
 	sqlite3* pTagsDatabase      = NULL;
 	const char* szDatabaseFilePath = TAGGING_DATABASE_FILEPATH;
@@ -3353,6 +3402,7 @@ bool TagManager::DeleteAllFromDatabase()
 
 void TagManager::ReconcileTagsFromDatabase()
 {
+	AiThreadSafety::Lock guard;
 	sqlite3*      pDatabase = NULL;
 	sqlite3_stmt* pStmt     = NULL;
 	int           nRet      = SQLITE_ERROR;

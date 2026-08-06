@@ -45,6 +45,7 @@
     <ClCompile Include="src\ClipProfiles.cpp" />
     <ClCompile Include="src\TagFeedbackStore.cpp" />
     <ClCompile Include="src\Ai\AiInterrogationService.cpp" />
+    <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
     <ClCompile Include="src\Ai\AiTrainReviewDialog.cpp" />
     <ClCompile Include="src\Ai\AiTrainingService.cpp" />
@@ -153,6 +154,7 @@
     <ClInclude Include="src\TagFeedbackStore.h" />
     <ClInclude Include="src\Ai\AiConfigTypes.h" />
     <ClInclude Include="src\Ai\AiInterrogationService.h" />
+    <ClInclude Include="src\Ai\AiThreadSafety.h" />
     <ClInclude Include="src\Ai\AiSuggestionMerger.h" />
     <ClInclude Include="src\Ai\AiTrainReviewActionIds.h" />
     <ClInclude Include="src\Ai\AiTrainFileCheckListBox.h" />

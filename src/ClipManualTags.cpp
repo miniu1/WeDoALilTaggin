@@ -1,5 +1,6 @@
 #include "ClipManualTags.h"
 
+#include "Ai/AiThreadSafety.h"
 #include "File.h"
 #include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
@@ -63,51 +64,62 @@ std::vector<ClipManualTagPair> CollectManualClipTagPairs(const DeepDanbooruConfi
 	std::vector<ClipManualTagPair> pairs;
 	std::set<std::string>          seen;
 
-	const std::vector<PFile>& rFiles = TagManager::instance().files();
-	for (size_t f = 0; f < rFiles.size(); ++f)
+	/* Snapshot path/tag pairs under the managers lock, then filter by
+	   filesystem presence after unlock so wxFileExists does not block writers. */
+	std::vector<ClipManualTagPair> candidates;
 	{
-		PFile pFile = rFiles[f];
-		if (NULL == pFile)
+		AiThreadSafety::Lock guard;
+		const std::vector<PFile>& rFiles = TagManager::instance().files();
+		for (size_t f = 0; f < rFiles.size(); ++f)
 		{
-			continue;
-		}
+			PFile pFile = rFiles[f];
+			if (NULL == pFile)
+			{
+				continue;
+			}
 
-		const std::string sPath = pFile->GetFilePath();
-		if (sPath.empty())
-		{
-			continue;
+			const std::string sPath = pFile->GetFilePath();
+			if (sPath.empty())
+			{
+				continue;
+			}
+
+			const std::vector<PTag>& rTags = pFile->getTags();
+			for (size_t t = 0; t < rTags.size(); ++t)
+			{
+				if (NULL == rTags[t])
+				{
+					continue;
+				}
+				const std::string sTag = rTags[t]->getName();
+				if (!IsClipCandidateTagImpl(cfg, sTag))
+				{
+					continue;
+				}
+
+				const std::string sKey = PairKey(sPath, sTag);
+				if (seen.find(sKey) != seen.end())
+				{
+					continue;
+				}
+				seen.insert(sKey);
+
+				ClipManualTagPair pair;
+				pair.sImagePath = sPath;
+				pair.sTag       = sTag;
+				candidates.push_back(pair);
+			}
 		}
-		const wxString sWxPath(sPath.c_str(), wxConvUTF8);
+	}
+
+	for (size_t i = 0; i < candidates.size(); ++i)
+	{
+		const wxString sWxPath(candidates[i].sImagePath.c_str(), wxConvUTF8);
 		if (!wxFileExists(sWxPath))
 		{
 			continue;
 		}
-
-		const std::vector<PTag>& rTags = pFile->getTags();
-		for (size_t t = 0; t < rTags.size(); ++t)
-		{
-			if (NULL == rTags[t])
-			{
-				continue;
-			}
-			const std::string sTag = rTags[t]->getName();
-			if (!IsClipCandidateTagImpl(cfg, sTag))
-			{
-				continue;
-			}
-
-			const std::string sKey = PairKey(sPath, sTag);
-			if (seen.find(sKey) != seen.end())
-			{
-				continue;
-			}
-			seen.insert(sKey);
-
-			ClipManualTagPair pair;
-			pair.sImagePath = sPath;
-			pair.sTag       = sTag;
-			pairs.push_back(pair);
-		}
+		pairs.push_back(candidates[i]);
 	}
 
 	return pairs;

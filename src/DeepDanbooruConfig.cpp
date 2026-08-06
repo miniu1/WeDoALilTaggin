@@ -1,5 +1,7 @@
 #include "DeepDanbooruConfig.h"
 
+#include "Ai/AiThreadSafety.h"
+
 #include "Localization.h"
 #include "Models/DeepDanbooruModel.h"
 #include "Top.h"
@@ -275,6 +277,120 @@ DeepDanbooruConfig& DeepDanbooruConfig::instance()
 	return s;
 }
 
+std::string DeepDanbooruConfig::RootDir() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sRootDir;
+}
+
+std::string DeepDanbooruConfig::ProjectName() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sProjectName;
+}
+
+std::string DeepDanbooruConfig::PythonPath() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sPythonPath;
+}
+
+std::string DeepDanbooruConfig::DatabasePath() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sDatabasePath;
+}
+
+std::string DeepDanbooruConfig::ImagesDir() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sImagesDir;
+}
+
+float DeepDanbooruConfig::DefaultThreshold() const
+{
+	AiThreadSafety::Lock guard;
+	return m_fDefaultThreshold;
+}
+
+float DeepDanbooruConfig::ExpandedTagThreshold() const
+{
+	AiThreadSafety::Lock guard;
+	return m_fExpandedTagThreshold;
+}
+
+bool DeepDanbooruConfig::AutoAddInterrogation() const
+{
+	AiThreadSafety::Lock guard;
+	return m_bAutoAddInterrogation;
+}
+
+InterrogateBackend DeepDanbooruConfig::InterrogateBackendMode() const
+{
+	AiThreadSafety::Lock guard;
+	return m_interrogateBackend;
+}
+
+float DeepDanbooruConfig::ClipThreshold() const
+{
+	AiThreadSafety::Lock guard;
+	return m_fClipThreshold;
+}
+
+std::string DeepDanbooruConfig::ClipScriptsDir() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sClipScriptsDir;
+}
+
+std::string DeepDanbooruConfig::ClipModelName() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sClipModelName;
+}
+
+std::string DeepDanbooruConfig::ClipPretrainedName() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sClipPretrainedName;
+}
+
+std::string DeepDanbooruConfig::ClipLoraPath() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sClipLoraPath;
+}
+
+int DeepDanbooruConfig::ClipPromoteAcceptCount() const
+{
+	AiThreadSafety::Lock guard;
+	return m_nClipPromoteAcceptCount;
+}
+
+bool DeepDanbooruConfig::ClipAutoPromote() const
+{
+	AiThreadSafety::Lock guard;
+	return m_bClipAutoPromote;
+}
+
+bool DeepDanbooruConfig::ClipInterrogateDebug() const
+{
+	AiThreadSafety::Lock guard;
+	return m_bClipInterrogateDebug;
+}
+
+bool DeepDanbooruConfig::LastTrainHeadOnly() const
+{
+	AiThreadSafety::Lock guard;
+	return m_bLastTrainHeadOnly;
+}
+
+std::string DeepDanbooruConfig::LastDdTrainAt() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sLastDdTrainAt;
+}
+
 DeepDanbooruConfig::DeepDanbooruConfig()
 	: m_sRootDir(DEFAULT_ROOT_DIR),
 	  m_sProjectName(DEFAULT_PROJECT_NAME),
@@ -301,6 +417,7 @@ DeepDanbooruConfig::DeepDanbooruConfig()
 
 void DeepDanbooruConfig::Load()
 {
+	AiThreadSafety::Lock guard;
 	wxFileConfig config(wxEmptyString, wxEmptyString,
 		CONFIG_PATH, wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
 	config.SetPath(CONFIG_GROUP);
@@ -349,6 +466,7 @@ void DeepDanbooruConfig::Load()
 
 void DeepDanbooruConfig::EnsureDefaults()
 {
+	AiThreadSafety::Lock guard;
 	const std::string sDefaultPython = DefaultPythonPath();
 	ApplyPathSetting(wxString(m_sRootDir.c_str(), wxConvUTF8), DEFAULT_ROOT_DIR, m_sRootDir);
 	ApplyPathSetting(wxString(m_sProjectName.c_str(), wxConvUTF8), DEFAULT_PROJECT_NAME, m_sProjectName);
@@ -362,6 +480,7 @@ void DeepDanbooruConfig::EnsureDefaults()
 
 void DeepDanbooruConfig::Save()
 {
+	AiThreadSafety::Lock guard;
 	wxFileConfig config(wxEmptyString, wxEmptyString,
 		CONFIG_PATH, wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
 	config.SetPath(CONFIG_GROUP);
@@ -389,6 +508,7 @@ void DeepDanbooruConfig::Save()
 
 void DeepDanbooruConfig::SetRootDir(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty())
 	{
 		m_sRootDir = s;
@@ -397,6 +517,7 @@ void DeepDanbooruConfig::SetRootDir(const std::string& s)
 }
 void DeepDanbooruConfig::SetProjectName(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty())
 	{
 		m_sProjectName = s;
@@ -405,6 +526,7 @@ void DeepDanbooruConfig::SetProjectName(const std::string& s)
 }
 void DeepDanbooruConfig::SetPythonPath(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty())
 	{
 		m_sPythonPath = s;
@@ -412,6 +534,7 @@ void DeepDanbooruConfig::SetPythonPath(const std::string& s)
 }
 void DeepDanbooruConfig::SetDatabasePath(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty())
 	{
 		m_sDatabasePath = s;
@@ -419,37 +542,86 @@ void DeepDanbooruConfig::SetDatabasePath(const std::string& s)
 }
 void DeepDanbooruConfig::SetImagesDir(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty())
 	{
 		m_sImagesDir = s;
 	}
 }
-void DeepDanbooruConfig::SetDefaultThreshold(float f) { m_fDefaultThreshold = f; }
-void DeepDanbooruConfig::SetExpandedTagThreshold(float f) { m_fExpandedTagThreshold = f; }
-void DeepDanbooruConfig::SetAutoAddInterrogation(bool b) { m_bAutoAddInterrogation = b; }
-void DeepDanbooruConfig::SetInterrogateBackendMode(InterrogateBackend mode) { m_interrogateBackend = mode; }
-void DeepDanbooruConfig::SetClipThreshold(float f) { m_fClipThreshold = f; }
-void DeepDanbooruConfig::SetClipScriptsDir(const std::string& s) { m_sClipScriptsDir = s; }
+void DeepDanbooruConfig::SetDefaultThreshold(float f)
+{
+	AiThreadSafety::Lock guard;
+	m_fDefaultThreshold = f;
+}
+void DeepDanbooruConfig::SetExpandedTagThreshold(float f)
+{
+	AiThreadSafety::Lock guard;
+	m_fExpandedTagThreshold = f;
+}
+void DeepDanbooruConfig::SetAutoAddInterrogation(bool b)
+{
+	AiThreadSafety::Lock guard;
+	m_bAutoAddInterrogation = b;
+}
+void DeepDanbooruConfig::SetInterrogateBackendMode(InterrogateBackend mode)
+{
+	AiThreadSafety::Lock guard;
+	m_interrogateBackend = mode;
+}
+void DeepDanbooruConfig::SetClipThreshold(float f)
+{
+	AiThreadSafety::Lock guard;
+	m_fClipThreshold = f;
+}
+void DeepDanbooruConfig::SetClipScriptsDir(const std::string& s)
+{
+	AiThreadSafety::Lock guard;
+	m_sClipScriptsDir = s;
+}
 void DeepDanbooruConfig::SetClipModelName(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty()) { m_sClipModelName = s; }
 }
 void DeepDanbooruConfig::SetClipPretrainedName(const std::string& s)
 {
+	AiThreadSafety::Lock guard;
 	if (!s.empty()) { m_sClipPretrainedName = s; }
 }
-void DeepDanbooruConfig::SetClipLoraPath(const std::string& s) { m_sClipLoraPath = s; }
+void DeepDanbooruConfig::SetClipLoraPath(const std::string& s)
+{
+	AiThreadSafety::Lock guard;
+	m_sClipLoraPath = s;
+}
 void DeepDanbooruConfig::SetClipPromoteAcceptCount(int n)
 {
+	AiThreadSafety::Lock guard;
 	if (n > 0) { m_nClipPromoteAcceptCount = n; }
 }
-void DeepDanbooruConfig::SetClipAutoPromote(bool b) { m_bClipAutoPromote = b; }
-void DeepDanbooruConfig::SetClipInterrogateDebug(bool b) { m_bClipInterrogateDebug = b; }
-void DeepDanbooruConfig::SetLastTrainHeadOnly(bool b) { m_bLastTrainHeadOnly = b; }
-void DeepDanbooruConfig::SetLastDdTrainAt(const std::string& s) { m_sLastDdTrainAt = s; }
+void DeepDanbooruConfig::SetClipAutoPromote(bool b)
+{
+	AiThreadSafety::Lock guard;
+	m_bClipAutoPromote = b;
+}
+void DeepDanbooruConfig::SetClipInterrogateDebug(bool b)
+{
+	AiThreadSafety::Lock guard;
+	m_bClipInterrogateDebug = b;
+}
+void DeepDanbooruConfig::SetLastTrainHeadOnly(bool b)
+{
+	AiThreadSafety::Lock guard;
+	m_bLastTrainHeadOnly = b;
+}
+void DeepDanbooruConfig::SetLastDdTrainAt(const std::string& s)
+{
+	AiThreadSafety::Lock guard;
+	m_sLastDdTrainAt = s;
+}
 
 std::string DeepDanbooruConfig::ModelFingerprint() const
 {
+	AiThreadSafety::Lock guard;
 	const std::string sPath = ModelPath();
 	std::ostringstream ss;
 	ss << sPath;
@@ -471,18 +643,21 @@ std::string DeepDanbooruConfig::ModelFingerprint() const
 
 bool DeepDanbooruConfig::HasModelBackupSnapshot() const
 {
+	AiThreadSafety::Lock guard;
 	CDeepDanbooruModel::instance().EnsureFresh();
 	return CDeepDanbooruModel::instance().HasModelBackup();
 }
 
-const std::set<std::string>& DeepDanbooruConfig::ModelBackupTags() const
+std::set<std::string> DeepDanbooruConfig::ModelBackupTags() const
 {
+	AiThreadSafety::Lock guard;
 	CDeepDanbooruModel::instance().EnsureFresh();
 	return CDeepDanbooruModel::instance().BaselineTags();
 }
 
 std::string DeepDanbooruConfig::LastTrainModeLabel() const
 {
+	AiThreadSafety::Lock guard;
 	const STRING_ID eId = m_bLastTrainHeadOnly
 		? STRING_ID::STR_SETTINGS_AI_STATUS_TRAIN_HEAD_ONLY
 		: STRING_ID::STR_SETTINGS_AI_STATUS_TRAIN_FULL_OR_UNKNOWN;
@@ -496,11 +671,13 @@ const char* DeepDanbooruConfig::BaselineProjectName()
 
 std::string DeepDanbooruConfig::ProjectPath() const
 {
+	AiThreadSafety::Lock guard;
 	return JoinPath(m_sRootDir, m_sProjectName);
 }
 
 std::string DeepDanbooruConfig::TagsFilePath() const
 {
+	AiThreadSafety::Lock guard;
 	return JoinPath(ProjectPath(), "tags.txt");
 }
 
@@ -528,11 +705,13 @@ DeepDanbooruProjectModelInfo DeepDanbooruConfig::ResolveProjectModel(
 
 DeepDanbooruProjectModelInfo DeepDanbooruConfig::ResolveProjectModel() const
 {
+	AiThreadSafety::Lock guard;
 	return ResolveProjectModel(m_sRootDir, m_sProjectName);
 }
 
 std::string DeepDanbooruConfig::ModelPath() const
 {
+	AiThreadSafety::Lock guard;
 	return ResolveProjectModel().sModelPath;
 }
 
@@ -572,6 +751,7 @@ DeepDanbooruProjectTrainingContext DeepDanbooruConfig::LoadProjectTrainingContex
 
 DeepDanbooruProjectTrainingContext DeepDanbooruConfig::LoadProjectTrainingContext() const
 {
+	AiThreadSafety::Lock guard;
 	return LoadProjectTrainingContext(m_sRootDir, m_sProjectName);
 }
 
@@ -615,6 +795,7 @@ int DeepDanbooruConfig::CountTrainingDbImages(
 
 float DeepDanbooruConfig::ThresholdForTag(const std::string& sTag) const
 {
+	AiThreadSafety::Lock guard;
 	wxFileConfig config(wxEmptyString, wxEmptyString,
 		CONFIG_PATH, wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
 	config.SetPath(THRESHOLD_GROUP);
@@ -632,6 +813,7 @@ float DeepDanbooruConfig::ThresholdForTag(const std::string& sTag) const
 
 void DeepDanbooruConfig::SetThresholdForTag(const std::string& sTag, float f)
 {
+	AiThreadSafety::Lock guard;
 	wxFileConfig config(wxEmptyString, wxEmptyString,
 		CONFIG_PATH, wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
 	config.SetPath(THRESHOLD_GROUP);
@@ -641,11 +823,13 @@ void DeepDanbooruConfig::SetThresholdForTag(const std::string& sTag, float f)
 
 void DeepDanbooruConfig::InvalidateModelBackupCache()
 {
+	AiThreadSafety::Lock guard;
 	CDeepDanbooruModel::instance().Invalidate();
 }
 
 bool DeepDanbooruConfig::IsExpandedTag(const std::string& sTag) const
 {
+	AiThreadSafety::Lock guard;
 	CDeepDanbooruModel::instance().EnsureFresh();
 	return CDeepDanbooruModel::instance().IsExpandedTag(sTag);
 }

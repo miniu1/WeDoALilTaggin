@@ -1,5 +1,7 @@
 #include "DeepDanbooru.h"
 
+#include "Ai/AiThreadSafety.h"
+
 #include "BufferSizes.h"
 #include "DeepDanbooruConfig.h"
 #include "HistoryManager.h"
@@ -607,11 +609,13 @@ bool CDeepDanbooruManager::ContainsTag(PTag pTag) const
 
 void CDeepDanbooruManager::MarkFileDirty(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	AddNewFile(pFile);
 }
 
 void CDeepDanbooruManager::AddNewFile(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile || ContainsFile(pFile))
 	{
 		return;
@@ -625,6 +629,7 @@ void CDeepDanbooruManager::AddNewFile(PFile pFile)
 
 void CDeepDanbooruManager::RemoveNewFile(PFile pFile)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pFile)
 	{
 		return;
@@ -645,6 +650,7 @@ void CDeepDanbooruManager::RemoveNewFile(PFile pFile)
 
 void CDeepDanbooruManager::AddNewTag(PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pTag || ContainsTag(pTag) || DoesTagExist(pTag))
 	{
 		return;
@@ -679,6 +685,7 @@ void CDeepDanbooruManager::RemoveNewTag(PTag pTag)
 
 void CDeepDanbooruManager::RemoveNewTagIfUnused(PTag pTag)
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pTag || !ContainsTag(pTag))
 	{
 		return;
@@ -692,12 +699,14 @@ void CDeepDanbooruManager::RemoveNewTagIfUnused(PTag pTag)
 
 void CDeepDanbooruManager::RefreshPending(void)
 {
+	AiThreadSafety::Lock guard;
 	PruneStalePendingFiles();
 	PruneUnusedNewTags();
 }
 
 void CDeepDanbooruManager::ClearPendingQueue(void)
 {
+	AiThreadSafety::Lock guard;
 	m_NewFiles.clear();
 	m_NewTags.clear();
 	if (!m_bLoadingPending)
@@ -710,6 +719,7 @@ void CDeepDanbooruManager::RestorePendingQueue(
 	const vector<string>& filePaths,
 	const vector<string>& tagNames)
 {
+	AiThreadSafety::Lock guard;
 	m_NewFiles.clear();
 	m_NewTags.clear();
 
@@ -863,6 +873,7 @@ void CDeepDanbooruManager::MergeLegacySidecarFiles(void)
 
 void CDeepDanbooruManager::LoadPendingFromDisk(void)
 {
+	AiThreadSafety::Lock guard;
 	m_bLoadingPending = true;
 	m_NewFiles.clear();
 	m_NewTags.clear();
@@ -932,26 +943,31 @@ void CDeepDanbooruManager::LoadPendingFromDisk(void)
 
 vector<PFile>* CDeepDanbooruManager::GetNewFiles(void)
 {
+	AiThreadSafety::Lock guard;
 	return &m_NewFiles;
 }
 
 vector<PTag>* CDeepDanbooruManager::GetNewTags(void)
 {
+	AiThreadSafety::Lock guard;
 	return &m_NewTags;
 }
 
 int CDeepDanbooruManager::PendingFileCount(void) const
 {
+	AiThreadSafety::Lock guard;
 	return static_cast<int>(m_NewFiles.size());
 }
 
 int CDeepDanbooruManager::PendingTagCount(void) const
 {
+	AiThreadSafety::Lock guard;
 	return static_cast<int>(m_NewTags.size());
 }
 
 bool CDeepDanbooruManager::DoesTagExist(PTag pTag) const
 {
+	AiThreadSafety::Lock guard;
 	if (NULL == pTag)
 	{
 		return false;
@@ -982,6 +998,7 @@ wxDateTime CDeepDanbooruManager::FileModTime(const std::string& sPath)
 
 void CDeepDanbooruManager::InvalidateVocabularyCache()
 {
+	AiThreadSafety::Lock guard;
 	++m_unVocabularyGeneration;
 	m_bVocabularyInvalidated = true;
 	m_bSortedVocabularyDirty = true;
@@ -1082,6 +1099,7 @@ void CDeepDanbooruManager::LoadVocabularyFromDisk() const
 
 void CDeepDanbooruManager::EnsureVocabularyFresh() const
 {
+	AiThreadSafety::Lock guard;
 	if (NeedsVocabularyReload())
 	{
 		ReloadVocabulary();
@@ -1090,6 +1108,7 @@ void CDeepDanbooruManager::EnsureVocabularyFresh() const
 
 void CDeepDanbooruManager::ReloadVocabulary() const
 {
+	AiThreadSafety::Lock guard;
 	LoadVocabularyFromDisk();
 	m_bVocabularyLoaded      = true;
 	m_bVocabularyInvalidated = false;
@@ -1111,12 +1130,14 @@ void CDeepDanbooruManager::EnsureSortedVocabulary() const
 
 int CDeepDanbooruManager::TagCount() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return static_cast<int>(m_tags.size());
 }
 
 const std::string& CDeepDanbooruManager::TagAt(int nIndex) const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	static const std::string sEmpty;
 	if (nIndex < 0 || nIndex >= static_cast<int>(m_tags.size()))
@@ -1134,12 +1155,14 @@ bool CDeepDanbooruManager::ContainsTag(const std::string& sTag) const
 
 bool CDeepDanbooruManager::HasModelBackup() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return !m_baselineTags.empty();
 }
 
 bool CDeepDanbooruManager::IsExpandedTag(const std::string& sTag) const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	if (m_baselineTags.empty())
 	{
@@ -1150,30 +1173,35 @@ bool CDeepDanbooruManager::IsExpandedTag(const std::string& sTag) const
 
 const std::vector<std::string>& CDeepDanbooruManager::Tags() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_tags;
 }
 
 const std::set<std::string>& CDeepDanbooruManager::TagSet() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_tagSet;
 }
 
 const std::set<std::string>& CDeepDanbooruManager::BaselineTags() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_baselineTags;
 }
 
 const std::vector<std::string>& CDeepDanbooruManager::VocabularyTags() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureSortedVocabulary();
 	return m_sortedVocabularyTags;
 }
 
 std::vector<std::string> CDeepDanbooruManager::ExpandedTags() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	std::vector<std::string> expanded;
 	if (!HasModelBackup())
@@ -1193,6 +1221,7 @@ std::vector<std::string> CDeepDanbooruManager::ExpandedTags() const
 std::vector<std::string> CDeepDanbooruManager::CatalogDiff(
 	const std::set<std::string>& catalogTagNames) const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	std::vector<std::string> catalogOnly;
 	for (std::set<std::string>::const_iterator it = catalogTagNames.begin();
@@ -1209,30 +1238,35 @@ std::vector<std::string> CDeepDanbooruManager::CatalogDiff(
 
 std::string CDeepDanbooruManager::TagsFilePath() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_sTagsPath;
 }
 
 bool CDeepDanbooruManager::TagsFileExists() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_bTagsFileExists;
 }
 
 std::string CDeepDanbooruManager::ModelPath() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_sModelPath;
 }
 
 bool CDeepDanbooruManager::ModelFileExists() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	return m_bModelFileExists;
 }
 
 std::string CDeepDanbooruManager::ModelFingerprint() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	std::ostringstream ss;
 	ss << m_sModelPath;
@@ -1249,6 +1283,7 @@ std::string CDeepDanbooruManager::ModelFingerprint() const
 
 std::string CDeepDanbooruManager::VocabularyCacheKey() const
 {
+	AiThreadSafety::Lock guard;
 	EnsureVocabularyFresh();
 	std::ostringstream ss;
 	ss << m_sTagsPath << '|' << m_tags.size() << '|';
@@ -2614,6 +2649,7 @@ bool DeepDanbooruApplyTrainSnapshot(const DeepDanbooruTrainSnapshot& snapshot)
 
 bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 {
+	AiThreadSafety::Lock guard;
 	if (params.bBlocked)
 	{
 		wxLogWarning("DeepDanbooru training blocked: no pending file or tag changes.");

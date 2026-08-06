@@ -29,6 +29,8 @@ public:
 
 	virtual ExitCode Entry() override
 	{
+		/* Interrogate takes AiThreadSafety locks only around manager access;
+		   must not hold ManagersMutex across CallAfter. */
 		const CInterrogateImageResult result = CAiManager::instance().Interrogate(m_pFile);
 		if (m_fnCallback)
 		{

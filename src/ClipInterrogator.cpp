@@ -1,5 +1,6 @@
 #include "ClipInterrogator.h"
 
+#include "Ai/AiThreadSafety.h"
 #include "BufferSizes.h"
 #include "ClipManualTags.h"
 #include "ClipProfiles.h"
@@ -401,6 +402,10 @@ namespace Clip
 
 std::vector<std::string> BuildTagList(const DeepDanbooruConfig& cfg)
 {
+	/* Copy candidate names under the managers lock; callers may release before
+	   writing temp files or spawning Python. */
+	AiThreadSafety::Lock guard;
+
 	TagManager::instance().ReconcileTagsFromDatabase();
 
 	CDeepDanbooruModel& ddModel = CDeepDanbooruModel::instance();

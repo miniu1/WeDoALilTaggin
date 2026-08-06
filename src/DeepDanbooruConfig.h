@@ -46,29 +46,30 @@ public:
 	/* App-local venv interpreter: <exe_dir>/.venv or <exe_parent>/.venv (repo root when running from Debug/). */
 	static std::string DefaultPythonPath();
 
-	const std::string& RootDir() const { return m_sRootDir; }
-	const std::string& ProjectName() const { return m_sProjectName; }
-	const std::string& PythonPath() const { return m_sPythonPath; }
-	const std::string& DatabasePath() const { return m_sDatabasePath; }
-	const std::string& ImagesDir() const { return m_sImagesDir; }
-	float              DefaultThreshold() const { return m_fDefaultThreshold; }
-	float              ExpandedTagThreshold() const { return m_fExpandedTagThreshold; }
-	bool               AutoAddInterrogation() const { return m_bAutoAddInterrogation; }
-	InterrogateBackend InterrogateBackendMode() const { return m_interrogateBackend; }
-	float              ClipThreshold() const { return m_fClipThreshold; }
-	const std::string& ClipScriptsDir() const { return m_sClipScriptsDir; }
-	const std::string& ClipModelName() const { return m_sClipModelName; }
-	const std::string& ClipPretrainedName() const { return m_sClipPretrainedName; }
-	const std::string& ClipLoraPath() const { return m_sClipLoraPath; }
-	int                ClipPromoteAcceptCount() const { return m_nClipPromoteAcceptCount; }
-	bool               ClipAutoPromote() const { return m_bClipAutoPromote; }
-	bool               ClipInterrogateDebug() const { return m_bClipInterrogateDebug; }
-	bool               LastTrainHeadOnly() const { return m_bLastTrainHeadOnly; }
-	const std::string& LastDdTrainAt() const { return m_sLastDdTrainAt; }
+	/* String/scalar getters return by value under AiThreadSafety::Lock. */
+	std::string        RootDir() const;
+	std::string        ProjectName() const;
+	std::string        PythonPath() const;
+	std::string        DatabasePath() const;
+	std::string        ImagesDir() const;
+	float              DefaultThreshold() const;
+	float              ExpandedTagThreshold() const;
+	bool               AutoAddInterrogation() const;
+	InterrogateBackend InterrogateBackendMode() const;
+	float              ClipThreshold() const;
+	std::string        ClipScriptsDir() const;
+	std::string        ClipModelName() const;
+	std::string        ClipPretrainedName() const;
+	std::string        ClipLoraPath() const;
+	int                ClipPromoteAcceptCount() const;
+	bool               ClipAutoPromote() const;
+	bool               ClipInterrogateDebug() const;
+	bool               LastTrainHeadOnly() const;
+	std::string        LastDdTrainAt() const;
 	bool               HasModelBackupSnapshot() const;
 	std::string        LastTrainModeLabel() const;
 	std::string        ModelFingerprint() const;
-	const std::set<std::string>& ModelBackupTags() const;
+	std::set<std::string> ModelBackupTags() const;
 
 	void SetRootDir(const std::string& s);
 	void SetProjectName(const std::string& s);

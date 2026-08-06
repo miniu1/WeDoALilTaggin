@@ -81,6 +81,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
+    <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\AttributeDbIdentity.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
@@ -91,6 +92,7 @@
       <WarningLevel>TurnOffAllWarnings</WarningLevel>
     </ClCompile>
     <ClCompile Include="tests\AiModelStatusTest.cpp" />
+    <ClCompile Include="tests\AiThreadSafetyTest.cpp" />
     <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
     <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />
     <ClCompile Include="tests\ImageLayoutTest.cpp" />
@@ -99,6 +101,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Ai\AiSuggestionMerger.h" />
+    <ClInclude Include="src\Ai\AiThreadSafety.h" />
     <ClInclude Include="src\Ai\IAiModelBackend.h" />
     <ClInclude Include="src\Ai\IAiModelInterrogationBackend.h" />
     <ClInclude Include="src\Ai\IAiModelTrainingBackend.h" />

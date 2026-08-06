@@ -1,5 +1,7 @@
 #include "TagFeedbackStore.h"
 
+#include "Ai/AiThreadSafety.h"
+
 #include <cstdio>
 #include <fstream>
 #include <set>
@@ -104,6 +106,7 @@ void TagFeedbackStore::MigrateSchema(sqlite3* pDb)
 
 void TagFeedbackStore::EnsureSchema()
 {
+	AiThreadSafety::Lock guard;
 	sqlite3* pDb = NULL;
 	const std::string sPath = DatabasePath();
 	if (sqlite3_open(sPath.c_str(), &pDb) != SQLITE_OK)
@@ -143,6 +146,7 @@ void TagFeedbackStore::EnsureSchema()
 
 int TagFeedbackStore::BeginFeedbackSession()
 {
+	AiThreadSafety::Lock guard;
 	EnsureSchema();
 	sqlite3* pDb = NULL;
 	if (sqlite3_open(DatabasePath().c_str(), &pDb) != SQLITE_OK)
@@ -180,6 +184,7 @@ void TagFeedbackStore::Log(
 	int                nSessionId,
 	const std::string& sModelFingerprint)
 {
+	AiThreadSafety::Lock guard;
 	if (sFilePath.empty() || sTag.empty())
 	{
 		return;
@@ -228,6 +233,7 @@ void TagFeedbackStore::Log(
 
 int TagFeedbackStore::CountAccepted(const std::string& sTag, const std::string& sSource) const
 {
+	AiThreadSafety::Lock guard;
 	if (sTag.empty())
 	{
 		return 0;
@@ -272,6 +278,7 @@ int TagFeedbackStore::CountAccepted(const std::string& sTag, const std::string& 
 
 float TagFeedbackStore::ScoreBiasForTag(const std::string& sTag) const
 {
+	AiThreadSafety::Lock guard;
 	if (sTag.empty())
 	{
 		return 0.0f;
@@ -321,6 +328,7 @@ float TagFeedbackStore::ScoreBiasForTag(const std::string& sTag) const
 
 TagFeedbackTrainCollection TagFeedbackStore::CollectSecondaryTrainSamples() const
 {
+	AiThreadSafety::Lock guard;
 	TagFeedbackTrainCollection result;
 	result.nRejectedRows    = 0;
 	result.nMissingFileRows = 0;
@@ -396,6 +404,7 @@ TagFeedbackTrainCollection TagFeedbackStore::CollectSecondaryTrainSamples() cons
 CAiFeedbackSummary TagFeedbackStore::CollectPrimaryFeedbackSummary(
 	const std::string& sSinceTimestamp) const
 {
+	AiThreadSafety::Lock guard;
 	CAiFeedbackSummary summary;
 	summary.nUniqueImages    = 0;
 	summary.nAcceptedPairs   = 0;
@@ -480,6 +489,7 @@ void TagFeedbackStore::LoadFeedbackForFiles(
 	const std::vector<std::string>& rFilePaths,
 	std::vector<FileFeedbackRow>&   rOutRows) const
 {
+	AiThreadSafety::Lock guard;
 	rOutRows.clear();
 	if (rFilePaths.empty())
 	{
@@ -551,6 +561,7 @@ void TagFeedbackStore::LoadFeedbackForFiles(
 
 bool TagFeedbackStore::ExportFeedbackCsv(const std::string& sOutputPath) const
 {
+	AiThreadSafety::Lock guard;
 	sqlite3* pDb = NULL;
 	if (sqlite3_open(DatabasePath().c_str(), &pDb) != SQLITE_OK)
 	{
@@ -609,6 +620,7 @@ bool TagFeedbackStore::ExportFeedbackCsv(const std::string& sOutputPath) const
 
 void TagFeedbackStore::DeleteFeedbackForPath(const std::string& sFilePath)
 {
+	AiThreadSafety::Lock guard;
 	if (sFilePath.empty())
 	{
 		return;
@@ -653,6 +665,7 @@ void TagFeedbackStore::DeleteFeedbackForPath(const std::string& sFilePath)
 
 void TagFeedbackStore::ClearAll()
 {
+	AiThreadSafety::Lock guard;
 	EnsureSchema();
 
 	sqlite3* pDb = NULL;

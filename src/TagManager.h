@@ -8,7 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
-/* Owns and indexes Tag / Attr / Entity / File instances in memory (tables + id lookups). */
+/* Owns and indexes Tag / Attr / Entity / File instances in memory (tables + id lookups).
+   Public APIs serialize via AiThreadSafety::ManagersMutex (see docs/threading.md). */
 class TagManager {
 public:
 	static TagManager& instance();

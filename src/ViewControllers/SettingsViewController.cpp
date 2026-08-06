@@ -36,6 +36,7 @@ public:
 	virtual ExitCode Entry() override
 	{
 		// TODO: an object dump occurs here if the application is closed during this call.
+		/* BuildAiModelStatusSnapshot holds ManagersMutex; Format and CallAfter run unlocked. */
 		const AiModelStatusSnapshot snapshot = BuildAiModelStatusSnapshot();
 		const std::string sReport = FormatAiModelStatusReport(snapshot);
 		if (m_fnFinished && NULL != wxTheApp)

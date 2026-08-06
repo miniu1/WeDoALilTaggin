@@ -1,5 +1,6 @@
 #include "AiModelStatus.h"
 
+#include "Ai/AiThreadSafety.h"
 #include "ClipInterrogator.h"
 #include "ClipManualTags.h"
 #include "ClipProfiles.h"
@@ -68,6 +69,11 @@ std::string PresenceSuffix(bool bExists)
 
 AiModelStatusSnapshot BuildAiModelStatusSnapshot()
 {
+	/* Hold managers lock for the whole snapshot so reference-returning getters
+	   (TagManager::tags, vocabulary Tags, etc.) stay valid for this thread.
+	   Callers must Format / CallAfter only after this returns (lock released). */
+	AiThreadSafety::Lock guard;
+
 	AiModelStatusSnapshot snapshot;
 	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
 	cfg.EnsureDefaults();

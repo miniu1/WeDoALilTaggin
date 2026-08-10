@@ -10,16 +10,16 @@ class BaseView;
 /* ========================================================================= */
 /* ============================= ViewController ============================ */
 /* ========================================================================= */
-/* The "C" in MVC. A controller owns the behavioural wiring for a single view:
-   it mediates notifications between the view's sub-views and (eventually)
-   talks to the data layer, keeping the views themselves thin, passive
-   widgets. Every BaseView can hold (and owns) one controller; a view that
-   needs no behaviour simply leaves it NULL.
+/* The "C" in MVC. A controller owns decision-making for a single view: it
+   mediates between the view and the data layer, keeping the views themselves
+   thin widgets that capture input and call Handle* methods here. Every
+   BaseView can hold (and owns) one controller; a view that needs no behaviour
+   simply leaves the default base controller in place.
 
    Lifetime: the controlled BaseView owns its controller and deletes it. A
-   controller therefore holds its view by a non-owning pointer. Construct the
-   controller after the view's sub-widgets exist, then call Init() once to let
-   it grab those sub-views and install its wiring. */
+   controller therefore holds its view by a non-owning pointer. FinishInit
+   installs the concrete controller before BuildWidgets, then calls Init()
+   after widgets exist so the controller can sync model state into the view. */
 /* ========================================================================= */
 class ViewController
 {
@@ -52,12 +52,16 @@ public:
 	   ApplyTheme(). */
 	void ThemeView();
 
-	/* Called once, after the view's widgets are built, so the controller can
-	   resolve its sub-views and install its mediation wiring. The default
-	   installs the standard dismiss handler on the view (Dismiss() pops the
-	   view off the ViewManager stack), so simple read-only/detail views need
-	   no controller of their own beyond this base. Controllers that override
-	   Init() replace this behaviour; call ViewController::Init() to keep it. */
+	/* Default dismissal: pop this view off the ViewManager stack. Views call
+	   this via BaseView::Dismiss(); override when a view needs different
+	   close behaviour. */
+	virtual void HandleDismiss();
+
+	/* Called once after the view's widgets are built/themed/localized. The
+	   default registers language and theme listeners. Controllers that override
+	   Init() should call ViewController::Init() to keep those listeners.
+	   Controllers must not install callbacks into their views; views capture
+	   events and call Handle* methods instead. */
 	virtual void Init();
 
 	/* The canonical view pointer. Controllers that need a concrete view type

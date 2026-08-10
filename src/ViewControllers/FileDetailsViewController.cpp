@@ -30,13 +30,16 @@ void FileDetailsViewController::Init()
 	{
 		return;
 	}
-	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
-	pView->SetOnAddTag([this]() { HandleAddTag(); });
-	pView->SetOnInterrogate([this]() { HandleInterrogate(); });
-	pView->SetOnAddAttribute([this]() { HandleAddAttribute(); });
-	pView->SetOnAddEntity([this]() { HandleAddEntity(); });
-	pView->SetOnImageClick([this]() { HandleShowImagePreview(); });
 	pView->SetFile(pView->GetFile());
+}
+
+void FileDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj)
+{
+	DetailWidgets::DetailNav fnNav = DetailWidgets::StandardDetailNavigation();
+	if (fnNav)
+	{
+		fnNav(kind, pObj);
+	}
 }
 
 void FileDetailsViewController::HandleShowImagePreview()

@@ -2,6 +2,7 @@
 #define ATTRIBUTE_DETAILS_VIEW_CONTROLLER_H
 
 #include "ViewController.h"
+#include "UniqueGenericEntity.h"
 
 class AttributeDetailsView;
 class IModelProvider;
@@ -9,10 +10,8 @@ class IModelProvider;
 /* ========================================================================= */
 /* ===================== AttributeDetailsViewController ===================== */
 /* ========================================================================= */
-/* Controller for AttributeDetailsView. The view's dismiss intent (OK button)
-   is handled by the inherited ViewController::Init, which pops the view off
-   the ViewManager stack, so this controller needs no behaviour of its own.
-   Mirrors TagDetailsViewController. */
+/* Controller for AttributeDetailsView. Dismissal goes through
+   ViewController::HandleDismiss. Detail chips/actions call Handle* methods. */
 /* ========================================================================= */
 class AttributeDetailsViewController : public TypedController<AttributeDetailsView>
 {
@@ -23,6 +22,7 @@ public:
 
 	void Init() override;
 
+	void HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj);
 	void HandleAddTagValue();
 };
 

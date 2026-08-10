@@ -5,6 +5,8 @@
 
 #include "File.h"
 
+#include <vector>
+
 class wxKeyEvent;
 class wxString;
 class wxWindow;
@@ -23,7 +25,10 @@ class IModelProvider;
    input (Delete, arrow navigation) that arrives via the frame's
    wxEVT_CHAR_HOOK. The view stays a passive widget tree; external callers
    (TagginFrame) reach input handling through CatalogView::HandleCharHook,
-   which forwards here. */
+   which forwards here.
+
+   FilesPanel has no typed controller yet; it resolves this controller via its
+   parent CatalogView at event time (interim until FilesPanel owns one). */
 /* ========================================================================= */
 class CatalogViewController : public TypedController<CatalogView>
 {
@@ -32,8 +37,8 @@ public:
 
 	explicit CatalogViewController(CatalogView* pCatalogView, IModelProvider* pModels);
 
-	/* Resolve the sub-panels and install the selection mediation callback,
-	   then sync the info panel to the current selection. */
+	/* Resolve the sub-panels, subscribe to catalog model changes, then sync
+	   the info panel to the current selection. */
 	void Init() override;
 
 	/* Rebuild the files panel from the model's current file list. */
@@ -58,21 +63,13 @@ public:
 	   No-op unless focus is within the files column and not in a text field. */
 	bool HandleCharHook(wxKeyEvent& rEvent);
 
+	/* Called by FilesPanel event sites (parent CatalogView mediation). */
+	void HandleFileSelectionChanged(const std::vector<PFile>& rFiles);
+	void HandleFileActivated(PFile pFile);
+	void HandleInterrogateRequested(PFile pFile);
+	void HandleFilterQueryChanged(const wxString& sQuery);
+
 private:
-	/* Routes a FilesPanel selection change to the FileInfoPanel. */
-	void OnFileSelectionChanged(const std::vector<PFile>& rFiles);
-
-	/* Routes a FilesPanel double-click to FileDetailsView via ViewManager. */
-	void OnFileActivated(PFile pFile);
-
-	void OnInterrogateRequested(PFile pFile);
-
-	/* Parses a raw inline-filter query committed in the FilesPanel and
-	   installs a matching predicate on it (keeping SearchEngine / SearchFilter
-	   parsing and matching out of the view). An empty query clears the
-	   filter so every file shows again. */
-	void OnFilterQueryChanged(const wxString& sQuery);
-
 	/* Confirmation dialog + model removal for the selected file. */
 	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 

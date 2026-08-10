@@ -40,45 +40,13 @@ void CatalogViewController::Init()
 		}
 	);
 
-	if (NULL != m_pFilesPanel)
-	{
-		/* The FilesPanel fires this whenever its selection changes; the
-		   controller is the single mediator that decides what to do with it
-		   (here: refresh the sibling info panel). */
-		m_pFilesPanel->SetOnSelectionChanged(
-			[this](const std::vector<PFile>& rSelected) {
-				OnFileSelectionChanged(rSelected);
-			}
-		);
-
-		m_pFilesPanel->SetOnFileActivated(
-			[this](PFile pFile) {
-				OnFileActivated(pFile);
-			}
-		);
-
-		/* The panel forwards committed filter queries here; the controller
-		   owns the SearchEngine parsing/matching and installs a predicate. */
-		m_pFilesPanel->SetOnFilterQueryChanged(
-			[this](const wxString& sQuery) {
-				OnFilterQueryChanged(sQuery);
-			}
-		);
-
-		m_pFilesPanel->SetOnInterrogateRequested(
-			[this](PFile pFile) {
-				OnInterrogateRequested(pFile);
-			}
-		);
-	}
-
 	RefreshFromModel();
 
 	if (NULL != m_pFilesPanel)
 	{
 		/* Sync the info panel to whatever is selected after the initial
 		   population (RefreshFromModel clears selection). */
-		OnFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
+		HandleFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
 	}
 }
 
@@ -94,7 +62,7 @@ void CatalogViewController::RefreshSelectedFileInfo()
 {
 	if (NULL != m_pFilesPanel)
 	{
-		OnFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
+		HandleFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
 	}
 }
 
@@ -114,7 +82,7 @@ PFile CatalogViewController::AddFile(const wxString& sPath)
 	return pFile;
 }
 
-void CatalogViewController::OnFileSelectionChanged(const std::vector<PFile>& rFiles)
+void CatalogViewController::HandleFileSelectionChanged(const std::vector<PFile>& rFiles)
 {
 	if (NULL != m_pFileInfoPanel)
 	{
@@ -128,7 +96,7 @@ void CatalogViewController::OnFileSelectionChanged(const std::vector<PFile>& rFi
 	}
 }
 
-void CatalogViewController::OnFileActivated(PFile pFile)
+void CatalogViewController::HandleFileActivated(PFile pFile)
 {
 	if (NULL == pFile)
 	{
@@ -139,7 +107,7 @@ void CatalogViewController::OnFileActivated(PFile pFile)
 	ViewManager::instance().RequestView(AppView::FileDetails, &args);
 }
 
-void CatalogViewController::OnInterrogateRequested(PFile pFile)
+void CatalogViewController::HandleInterrogateRequested(PFile pFile)
 {
 	if (NULL == pFile)
 	{
@@ -162,7 +130,7 @@ void CatalogViewController::OnInterrogateRequested(PFile pFile)
 		});
 }
 
-void CatalogViewController::OnFilterQueryChanged(const wxString& sQuery)
+void CatalogViewController::HandleFilterQueryChanged(const wxString& sQuery)
 {
 	if (NULL == m_pFilesPanel)
 	{

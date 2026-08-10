@@ -39,11 +39,11 @@ public:
 	void SetTag(PTag pTag);
 	PTag GetTag() const { return m_pTag; }
 
-	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
 	void RefreshUsage();
 
 	void UpdateLabels() override;
 
+	/* Unused today; retained for a future modify/delete flow. */
 	void SetOnModifyRequested(OnModifyRequestedCb fn) { m_fnOnModify = std::move(fn); }
 	void SetOnDeleteRequested(OnDeleteRequestedCb fn) { m_fnOnDelete = std::move(fn); }
 
@@ -52,6 +52,8 @@ protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
+	DetailWidgets::DetailNav MakeNavigateCb();
+
 	void UpdateTagLabel();
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);
@@ -60,7 +62,6 @@ private:
 	void OnOkClicked(wxCommandEvent& rEvent);
 
 	PTag                          m_pTag;
-	DetailWidgets::DetailNav      m_fnNavigate;
 
 	wxStaticText*                 m_pTagLabel;
 	DetailWidgets::DetailSection* m_pUsageSection;

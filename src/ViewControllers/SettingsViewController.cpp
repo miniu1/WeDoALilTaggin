@@ -84,15 +84,8 @@ void SettingsViewController::Init()
 		return;
 	}
 
-	pView->SetOnCategoryChanged(
-		[this](int nCategoryIndex) { OnCategoryChanged(nCategoryIndex); });
-	pView->SetOnLanguageChanged(
-		[this](int nLanguageOrdinal) { OnLanguageChanged(nLanguageOrdinal); });
-	pView->SetOnAiModelChanged([this]() { OnAiModelChanged(); });
-	pView->BindRefreshAiModelStatusHandler([this]() { OnRefreshAiModelStatus(); });
-	pView->BindResetAiModelHandler([this]() { OnResetAiModel(); });
-	pView->BindTrainClipLoraHandler([this]() { OnTrainClipLora(); });
-
+	/* TODO(TAG-87 follow-up): seed language selection and AI model fields from
+	   the view itself so Init does not reach into widgets. */
 	const std::vector<Language> langs =
 		Localization::instance().AvailableLanguages();
 	const Language current = Localization::instance().CurrentLanguage();
@@ -113,7 +106,7 @@ void SettingsViewController::OnLanguageChanged()
 	ViewController::OnLanguageChanged();
 }
 
-void SettingsViewController::OnCategoryChanged(int nCategoryIndex)
+void SettingsViewController::HandleCategoryChanged(int nCategoryIndex)
 {
 	if (nCategoryIndex == SettingsView::CATEGORY_INDEX_AI_MODEL)
 	{
@@ -121,7 +114,7 @@ void SettingsViewController::OnCategoryChanged(int nCategoryIndex)
 	}
 }
 
-void SettingsViewController::OnLanguageChanged(int nLanguageOrdinal)
+void SettingsViewController::HandleLanguageChoice(int nLanguageOrdinal)
 {
 	const std::vector<Language> langs =
 		Localization::instance().AvailableLanguages();
@@ -135,7 +128,7 @@ void SettingsViewController::OnLanguageChanged(int nLanguageOrdinal)
 	Localization::instance().Save();
 }
 
-void SettingsViewController::OnAiModelChanged()
+void SettingsViewController::HandleAiModelChanged()
 {
 	if (m_bLoadingAiModelSettings)
 	{
@@ -312,13 +305,13 @@ void SettingsViewController::SaveAiModelSettingsFromView()
 	rConfig.Save();
 }
 
-void SettingsViewController::OnRefreshAiModelStatus()
+void SettingsViewController::HandleRefreshAiModelStatus()
 {
 	SaveAiModelSettingsFromView();
 	RefreshAiModelStatus();
 }
 
-void SettingsViewController::OnResetAiModel()
+void SettingsViewController::HandleResetAiModel()
 {
 	SettingsView* const pView = GetView();
 	if (NULL == pView || NULL == Models())
@@ -366,7 +359,7 @@ void SettingsViewController::OnResetAiModel()
 	}
 }
 
-void SettingsViewController::OnTrainClipLora()
+void SettingsViewController::HandleTrainClipLora()
 {
 	SettingsView* const pView = GetView();
 	if (NULL == pView)

@@ -3,8 +3,6 @@
 
 #include <wx/wx.h>
 
-#include <functional>
-
 #include "ViewManager.h" /* AppView, ViewArgs */
 #include "Localization.h"
 
@@ -26,10 +24,13 @@ class IModelProvider;  /* forward decl - injected model mediator */
         construction onward. BaseView installs a default base controller in its
         constructor; ViewFactory-driven views override CreateViewController()
         and FinishInit(pModels) swaps in the concrete controller before
-        BuildWidgets/ApplyTheme, then calls Init() after those so wiring can
-        touch real widgets. The model provider is threaded into the controller
-        (the view never stores it). The view deletes whichever controller it
-        holds in its destructor.
+        BuildWidgets/ApplyTheme/UpdateLabels, then calls Init() after those so
+        controllers can do first-paint / model sync against real widgets. The
+        model provider is threaded into the controller (the view never stores
+        it). The view deletes whichever controller it holds in its destructor.
+
+   Views capture UI events and delegate to their controller's Handle* methods;
+   controllers do not install callbacks into views.
 
    BaseView deliberately does NOT expose a typed GetController() accessor.
    Views that own a concrete controller derive from TypedView<TController>
@@ -41,11 +42,6 @@ class IModelProvider;  /* forward decl - injected model mediator */
 class BaseView : public wxPanel
 {
 public:
-	/* Fired when the view dismisses itself (e.g. an OK button). Installed by
-	   the controller (see ViewController::Init), which by default routes it
-	   through the ViewManager to pop the view off the stack. */
-	using OnDismissCb = std::function<void()>;
-
 	BaseView();
 
 	BaseView(wxWindow*      pParent,
@@ -73,13 +69,13 @@ public:
 	virtual void Deactivate();
 
 	/* Refresh every user-facing label on this view from the current language.
-	   Controllers call this via LocalizeView() on startup and whenever the
-	   language changes. Override in concrete views; widgets are constructed
-	   with blank placeholders until the first call. */
+	   Called from FinishInit() after ApplyTheme, and again via the controller
+	   when the language changes. Override in concrete views; widgets are
+	   constructed with blank placeholders until the first call. */
 	virtual void UpdateLabels();
 
-	/* Apply the active theme palette to this view's own widgets. Controllers
-	   call this via ThemeView() on startup and whenever the theme changes.
+	/* Apply the active theme palette to this view's own widgets. Called from
+	   FinishInit() and again via the controller when the theme changes.
 	   Override in concrete views for view-specific colour handling. */
 	virtual void ApplyTheme();
 
@@ -90,26 +86,23 @@ public:
 
 	/* Attach a controller to this view. Takes ownership: any previously held
 	   controller is deleted first, and the new one is deleted with the view.
-	   Does NOT call Init() on the controller - the caller drives that once
+	   Does NOT call Init() on the controller - FinishInit drives that once
 	   the view's sub-widgets exist. */
 	void SetController(ViewController* pController);
 
-	/* Register the handler invoked by Dismiss(). The controller installs this
-	   in its Init(); a derived view's "close" action (e.g. an OK button) just
-	   calls Dismiss() and stays agnostic about what dismissal actually does. */
-	void SetOnDismiss(OnDismissCb fn) { m_fnOnDismiss = std::move(fn); }
-
-	/* Invoke the dismiss handler. When none was installed, falls back to
-	   hiding this view so a standalone view still behaves sensibly. */
+	/* Ask the controller to dismiss this view (typically pop it from the
+	   ViewManager stack). Falls back to Deactivate() when no controller is
+	   present. */
 	void Dismiss();
 
 	/* Called once by ViewFactory after the concrete view is fully constructed.
 	   Order: WireController (install concrete controller) → BuildWidgets →
-	   ApplyTheme → Controller()->Init(). Init stays last so controllers can
-	   bind to widgets created in BuildWidgets. pModels is threaded into the
-	   controller; the view does not keep it. Virtual so a view that needs the
-	   provider for child FinishInit (e.g. CatalogView) can override, init
-	   children, then call BaseView::FinishInit(pModels). */
+	   ApplyTheme → UpdateLabels → Controller()->Init(). Init stays last so
+	   controllers can sync model state into widgets created in BuildWidgets.
+	   pModels is threaded into the controller; the view does not keep it.
+	   Virtual so a view that needs the provider for child FinishInit (e.g.
+	   CatalogView) can override, init children, then call
+	   BaseView::FinishInit(pModels). */
 	virtual void FinishInit(IModelProvider* pModels);
 
 protected:
@@ -131,7 +124,6 @@ protected:
 	void WireController(IModelProvider* pModels);
 
 	ViewController* m_pController; /* owned; deleted in the destructor */
-	OnDismissCb     m_fnOnDismiss; /* installed by the controller        */
 	AppView         m_appView;     /* stack identity, or AppView::None    */
 };
 

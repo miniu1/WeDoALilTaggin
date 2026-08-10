@@ -12,12 +12,15 @@ TagDetailsViewController::TagDetailsViewController(
 void TagDetailsViewController::Init()
 {
 	ViewController::Init();
-	TagDetailsView* const pView = GetView();
-	if (NULL == pView)
+}
+
+void TagDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj)
+{
+	DetailWidgets::DetailNav fnNav = DetailWidgets::StandardDetailNavigation();
+	if (fnNav)
 	{
-		return;
+		fnNav(kind, pObj);
 	}
-	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
 }
 
 void TagDetailsViewController::OnLanguageChanged()

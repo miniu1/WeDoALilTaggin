@@ -53,33 +53,6 @@ LibraryViewController::LibraryViewController(LibraryView* pView, IModelProvider*
 void LibraryViewController::Init()
 {
 	ViewController::Init();
-
-	LibraryView* const pView = GetView();
-	if (NULL == pView)
-	{
-		return;
-	}
-
-	pView->SetOnKindChanged([this](int n) { OnKindChanged(n); });
-	pView->SetOnSortChanged([this](int n) { OnSortChanged(n); });
-	pView->SetOnSortDirToggled([this](bool b) { OnSortDirToggled(b); });
-	pView->SetOnFilterChanged([this](const wxString& s) { OnFilterChanged(s); });
-	pView->SetOnPrevPage([this]() { Models()->Library().PrevPage(); RefreshView(); });
-	pView->SetOnNextPage([this]() { Models()->Library().NextPage(); RefreshView(); });
-	pView->SetOnViewDetails([this](int n) { OnViewDetails(n); });
-	pView->SetOnEdit([this](int n) { OnEdit(n); });
-	pView->SetOnDelete([this](int n) { OnDelete(n); });
-	pView->SetOnDeleteAll([this]() { OnDeleteAll(); });
-	pView->SetOnInterrogate([this](int n) { OnInterrogate(n); });
-	pView->SetInterrogateEnabledForRow([this](int n) {
-		if (n < 0 || n >= static_cast<int>(m_pageItems.size()))
-		{
-			return false;
-		}
-		const ILibraryModel::Item& it = m_pageItems[static_cast<size_t>(n)];
-		return ILibraryModel::ItemKind::File == it.kind && NULL != it.pFile;
-	});
-
 	RefreshView();
 }
 
@@ -123,7 +96,7 @@ void LibraryViewController::RefreshView()
 	pView->SetPageStatus(sStatus, Models()->Library().HasPrevPage(), Models()->Library().HasNextPage());
 }
 
-void LibraryViewController::OnKindChanged(int nKindOrdinal)
+void LibraryViewController::HandleKindChanged(int nKindOrdinal)
 {
 	ILibraryModel::KindFilter kind = ILibraryModel::KindFilter::All;
 	switch (nKindOrdinal)
@@ -140,7 +113,7 @@ void LibraryViewController::OnKindChanged(int nKindOrdinal)
 	RefreshView();
 }
 
-void LibraryViewController::OnSortChanged(int nSortOrdinal)
+void LibraryViewController::HandleSortChanged(int nSortOrdinal)
 {
 	const ILibraryModel::SortMode mode =
 		(nSortOrdinal == LibraryView::SORT_INDEX_DATE_ADDED)
@@ -151,21 +124,44 @@ void LibraryViewController::OnSortChanged(int nSortOrdinal)
 	RefreshView();
 }
 
-void LibraryViewController::OnSortDirToggled(bool bAscending)
+void LibraryViewController::HandleSortDirToggled(bool bAscending)
 {
 	Models()->Library().SetAscending(bAscending);
 	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
 }
 
-void LibraryViewController::OnFilterChanged(const wxString& sQuery)
+void LibraryViewController::HandleFilterChanged(const wxString& sQuery)
 {
 	Models()->Library().SetFilterText(sQuery);
 	Models()->Library().SetCurrentPage(0u);
 	RefreshView();
 }
 
-void LibraryViewController::OnViewDetails(int nRow)
+void LibraryViewController::HandlePrevPage()
+{
+	Models()->Library().PrevPage();
+	RefreshView();
+}
+
+void LibraryViewController::HandleNextPage()
+{
+	Models()->Library().NextPage();
+	RefreshView();
+}
+
+bool LibraryViewController::IsInterrogateEnabledForRow(int nRow) const
+{
+	bool bEnabled = false;
+	if (nRow >= 0 && nRow < static_cast<int>(m_pageItems.size()))
+	{
+		const ILibraryModel::Item& it = m_pageItems[static_cast<size_t>(nRow)];
+		bEnabled = ILibraryModel::ItemKind::File == it.kind && NULL != it.pFile;
+	}
+	return bEnabled;
+}
+
+void LibraryViewController::HandleViewDetails(int nRow)
 {
 	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
 	{
@@ -213,7 +209,7 @@ void LibraryViewController::OnViewDetails(int nRow)
 	}
 }
 
-void LibraryViewController::OnEdit(int nRow)
+void LibraryViewController::HandleEdit(int nRow)
 {
 	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
 	{
@@ -241,7 +237,7 @@ void LibraryViewController::OnEdit(int nRow)
 	}
 }
 
-void LibraryViewController::OnInterrogate(int nRow)
+void LibraryViewController::HandleInterrogate(int nRow)
 {
 	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
 	{
@@ -266,7 +262,7 @@ void LibraryViewController::OnInterrogate(int nRow)
 		[]() {});
 }
 
-void LibraryViewController::OnDelete(int nRow)
+void LibraryViewController::HandleDelete(int nRow)
 {
 	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))
 	{
@@ -294,7 +290,7 @@ void LibraryViewController::OnDelete(int nRow)
 	}
 }
 
-void LibraryViewController::OnDeleteAll()
+void LibraryViewController::HandleDeleteAll()
 {
 	LibraryView* const pView = GetView();
 	wxWindow* const pParent = (NULL != pView) ? wxGetTopLevelParent(pView) : NULL;

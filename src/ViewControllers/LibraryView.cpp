@@ -143,9 +143,10 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 	m_pInlineSearch = new SearchBarPanel(this, /*bEnableChips=*/false);
 	m_pInlineSearch->SetOnQueryCommitted(
 		[this](const wxString& sQuery) {
-			if (m_fnOnFilter)
+			LibraryViewController* const pController = GetController();
+			if (NULL != pController)
 			{
-				m_fnOnFilter(sQuery);
+				pController->HandleFilterChanged(sQuery);
 			}
 		}
 	);
@@ -154,9 +155,10 @@ void LibraryView::BuildToolbar(wxSizer* pRoot)
 	m_pInlineSearch->GetSearchCtrl()->Bind(wxEVT_TEXT,
 		[this](wxCommandEvent& rEvent) {
 			rEvent.Skip();
-			if (m_fnOnFilter)
+			LibraryViewController* const pController = GetController();
+			if (NULL != pController)
 			{
-				m_fnOnFilter(m_pInlineSearch->GetFullQuery());
+				pController->HandleFilterChanged(m_pInlineSearch->GetFullQuery());
 			}
 		}
 	);
@@ -305,7 +307,7 @@ void LibraryView::ToggleInlineSearch()
 	Layout();
 }
 
-void LibraryView::FireRowAction(const RowCb& fn)
+void LibraryView::FireRowAction(RowAction eAction)
 {
 	const int nSel = GetSelectedIndex();
 	if (nSel == wxNOT_FOUND)
@@ -313,25 +315,46 @@ void LibraryView::FireRowAction(const RowCb& fn)
 		wxLogStatus("%s", GetString(STRING_ID::STR_LIBRARY_SELECT_ITEM_FIRST));
 		return;
 	}
-	if (fn)
+
+	LibraryViewController* const pController = GetController();
+	if (NULL == pController)
 	{
-		fn(nSel);
+		return;
+	}
+
+	if (ROW_ACTION_VIEW_DETAILS == eAction)
+	{
+		pController->HandleViewDetails(nSel);
+	}
+	else if (ROW_ACTION_EDIT == eAction)
+	{
+		pController->HandleEdit(nSel);
+	}
+	else if (ROW_ACTION_DELETE == eAction)
+	{
+		pController->HandleDelete(nSel);
+	}
+	else
+	{
+		/* Unknown row action - ignore. */
 	}
 }
 
 void LibraryView::OnKindChoice(wxCommandEvent& rEvent)
 {
-	if (m_fnOnKindChanged)
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnKindChanged(rEvent.GetSelection());
+		pController->HandleKindChanged(rEvent.GetSelection());
 	}
 }
 
 void LibraryView::OnSortChoice(wxCommandEvent& rEvent)
 {
-	if (m_fnOnSortChanged)
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnSortChanged(rEvent.GetSelection());
+		pController->HandleSortChanged(rEvent.GetSelection());
 	}
 }
 
@@ -344,9 +367,11 @@ void LibraryView::OnSortDirClicked(wxCommandEvent& /*rEvent*/)
 			? GetString(STRING_ID::STR_LIBRARY_SORT_ASC)
 			: GetString(STRING_ID::STR_LIBRARY_SORT_DESC));
 	}
-	if (m_fnOnSortDir)
+
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnSortDir(m_bAscending);
+		pController->HandleSortDirToggled(m_bAscending);
 	}
 }
 
@@ -357,57 +382,61 @@ void LibraryView::OnFilterIconClicked(wxCommandEvent& /*rEvent*/)
 
 void LibraryView::OnPrevClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnPrevPage)
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnPrevPage();
+		pController->HandlePrevPage();
 	}
 }
 
 void LibraryView::OnNextClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnNextPage)
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnNextPage();
+		pController->HandleNextPage();
 	}
 }
 
 void LibraryView::OnViewDetailsClicked(wxCommandEvent& /*rEvent*/)
 {
-	FireRowAction(m_fnOnViewDetails);
+	FireRowAction(ROW_ACTION_VIEW_DETAILS);
 }
 
 void LibraryView::OnEditClicked(wxCommandEvent& /*rEvent*/)
 {
-	FireRowAction(m_fnOnEdit);
+	FireRowAction(ROW_ACTION_EDIT);
 }
 
 void LibraryView::OnDeleteClicked(wxCommandEvent& /*rEvent*/)
 {
-	FireRowAction(m_fnOnDelete);
+	FireRowAction(ROW_ACTION_DELETE);
 }
 
 void LibraryView::OnDeleteAllClicked(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnDeleteAll)
+	LibraryViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnDeleteAll();
+		pController->HandleDeleteAll();
 	}
 }
 
 void LibraryView::OnItemActivated(wxCommandEvent& /*rEvent*/)
 {
 	/* Double-click is the discoverable shortcut for "View Details". */
-	FireRowAction(m_fnOnViewDetails);
+	FireRowAction(ROW_ACTION_VIEW_DETAILS);
 }
 
 void LibraryView::OnItemContextMenu(wxContextMenuEvent& rEvent)
 {
 	const int nRow = GetSelectedIndex();
-	if (wxNOT_FOUND == nRow || !m_fnOnInterrogate)
+	LibraryViewController* const pController = GetController();
+	if (wxNOT_FOUND == nRow || NULL == pController)
 	{
 		return;
 	}
-	if (m_fnInterrogateEnabled && !m_fnInterrogateEnabled(nRow))
+	if (!pController->IsInterrogateEnabledForRow(nRow))
 	{
 		return;
 	}
@@ -420,6 +449,6 @@ void LibraryView::OnItemContextMenu(wxContextMenuEvent& rEvent)
 		ScreenToClient(rEvent.GetPosition()));
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
-		m_fnOnInterrogate(nRow);
+		pController->HandleInterrogate(nRow);
 	}
 }

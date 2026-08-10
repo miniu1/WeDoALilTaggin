@@ -44,7 +44,7 @@ void AttributeDetailsView::BuildWidgets()
 	m_pNameLabel->SetFont(titleFont);
 	pVisualSizer->Add(m_pNameLabel, 0, wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
-	m_pAttrRow = new DetailWidgets::AttributeRow(m_pVisualPanel, NULL, m_fnNavigate);
+	m_pAttrRow = new DetailWidgets::AttributeRow(m_pVisualPanel, NULL, MakeNavigateCb());
 	pVisualSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);
 
 	m_pVisualPanel->SetSizer(pVisualSizer);
@@ -93,6 +93,28 @@ void AttributeDetailsView::SetAttribute(PAttr pAttr)
 	Rebuild();
 }
 
+DetailWidgets::DetailNav AttributeDetailsView::MakeNavigateCb()
+{
+	return [this](ENTITY_TYPE_T kind, PGenEntity pObj) {
+		AttributeDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleNavigate(kind, pObj);
+		}
+	};
+}
+
+DetailWidgets::DetailAction AttributeDetailsView::MakeAddTagCb()
+{
+	return [this]() {
+		AttributeDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddTagValue();
+		}
+	};
+}
+
 void AttributeDetailsView::Rebuild()
 {
 	if (NULL != m_pNameLabel)
@@ -121,7 +143,7 @@ void AttributeDetailsView::Rebuild()
 			m_pAttrRow = NULL;
 		}
 		m_pAttrRow = new DetailWidgets::AttributeRow(
-			m_pVisualPanel, m_pAttr, m_fnNavigate, m_fnOnAddTag);
+			m_pVisualPanel, m_pAttr, MakeNavigateCb(), MakeAddTagCb());
 		if (NULL != pSizer)
 		{
 			pSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);

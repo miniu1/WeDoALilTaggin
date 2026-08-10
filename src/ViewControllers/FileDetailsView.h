@@ -6,8 +6,6 @@
 #include "File.h"        /* PFile */
 #include "Detail/DetailWidgets.h"
 
-#include <functional>
-
 /** Forward Declarations */
 class wxButton;
 class wxCheckBox;
@@ -39,13 +37,6 @@ public:
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
 
-	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
-	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
-	void SetOnInterrogate(DetailWidgets::DetailAction fn) { m_fnOnInterrogate = std::move(fn); }
-	void SetOnAddAttribute(DetailWidgets::DetailAction fn) { m_fnOnAddAttr = std::move(fn); }
-	void SetOnAddEntity(DetailWidgets::DetailAction fn) { m_fnOnAddEntity = std::move(fn); }
-	void SetOnImageClick(DetailWidgets::DetailAction fn) { m_fnOnImageClick = std::move(fn); }
-
 	void Rebuild();
 
 	void UpdateLabels() override;
@@ -56,6 +47,12 @@ protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
+	DetailWidgets::DetailNav MakeNavigateCb();
+	DetailWidgets::DetailAction MakeAddTagCb();
+	DetailWidgets::DetailAction MakeInterrogateCb();
+	DetailWidgets::DetailAction MakeAddAttributeCb();
+	DetailWidgets::DetailAction MakeAddEntityCb();
+
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
@@ -66,12 +63,6 @@ private:
 	void ShowImageContextMenu(const wxPoint& ptImageClient);
 
 	PFile                        m_pFile;
-	DetailWidgets::DetailNav     m_fnNavigate;
-	DetailWidgets::DetailAction m_fnOnAddTag;
-	DetailWidgets::DetailAction m_fnOnInterrogate;
-	DetailWidgets::DetailAction m_fnOnAddAttr;
-	DetailWidgets::DetailAction m_fnOnAddEntity;
-	DetailWidgets::DetailAction m_fnOnImageClick;
 
 	ImagePreviewPanel*           m_pImagePanel;
 	ImagePreviewViewer*          m_pImage;

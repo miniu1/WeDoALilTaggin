@@ -15,6 +15,7 @@ class ImageViewer;          /* defined in Ui.cpp; used only by pointer */
 class FilterIconButton;     /* defined in Ui.cpp; used only by pointer */
 class ThumbnailSizeButton;  /* defined in ThumbnailSizeButton.h; used only by pointer */
 class SearchBarPanel;       /* defined in SearchWidgets.h; used only by pointer */
+class CatalogViewController;
 
 /* ========================================================================= */
 /* ================================ FilesPanel ============================= */
@@ -94,35 +95,6 @@ public:
 	typedef std::function<bool(PFile)> FileFilterPredicate;
 	void SetFileFilter(const FileFilterPredicate& pred);
 
-	/** Mediation hook fired whenever the selected file set changes. The owning
-	    view's controller installs this to route selection to sibling panels
-	    (e.g. FileInfoPanel); the FilesPanel itself stays unaware of them. */
-	typedef std::function<void(const std::vector<PFile>&)> SelectionChangedCb;
-	void SetOnSelectionChanged(const SelectionChangedCb& cb) { m_onSelectionChanged = cb; }
-
-	/** Mediation hook fired when the user double-clicks a thumbnail to open
-	    its detail view. The owning view's controller installs this to route
-	    navigation (e.g. FileDetailsView); the FilesPanel itself stays unaware
-	    of ViewManager. */
-	typedef std::function<void(PFile)> FileActivatedCb;
-	void SetOnFileActivated(const FileActivatedCb& cb) { m_onFileActivated = cb; }
-
-	/** Mediation hook fired when the user commits a query in the inline
-	    filter bar (Enter / chip edit / clear-all). The owning view's
-	    controller installs this to parse the raw query and install a matching
-	    predicate via SetFileFilter; the FilesPanel itself performs no query
-	    parsing or matching and stays unaware of SearchEngine. */
-	typedef std::function<void(const wxString&)> FilterQueryCb;
-	void SetOnFilterQueryChanged(const FilterQueryCb& cb) { m_onFilterQueryChanged = cb; }
-
-	/** Mediation hook fired when the user chooses Interrogate from a
-	    thumbnail context menu. */
-	typedef std::function<void(PFile)> InterrogateRequestedCb;
-	void SetOnInterrogateRequested(const InterrogateRequestedCb& cb)
-	{
-		m_onInterrogateRequested = cb;
-	}
-
 	void UpdateLabels() override;
 
 	void BuildWidgets() override;
@@ -150,9 +122,13 @@ private:
 	/** Applies a new tile stride: stores it, updates the active icon, and
 	    re-lays-out the grid so the change is visible immediately. */
 	void ApplyThumbnailStride(int nStridePx);
+	/* Interim: FilesPanel is not a TypedView; resolve the parent Catalog
+	   controller for decision-making until FilesPanel owns its own. */
+	CatalogViewController* GetCatalogController() const;
+
 	/** wxEVT_KEY_DOWN entry point; delegates to HandleThumbnailNavKey. */
 	void OnNavKey(wxKeyEvent& rEvent);
-	/** wxEVT_LEFT_DCLICK on a thumbnail; selects it and fires m_onFileActivated. */
+	/** wxEVT_LEFT_DCLICK on a thumbnail; selects it and asks Catalog to open details. */
 	void OnThumbnailDoubleClick(wxMouseEvent& rEvent);
 	/** wxEVT_CONTEXT_MENU on a thumbnail; selects it and offers Interrogate. */
 	void OnThumbnailContextMenu(wxContextMenuEvent& rEvent);
@@ -182,10 +158,6 @@ private:
 	wxButton*         m_pNextPageBtn;
 	wxPanel*          m_pThumbArea;
 	std::vector<ImageViewer*> m_Images;
-	SelectionChangedCb        m_onSelectionChanged;
-	FileActivatedCb           m_onFileActivated;
-	FilterQueryCb             m_onFilterQueryChanged;
-	InterrogateRequestedCb    m_onInterrogateRequested;
 	wxBoxSizer*   m_pRootSizer;
 	std::vector<ImageViewer*> m_selectedViewers;
 	ImageViewer*              m_pAnchorViewer;

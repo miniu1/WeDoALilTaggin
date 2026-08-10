@@ -6,7 +6,6 @@
 
 #include <wx/string.h>
 
-#include <functional>
 #include <vector>
 
 /** Forward Declarations */
@@ -37,8 +36,8 @@ class IModelProvider;
         | [ View Details ]   [ Edit... ]   [ Delete... ]            |
         +-----------------------------------------------------------+
 
-   The view owns no application logic: every meaningful gesture is surfaced to
-   the LibraryViewController through a callback, and the controller pushes the
+   The view owns no application logic: every meaningful gesture is delegated to
+   LibraryViewController::Handle* methods, and the controller pushes the
    visible rows back via ShowItems / SetPageStatus. Choice/sort indices are UI
    ordinals (see the *_INDEX enums); the controller maps them onto the model's
    own enums so the view stays unaware of LibraryModel. */
@@ -65,12 +64,13 @@ public:
 		SORT_INDEX_DATE_ADDED
 	};
 
-	using SimpleCb = std::function<void()>;
-	using IndexCb  = std::function<void(int /*choiceOrdinal*/)>;
-	using QueryCb  = std::function<void(const wxString&)>;
-	using BoolCb   = std::function<void(bool /*ascending*/)>;
-	using RowCb    = std::function<void(int /*rowIndex*/)>;
-	using RowPredicate = std::function<bool(int /*rowIndex*/)>;
+	/* Row actions that require a selected list item. */
+	enum RowAction
+	{
+		ROW_ACTION_VIEW_DETAILS = 0,
+		ROW_ACTION_EDIT,
+		ROW_ACTION_DELETE
+	};
 
 	explicit LibraryView(wxWindow* pParent);
 
@@ -91,23 +91,6 @@ public:
 
 	void UpdateLabels() override;
 
-	/* ---- Callback registration (installed by the controller's Init). ---- */
-	void SetOnKindChanged(IndexCb fn)    { m_fnOnKindChanged = std::move(fn); }
-	void SetOnSortChanged(IndexCb fn)    { m_fnOnSortChanged = std::move(fn); }
-	void SetOnSortDirToggled(BoolCb fn)  { m_fnOnSortDir     = std::move(fn); }
-	void SetOnFilterChanged(QueryCb fn)  { m_fnOnFilter      = std::move(fn); }
-	void SetOnPrevPage(SimpleCb fn)      { m_fnOnPrevPage    = std::move(fn); }
-	void SetOnNextPage(SimpleCb fn)      { m_fnOnNextPage    = std::move(fn); }
-	void SetOnViewDetails(RowCb fn)      { m_fnOnViewDetails = std::move(fn); }
-	void SetOnEdit(RowCb fn)             { m_fnOnEdit        = std::move(fn); }
-	void SetOnDelete(RowCb fn)           { m_fnOnDelete      = std::move(fn); }
-	void SetOnDeleteAll(SimpleCb fn)     { m_fnOnDeleteAll   = std::move(fn); }
-	void SetOnInterrogate(RowCb fn)      { m_fnOnInterrogate = std::move(fn); }
-	void SetInterrogateEnabledForRow(RowPredicate fn)
-	{
-		m_fnInterrogateEnabled = std::move(fn);
-	}
-
 protected:
 	void BuildWidgets() override;
 	ViewController* CreateViewController(IModelProvider* pModels) override;
@@ -116,9 +99,9 @@ private:
 	void BuildToolbar(wxSizer* pRoot);
 	void ToggleInlineSearch();
 
-	/* Fire a row-action callback for the current selection (no-op without a
+	/* Invoke a row-action Handle* for the current selection (no-op without a
 	   selection so the action buttons are inert when nothing is picked). */
-	void FireRowAction(const RowCb& fn);
+	void FireRowAction(RowAction eAction);
 
 	void OnKindChoice(wxCommandEvent& rEvent);
 	void OnSortChoice(wxCommandEvent& rEvent);
@@ -153,19 +136,6 @@ private:
 	wxButton*         m_pEditBtn;
 	wxButton*         m_pDeleteBtn;
 	wxButton*         m_pDeleteAllBtn;
-
-	IndexCb  m_fnOnKindChanged;
-	IndexCb  m_fnOnSortChanged;
-	BoolCb   m_fnOnSortDir;
-	QueryCb  m_fnOnFilter;
-	SimpleCb m_fnOnPrevPage;
-	SimpleCb m_fnOnNextPage;
-	RowCb    m_fnOnViewDetails;
-	RowCb    m_fnOnEdit;
-	RowCb    m_fnOnDelete;
-	SimpleCb m_fnOnDeleteAll;
-	RowCb    m_fnOnInterrogate;
-	RowPredicate m_fnInterrogateEnabled;
 };
 
 #endif

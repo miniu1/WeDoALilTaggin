@@ -19,13 +19,17 @@ public:
 
 	void Init() override;
 
+	void HandleCategoryChanged(int nCategoryIndex);
+	void HandleLanguageChoice(int nLanguageOrdinal);
+	void HandleAiModelChanged();
+	void HandleRefreshAiModelStatus();
+	void HandleResetAiModel();
+	void HandleTrainClipLora();
+
 protected:
 	void OnLanguageChanged() override;
 
 private:
-	void OnCategoryChanged(int nCategoryIndex);
-	void OnLanguageChanged(int nLanguageOrdinal);
-	void OnAiModelChanged();
 	void LoadAiModelSettingsIntoView();
 	void SaveAiModelSettingsFromView();
 	void RefreshInterrogationModelSummary();
@@ -34,9 +38,6 @@ private:
 	void OnAiModelStatusWorkerFinished(unsigned unGeneration, const std::string& sReport);
 	void ApplyAiModelStatusReport(const std::string& sReport);
 	void ShowAiModelStatusLoadingPlaceholder();
-	void OnRefreshAiModelStatus();
-	void OnResetAiModel();
-	void OnTrainClipLora();
 
 	bool     m_bLoadingAiModelSettings = false;
 	bool     m_bAiModelStatusRefreshInFlight = false;

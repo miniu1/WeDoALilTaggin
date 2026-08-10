@@ -3,6 +3,8 @@
 
 #include "ViewController.h"
 
+#include "../Models/ISearchResultsModel.h"
+
 #include <wx/string.h>
 
 class SearchResultsView;
@@ -23,12 +25,17 @@ class SearchResultsViewController : public TypedController<SearchResultsView>
 {
 public:
 	using Base = TypedController<SearchResultsView>;
+	using Result = ISearchResultsModel::Result;
 
 	explicit SearchResultsViewController(
 		SearchResultsView* pSearchResultsView,
 		IModelProvider*    pModels);
 
 	void Init() override;
+
+	void HandleExitRequested();
+	void HandleQueryChanged(const wxString& sQuery);
+	void HandleResultActivated(const Result& rResult);
 
 protected:
 	void OnLanguageChanged() override;

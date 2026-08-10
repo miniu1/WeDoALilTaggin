@@ -2,9 +2,7 @@
 #define SETTINGS_VIEW_H
 
 #include "BaseView.h"
-#include "ViewManager.h"
 
-#include <functional>
 #include <string>
 
 class wxButton;
@@ -31,13 +29,7 @@ public:
 		CATEGORY_INDEX_AI_MODEL = 1
 	};
 
-	using IndexCb = std::function<void(int /*choiceOrdinal*/)>;
-
 	explicit SettingsView(wxWindow* pParent);
-
-	void SetOnCategoryChanged(IndexCb fn) { m_fnOnCategoryChanged = std::move(fn); }
-	void SetOnLanguageChanged(IndexCb fn) { m_fnOnLanguageChanged = std::move(fn); }
-	void SetOnAiModelChanged(std::function<void()> fn) { m_fnOnAiModelChanged = std::move(fn); }
 
 	void SetSelectedLanguageIndex(int nIndex);
 
@@ -71,10 +63,6 @@ public:
 	int         GetClipPromoteAcceptCount() const;
 	bool        GetClipAutoPromote() const;
 	bool        GetClipInterrogateDebug() const;
-
-	void BindTrainClipLoraHandler(const std::function<void()>& fn);
-	void BindRefreshAiModelStatusHandler(const std::function<void()>& fn);
-	void BindResetAiModelHandler(const std::function<void()>& fn);
 
 	void UpdateLabels() override;
 
@@ -126,13 +114,6 @@ private:
 	wxTextCtrl*         m_pAiModelStatus;
 	wxButton*           m_pRefreshAiModelStatus;
 	wxButton*           m_pResetAiModel;
-
-	IndexCb m_fnOnCategoryChanged;
-	IndexCb m_fnOnLanguageChanged;
-	std::function<void()> m_fnOnAiModelChanged;
-	std::function<void()> m_fnTrainClipLora;
-	std::function<void()> m_fnRefreshAiModelStatus;
-	std::function<void()> m_fnResetAiModel;
 };
 
 #endif

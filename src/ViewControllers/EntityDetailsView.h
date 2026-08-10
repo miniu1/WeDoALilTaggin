@@ -6,8 +6,6 @@
 #include "Entity.h"      /* PEntity */
 #include "Detail/DetailWidgets.h"
 
-#include <functional>
-
 /** Forward Declarations */
 class wxButton;
 class wxCheckBox;
@@ -37,11 +35,6 @@ public:
 	void SetEntity(PEntity pEntity);
 	PEntity GetEntity() const { return m_pEntity; }
 
-	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
-	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
-	void SetOnAddAttribute(DetailWidgets::DetailAction fn) { m_fnOnAddAttr = std::move(fn); }
-	void SetOnAddEntity(DetailWidgets::DetailAction fn) { m_fnOnAddEntity = std::move(fn); }
-
 	void Rebuild();
 
 	void UpdateLabels() override;
@@ -51,15 +44,16 @@ protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
+	DetailWidgets::DetailNav MakeNavigateCb();
+	DetailWidgets::DetailAction MakeAddTagCb();
+	DetailWidgets::DetailAction MakeAddAttributeCb();
+	DetailWidgets::DetailAction MakeAddEntityCb();
+
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
 	PEntity                       m_pEntity;
-	DetailWidgets::DetailNav      m_fnNavigate;
-	DetailWidgets::DetailAction   m_fnOnAddTag;
-	DetailWidgets::DetailAction   m_fnOnAddAttr;
-	DetailWidgets::DetailAction   m_fnOnAddEntity;
 
 	wxScrolledWindow*             m_pScroll;
 	wxStaticText*                 m_pTitleLabel;

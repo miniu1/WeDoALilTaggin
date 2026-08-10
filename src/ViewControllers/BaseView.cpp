@@ -81,13 +81,14 @@ void BaseView::SetController(ViewController* pController)
 
 void BaseView::Dismiss()
 {
-	if (m_fnOnDismiss)
+	ViewController* const pController = Controller();
+	if (NULL != pController)
 	{
-		m_fnOnDismiss();
+		pController->HandleDismiss();
 	}
 	else
 	{
-		/* No handler installed: just hide ourselves. */
+		/* No controller: just hide ourselves. */
 		Deactivate();
 	}
 }
@@ -102,6 +103,7 @@ void BaseView::FinishInit(IModelProvider* pModels)
 	WireController(pModels);
 	BuildWidgets();
 	ApplyTheme();
+	UpdateLabels();
 	if (NULL != Controller())
 	{
 		Controller()->Init();

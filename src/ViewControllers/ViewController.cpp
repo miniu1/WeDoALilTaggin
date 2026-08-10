@@ -69,7 +69,7 @@ void ViewController::OnThemeChanged()
 	ThemeView();
 }
 
-void ViewController::Init()
+void ViewController::HandleDismiss()
 {
 	BaseView* const pView = GetView();
 	if (NULL == pView)
@@ -77,20 +77,19 @@ void ViewController::Init()
 		return;
 	}
 
-	/* Default dismissal: pop whatever view is currently on top. Detail/viewer
-	   views that only need this behaviour can rely on the base controller and
-	   skip writing an Init() of their own. */
-	pView->SetOnDismiss(
-		[this]() {
-			ViewManager::instance().DeactivateView(GetView()->GetAppViewId());
-		}
-	);
+	ViewManager::instance().DeactivateView(pView->GetAppViewId());
+}
+
+void ViewController::Init()
+{
+	if (NULL == GetView())
+	{
+		return;
+	}
 
 	m_languageListenerId = Loc().AddLanguageChangedListener(
 		[this]() { OnLanguageChanged(); });
 
 	m_themeListenerId = Theme::instance().AddThemeChangedListener(
 		[this]() { OnThemeChanged(); });
-
-	LocalizeView();
 }

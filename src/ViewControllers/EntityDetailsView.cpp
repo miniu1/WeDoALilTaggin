@@ -129,6 +129,50 @@ void EntityDetailsView::SetEntity(PEntity pEntity)
 	Rebuild();
 }
 
+DetailWidgets::DetailNav EntityDetailsView::MakeNavigateCb()
+{
+	return [this](ENTITY_TYPE_T kind, PGenEntity pObj) {
+		EntityDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleNavigate(kind, pObj);
+		}
+	};
+}
+
+DetailWidgets::DetailAction EntityDetailsView::MakeAddTagCb()
+{
+	return [this]() {
+		EntityDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddTag();
+		}
+	};
+}
+
+DetailWidgets::DetailAction EntityDetailsView::MakeAddAttributeCb()
+{
+	return [this]() {
+		EntityDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddAttribute();
+		}
+	};
+}
+
+DetailWidgets::DetailAction EntityDetailsView::MakeAddEntityCb()
+{
+	return [this]() {
+		EntityDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddEntity();
+		}
+	};
+}
+
 void EntityDetailsView::Rebuild()
 {
 	if (NULL != m_pTitleLabel)
@@ -156,9 +200,9 @@ void EntityDetailsView::Rebuild()
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetTags() : std::vector<PTag>(),
-			m_fnNavigate,
+			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
-			m_fnOnAddTag);
+			MakeAddTagCb());
 	}
 
 	if (NULL != m_pAttrsSection)
@@ -167,9 +211,9 @@ void EntityDetailsView::Rebuild()
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pEntity) ? m_pEntity->GetAttributes() : std::vector<PAttr>(),
-			m_fnNavigate,
+			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
-			m_fnOnAddAttr);
+			MakeAddAttributeCb());
 	}
 
 	if (NULL != m_pSubsSection)
@@ -184,9 +228,9 @@ void EntityDetailsView::Rebuild()
 			m_pSubsSection,
 			m_pSubsSection->GetContentSizer(),
 			subs,
-			m_fnNavigate,
+			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
-			m_fnOnAddEntity);
+			MakeAddEntityCb());
 	}
 
 	UpdateJson();

@@ -202,15 +202,17 @@ void SettingsView::BuildAiModelPage()
 	m_pAiModelStatus->SetMinSize(wxSize(-1, AI_MODEL_STATUS_MIN_HEIGHT_PX));
 	pPageSizer->Add(m_pAiModelStatus, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 	m_pRefreshAiModelStatus->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
-		if (m_fnRefreshAiModelStatus)
+		SettingsViewController* const pController = GetController();
+		if (NULL != pController)
 		{
-			m_fnRefreshAiModelStatus();
+			pController->HandleRefreshAiModelStatus();
 		}
 	});
 	m_pResetAiModel->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
-		if (m_fnResetAiModel)
+		SettingsViewController* const pController = GetController();
+		if (NULL != pController)
 		{
-			m_fnResetAiModel();
+			pController->HandleResetAiModel();
 		}
 	});
 
@@ -380,9 +382,10 @@ void SettingsView::BuildAiModelPage()
 		loc.GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_BTN));
 	pClipSizer->Add(m_pClipTrainLora, 0, wxLEFT | wxRIGHT | wxBOTTOM, UI_STATIC_BOX_INSET_PX);
 	m_pClipTrainLora->Bind(wxEVT_BUTTON, [this](wxCommandEvent& /*rEvent*/) {
-		if (m_fnTrainClipLora)
+		SettingsViewController* const pController = GetController();
+		if (NULL != pController)
 		{
-			m_fnTrainClipLora();
+			pController->HandleTrainClipLora();
 		}
 	});
 	pPageSizer->Add(pClipSizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
@@ -656,11 +659,6 @@ void SettingsView::SetClipInterrogateDebug(bool b)
 	if (NULL != m_pClipInterrogateDebug) { m_pClipInterrogateDebug->SetValue(b); }
 }
 
-void SettingsView::BindTrainClipLoraHandler(const std::function<void()>& fn)
-{
-	m_fnTrainClipLora = fn;
-}
-
 void SettingsView::SetAiModelStatusReport(const wxString& sReport)
 {
 	if (NULL != m_pAiModelStatus)
@@ -674,16 +672,6 @@ void SettingsView::SetAiModelStatusReport(const wxString& sReport)
 	{
 		pScroll->FitInside();
 	}
-}
-
-void SettingsView::BindRefreshAiModelStatusHandler(const std::function<void()>& fn)
-{
-	m_fnRefreshAiModelStatus = fn;
-}
-
-void SettingsView::BindResetAiModelHandler(const std::function<void()>& fn)
-{
-	m_fnResetAiModel = fn;
 }
 
 std::string SettingsView::GetDeepDanbooruRoot() const
@@ -750,24 +738,28 @@ void SettingsView::OnCategorySelected(wxCommandEvent& rEvent)
 	{
 		m_pBook->SetSelection(nIdx);
 	}
-	if (m_fnOnCategoryChanged)
+
+	SettingsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnCategoryChanged(nIdx);
+		pController->HandleCategoryChanged(nIdx);
 	}
 }
 
 void SettingsView::OnLanguageChoice(wxCommandEvent& rEvent)
 {
-	if (m_fnOnLanguageChanged)
+	SettingsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnLanguageChanged(rEvent.GetSelection());
+		pController->HandleLanguageChoice(rEvent.GetSelection());
 	}
 }
 
 void SettingsView::OnAiModelFieldChanged(wxCommandEvent& /*rEvent*/)
 {
-	if (m_fnOnAiModelChanged)
+	SettingsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnAiModelChanged();
+		pController->HandleAiModelChanged();
 	}
 }

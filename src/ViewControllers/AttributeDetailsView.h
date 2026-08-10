@@ -6,8 +6,6 @@
 #include "Attribute.h"   /* PAttr */
 #include "Detail/DetailWidgets.h"
 
-#include <functional>
-
 /** Forward Declarations */
 class wxButton;
 class wxCheckBox;
@@ -42,9 +40,6 @@ public:
 	void SetAttribute(PAttr pAttr);
 	PAttr GetAttribute() const { return m_pAttr; }
 
-	void SetOnNavigate(DetailWidgets::DetailNav fn) { m_fnNavigate = std::move(fn); }
-	void SetOnAddTag(DetailWidgets::DetailAction fn) { m_fnOnAddTag = std::move(fn); }
-
 	void Rebuild();
 
 	void UpdateLabels() override;
@@ -54,13 +49,14 @@ protected:
 	ViewController* CreateViewController(IModelProvider* pModels) override;
 
 private:
+	DetailWidgets::DetailNav MakeNavigateCb();
+	DetailWidgets::DetailAction MakeAddTagCb();
+
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);
 	void OnOkClicked(wxCommandEvent& rEvent);
 
 	PAttr                       m_pAttr;
-	DetailWidgets::DetailNav    m_fnNavigate;
-	DetailWidgets::DetailAction m_fnOnAddTag;
 
 	wxStaticText*               m_pNameLabel;
 	DetailWidgets::AttributeRow* m_pAttrRow;

@@ -20,9 +20,16 @@ void AttributeDetailsViewController::Init()
 	{
 		return;
 	}
-	pView->SetOnNavigate(DetailWidgets::StandardDetailNavigation());
-	pView->SetOnAddTag([this]() { HandleAddTagValue(); });
 	pView->SetAttribute(pView->GetAttribute());
+}
+
+void AttributeDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj)
+{
+	DetailWidgets::DetailNav fnNav = DetailWidgets::StandardDetailNavigation();
+	if (fnNav)
+	{
+		fnNav(kind, pObj);
+	}
 }
 
 void AttributeDetailsViewController::HandleAddTagValue()

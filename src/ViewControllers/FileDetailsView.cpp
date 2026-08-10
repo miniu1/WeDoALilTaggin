@@ -58,9 +58,10 @@ void FileDetailsView::BuildWidgets()
 	   OnImageLeftDown/OnImageClicked pass maximize events through so the
 	   ImagePreviewViewer event table can maintain hover/capture state. */
 	m_pImagePanel->SetOnMaximize([this]() {
-		if (m_fnOnImageClick)
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
 		{
-			m_fnOnImageClick();
+			pController->HandleShowImagePreview();
 		}
 	});
 	m_pImage->Bind(wxEVT_LEFT_DOWN, &FileDetailsView::OnImageLeftDown, this);
@@ -159,6 +160,61 @@ void FileDetailsView::SetFile(PFile pFile)
 	Rebuild();
 }
 
+DetailWidgets::DetailNav FileDetailsView::MakeNavigateCb()
+{
+	return [this](ENTITY_TYPE_T kind, PGenEntity pObj) {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleNavigate(kind, pObj);
+		}
+	};
+}
+
+DetailWidgets::DetailAction FileDetailsView::MakeAddTagCb()
+{
+	return [this]() {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddTag();
+		}
+	};
+}
+
+DetailWidgets::DetailAction FileDetailsView::MakeInterrogateCb()
+{
+	return [this]() {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleInterrogate();
+		}
+	};
+}
+
+DetailWidgets::DetailAction FileDetailsView::MakeAddAttributeCb()
+{
+	return [this]() {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddAttribute();
+		}
+	};
+}
+
+DetailWidgets::DetailAction FileDetailsView::MakeAddEntityCb()
+{
+	return [this]() {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleAddEntity();
+		}
+	};
+}
+
 void FileDetailsView::Rebuild()
 {
 	if (NULL != m_pTitleLabel)
@@ -193,10 +249,10 @@ void FileDetailsView::Rebuild()
 			m_pTagsSection,
 			m_pTagsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getTags() : std::vector<PTag>(),
-			m_fnNavigate,
+			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
-			m_fnOnAddTag,
-			m_fnOnInterrogate);
+			MakeAddTagCb(),
+			MakeInterrogateCb());
 	}
 
 	if (NULL != m_pAttrsSection)
@@ -205,9 +261,9 @@ void FileDetailsView::Rebuild()
 			m_pAttrsSection,
 			m_pAttrsSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getAttributes() : std::vector<PAttr>(),
-			m_fnNavigate,
+			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_ATTRIBUTES),
-			m_fnOnAddAttr);
+			MakeAddAttributeCb());
 	}
 
 	if (NULL != m_pEntitiesSection)
@@ -216,9 +272,9 @@ void FileDetailsView::Rebuild()
 			m_pEntitiesSection,
 			m_pEntitiesSection->GetContentSizer(),
 			(NULL != m_pFile) ? m_pFile->getEntities() : std::vector<PEntity>(),
-			m_fnNavigate,
+			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_ENTITIES),
-			m_fnOnAddEntity);
+			MakeAddEntityCb());
 	}
 
 	if (NULL != m_pImagePanel)
@@ -323,9 +379,10 @@ void FileDetailsView::OnImageClicked(wxMouseEvent& rEvent)
 	}
 	m_bImageLeftDown = false;
 
-	if (m_fnOnImageClick)
+	FileDetailsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnImageClick();
+		pController->HandleShowImagePreview();
 	}
 }
 
@@ -339,7 +396,8 @@ void FileDetailsView::OnImageContextMenu(wxContextMenuEvent& rEvent)
 
 void FileDetailsView::ShowImageContextMenu(const wxPoint& ptImageClient)
 {
-	if (NULL == m_pFile || !m_fnOnInterrogate || NULL == m_pImage)
+	FileDetailsViewController* const pController = GetController();
+	if (NULL == m_pFile || NULL == pController || NULL == m_pImage)
 	{
 		return;
 	}
@@ -350,6 +408,6 @@ void FileDetailsView::ShowImageContextMenu(const wxPoint& ptImageClient)
 	const int nChoice = m_pImage->GetPopupMenuSelectionFromUser(menu, ptImageClient);
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
-		m_fnOnInterrogate();
+		pController->HandleInterrogate();
 	}
 }

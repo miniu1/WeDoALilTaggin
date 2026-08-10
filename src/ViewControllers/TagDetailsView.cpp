@@ -98,6 +98,17 @@ void TagDetailsView::SetTag(PTag pTag)
 	UpdateJson();
 }
 
+DetailWidgets::DetailNav TagDetailsView::MakeNavigateCb()
+{
+	return [this](ENTITY_TYPE_T kind, PGenEntity pObj) {
+		TagDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleNavigate(kind, pObj);
+		}
+	};
+}
+
 void TagDetailsView::RefreshUsage()
 {
 	if (NULL == m_pUsageSection)
@@ -112,7 +123,7 @@ void TagDetailsView::RefreshUsage()
 		m_pUsageSection,
 		m_pUsageSection->GetContentSizer(),
 		report,
-		m_fnNavigate,
+		MakeNavigateCb(),
 		GetString(STRING_ID::STR_DETAIL_NOT_USED_YET));
 	Layout();
 	ApplyTheme();

@@ -5,6 +5,8 @@
 
 #include "../Models/ILibraryModel.h"
 
+#include <wx/string.h>
+
 #include <vector>
 
 class LibraryView;
@@ -40,20 +42,23 @@ public:
 	/* Recompute the model and push the current page into the view. */
 	void RefreshView();
 
+	void HandleKindChanged(int nKindOrdinal);
+	void HandleSortChanged(int nSortOrdinal);
+	void HandleSortDirToggled(bool bAscending);
+	void HandleFilterChanged(const wxString& sQuery);
+	void HandlePrevPage();
+	void HandleNextPage();
+	void HandleViewDetails(int nRow);
+	void HandleEdit(int nRow);
+	void HandleInterrogate(int nRow);
+	void HandleDelete(int nRow);
+	void HandleDeleteAll();
+	bool IsInterrogateEnabledForRow(int nRow) const;
+
 protected:
 	void OnLanguageChanged() override;
 
 private:
-	void OnKindChanged(int nKindOrdinal);
-	void OnSortChanged(int nSortOrdinal);
-	void OnSortDirToggled(bool bAscending);
-	void OnFilterChanged(const wxString& sQuery);
-	void OnViewDetails(int nRow);
-	void OnEdit(int nRow);
-	void OnInterrogate(int nRow);
-	void OnDelete(int nRow);
-	void OnDeleteAll();
-
 	std::vector<ILibraryModel::Item> m_pageItems; /* parallel to list rows */
 };
 

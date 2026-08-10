@@ -179,9 +179,10 @@ void SearchResultsView::UpdateLabels()
 
 void SearchResultsView::NotifyQueryChanged(const wxString& sFullQuery)
 {
-	if (m_fnOnQueryChanged)
+	SearchResultsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnQueryChanged(sFullQuery);
+		pController->HandleQueryChanged(sFullQuery);
 	}
 }
 
@@ -233,17 +234,20 @@ void SearchResultsView::OnResultSelected(wxCommandEvent& rEvent)
 	{
 		return;
 	}
-	if (m_fnOnActivated)
+
+	SearchResultsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnActivated(m_results[nSel]);
+		pController->HandleResultActivated(m_results[nSel]);
 	}
 }
 
 void SearchResultsView::OnExitClicked(wxCommandEvent& rEvent)
 {
 	(void)rEvent;
-	if (m_fnOnExit)
+	SearchResultsViewController* const pController = GetController();
+	if (NULL != pController)
 	{
-		m_fnOnExit();
+		pController->HandleExitRequested();
 	}
 }

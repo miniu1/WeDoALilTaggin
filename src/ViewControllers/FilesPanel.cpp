@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <vector>
 
+#include "CatalogView.h"
+#include "CatalogViewController.h"
 #include "ImageViewer.h"
 #include "FilterIconButton.h"
 #include "ThumbnailSizeButton.h"
@@ -521,11 +523,25 @@ void FilesPanel::HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bSh
 	SetSelectedImageViewer(pViewer);
 }
 
+CatalogViewController* FilesPanel::GetCatalogController() const
+{
+	/* Interim ownership: parent CatalogView owns the decision-making
+	   controller until FilesPanel becomes a TypedView with its own. */
+	CatalogView* const pCatalog = dynamic_cast<CatalogView*>(GetParent());
+	CatalogViewController* pController = NULL;
+	if (NULL != pCatalog)
+	{
+		pController = pCatalog->GetController();
+	}
+	return pController;
+}
+
 void FilesPanel::NotifySelectionChanged()
 {
-	if (m_onSelectionChanged)
+	CatalogViewController* const pController = GetCatalogController();
+	if (NULL != pController)
 	{
-		m_onSelectionChanged(GetSelectedFiles());
+		pController->HandleFileSelectionChanged(GetSelectedFiles());
 	}
 }
 
@@ -539,15 +555,15 @@ void FilesPanel::OnThumbnailDoubleClick(wxMouseEvent& rEvent)
 	}
 	SetSelectedImageViewer(pViewer);
 	PFile pFile = pViewer->GetFile();
-	if (NULL != pFile && m_onFileActivated)
+	CatalogViewController* const pController = GetCatalogController();
+	if (NULL != pFile && NULL != pController)
 	{
 		/* Defer navigation until after the double-click mouse sequence
 		   finishes. Otherwise the file-details view can appear under the
 		   cursor and the trailing LEFT_UP activates a tag chip at the same
 		   screen position, skipping straight to tag details. */
-		const FileActivatedCb fnActivate = m_onFileActivated;
-		pViewer->CallAfter([fnActivate, pFile]() {
-			fnActivate(pFile);
+		pViewer->CallAfter([pController, pFile]() {
+			pController->HandleFileActivated(pFile);
 		});
 	}
 	rEvent.StopPropagation();
@@ -584,7 +600,8 @@ void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& p
 
 	SetSelectedImageViewer(pViewer);
 	PFile pFile = pViewer->GetFile();
-	if (NULL == pFile || !m_onInterrogateRequested)
+	CatalogViewController* const pController = GetCatalogController();
+	if (NULL == pFile || NULL == pController)
 	{
 		return;
 	}
@@ -596,7 +613,7 @@ void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& p
 	const int nChoice = pViewer->GetPopupMenuSelectionFromUser(menu, ptViewerClient);
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
-		m_onInterrogateRequested(pFile);
+		pController->HandleInterrogateRequested(pFile);
 	}
 }
 
@@ -980,14 +997,15 @@ void FilesPanel::BuildInlineSearchBar()
 	/* Only react to chip-driven commits (Enter / chip-X / ClearAll), not to
 	   raw keystrokes - per spec the filter is applied on Enter, not live.
 	   The panel does not parse or match the query itself; it forwards the raw
-	   committed string to the controller, which installs a file-filter
+	   committed string to the Catalog controller, which installs a file-filter
 	   predicate via SetFileFilter. */
 	m_pInlineSearchBar->SetOnQueryCommitted(
 		[this](const wxString& sFullQuery)
 		{
-			if (m_onFilterQueryChanged)
+			CatalogViewController* const pController = GetCatalogController();
+			if (NULL != pController)
 			{
-				m_onFilterQueryChanged(sFullQuery);
+				pController->HandleFilterQueryChanged(sFullQuery);
 			}
 		}
 	);

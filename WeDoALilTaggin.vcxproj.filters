@@ -306,6 +306,12 @@
     <ClCompile Include="src\TagManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\SqliteTagStore.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\TagStorePath.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\DeepDanbooru.h">
@@ -690,6 +696,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\TagManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ITagStore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SqliteTagStore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\TagStorePath.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

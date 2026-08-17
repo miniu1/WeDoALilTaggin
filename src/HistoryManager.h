@@ -104,13 +104,13 @@ public:
 	void RecordFileAdded(const File* pFile);
 
 	/* Append a ChangeKind::FileDeleted record. Must be called BEFORE
-	   TagManager::DeleteFileFromDatabase / removeFile, while the File
-	   instance and its junction links still exist in memory. */
+	   TagManager::ForgetFile / DeleteFile, while the File instance and
+	   its junction links still exist in memory. */
 	void RecordFileDeleted(const File* pFile);
 
 	/* Two-phase variant for callers that want to commit only on success:
 	     FileSnapshot snap = HistoryManager::CaptureFile(pFile);
-	     if (...DeleteFileFromDatabase + removeFile succeed...)
+	     if (...ForgetFile succeeds...)
 	         HistoryManager::instance().RecordFileDeleted(snap);
 	   `CaptureFile` is safe to call any time pFile is still valid; storing
 	   the result decouples snapshot timing from history commit timing. */

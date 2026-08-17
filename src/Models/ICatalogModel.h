@@ -6,6 +6,7 @@
 #include <wx/string.h>
 
 #include <functional>
+#include <string>
 #include <vector>
 
 /* ========================================================================= */
@@ -40,6 +41,10 @@ public:
 	/* Wipe all TagManager data (DB + memory) and notify listeners. Side effects
 	   such as history / AI pending / feedback clear live inside TagManager. */
 	virtual bool DeleteAll() = 0;
+
+	/* Catalog SQLite path (Tags.db). SetDatabasePath persists to settings.ini. */
+	virtual std::string DatabasePath() const = 0;
+	virtual void SetDatabasePath(const std::string& sPath) = 0;
 
 	/* Notify listeners that the underlying catalog changed externally. */
 	virtual void NotifyChanged() = 0;

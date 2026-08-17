@@ -8,11 +8,16 @@
 #include <unordered_map>
 #include <vector>
 
+class ITagStore;
+
 /* Owns and indexes Tag / Attr / Entity / File instances in memory (tables + id lookups).
    Public APIs serialize via AiThreadSafety::ManagersMutex (see docs/threading.md). */
 class TagManager {
 public:
 	static TagManager& instance();
+
+	/* Injected store is not owned. Used by instance() and by tests. */
+	explicit TagManager(ITagStore* pStore);
 
 	~TagManager();
 
@@ -52,66 +57,38 @@ public:
 		size_t unMaxResults = TagNamePrefixIndex::kTagAutocompleteMaxResults) const;
 
 	/* ----------------------------------------------------------------------- */
-	/* Database persistence (sqlite). Each function manages its own connection. */
+	/* Persist / load (no HistoryManager records).                             */
+	/* Models and undo/redo use these; they must not re-enter user-intent APIs.*/
 	/* ----------------------------------------------------------------------- */
 
-	/* Loads every tag / attribute / entity / file row (and their junctions)
-	   from the database, populating this manager in dependency order. */
-	void LoadAllFromDatabase();
+	void LoadAll();
+	void ReconcileTags();
+	bool DeleteAll();
 
-	/* Reserved stubs from the original Ui.cpp implementation. */
-	void LoadAllTagsFromDatabase();
-	void LoadAllAttributesFromDatabase();
-	void LoadAllEntitiesFromDatabase();
+	const char* DatabasePath() const;
+	void SetDatabasePath(const char* pszPath);
 
-	/* Persists a Tag row (SELECT then INSERT). Sets pTag->SetId() on success. */
-	void SaveTagToDatabase(PTag pTag);
+	void PersistTag(PTag pTag);
+	bool PersistAttribute(PAttr pAttribute);
+	bool PersistEntity(PEntity pEntity);
+	bool PersistFile(PFile pFile);
 
-	/* Persists an Attribute (and its name/value tags) plus attribute_values links. */
-	bool SaveAttributeToDatabase(PAttr pAttribute);
+	bool PersistFileTags(PFile pFile);
+	bool PersistFileAttributes(PFile pFile);
+	bool PersistFileEntities(PFile pFile);
+	bool PersistEntityTags(PEntity pEntity);
+	bool PersistEntityAttributes(PEntity pEntity);
 
-	/* Returns true when an attributes row exists with the same name tag and the
-	   same attribute_values set. On match, sets pAttr->SetId() to that row id.
-	   Name and value tags must already have valid persisted ids. */
-	bool DoesAttributeExistInDatabase(PAttr pAttribute);
+	bool UnlinkTagFromFile(PFile pFile, PTag pTag);
+	bool UnlinkAttributeFromFile(PFile pFile, PAttr pAttr);
+	bool UnlinkEntityFromFile(PFile pFile, PEntity pEntity);
 
-	/* Ensures an entity row exists, registers it in the in-memory catalog when
-	   missing, then persists tags / attributes / sub-entities (recursive). */
-	bool SaveEntityToDatabase(PEntity pEntity);
-
-	/* Returns true when a row in `entities` matches pEntity->GetId(). */
-	bool DoesEntityExistInDatabase(PEntity pEntity);
-
-	/* Persists a File row plus its tags / attributes / entities links. */
-	bool SaveFileToDatabase(PFile pFile);
-
-	/* Persists only the file_tags / file_attributes / file_entities junction rows. */
-	bool SaveFileTagsToDatabase(PFile pFile);
-	bool SaveFileAttributesToDatabase(PFile pFile);
-	bool SaveFileEntitiesToDatabase(PFile pFile);
-
-	/* Persists entity_tags / entity_attributes junction rows for one entity. */
-	bool SaveEntityTagsToDatabase(PEntity pEntity);
-	bool SaveEntityAttributesToDatabase(PEntity pEntity);
-
-	/* Persists one (entity_id, sub_entity_id) row in entity_sub_entities. */
-	bool SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEntity);
-
-	/* Removes one (file_id, tag_id) row from `file_tags` only. */
-	bool RemoveFileTagFromDatabase(PFile pFile, PTag pTag);
-
-	/* Removes one (file_id, attribute_id) row from `file_attributes` only. */
-	bool RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr);
-
-	/* Removes one (file_id, entity_id) row from `file_entities` only. */
-	bool RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity);
-
-	/* Deletes the `files` row plus all junctions for that file (transactional). */
-	bool DeleteFileFromDatabase(PFile pFile);
+	/* Deletes the files row and drops the in-memory pointer. No history.
+	   Unlike DeleteFile, does not record HistoryManager. */
+	bool ForgetFile(PFile pFile);
 
 	/* ----------------------------------------------------------------------- */
 	/* User-intent mutations (persist + notify HistoryManager).               */
-	/* Undo/redo use the raw primitives above and do not re-enter these.      */
 	/* ----------------------------------------------------------------------- */
 
 	bool AddTagToFile(PFile pFile, PTag pTag);
@@ -130,17 +107,35 @@ public:
 	/* Captures history, deletes from DB and memory. */
 	bool DeleteFile(PFile pFile);
 
-	/* Wipes every row from Tags.db (transactional), clears in-memory state,
-	   then resets history / AI pending queue / feedback (until TAG-43 bus). */
-	bool DeleteAllFromDatabase();
+private:
+	void releaseAll();
 
-	/* Loads tag rows from Tags.db that are missing from the in-memory catalog
-	   (e.g. after addTag() left a stale INVALID_ID map slot). */
+	void LoadAllFromDatabase();
+	void LoadAllTagsFromDatabase();
+	void LoadAllAttributesFromDatabase();
+	void LoadAllEntitiesFromDatabase();
 	void ReconcileTagsFromDatabase();
 
-private:
-	TagManager() = default;
-	void releaseAll();
+	void SaveTagToDatabase(PTag pTag);
+	bool SaveAttributeToDatabase(PAttr pAttribute);
+	bool DoesAttributeExistInDatabase(PAttr pAttribute);
+	bool SaveEntityToDatabase(PEntity pEntity);
+	bool DoesEntityExistInDatabase(PEntity pEntity);
+	bool SaveFileToDatabase(PFile pFile);
+	bool SaveFileTagsToDatabase(PFile pFile);
+	bool SaveFileAttributesToDatabase(PFile pFile);
+	bool SaveFileEntitiesToDatabase(PFile pFile);
+	bool SaveEntityTagsToDatabase(PEntity pEntity);
+	bool SaveEntityAttributesToDatabase(PEntity pEntity);
+	bool SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEntity);
+	bool RemoveFileTagFromDatabase(PFile pFile, PTag pTag);
+	bool RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr);
+	bool RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity);
+	bool DeleteFileFromDatabase(PFile pFile);
+	bool DeleteAllFromDatabase();
+
+	void PersistNestedAttributes(const std::vector<PAttr>& rAttrs);
+	void ReindexAttributeAndTags(PAttr pAttr);
 	/* UI-added files are first indexed under INVALID_ID in addFile(), then
 	   receive a real id from SaveFileToDatabase. Re-key the id map and
 	   drop any stale INVALID_ID entry for this pointer. */
@@ -168,6 +163,9 @@ private:
 	/* Pointers into m_tags, sorted by ASCII case-insensitive name. */
 	mutable bool              m_bTagNameIndexDirty = true;
 	mutable std::vector<PTag> m_tagsSortedByName;
+
+	/* Not owned. Default instance is the process-lifetime CSqliteTagStore. */
+	ITagStore* m_pTagStore = NULL;
 };
 
 #endif

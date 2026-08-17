@@ -12,7 +12,7 @@ namespace {
 
 /* Locate a file by its snapshot/link id, falling back to a path scan for
    files re-created by an earlier undo (whose recorded id is stale because
-   SaveFileToDatabase assigned a fresh row). Shared by the link apply paths. */
+   PersistFile assigned a fresh row). Shared by the link apply paths. */
 PFile ResolveFile(ENTITY_ID_T id, const std::string& sFilePath)
 {
 	PFile pFile = TagManager::instance().getFileById(id);
@@ -319,7 +319,7 @@ bool HistoryManager::ApplyAdd(const FileSnapshot& snapshot)
 		delete pFile;
 		return false;
 	}
-	if (!TagManager::instance().SaveFileToDatabase(pFile))
+	if (!TagManager::instance().PersistFile(pFile))
 	{
 		TagManager::instance().removeFile(pFile);
 		return false;
@@ -331,7 +331,7 @@ bool HistoryManager::ApplyDelete(const FileSnapshot& snapshot)
 {
 	/* Locate by id; fall back to a path scan for files re-created by an
 	   earlier undo (in which case the recorded id is stale because
-	   SaveFileToDatabase assigned a fresh row). */
+	   PersistFile assigned a fresh row). */
 	PFile pFile = TagManager::instance().getFileById(snapshot.id);
 	if (NULL == pFile)
 	{
@@ -349,9 +349,7 @@ bool HistoryManager::ApplyDelete(const FileSnapshot& snapshot)
 	{
 		return false;
 	}
-	TagManager::instance().DeleteFileFromDatabase(pFile);
-	TagManager::instance().removeFile(pFile);
-	return true;
+	return TagManager::instance().ForgetFile(pFile);
 }
 
 bool HistoryManager::ApplyLinkAdd(const ChangeRecord& rec)
@@ -370,7 +368,7 @@ bool HistoryManager::ApplyLinkAdd(const ChangeRecord& rec)
 		Tag* const pTag = TagManager::instance().getTagById(rec.link.linkId);
 		if (NULL == pTag) { return false; }
 		pFile->addTag(pTag);
-		return TagManager::instance().SaveFileTagsToDatabase(pFile);
+		return TagManager::instance().PersistFileTags(pFile);
 	}
 	case ChangeKind::AttributeAddedToFile:
 	case ChangeKind::AttributeRemovedFromFile:
@@ -378,7 +376,7 @@ bool HistoryManager::ApplyLinkAdd(const ChangeRecord& rec)
 		Attr* const pAttr = TagManager::instance().getAttributeById(rec.link.linkId);
 		if (NULL == pAttr) { return false; }
 		pFile->addAttribute(pAttr);
-		return TagManager::instance().SaveFileAttributesToDatabase(pFile);
+		return TagManager::instance().PersistFileAttributes(pFile);
 	}
 	case ChangeKind::EntityAddedToFile:
 	case ChangeKind::EntityRemovedFromFile:
@@ -386,7 +384,7 @@ bool HistoryManager::ApplyLinkAdd(const ChangeRecord& rec)
 		Entity* const pEntity = TagManager::instance().getEntityById(rec.link.linkId);
 		if (NULL == pEntity) { return false; }
 		pFile->addEntity(pEntity);
-		return TagManager::instance().SaveFileEntitiesToDatabase(pFile);
+		return TagManager::instance().PersistFileEntities(pFile);
 	}
 	default:
 		return false;
@@ -409,7 +407,7 @@ bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
 		Tag* const pTag = ResolveTagOnFile(pFile, rec.link.linkId);
 		if (NULL == pTag) { return false; }
 		pFile->removeTag(pTag);
-		return TagManager::instance().RemoveFileTagFromDatabase(pFile, pTag);
+		return TagManager::instance().UnlinkTagFromFile(pFile, pTag);
 	}
 	case ChangeKind::AttributeAddedToFile:
 	case ChangeKind::AttributeRemovedFromFile:
@@ -417,7 +415,7 @@ bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
 		Attr* const pAttr = TagManager::instance().getAttributeById(rec.link.linkId);
 		if (NULL == pAttr) { return false; }
 		pFile->removeAttribute(pAttr);
-		return TagManager::instance().RemoveFileAttributeFromDatabase(pFile, pAttr);
+		return TagManager::instance().UnlinkAttributeFromFile(pFile, pAttr);
 	}
 	case ChangeKind::EntityAddedToFile:
 	case ChangeKind::EntityRemovedFromFile:
@@ -425,7 +423,7 @@ bool HistoryManager::ApplyLinkRemove(const ChangeRecord& rec)
 		Entity* const pEntity = TagManager::instance().getEntityById(rec.link.linkId);
 		if (NULL == pEntity) { return false; }
 		pFile->removeEntity(pEntity);
-		return TagManager::instance().RemoveFileEntityFromDatabase(pFile, pEntity);
+		return TagManager::instance().UnlinkEntityFromFile(pFile, pEntity);
 	}
 	default:
 		return false;

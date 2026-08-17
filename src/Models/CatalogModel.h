@@ -35,6 +35,9 @@ public:
 	bool Save(PFile pFile) override;
 	bool DeleteAll() override;
 
+	std::string DatabasePath() const override;
+	void SetDatabasePath(const std::string& sPath) override;
+
 	void NotifyChanged() override;
 
 	void SetOnChanged(OnChangedCb fn) override { m_fnOnChanged = std::move(fn); }

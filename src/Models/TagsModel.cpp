@@ -100,7 +100,7 @@ const std::vector<PEntity>& TagsModel::AllEntities() const
 
 void TagsModel::ReconcileTags()
 {
-	TagManager::instance().ReconcileTagsFromDatabase();
+	TagManager::instance().ReconcileTags();
 }
 
 std::vector<std::string> TagsModel::TagNamesMatchingPrefix(
@@ -145,7 +145,7 @@ PTag TagsModel::ResolveOrCreateTag(const std::string& sName)
 			PTag pNewTag = new Tag(sName);
 			if (TagManager::instance().addTag(pNewTag))
 			{
-				TagManager::instance().SaveTagToDatabase(pNewTag);
+				TagManager::instance().PersistTag(pNewTag);
 				pTagRet = pNewTag;
 			}
 			else
@@ -292,7 +292,7 @@ bool TagsModel::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 
 bool TagsModel::PersistEntity(PEntity pEntity)
 {
-	return TagManager::instance().SaveEntityToDatabase(pEntity);
+	return TagManager::instance().PersistEntity(pEntity);
 }
 
 bool TagsModel::AddSubEntity(PEntity pParent, PEntity pSubEntity)
@@ -317,7 +317,7 @@ bool TagsModel::AddTagToEntity(PEntity pEntity, const std::string& sName)
 		if (NULL != pTag)
 		{
 			pEntity->AddTag(pTag);
-			bOk = TagManager::instance().SaveEntityTagsToDatabase(pEntity);
+			bOk = TagManager::instance().PersistEntityTags(pEntity);
 			if (!bOk)
 			{
 				pEntity->RemoveTag(pTag);
@@ -345,7 +345,7 @@ bool TagsModel::AddValueToAttribute(PAttr pAttr, const std::string& sName)
 		if (NULL != pTag)
 		{
 			pAttr->addVal(pTag);
-			bOk = TagManager::instance().SaveAttributeToDatabase(pAttr);
+			bOk = TagManager::instance().PersistAttribute(pAttr);
 			if (!bOk)
 			{
 				pAttr->removeVal(pTag);
@@ -366,7 +366,7 @@ bool TagsModel::AddAttributeToEntity(PEntity pEntity, PAttr pAttr)
 	else
 	{
 		pEntity->AddAttribute(pAttr);
-		bOk = TagManager::instance().SaveEntityAttributesToDatabase(pEntity);
+		bOk = TagManager::instance().PersistEntityAttributes(pEntity);
 		if (!bOk)
 		{
 			pEntity->RemoveAttribute(pAttr);

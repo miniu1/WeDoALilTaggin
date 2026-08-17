@@ -406,7 +406,7 @@ std::vector<std::string> BuildTagList(const DeepDanbooruConfig& cfg)
 	   writing temp files or spawning Python. */
 	AiThreadSafety::Lock guard;
 
-	TagManager::instance().ReconcileTagsFromDatabase();
+	TagManager::instance().ReconcileTags();
 
 	CDeepDanbooruModel& ddModel = CDeepDanbooruModel::instance();
 	ddModel.EnsureFresh();

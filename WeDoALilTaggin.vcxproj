@@ -109,6 +109,8 @@
     <ClCompile Include="src\TagSuggestionDialog.cpp" />
     <ClCompile Include="src\Taggin.cpp" />
     <ClCompile Include="src\TagManager.cpp" />
+    <ClCompile Include="src\SqliteTagStore.cpp" />
+    <ClCompile Include="src\TagStorePath.cpp" />
     <ClCompile Include="src\ViewControllers\TagDetailsView.cpp" />
     <ClCompile Include="src\ViewControllers\TagDetailsViewController.cpp" />
     <ClCompile Include="src\Ui.cpp" />
@@ -238,6 +240,9 @@
     <ClInclude Include="src\TagCreationForm.h" />
     <ClInclude Include="src\TagSuggestionDialog.h" />
     <ClInclude Include="src\TagManager.h" />
+    <ClInclude Include="src\ITagStore.h" />
+    <ClInclude Include="src\TagStorePath.h" />
+    <ClInclude Include="src\SqliteTagStore.h" />
     <ClInclude Include="src\ViewControllers\TagDetailsView.h" />
     <ClInclude Include="src\ViewControllers\TagDetailsViewController.h" />
     <ClInclude Include="src\Top.h" />

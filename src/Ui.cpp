@@ -1012,7 +1012,7 @@ bool TagginApp::OnInit()
 
 	// TODO: these guys should all have init functions, and we should be calling that instead.
 	//       perhaps we can loop through all managers and just call init() on them?
-	TagManager::instance().LoadAllFromDatabase();
+	TagManager::instance().LoadAll();
 	CAiManager::instance().LoadPendingFromDisk();
 	Localization::instance().Init();
 	Theme::instance().Load();

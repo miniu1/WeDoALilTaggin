@@ -6,7 +6,7 @@
 #include <vector>
 
 /* Shared attribute persistence identity helpers (name tag + value-tag set).
-   Used by TagManager::DoesAttributeExistInDatabase / SaveAttributeToDatabase. */
+   Used by CSqliteTagStore::DoesAttributeExist / SaveAttribute. */
 namespace AttributeDbIdentity
 {
 

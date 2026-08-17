@@ -71,7 +71,7 @@ bool CatalogModel::Save(PFile pFile)
 		return false;
 	}
 
-	const bool bOk = TagManager::instance().SaveFileToDatabase(pFile);
+	const bool bOk = TagManager::instance().PersistFile(pFile);
 	if (bOk)
 	{
 		FireChanged();
@@ -83,7 +83,7 @@ bool CatalogModel::DeleteAll()
 {
 	bool bOk = false;
 
-	if (!TagManager::instance().DeleteAllFromDatabase())
+	if (!TagManager::instance().DeleteAll())
 	{
 	}
 	else
@@ -93,6 +93,17 @@ bool CatalogModel::DeleteAll()
 	}
 
 	return bOk;
+}
+
+std::string CatalogModel::DatabasePath() const
+{
+	const char* pszPath = TagManager::instance().DatabasePath();
+	return (NULL != pszPath) ? pszPath : "";
+}
+
+void CatalogModel::SetDatabasePath(const std::string& sPath)
+{
+	TagManager::instance().SetDatabasePath(sPath.c_str());
 }
 
 void CatalogModel::NotifyChanged()

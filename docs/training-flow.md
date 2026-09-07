@@ -94,8 +94,8 @@ flowchart TD
   end
 
   NewFile --> AddFile["CDeepDanbooruManager::AddNewFile"]
-  EditTags --> MarkDirty["TagsModel::AddTagToFile → MarkFileDirty"]
-  NewTag --> AddTag["AddNewTag (if not in tags.txt)"]
+  EditTags --> MarkDirty["TagManager::AddTagToFile / RemoveTagFromFile → MarkFileDirty"]
+  NewTag --> AddTag["TagManager::CreateTagByName → CAiManager::AddNewTag"]
   ClipPromote --> AddTag
 
   AddFile --> Queue["Pending queue\nm_NewFiles + m_NewTags"]
@@ -113,9 +113,10 @@ flowchart TD
 
 **Code paths:**
 - `CDeepDanbooruManager::AddNewFile` — new catalog files
-- `TagsModel::AddTagToFile` → `MarkFileDirty` — tag edits on a file
-- `AddNewTag` — tags not yet in `tags.txt`
-- `CAiManager::PromoteAcceptedSecondaryTags` / `CAiInterrogationService` — CLIP promotion after enough accepts
+- `TagsModel::AddTagToFile` / `TagManager::AddTagToFile` → `MarkFileDirty` — tag edits on a file (manual CLIP notify is also owned by `AddTagToFile`; interrogation apply passes `bNotifyManualClip=false`)
+- `TagManager::CreateTagByName` — new catalog names (via `TagsModel::ResolveOrCreateTag` or persist-time bind of entity/attribute staging tags). Queues through `CAiManager::AddNewTag` only after persist assigns an id. `addTag` / DB load do not queue.
+- `TagManager::RemoveTagFromFile` → `MarkFileDirty` + `RemoveNewTagIfUnused`
+- `CAiManager::PromoteAcceptedSecondaryTags` — CLIP promotion after enough accepts (existing catalog tags missing from `tags.txt`)
 
 The queue is persisted to `settings.ini` and survives app restarts.
 

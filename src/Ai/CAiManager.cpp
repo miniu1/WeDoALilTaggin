@@ -203,16 +203,7 @@ void CAiManager::PromoteAcceptedSecondaryTags(
 			continue;
 		}
 
-		PTag pTag = NULL;
-		const std::vector<PTag>& rTags = TagManager::instance().tags();
-		for (size_t t = 0; t < rTags.size(); ++t)
-		{
-			if (NULL != rTags[t] && rTags[t]->getName() == item.sTag)
-			{
-				pTag = rTags[t];
-				break;
-			}
-		}
+		PTag const pTag = TagManager::instance().GetTagByName(item.sTag);
 		if (NULL != pTag && !DoesTagExistInVocabulary(pTag))
 		{
 			AddNewTag(pTag);

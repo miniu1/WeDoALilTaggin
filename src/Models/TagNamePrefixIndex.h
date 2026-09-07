@@ -25,6 +25,12 @@ bool StartsWithCI(const std::string& sHay, const std::string& sPrefix);
 
 bool AsciiEqualCI(const std::string& sLeft, const std::string& sRight);
 
+/* rSortedNames must already be sorted with AsciiLessCI. True when sName
+   matches an entry (ASCII case-insensitive). Empty sName never matches. */
+bool FindNameEqualCI(
+	const std::vector<std::string>& rSortedNames,
+	const std::string&              sName);
+
 /* Sort in place using AsciiLessCI and drop case-insensitive duplicates
    (keeps the first casing encountered after the sort). */
 void SortUnique(std::vector<std::string>& rNames);

@@ -9,8 +9,8 @@ flowchart TD
   end
 
   NewFile --> AddFile["CDeepDanbooruManager::AddNewFile"]
-  EditTags --> MarkDirty["FileModel::MarkFileDirty → AddNewFile"]
-  NewTag --> AddTag["AddNewTag (if not in tags.txt)"]
+  EditTags --> MarkDirty["TagManager::AddTagToFile / RemoveTagFromFile → MarkFileDirty"]
+  NewTag --> AddTag["TagManager::CreateTagByName → CAiManager::AddNewTag"]
   ClipPromote --> AddTag
 
   AddFile --> Queue["Pending queue\nm_NewFiles + m_NewTags"]

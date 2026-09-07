@@ -42,6 +42,14 @@ public:
 	Entity* getEntityById(ENTITY_ID_T id) const;
 	File*   getFileById(ENTITY_ID_T id) const;
 
+	/* ASCII case-insensitive catalog lookup. Does not create or persist. */
+	PTag GetTagByName(const std::string& sName) const;
+
+	/* Idempotent create: existing name returns that tag (no queue).
+	   Otherwise addTag + PersistTag; CAiManager::AddNewTag only after
+	   persist assigns a real id. Load/reconcile addTag paths do not queue. */
+	PTag CreateTagByName(const std::string& sName);
+
 	const std::vector<PTag>&    tags() const;
 	const std::vector<PAttr>&   attributes() const;
 	const std::vector<PEntity>& entities() const;
@@ -88,10 +96,17 @@ public:
 	bool ForgetFile(PFile pFile);
 
 	/* ----------------------------------------------------------------------- */
-	/* User-intent mutations (persist + notify HistoryManager).               */
+	/* User-intent mutations (persist + HistoryManager + AI pending side      */
+	/* effects via CAiManager). Later: event bus (TAG-43) can replace the     */
+	/* direct AI calls.                                                       */
 	/* ----------------------------------------------------------------------- */
 
-	bool AddTagToFile(PFile pFile, PTag pTag);
+	/* bNotifyManualClip: false for interrogation apply so CLIP feedback is
+	   not double-logged as both interrogate accept and manual (TAG-49). */
+	bool AddTagToFile(
+		PFile pFile,
+		PTag  pTag,
+		bool  bNotifyManualClip = true);
 	bool RemoveTagFromFile(PFile pFile, PTag pTag);
 	bool AddAttributeToFile(PFile pFile, PAttr pAttr);
 	bool RemoveAttributeFromFile(PFile pFile, PAttr pAttr);

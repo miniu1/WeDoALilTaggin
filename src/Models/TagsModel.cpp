@@ -1,29 +1,11 @@
 #include "TagsModel.h"
 
-#include "Ai/IAiInterrogationEngine.h"
 #include "Ai/IAiTrainingEngine.h"
 #include "Tag.h"
 #include "TagManager.h"
 #include "TagNamePrefixIndex.h"
 
 namespace {
-
-PTag FindTagByName(const std::string& sName)
-{
-	PTag pFound = NULL;
-	const std::vector<PTag>& rTags = TagManager::instance().tags();
-	for (size_t i = 0; i < rTags.size(); ++i)
-	{
-		const PTag pTag = rTags.at(i);
-		if (NULL != pTag
-			&& TagNamePrefixIndex::AsciiEqualCI(pTag->getName(), sName))
-		{
-			pFound = pTag;
-			break;
-		}
-	}
-	return pFound;
-}
 
 bool EntityHasTag(PEntity pEntity, const std::string& sName)
 {
@@ -75,11 +57,8 @@ bool AttributeHasValue(PAttr pAttr, const std::string& sName)
 
 } /* anonymous namespace */
 
-TagsModel::TagsModel(
-	IAiTrainingEngine&      rTraining,
-	IAiInterrogationEngine& rInterrogation)
-	: m_rTraining(rTraining),
-	  m_rInterrogation(rInterrogation)
+TagsModel::TagsModel(IAiTrainingEngine& rTraining)
+	: m_rTraining(rTraining)
 {
 }
 
@@ -139,29 +118,148 @@ PTag TagsModel::ResolveOrCreateTag(const std::string& sName)
 	}
 	else
 	{
-		pTagRet = FindTagByName(sName);
+		pTagRet = TagManager::instance().GetTagByName(sName);
 		if (NULL == pTagRet)
 		{
-			PTag pNewTag = new Tag(sName);
-			if (TagManager::instance().addTag(pNewTag))
-			{
-				TagManager::instance().PersistTag(pNewTag);
-				pTagRet = pNewTag;
-			}
-			else
-			{
-				delete pNewTag;
-				pTagRet = FindTagByName(sName);
-			}
-		}
-		if (NULL != pTagRet
-			&& !m_rTraining.DoesTagExistInVocabulary(pTagRet))
-		{
-			m_rTraining.AddNewTag(pTagRet);
+			pTagRet = TagManager::instance().CreateTagByName(sName);
 		}
 	}
 
 	return pTagRet;
+}
+
+bool TagsModel::BindTagToCatalog(PTag pOldTag, PTag& rCatalogTag)
+{
+	bool bOk = false;
+	rCatalogTag = NULL;
+
+	if (NULL == pOldTag)
+	{
+		bOk = true;
+	}
+	else
+	{
+		rCatalogTag = ResolveOrCreateTag(pOldTag->getName());
+		if (NULL == rCatalogTag)
+		{
+		}
+		else
+		{
+			bOk = true;
+			if (rCatalogTag != pOldTag)
+			{
+				DiscardIfNotCataloged(pOldTag);
+			}
+		}
+	}
+
+	return bOk;
+}
+
+void TagsModel::DiscardIfNotCataloged(PTag pTag)
+{
+	if (NULL != pTag
+		&& TagManager::instance().GetTagByName(pTag->getName()) != pTag)
+	{
+		delete pTag;
+	}
+}
+
+bool TagsModel::BindAttributeToCatalog(PAttr pAttr)
+{
+	bool bOk = false;
+
+	if (NULL == pAttr)
+	{
+	}
+	else
+	{
+		PTag pNewName = NULL;
+		bOk = BindTagToCatalog(pAttr->getName(), pNewName);
+		if (bOk && pNewName != pAttr->getName())
+		{
+			pAttr->setName(pNewName);
+		}
+
+		if (bOk)
+		{
+			const std::vector<PTag> vals = pAttr->getVals();
+			for (size_t i = 0; i < vals.size(); ++i)
+			{
+				PTag const pOldVal = vals[i];
+				PTag pNewVal = NULL;
+				if (!BindTagToCatalog(pOldVal, pNewVal))
+				{
+					bOk = false;
+					break;
+				}
+				else if (pNewVal != pOldVal)
+				{
+					pAttr->removeVal(pOldVal);
+					pAttr->addVal(pNewVal);
+				}
+			}
+		}
+	}
+
+	return bOk;
+}
+
+bool TagsModel::BindEntityToCatalog(PEntity pEntity)
+{
+	bool bOk = false;
+
+	if (NULL == pEntity)
+	{
+	}
+	else
+	{
+		bOk = true;
+		const std::vector<PTag> tags = pEntity->GetTags();
+		for (size_t i = 0; i < tags.size(); ++i)
+		{
+			PTag const pOldTag = tags[i];
+			PTag pNewTag = NULL;
+			if (!BindTagToCatalog(pOldTag, pNewTag))
+			{
+				bOk = false;
+				break;
+			}
+			else if (pNewTag != pOldTag)
+			{
+				pEntity->RemoveTag(pOldTag);
+				pEntity->AddTag(pNewTag);
+			}
+		}
+
+		if (bOk)
+		{
+			const std::vector<PAttr>& rAttrs = pEntity->GetAttributes();
+			for (size_t i = 0; i < rAttrs.size(); ++i)
+			{
+				if (!BindAttributeToCatalog(rAttrs[i]))
+				{
+					bOk = false;
+					break;
+				}
+			}
+		}
+
+		if (bOk)
+		{
+			const std::vector<Entity*>& rSubs = pEntity->GetSubEntities();
+			for (size_t i = 0; i < rSubs.size(); ++i)
+			{
+				if (!BindEntityToCatalog(rSubs[i]))
+				{
+					bOk = false;
+					break;
+				}
+			}
+		}
+	}
+
+	return bOk;
 }
 
 bool TagsModel::FileHasTag(PFile pFile, const std::string& sName) const
@@ -185,7 +283,7 @@ bool TagsModel::FileHasTag(PFile pFile, const std::string& sName) const
 	return bHasTag;
 }
 
-bool TagsModel::AddTagToFileInternal(PFile pFile, PTag pTag, bool bLogManualClip)
+bool TagsModel::AddTagToFile(PFile pFile, PTag pTag)
 {
 	bool bOk = false;
 
@@ -194,23 +292,14 @@ bool TagsModel::AddTagToFileInternal(PFile pFile, PTag pTag, bool bLogManualClip
 	}
 	else
 	{
-		bOk = TagManager::instance().AddTagToFile(pFile, pTag);
-		if (bOk)
+		PTag const pResolved = ResolveOrCreateTag(pTag->getName());
+		if (NULL != pResolved)
 		{
-			m_rTraining.MarkFileDirty(pFile);
-			if (bLogManualClip)
-			{
-				m_rInterrogation.OnManualTagAddedToFile(pFile, pTag);
-			}
+			bOk = TagManager::instance().AddTagToFile(pFile, pResolved, true);
 		}
 	}
 
 	return bOk;
-}
-
-bool TagsModel::AddTagToFile(PFile pFile, PTag pTag)
-{
-	return AddTagToFileInternal(pFile, pTag, true);
 }
 
 bool TagsModel::AddTagByNameToFile(
@@ -231,7 +320,12 @@ bool TagsModel::AddTagByNameToFile(
 		PTag const pTag = ResolveOrCreateTag(sName);
 		if (NULL != pTag)
 		{
-			bOk = AddTagToFileInternal(pFile, pTag, !bFromInterrogation);
+			/* Interrogation apply already logs accept feedback; skip the
+			   manual CLIP path so we do not double-write (TAG-49). */
+			bOk = TagManager::instance().AddTagToFile(
+				pFile,
+				pTag,
+				!bFromInterrogation);
 		}
 	}
 
@@ -240,13 +334,7 @@ bool TagsModel::AddTagByNameToFile(
 
 bool TagsModel::RemoveTagFromFile(PFile pFile, PTag pTag)
 {
-	const bool bOk = TagManager::instance().RemoveTagFromFile(pFile, pTag);
-	if (bOk)
-	{
-		m_rTraining.MarkFileDirty(pFile);
-		m_rTraining.RemoveNewTagIfUnused(pTag);
-	}
-	return bOk;
+	return TagManager::instance().RemoveTagFromFile(pFile, pTag);
 }
 
 bool TagsModel::RemoveTagByNameFromFile(PFile pFile, const std::string& sName)
@@ -272,7 +360,17 @@ bool TagsModel::RemoveTagByNameFromFile(PFile pFile, const std::string& sName)
 
 bool TagsModel::AddAttributeToFile(PFile pFile, PAttr pAttr)
 {
-	return TagManager::instance().AddAttributeToFile(pFile, pAttr);
+	bool bOk = false;
+
+	if (!BindAttributeToCatalog(pAttr))
+	{
+	}
+	else
+	{
+		bOk = TagManager::instance().AddAttributeToFile(pFile, pAttr);
+	}
+
+	return bOk;
 }
 
 bool TagsModel::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
@@ -282,7 +380,17 @@ bool TagsModel::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
 
 bool TagsModel::AddEntityToFile(PFile pFile, PEntity pEntity)
 {
-	return TagManager::instance().AddEntityToFile(pFile, pEntity);
+	bool bOk = false;
+
+	if (!BindEntityToCatalog(pEntity))
+	{
+	}
+	else
+	{
+		bOk = TagManager::instance().AddEntityToFile(pFile, pEntity);
+	}
+
+	return bOk;
 }
 
 bool TagsModel::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
@@ -292,12 +400,32 @@ bool TagsModel::RemoveEntityFromFile(PFile pFile, PEntity pEntity)
 
 bool TagsModel::PersistEntity(PEntity pEntity)
 {
-	return TagManager::instance().PersistEntity(pEntity);
+	bool bOk = false;
+
+	if (!BindEntityToCatalog(pEntity))
+	{
+	}
+	else
+	{
+		bOk = TagManager::instance().PersistEntity(pEntity);
+	}
+
+	return bOk;
 }
 
 bool TagsModel::AddSubEntity(PEntity pParent, PEntity pSubEntity)
 {
-	return TagManager::instance().AddSubEntity(pParent, pSubEntity);
+	bool bOk = false;
+
+	if (!BindEntityToCatalog(pSubEntity))
+	{
+	}
+	else
+	{
+		bOk = TagManager::instance().AddSubEntity(pParent, pSubEntity);
+	}
+
+	return bOk;
 }
 
 bool TagsModel::AddTagToEntity(PEntity pEntity, const std::string& sName)
@@ -361,6 +489,9 @@ bool TagsModel::AddAttributeToEntity(PEntity pEntity, PAttr pAttr)
 	bool bOk = false;
 
 	if (NULL == pEntity || NULL == pAttr)
+	{
+	}
+	else if (!BindAttributeToCatalog(pAttr))
 	{
 	}
 	else

@@ -87,6 +87,31 @@ bool AsciiEqualCI(const std::string& sLeft, const std::string& sRight)
 	return !AsciiLessCI(sLeft, sRight) && !AsciiLessCI(sRight, sLeft);
 }
 
+bool FindNameEqualCI(
+	const std::vector<std::string>& rSortedNames,
+	const std::string&              sName)
+{
+	bool bFound = false;
+
+	if (sName.empty() || rSortedNames.empty())
+	{
+	}
+	else
+	{
+		const std::vector<std::string>::const_iterator it = std::lower_bound(
+			rSortedNames.begin(),
+			rSortedNames.end(),
+			sName,
+			AsciiLessCI);
+		if (it != rSortedNames.end() && AsciiEqualCI(*it, sName))
+		{
+			bFound = true;
+		}
+	}
+
+	return bFound;
+}
+
 void SortUnique(std::vector<std::string>& rNames)
 {
 	std::sort(rNames.begin(), rNames.end(), AsciiLessCI);

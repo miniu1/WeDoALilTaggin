@@ -8,23 +8,20 @@
 #include <string>
 #include <vector>
 
-class IAiInterrogationEngine;
 class IAiTrainingEngine;
 
 /* ========================================================================= */
 /* ================================ TagsModel ============================== */
 /* ========================================================================= */
 /* Mediator for tag/attribute/entity catalog access and file/entity mutations.
-   Delegates storage to TagManager; autocomplete merges catalog matches with
-   suggestion vocabularies; AI pending-queue side effects go through injected
-   training / interrogation engines. */
+   Delegates storage and AI pending side effects to TagManager
+   (CreateTagByName, AddTagToFile, RemoveTagFromFile). Autocomplete merges
+   catalog matches with suggestion vocabularies from the training engine. */
 /* ========================================================================= */
 class TagsModel : public ITagsModel
 {
 public:
-	TagsModel(
-		IAiTrainingEngine&      rTraining,
-		IAiInterrogationEngine& rInterrogation);
+	explicit TagsModel(IAiTrainingEngine& rTraining);
 
 	const std::vector<PTag>&    AllTags() const override;
 	const std::vector<PAttr>&   AllAttributes() const override;
@@ -60,13 +57,12 @@ public:
 	bool AddAttributeToEntity(PEntity pEntity, PAttr pAttr) override;
 
 private:
-	bool AddTagToFileInternal(
-		PFile pFile,
-		PTag  pTag,
-		bool  bLogManualClip);
+	bool BindTagToCatalog(PTag pOldTag, PTag& rCatalogTag);
+	void DiscardIfNotCataloged(PTag pTag);
+	bool BindAttributeToCatalog(PAttr pAttr);
+	bool BindEntityToCatalog(PEntity pEntity);
 
-	IAiTrainingEngine&      m_rTraining;
-	IAiInterrogationEngine& m_rInterrogation;
+	IAiTrainingEngine& m_rTraining;
 };
 
 #endif

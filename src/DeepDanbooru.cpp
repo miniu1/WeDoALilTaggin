@@ -72,19 +72,7 @@ PFile FindFileByPath(const string& sPath)
 
 PTag FindTagByName(const string& sName)
 {
-	if (sName.empty())
-	{
-		return NULL;
-	}
-	const vector<PTag>& rTags = TagManager::instance().tags();
-	for (size_t i = 0; i < rTags.size(); ++i)
-	{
-		if (NULL != rTags[i] && rTags[i]->getName() == sName)
-		{
-			return rTags[i];
-		}
-	}
-	return NULL;
+	return TagManager::instance().GetTagByName(sName);
 }
 
 bool ContainsPendingFilePath(const vector<PFile>& rFiles, const string& sPath)

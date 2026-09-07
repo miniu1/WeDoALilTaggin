@@ -217,6 +217,36 @@ void TestMergeUnionAndDedupe()
 	}
 }
 
+void TestFindNameEqualCI()
+{
+	std::vector<std::string> names;
+	names.push_back("1Girl");
+	names.push_back("solo");
+	names.push_back("smile");
+	TagNamePrefixIndex::SortUnique(names);
+
+	ExpectTrue(
+		TagNamePrefixIndex::FindNameEqualCI(names, "1girl"),
+		"CI exact match finds 1Girl");
+	ExpectTrue(
+		TagNamePrefixIndex::FindNameEqualCI(names, "1Girl"),
+		"same casing still matches");
+	ExpectTrue(
+		!TagNamePrefixIndex::FindNameEqualCI(names, "1gi"),
+		"prefix is not an exact match");
+	ExpectTrue(
+		!TagNamePrefixIndex::FindNameEqualCI(names, ""),
+		"empty name never matches");
+	ExpectTrue(
+		!TagNamePrefixIndex::FindNameEqualCI(names, "missing"),
+		"unknown name is not found");
+
+	std::vector<std::string> emptyNames;
+	ExpectTrue(
+		!TagNamePrefixIndex::FindNameEqualCI(emptyNames, "solo"),
+		"empty catalog never matches");
+}
+
 void TestMergeRespectsMaxResults()
 {
 	std::vector<std::string> catalog;
@@ -255,6 +285,7 @@ int RunTagAutocompleteTests()
 	TestSortUniqueRemovesCaseInsensitiveDuplicates();
 	TestDirtyRebuildSimulation();
 	TestMergeUnionAndDedupe();
+	TestFindNameEqualCI();
 	TestMergeRespectsMaxResults();
 
 	if (0 != g_nFailures)

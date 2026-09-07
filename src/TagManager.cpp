@@ -11,6 +11,7 @@
 
 #include "ITagStore.h"
 #include "SqliteTagStore.h"
+#include "Tag.h"
 
 #include <algorithm>
 #include <string>
@@ -348,6 +349,71 @@ Tag* TagManager::getTagById(ENTITY_ID_T id) const
 	return it != m_tagById.end() ? it->second : NULL;
 }
 
+PTag TagManager::GetTagByName(const std::string& sName) const
+{
+	AiThreadSafety::Lock guard;
+	PTag pFound = NULL;
+
+	if (sName.empty())
+	{
+	}
+	else
+	{
+		EnsureTagNameIndex();
+		const std::vector<PTag>::const_iterator it = std::lower_bound(
+			m_tagsSortedByName.begin(),
+			m_tagsSortedByName.end(),
+			sName,
+			[](PTag pTag, const std::string& sQuery) {
+				return TagNamePrefixIndex::AsciiLessCI(pTag->getName(), sQuery);
+			});
+		if (it != m_tagsSortedByName.end()
+			&& TagNamePrefixIndex::AsciiEqualCI((*it)->getName(), sName))
+		{
+			pFound = *it;
+		}
+	}
+
+	return pFound;
+}
+
+PTag TagManager::CreateTagByName(const std::string& sName)
+{
+	AiThreadSafety::Lock guard;
+	PTag pTagRet = NULL;
+
+	if (sName.empty())
+	{
+	}
+	else
+	{
+		pTagRet = GetTagByName(sName);
+		if (NULL != pTagRet)
+		{
+		}
+		else
+		{
+			PTag pNewTag = new Tag(sName);
+			if (!addTag(pNewTag))
+			{
+				delete pNewTag;
+				pTagRet = GetTagByName(sName);
+			}
+			else
+			{
+				PersistTag(pNewTag);
+				pTagRet = pNewTag;
+				if (static_cast<int>(pNewTag->GetId()) > INVALID_ID)
+				{
+					CAiManager::instance().AddNewTag(pNewTag);
+				}
+			}
+		}
+	}
+
+	return pTagRet;
+}
+
 Attr* TagManager::getAttributeById(ENTITY_ID_T id) const
 {
 	AiThreadSafety::Lock guard;
@@ -415,7 +481,9 @@ void TagManager::EnsureTagNameIndex() const
 				m_tagsSortedByName.begin(),
 				m_tagsSortedByName.end(),
 				[](PTag pLeft, PTag pRight) {
-					return pLeft->getName() == pRight->getName();
+					return TagNamePrefixIndex::AsciiEqualCI(
+						pLeft->getName(),
+						pRight->getName());
 				}),
 			m_tagsSortedByName.end());
 		m_bTagNameIndexDirty = false;
@@ -1178,7 +1246,7 @@ bool TagManager::RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity)
 /* User-intent mutations (persist + HistoryManager).                        */
 /* ------------------------------------------------------------------------- */
 
-bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
+bool TagManager::AddTagToFile(PFile pFile, PTag pTag, bool bNotifyManualClip)
 {
 	AiThreadSafety::Lock guard;
 	bool bOk = false;
@@ -1204,6 +1272,11 @@ bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
 			else
 			{
 				HistoryManager::instance().RecordTagAddedToFile(pFile, pTag);
+				CAiManager::instance().MarkFileDirty(pFile);
+				if (bNotifyManualClip)
+				{
+					CAiManager::instance().OnManualTagAddedToFile(pFile, pTag);
+				}
 				bOk = true;
 			}
 		}
@@ -1215,17 +1288,27 @@ bool TagManager::AddTagToFile(PFile pFile, PTag pTag)
 bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
 {
 	AiThreadSafety::Lock guard;
+	bool bOk = false;
+
 	if (NULL == pFile || NULL == pTag)
 	{
-		return false;
 	}
-	pFile->removeTag(pTag);
-	if (!RemoveFileTagFromDatabase(pFile, pTag))
+	else
 	{
-		return false;
+		pFile->removeTag(pTag);
+		if (!RemoveFileTagFromDatabase(pFile, pTag))
+		{
+		}
+		else
+		{
+			HistoryManager::instance().RecordTagRemovedFromFile(pFile, pTag);
+			CAiManager::instance().MarkFileDirty(pFile);
+			CAiManager::instance().RemoveNewTagIfUnused(pTag);
+			bOk = true;
+		}
 	}
-	HistoryManager::instance().RecordTagRemovedFromFile(pFile, pTag);
-	return true;
+
+	return bOk;
 }
 
 bool TagManager::AddAttributeToFile(PFile pFile, PAttr pAttr)

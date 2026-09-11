@@ -9,12 +9,12 @@
 
 #include <wx/filefn.h>
 #include <wx/filename.h>
-#include <wx/log.h>
 #include <wx/stdpaths.h>
 
 #include "sqlite3.h"
 
 #include "Util.h"
+#include "logging/Logging.h"
 
 namespace {
 
@@ -59,7 +59,7 @@ std::string TagFeedbackStore::DatabasePath() const
 {
 	wxFileName fn(wxStandardPaths::Get().GetExecutablePath());
 	fn.SetFullName(FEEDBACK_DB_NAME);
-	return std::string(fn.GetFullPath().utf8_str());
+	return fn.GetFullPath().ToStdString();
 }
 
 bool TagFeedbackStore::ColumnExists(sqlite3* pDb, const char* pszColumn) const
@@ -115,7 +115,7 @@ void TagFeedbackStore::EnsureSchema()
 		{
 			sqlite3_close(pDb);
 		}
-		wxLogError("TagFeedbackStore: failed to open %s", sPath.c_str());
+		LOGERR("TagFeedbackStore: failed to open %s", sPath.c_str());
 		return;
 	}
 
@@ -136,7 +136,7 @@ void TagFeedbackStore::EnsureSchema()
 	sqlite3_exec(pDb, pszSql, NULL, NULL, &pszErr);
 	if (NULL != pszErr)
 	{
-		wxLogError("TagFeedbackStore schema: %s", pszErr);
+		LOGERR("TagFeedbackStore schema: %s", pszErr);
 		sqlite3_free(pszErr);
 	}
 
@@ -224,7 +224,7 @@ void TagFeedbackStore::Log(
 		}
 		if (sqlite3_step(pStmt) != SQLITE_DONE)
 		{
-			wxLogWarning("TagFeedbackStore insert failed: %s", sqlite3_errmsg(pDb));
+			LOGWARN("TagFeedbackStore insert failed: %s", sqlite3_errmsg(pDb));
 		}
 	}
 	sqlite3_finalize(pStmt);
@@ -636,7 +636,7 @@ void TagFeedbackStore::DeleteFeedbackForPath(const std::string& sFilePath)
 		{
 			sqlite3_close(pDb);
 		}
-		wxLogError(
+		LOGERR(
 			"TagFeedbackStore::DeleteFeedbackForPath: failed to open %s",
 			sPath.c_str());
 		return;
@@ -654,7 +654,7 @@ void TagFeedbackStore::DeleteFeedbackForPath(const std::string& sFilePath)
 	sqlite3_bind_text(pStmt, 1, sFilePath.c_str(), -1, SQLITE_TRANSIENT);
 	if (sqlite3_step(pStmt) != SQLITE_DONE)
 	{
-		wxLogError(
+		LOGERR(
 			"TagFeedbackStore::DeleteFeedbackForPath: delete failed for %s",
 			sFilePath.c_str());
 	}
@@ -676,7 +676,7 @@ void TagFeedbackStore::ClearAll()
 		{
 			sqlite3_close(pDb);
 		}
-		wxLogError("TagFeedbackStore::ClearAll: failed to open %s", sPath.c_str());
+		LOGERR("TagFeedbackStore::ClearAll: failed to open %s", sPath.c_str());
 		return;
 	}
 
@@ -684,7 +684,7 @@ void TagFeedbackStore::ClearAll()
 	sqlite3_exec(pDb, "DELETE FROM interrogation_feedback;", NULL, NULL, &pszErr);
 	if (NULL != pszErr)
 	{
-		wxLogError("TagFeedbackStore::ClearAll: %s", pszErr);
+		LOGERR("TagFeedbackStore::ClearAll: %s", pszErr);
 		sqlite3_free(pszErr);
 	}
 	sqlite3_exec(pDb, "DELETE FROM sqlite_sequence WHERE name='interrogation_feedback';",

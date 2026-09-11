@@ -7,8 +7,6 @@
 #include "Ai/IAiFeedbackStore.h"
 #include "Top.h"
 
-#include <wx/log.h>
-
 #include "ITagStore.h"
 #include "SqliteTagStore.h"
 #include "Tag.h"
@@ -16,6 +14,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include "logging/Logging.h"
 
 namespace {
 
@@ -714,7 +713,7 @@ void TagManager::LoadAllFromDatabase()
 	AiThreadSafety::Lock guard;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("LoadAllFromDatabase: tag store is NULL");
+		LOGERR("LoadAllFromDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -774,6 +773,8 @@ void TagManager::LoadAllFromDatabase()
 		}
 
 		storeData.ReleaseOwnership();
+
+		LOGDBG("Loaded all tags!");
 	}
 }
 
@@ -840,7 +841,7 @@ void TagManager::SaveTagToDatabase(PTag pTag)
 	AiThreadSafety::Lock guard;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveTagToDatabase: tag store is NULL");
+		LOGERR("SaveTagToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -859,7 +860,7 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveAttributeToDatabase: tag store is NULL");
+		LOGERR("SaveAttributeToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -901,7 +902,7 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 				/* Same DB row (name tag + value set already existed); catalog
 				   already holds a pointer for this id. Keep success so file/entity
 				   links still proceed with this object (valid id). */
-				wxLogDebug(
+				LOGDBG(
 					"SaveAttributeToDatabase: attribute id %d already in catalog; skip duplicate register.",
 					static_cast<int>(nId));
 			}
@@ -921,7 +922,7 @@ bool TagManager::DoesAttributeExistInDatabase(PAttr pAttr)
 	bool bExists = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("DoesAttributeExistInDatabase: tag store is NULL");
+		LOGERR("DoesAttributeExistInDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -937,11 +938,11 @@ bool TagManager::SaveEntityToDatabase(PEntity pEntity)
 
 	if (NULL == pEntity)
 	{
-		wxLogError("Incoming entity is NULL!");
+		LOGERR("Incoming entity is NULL!");
 	}
 	else if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveEntityToDatabase: tag store is NULL");
+		LOGERR("SaveEntityToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -964,7 +965,7 @@ bool TagManager::SaveEntityToDatabase(PEntity pEntity)
 			}
 			else if (pExisting != pEntity)
 			{
-				wxLogError("SaveEntityToDatabase: entity id collision for id %d", static_cast<int>(nId));
+				LOGERR("SaveEntityToDatabase: entity id collision for id %d", static_cast<int>(nId));
 				bRowOk = false;
 			}
 			else
@@ -1015,7 +1016,7 @@ bool TagManager::DoesEntityExistInDatabase(PEntity pEntity)
 	bool bEntityExists = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("DoesEntityExistInDatabase: tag store is NULL");
+		LOGERR("DoesEntityExistInDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1030,7 +1031,7 @@ bool TagManager::SaveEntityTagsToDatabase(PEntity pEntity)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveEntityTagsToDatabase: tag store is NULL");
+		LOGERR("SaveEntityTagsToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1057,7 +1058,7 @@ bool TagManager::SaveEntityAttributesToDatabase(PEntity pEntity)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveEntityAttributesToDatabase: tag store is NULL");
+		LOGERR("SaveEntityAttributesToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1084,7 +1085,7 @@ bool TagManager::SaveEntitySubEntityToDatabase(PEntity pParent, PEntity pSubEnti
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveEntitySubEntityToDatabase: tag store is NULL");
+		LOGERR("SaveEntitySubEntityToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1099,7 +1100,7 @@ bool TagManager::SaveFileEntitiesToDatabase(PFile pFile)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveFileEntitiesToDatabase: tag store is NULL");
+		LOGERR("SaveFileEntitiesToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1114,7 +1115,7 @@ bool TagManager::SaveFileAttributesToDatabase(PFile pFile)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveFileAttributesToDatabase: tag store is NULL");
+		LOGERR("SaveFileAttributesToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1141,7 +1142,7 @@ bool TagManager::SaveFileTagsToDatabase(PFile pFile)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveFileTagsToDatabase: tag store is NULL");
+		LOGERR("SaveFileTagsToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1168,7 +1169,7 @@ bool TagManager::SaveFileToDatabase(PFile pFile)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("SaveFileToDatabase: tag store is NULL");
+		LOGERR("SaveFileToDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1187,7 +1188,7 @@ bool TagManager::DeleteFileFromDatabase(PFile pFile)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("DeleteFileFromDatabase: tag store is NULL");
+		LOGERR("DeleteFileFromDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1202,7 +1203,7 @@ bool TagManager::RemoveFileTagFromDatabase(PFile pFile, PTag pTag)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("RemoveFileTagFromDatabase: tag store is NULL");
+		LOGERR("RemoveFileTagFromDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1217,7 +1218,7 @@ bool TagManager::RemoveFileAttributeFromDatabase(PFile pFile, PAttr pAttr)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("RemoveFileAttributeFromDatabase: tag store is NULL");
+		LOGERR("RemoveFileAttributeFromDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1232,7 +1233,7 @@ bool TagManager::RemoveFileEntityFromDatabase(PFile pFile, PEntity pEntity)
 	bool bRet = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("RemoveFileEntityFromDatabase: tag store is NULL");
+		LOGERR("RemoveFileEntityFromDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1261,7 +1262,7 @@ bool TagManager::AddTagToFile(PFile pFile, PTag pTag, bool bNotifyManualClip)
 		SaveTagToDatabase(pTag);
 		if (static_cast<int>(pTag->GetId()) <= INVALID_ID)
 		{
-			wxLogError("AddTagToFile: tag could not be persisted.");
+			LOGERR("AddTagToFile: tag could not be persisted.");
 		}
 		else
 		{
@@ -1490,7 +1491,7 @@ bool TagManager::DeleteAllFromDatabase()
 	bool bOk = false;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("DeleteAllFromDatabase: tag store is NULL");
+		LOGERR("DeleteAllFromDatabase: tag store is NULL");
 	}
 	else
 	{
@@ -1511,7 +1512,7 @@ void TagManager::ReconcileTagsFromDatabase()
 	AiThreadSafety::Lock guard;
 	if (NULL == m_pTagStore)
 	{
-		wxLogError("ReconcileTagsFromDatabase: tag store is NULL");
+		LOGERR("ReconcileTagsFromDatabase: tag store is NULL");
 	}
 	else
 	{

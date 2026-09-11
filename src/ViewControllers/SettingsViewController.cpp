@@ -18,6 +18,7 @@
 #include <wx/msgdlg.h>
 #include <wx/stdpaths.h>
 #include <wx/thread.h>
+#include "logging/Logging.h"
 
 namespace {
 
@@ -354,7 +355,7 @@ void SettingsViewController::HandleResetAiModel()
 		const wxString sFail = wxString::Format(
 			Localization::instance().GetString(STRING_ID::STR_SETTINGS_AI_MODEL_RESET_FAIL_FMT),
 			wxString(sError.c_str(), wxConvUTF8));
-		wxLogError("%s", sFail);
+		LOGERR("%s", sFail.ToStdString().c_str());
 		wxLogStatus("%s", sFail);
 	}
 }
@@ -387,20 +388,20 @@ void SettingsViewController::HandleTrainClipLora()
 	std::string sError;
 	if (Presenter.StartTraining(&sError))
 	{
-		wxLogMessage("%s", Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_OK));
+		LOGINFO("%s", Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_OK).ToStdString().c_str());
 		RefreshAiModelStatus();
 	}
 	else
 	{
 		if (!sError.empty())
 		{
-			wxLogError("%s: %s",
-				Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_FAIL),
+			LOGERR("%s: %s",
+				Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_FAIL).ToStdString().c_str(),
 				sError.c_str());
 		}
 		else
 		{
-			wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_FAIL));
+			LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_SETTINGS_CLIP_TRAIN_LORA_FAIL).ToStdString().c_str());
 		}
 	}
 }

@@ -15,6 +15,7 @@
 #include "ImagePreviewDialog.h"
 #include "TagCreationForm.h"
 #include "DomainObjectBuilders.h"
+#include "logging/Logging.h"
 
 FileDetailsViewController::FileDetailsViewController(
 	FileDetailsView* pView, IModelProvider* pModels)
@@ -71,7 +72,7 @@ void FileDetailsViewController::HandleAddTag()
 	PFile pFile = pView->GetFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		LOGERR("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD).ToStdString().c_str());
 		return;
 	}
 
@@ -112,7 +113,7 @@ void FileDetailsViewController::HandleInterrogate()
 	PFile pFile = pView->GetFile();
 	if (NULL == pFile)
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
+		LOGERR("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE).ToStdString().c_str());
 		return;
 	}
 

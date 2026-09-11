@@ -8,11 +8,11 @@
 
 #include <wx/dir.h>
 #include <wx/filename.h>
-#include <wx/log.h>
 #include <wx/stdpaths.h>
 #include <wx/time.h>
 
 #include "sqlite3.h"
+#include "logging/Logging.h"
 
 namespace {
 
@@ -23,14 +23,14 @@ wxString ToWxPath(const std::string& sPath)
 
 std::string LocUtf8(STRING_ID eId)
 {
-	return std::string(Localization::instance().GetString(eId).utf8_str());
+	return Localization::instance().GetString(eId).ToStdString();
 }
 
 std::string LocFmtPath(STRING_ID eId, const std::string& sPath)
 {
-	return std::string(wxString::Format(
+	return wxString::Format(
 		Localization::instance().GetString(eId),
-		wxString::FromUTF8(sPath.c_str())).utf8_str());
+		wxString::FromUTF8(sPath.c_str())).ToStdString();
 }
 
 bool RemoveDirectoryRecursive(const wxString& sDirPath)
@@ -127,7 +127,7 @@ bool EnsureTrainingDatabaseSchema(sqlite3* pDb)
 	{
 		if (NULL != pszErr)
 		{
-			wxLogError("AiModelReset: schema create failed: %s", pszErr);
+			LOGERR("AiModelReset: schema create failed: %s", pszErr);
 			sqlite3_free(pszErr);
 		}
 		return false;

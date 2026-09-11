@@ -16,6 +16,7 @@
 #include <wx/msgdlg.h>
 #include <wx/string.h>
 #include <wx/wx.h>
+#include "logging/Logging.h"
 
 namespace {
 
@@ -308,7 +309,7 @@ void LibraryViewController::HandleDeleteAll()
 
 	if (!Models()->Catalog().DeleteAll())
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED));
+		LOGERR("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED).ToStdString().c_str());
 		wxLogStatus("%s", Tr(STRING_ID::STR_LIBRARY_DELETE_ALL_FAILED));
 		return;
 	}

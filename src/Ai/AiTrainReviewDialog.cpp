@@ -539,7 +539,7 @@ void CAiTrainReviewDialog::OnAction(wxCommandEvent& rEvent)
 		}
 		else if (NULL != pSpin)
 		{
-			sValue = std::string(pSpin->GetTextValue().utf8_str());
+			sValue = pSpin->GetTextValue().ToStdString();
 		}
 		m_rPresenter.HandleAction(itAction->second, sValue);
 		RefreshUi();

@@ -21,7 +21,7 @@ void CTagAutocompleteCompleter::GetCompletions(
 	}
 	else
 	{
-		const std::string sPrefixUtf8 = std::string(sPrefix.utf8_str());
+		const std::string sPrefixUtf8 = sPrefix.ToStdString();
 		const std::vector<std::string> matches =
 			m_pTags->TagNamesMatchingPrefix(sPrefixUtf8);
 		for (size_t i = 0; i < matches.size(); ++i)

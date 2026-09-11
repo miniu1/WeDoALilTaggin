@@ -5,6 +5,7 @@
 
 #include <wx/wx.h>
 #include <wx/settings.h>
+#include "logging/Logging.h"
 
 IMPLEMENT_DYNAMIC_CLASS(ImageViewer, wxPanel);
 
@@ -198,12 +199,12 @@ void ImageViewer::OnKeyPressed(wxKeyEvent& event)
 
 void ImageViewer::OnClick(wxMouseEvent& rEvent)
 {
-	wxLogMessage("Clicked!");
+	LOGINFO("Clicked!");
 	wxObject* object = rEvent.GetEventObject();
 	wxClassInfo* classInfo = object->GetClassInfo();
 	wxClassInfo* thisClassInfo = GetClassInfo();
 	if (object->IsKindOf(thisClassInfo))
 	{
-		wxLogMessage("Clicked on ImageViewer!");
+		LOGINFO("Clicked on ImageViewer!");
 	}
 }

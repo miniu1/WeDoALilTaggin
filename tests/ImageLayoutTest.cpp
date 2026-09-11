@@ -122,6 +122,7 @@ int RunSuggestionVocabularyCacheTests();
 int RunAttributeDbIdentityTests();
 int RunSqliteTagStoreTests();
 int RunTagStorePathTests();
+int RunLoggingTests();
 
 int main()
 {
@@ -140,6 +141,7 @@ int main()
 	const int nAttributeDbIdentityFailures = RunAttributeDbIdentityTests();
 	const int nSqliteTagStoreFailures = RunSqliteTagStoreTests();
 	const int nTagStorePathFailures = RunTagStorePathTests();
+	const int nLoggingFailures = RunLoggingTests();
 
 	if (0 != g_nFailures
 		|| 0 != nMergerFailures
@@ -149,11 +151,12 @@ int main()
 		|| 0 != nSuggestionVocabFailures
 		|| 0 != nAttributeDbIdentityFailures
 		|| 0 != nSqliteTagStoreFailures
-		|| 0 != nTagStorePathFailures)
+		|| 0 != nTagStorePathFailures
+		|| 0 != nLoggingFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d sqlite tag store + %d tag store path test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d sqlite tag store + %d tag store path + %d logging test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
 			nAiModelStatusFailures,
@@ -162,7 +165,8 @@ int main()
 			nSuggestionVocabFailures,
 			nAttributeDbIdentityFailures,
 			nSqliteTagStoreFailures,
-			nTagStorePathFailures);
+			nTagStorePathFailures,
+			nLoggingFailures);
 		return EXIT_FAILURE;
 	}
 

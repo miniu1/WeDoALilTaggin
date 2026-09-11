@@ -1,8 +1,8 @@
 #include "Localization.h"
 
 #include <wx/fileconf.h>
-#include <wx/log.h>
 #include <wx/xml/xml.h>
+#include "logging/Logging.h"
 
 namespace {
 
@@ -457,21 +457,21 @@ void OverlayTranslationFile(std::map<STRING_ID, wxString>& translations, const w
 {
 	if (!wxFileExists(sFilePath))
 	{
-		wxLogWarning(wxT("Localization: translation file not found: %s"), sFilePath.c_str());
+		LOGWARN("Localization: translation file not found: %s", sFilePath.ToStdString().c_str());
 		return;
 	}
 
 	wxXmlDocument doc;
 	if (!doc.Load(sFilePath))
 	{
-		wxLogWarning(wxT("Localization: failed to parse translation file: %s"), sFilePath.c_str());
+		LOGWARN("Localization: failed to parse translation file: %s", sFilePath.ToStdString().c_str());
 		return;
 	}
 
 	wxXmlNode* pRoot = doc.GetRoot();
 	if ((NULL == pRoot) || (pRoot->GetName() != wxT("translations")))
 	{
-		wxLogWarning(wxT("Localization: invalid root in translation file: %s"), sFilePath.c_str());
+		LOGWARN("Localization: invalid root in translation file: %s", sFilePath.ToStdString().c_str());
 		return;
 	}
 
@@ -488,10 +488,10 @@ void OverlayTranslationFile(std::map<STRING_ID, wxString>& translations, const w
 		const std::map<wxString, STRING_ID>::const_iterator keyIt = keyLookup.find(sKey);
 		if (keyIt == keyLookup.end())
 		{
-			wxLogWarning(
-				wxT("Localization: unknown string key in %s: %s"),
-				sFilePath.c_str(),
-				sKey.c_str());
+			LOGWARN(
+				"Localization: unknown string key in %s: %s",
+				sFilePath.ToStdString().c_str(),
+				sKey.ToStdString().c_str());
 			continue;
 		}
 
@@ -527,6 +527,7 @@ Localization::Localization()
 
 void Localization::Init()
 {
+	LOGDBG("Entry");
 	EnsureTranslationsLoaded(Language::English);
 	Load();
 }
@@ -655,6 +656,7 @@ void Localization::EnsureTranslationsLoaded(Language lang)
 	}
 
 	m_Translations[lang] = LoadTranslationFile(LanguageToFileName(lang));
+	LOGDBG("Loaded translations for language %s", LanguageToConfigString(lang).ToStdString().c_str());
 }
 
 std::map<STRING_ID, wxString> Localization::LoadTranslationFile(const wxString& sFilePath)

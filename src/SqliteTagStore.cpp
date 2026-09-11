@@ -7,7 +7,6 @@
 #include <wx/config.h>
 #include <wx/fileconf.h>
 #include <wx/filename.h>
-#include <wx/log.h>
 #include <wx/stdpaths.h>
 
 #include <cstdlib>
@@ -18,6 +17,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "logging/Logging.h"
 
 namespace {
 
@@ -60,7 +60,7 @@ std::string ReadSavedCatalogDatabasePath()
 	wxString sSaved;
 	if (config.Read(kCatalogSettingsDatabaseKey, &sSaved) && !sSaved.empty())
 	{
-		sPath = std::string(sSaved.utf8_str());
+		sPath = sSaved.ToStdString();
 	}
 	return sPath;
 }
@@ -71,7 +71,7 @@ CSqliteTagStore::CSqliteTagStore()
 {
 	const std::string sSaved = ReadSavedCatalogDatabasePath();
 	wxFileName        fnExe(wxStandardPaths::Get().GetExecutablePath());
-	const std::string sExeDir(fnExe.GetPath().utf8_str());
+	const std::string sExeDir = fnExe.GetPath().ToStdString();
 	m_sDatabasePath = ResolveTagStoreDatabasePath(
 		sSaved.empty() ? NULL : sSaved.c_str(),
 		sExeDir.c_str(),
@@ -154,7 +154,7 @@ void CSqliteTagStore::LoadAllTags(std::vector<PTag>& rTags)
 
 	if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to open database file (%s)", __FUNCTION__, DatabasePath());
+		LOGERR("Failed to open database file (%s)", DatabasePath());
 	}
 	else if ((nRet = sqlite3_prepare_v2(
 				 pDatabase,
@@ -163,7 +163,7 @@ void CSqliteTagStore::LoadAllTags(std::vector<PTag>& rTags)
 				 &pSelectTagsStatement,
 				 NULL)) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to prepare sql statement for tags: %d", __FUNCTION__, nRet);
+		LOGERR("Failed to prepare sql statement for tags: %d", nRet);
 	}
 	else
 	{
@@ -214,7 +214,7 @@ void CSqliteTagStore::LoadAllAttributes(
 
 	if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to open database file (%s)", __FUNCTION__, DatabasePath());
+		LOGERR("Failed to open database file (%s)", DatabasePath());
 	}
 	else if ((nRet = sqlite3_prepare_v2(
 				 pDatabase,
@@ -223,7 +223,7 @@ void CSqliteTagStore::LoadAllAttributes(
 				 &pSelectAttrsStatement,
 				 NULL)) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to prepare sql statement for attributes: %d", __FUNCTION__, nRet);
+		LOGERR("Failed to prepare sql statement for attributes: %d", nRet);
 	}
 	else
 	{
@@ -237,11 +237,11 @@ void CSqliteTagStore::LoadAllAttributes(
 
 			if (nAttrId < 0)
 			{
-				wxLogError("ID returned for attribute [%d] was negative!", nAttrId);
+				LOGERR("ID returned for attribute [%d] was negative!", nAttrId);
 			}
 			else if (nNameTagId < 0)
 			{
-				wxLogError("ID returned for name_tag_id [%d] was negative!", nNameTagId);
+				LOGERR("ID returned for name_tag_id [%d] was negative!", nNameTagId);
 			}
 			else
 			{
@@ -250,7 +250,7 @@ void CSqliteTagStore::LoadAllAttributes(
 				Tag* pNameTag = (itName != tagById.end()) ? itName->second : NULL;
 				if (NULL == pNameTag)
 				{
-					wxLogError("Failed to find Tag object for name_tag_id %d", nNameTagId);
+					LOGERR("Failed to find Tag object for name_tag_id %d", nNameTagId);
 				}
 				else
 				{
@@ -267,7 +267,7 @@ void CSqliteTagStore::LoadAllAttributes(
 
 					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllAttrs, -1, &pAttrVals, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
+						LOGERR("Failed to prepare sql statement: %d", nRet);
 						bValidAttr = false;
 					}
 					else
@@ -278,7 +278,7 @@ void CSqliteTagStore::LoadAllAttributes(
 
 							if (nValueTagId < 0)
 							{
-								wxLogError("ID returned for value_tag_id [%d] was negative!", nValueTagId);
+								LOGERR("ID returned for value_tag_id [%d] was negative!", nValueTagId);
 								bValidAttr = false;
 							}
 							else
@@ -288,7 +288,7 @@ void CSqliteTagStore::LoadAllAttributes(
 								Tag* pValueTag = (itVal != tagById.end()) ? itVal->second : NULL;
 								if (NULL == pValueTag)
 								{
-									wxLogError("Failed to find Tag object for value_tag_id %d", nValueTagId);
+									LOGERR("Failed to find Tag object for value_tag_id %d", nValueTagId);
 									bValidAttr = false;
 								}
 								else
@@ -357,7 +357,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 	if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to open database file (%s)", __FUNCTION__, DatabasePath());
+		LOGERR("Failed to open database file (%s)", DatabasePath());
 	}
 	else if ((nRet = sqlite3_prepare_v2(
 				 pDatabase,
@@ -366,7 +366,7 @@ void CSqliteTagStore::LoadAllEntities(
 				 &pSelectEntitiesStatement,
 				 NULL)) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to prepare sql statement for entities: %d", __FUNCTION__, nRet);
+		LOGERR("Failed to prepare sql statement for entities: %d", nRet);
 	}
 	else
 	{
@@ -380,7 +380,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 			if (nEntityId < 0)
 			{
-				wxLogError("ID returned for entity [%d] was negative!", nEntityId);
+				LOGERR("ID returned for entity [%d] was negative!", nEntityId);
 			}
 			else
 			{
@@ -396,7 +396,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 				if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pEntityTags, NULL)) != SQLITE_OK)
 				{
-					wxLogError("Failed to prepare sql statement: %d", nRet);
+					LOGERR("Failed to prepare sql statement: %d", nRet);
 					bValidEntity = false;
 				}
 				else
@@ -407,7 +407,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 						if (nTagId < 0)
 						{
-							wxLogError("ID returned for tag [%d] was negative!", nTagId);
+							LOGERR("ID returned for tag [%d] was negative!", nTagId);
 							bValidEntity = false;
 						}
 						else
@@ -417,7 +417,7 @@ void CSqliteTagStore::LoadAllEntities(
 							Tag* pEntityTag = (itTag != tagById.end()) ? itTag->second : NULL;
 							if (NULL == pEntityTag)
 							{
-								wxLogError("getTagById() returned NULL unexpectedly for ID [%d]!", nTagId);
+								LOGERR("getTagById() returned NULL unexpectedly for ID [%d]!", nTagId);
 								bValidEntity = false;
 							}
 							else
@@ -442,7 +442,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pEntityAttrs, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
+						LOGERR("Failed to prepare sql statement: %d", nRet);
 						bValidEntity = false;
 					}
 					else
@@ -453,7 +453,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 							if (nAttrId < 0)
 							{
-								wxLogError("ID returned for attribute [%d] was negative!", nAttrId);
+								LOGERR("ID returned for attribute [%d] was negative!", nAttrId);
 								bValidEntity = false;
 							}
 							else
@@ -463,7 +463,7 @@ void CSqliteTagStore::LoadAllEntities(
 								Attr* pEntityAttr = (itAttr != attrById.end()) ? itAttr->second : NULL;
 								if (NULL == pEntityAttr)
 								{
-									wxLogError("getAttributeById() returned NULL unexpectedly for ID [%d]!", nAttrId);
+									LOGERR("getAttributeById() returned NULL unexpectedly for ID [%d]!", nAttrId);
 									bValidEntity = false;
 								}
 								else
@@ -516,7 +516,7 @@ void CSqliteTagStore::LoadAllEntities(
 				 &pSelectEntitiesStatement,
 				 NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare sql statement: %d", nRet);
+			LOGERR("Failed to prepare sql statement: %d", nRet);
 		}
 		else
 		{
@@ -533,7 +533,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 				if (NULL == pEntity)
 				{
-					wxLogError("getEntityById() returned NULL unexpectedly for ID [%d]!", nEntityId);
+					LOGERR("getEntityById() returned NULL unexpectedly for ID [%d]!", nEntityId);
 				}
 				else
 				{
@@ -546,7 +546,7 @@ void CSqliteTagStore::LoadAllEntities(
 
 					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllEntities, -1, &pEntitySubEntities, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
+						LOGERR("Failed to prepare sql statement: %d", nRet);
 					}
 					else
 					{
@@ -558,7 +558,7 @@ void CSqliteTagStore::LoadAllEntities(
 							Entity* pSubEntity = (itSub != entityById.end()) ? itSub->second : NULL;
 							if (NULL == pSubEntity)
 							{
-								wxLogError("getEntityById() returned NULL unexpectedly for ID [%d]!", nSubEntityId);
+								LOGERR("getEntityById() returned NULL unexpectedly for ID [%d]!", nSubEntityId);
 							}
 							else
 							{
@@ -618,7 +618,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 	if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to open database file (%s)", __FUNCTION__, DatabasePath());
+		LOGERR("Failed to open database file (%s)", DatabasePath());
 	}
 	else if ((nRet = sqlite3_prepare_v2(
 				 pDatabase,
@@ -627,7 +627,7 @@ void CSqliteTagStore::LoadAllFiles(
 				 &pSelecFilesStatement,
 				 NULL)) != SQLITE_OK)
 	{
-		wxLogError("%s: Failed to prepare sql statement for files: %d", __FUNCTION__, nRet);
+		LOGERR("Failed to prepare sql statement for files: %d", nRet);
 	}
 	else
 	{
@@ -646,11 +646,11 @@ void CSqliteTagStore::LoadAllFiles(
 
 			if (nFileId < 0)
 			{
-				wxLogError("ID returned for file [%d] was negative!", nFileId);
+				LOGERR("ID returned for file [%d] was negative!", nFileId);
 			}
 			else if (pszFilePath == NULL)
 			{
-				wxLogError("Missing filepath for file id [%d]!", nFileId);
+				LOGERR("Missing filepath for file id [%d]!", nFileId);
 			}
 			else
 			{
@@ -665,7 +665,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 				if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, -1, &pFileTags, NULL)) != SQLITE_OK)
 				{
-					wxLogError("Failed to prepare sql statement: %d", nRet);
+					LOGERR("Failed to prepare sql statement: %d", nRet);
 					bValidFile = false;
 				}
 				else
@@ -676,7 +676,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 						if (nTagId < 0)
 						{
-							wxLogError("ID returned for tag_id [%d] was negative!", nTagId);
+							LOGERR("ID returned for tag_id [%d] was negative!", nTagId);
 							bValidFile = false;
 						}
 						else
@@ -686,7 +686,7 @@ void CSqliteTagStore::LoadAllFiles(
 							Tag* pFileTag = (itTag != tagById.end()) ? itTag->second : NULL;
 							if (NULL == pFileTag)
 							{
-								wxLogError("getTagById() returned NULL unexpectedly for ID [%d]!", nTagId);
+								LOGERR("getTagById() returned NULL unexpectedly for ID [%d]!", nTagId);
 								bValidFile = false;
 							}
 							else
@@ -711,7 +711,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, -1, &pFileAttrs, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
+						LOGERR("Failed to prepare sql statement: %d", nRet);
 						bValidFile = false;
 					}
 					else
@@ -722,7 +722,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 							if (nAttrId < 0)
 							{
-								wxLogError("ID returned for attribute_id [%d] was negative!", nAttrId);
+								LOGERR("ID returned for attribute_id [%d] was negative!", nAttrId);
 								bValidFile = false;
 							}
 							else
@@ -732,7 +732,7 @@ void CSqliteTagStore::LoadAllFiles(
 								Attr* pFileAttr = (itAttr != attrById.end()) ? itAttr->second : NULL;
 								if (NULL == pFileAttr)
 								{
-									wxLogError("getAttributeById() returned NULL unexpectedly for ID [%d]!", nAttrId);
+									LOGERR("getAttributeById() returned NULL unexpectedly for ID [%d]!", nAttrId);
 									bValidFile = false;
 								}
 								else
@@ -758,7 +758,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 					if ((nRet = sqlite3_prepare_v2(pDatabase, szSqlSelectAllFiles, -1, &pFileEntities, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare sql statement: %d", nRet);
+						LOGERR("Failed to prepare sql statement: %d", nRet);
 						bValidFile = false;
 					}
 					else
@@ -769,7 +769,7 @@ void CSqliteTagStore::LoadAllFiles(
 
 							if (nEntityId < 0)
 							{
-								wxLogError("ID returned for entity_id [%d] was negative!", nEntityId);
+								LOGERR("ID returned for entity_id [%d] was negative!", nEntityId);
 								bValidFile = false;
 							}
 							else
@@ -779,7 +779,7 @@ void CSqliteTagStore::LoadAllFiles(
 								Entity* pFileEntity = (itEntity != entityById.end()) ? itEntity->second : NULL;
 								if (NULL == pFileEntity)
 								{
-									wxLogError("getEntityById() returned NULL unexpectedly for ID [%d]!", nEntityId);
+									LOGERR("getEntityById() returned NULL unexpectedly for ID [%d]!", nEntityId);
 									bValidFile = false;
 								}
 								else
@@ -842,11 +842,11 @@ void CSqliteTagStore::SaveTag(PTag pTag)
 
 	if (NULL == pTag)
 	{
-		wxLogError("Incoming tag is NULL!");
+		LOGERR("Incoming tag is NULL!");
 	}
 	else if (sqlite3_open(pszDatabaseFilePath, &pTagsDatabase) != SQLITE_OK)
 	{
-		wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
+		LOGERR("Failed to open database file (%s)", pszDatabaseFilePath);
 	}
 	else
 	{
@@ -855,7 +855,7 @@ void CSqliteTagStore::SaveTag(PTag pTag)
 
 		if ((nSqlite3Ret = sqlite3_prepare_v2(pTagsDatabase, szSelect, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare tag lookup: %d", nSqlite3Ret);
+			LOGERR("Failed to prepare tag lookup: %d", nSqlite3Ret);
 		}
 		else if (
 			(nSqlite3Ret = sqlite3_bind_text(
@@ -867,7 +867,7 @@ void CSqliteTagStore::SaveTag(PTag pTag)
 			)) != SQLITE_OK
 		)
 		{
-			wxLogError("Failed to bind tag name for lookup: %d", nSqlite3Ret);
+			LOGERR("Failed to bind tag name for lookup: %d", nSqlite3Ret);
 		}
 		else
 		{
@@ -875,11 +875,11 @@ void CSqliteTagStore::SaveTag(PTag pTag)
 			if (nSqlite3Ret == SQLITE_ROW)
 			{
 				pTag->SetId(static_cast<ENTITY_ID_T>(sqlite3_column_int(pSqlStmt, 0)));
-				wxLogDebug("Tag [%s] already in database (id = %d)", sName.c_str(), (int)pTag->GetId());
+				LOGDBG("Tag [%s] already in database (id = %d)", sName.c_str(), (int)pTag->GetId());
 			}
 			else if (nSqlite3Ret != SQLITE_DONE)
 			{
-				wxLogError("sqlite3_step() failed on tag lookup: %d", nSqlite3Ret);
+				LOGERR("sqlite3_step() failed on tag lookup: %d", nSqlite3Ret);
 			}
 			else
 			{
@@ -889,7 +889,7 @@ void CSqliteTagStore::SaveTag(PTag pTag)
 				static const char szInsert[] = "INSERT INTO tags (val) VALUES (?);";
 				if ((nSqlite3Ret = sqlite3_prepare_v2(pTagsDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 				{
-					wxLogError("Failed to prepare tag insert: %d", nSqlite3Ret);
+					LOGERR("Failed to prepare tag insert: %d", nSqlite3Ret);
 				}
 				else if (
 					(nSqlite3Ret = sqlite3_bind_text(
@@ -901,11 +901,11 @@ void CSqliteTagStore::SaveTag(PTag pTag)
 					)) != SQLITE_OK
 				)
 				{
-					wxLogError("Failed to bind tag name for insert: %d", nSqlite3Ret);
+					LOGERR("Failed to bind tag name for insert: %d", nSqlite3Ret);
 				}
 				else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
 				{
-					wxLogError("Failed to execute tag insert: %d", nSqlite3Ret);
+					LOGERR("Failed to execute tag insert: %d", nSqlite3Ret);
 				}
 				else
 				{
@@ -937,11 +937,11 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 
 	if (NULL == pAttr)
 	{
-		wxLogError("Incoming attribute is NULL!");
+		LOGERR("Incoming attribute is NULL!");
 	}
 	else if (NULL == pAttr->getName())
 	{
-		wxLogError("Attribute has no name tag!");
+		LOGERR("Attribute has no name tag!");
 	}
 	else
 	{
@@ -952,7 +952,7 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 		}
 		if (static_cast<int>(pNameT->GetId()) <= INVALID_ID)
 		{
-			wxLogError("Attribute name tag could not be persisted.");
+			LOGERR("Attribute name tag could not be persisted.");
 		}
 		else
 		{
@@ -971,7 +971,7 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 				}
 				if (static_cast<int>(pVal->GetId()) <= INVALID_ID)
 				{
-					wxLogError("Value tag at index [%d] could not be persisted.", (int)t);
+					LOGERR("Value tag at index [%d] could not be persisted.", (int)t);
 					bTagsOk = false;
 					break;
 				}
@@ -980,7 +980,7 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 			{
 				if (DoesAttributeExist(pAttr))
 				{
-					wxLogDebug(
+					LOGDBG(
 						"Attribute name_tag_id [%d] with matching values already in database (id = %d)",
 						static_cast<int>(pNameT->GetId()),
 						static_cast<int>(pAttr->GetId()));
@@ -988,7 +988,7 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 				}
 				else if (sqlite3_open(pszDatabaseFilePath, &pDatabase) != SQLITE_OK)
 				{
-					wxLogError("Failed to open database file (%s)", pszDatabaseFilePath);
+					LOGERR("Failed to open database file (%s)", pszDatabaseFilePath);
 				}
 				else
 				{
@@ -997,15 +997,15 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 
 					if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare attribute insert: %d", nSqlite3Ret);
+						LOGERR("Failed to prepare attribute insert: %d", nSqlite3Ret);
 					}
 					else if ((nSqlite3Ret = sqlite3_bind_int(pSqlStmt, 1, nNameTagId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind name_tag_id for insert: %d", nSqlite3Ret);
+						LOGERR("Failed to bind name_tag_id for insert: %d", nSqlite3Ret);
 					}
 					else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
 					{
-						wxLogError("Failed to execute attribute insert: %d", nSqlite3Ret);
+						LOGERR("Failed to execute attribute insert: %d", nSqlite3Ret);
 					}
 					else
 					{
@@ -1019,7 +1019,7 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 							"INSERT INTO attribute_values (attribute_id, value_tag_id) VALUES (?, ?);";
 						if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szValIns, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 						{
-							wxLogError("Failed to prepare attribute_values insert: %d", nSqlite3Ret);
+							LOGERR("Failed to prepare attribute_values insert: %d", nSqlite3Ret);
 						}
 						else
 						{
@@ -1031,13 +1031,13 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 								PTag pValTag = rValsInner[i];
 								if (NULL == pValTag)
 								{
-									wxLogError("Attribute value tag is NULL at index [%d]", (int)i);
+									LOGERR("Attribute value tag is NULL at index [%d]", (int)i);
 									bValuesOk = false;
 									break;
 								}
 								if (static_cast<int>(pValTag->GetId()) <= INVALID_ID)
 								{
-									wxLogError(
+									LOGERR(
 										"Value tag at index [%d] is not persisted; save tags first.",
 										(int)i
 									);
@@ -1046,7 +1046,7 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 								}
 								if ((nSqlite3Ret = sqlite3_bind_int64(pSqlStmt, 1, nAttrRowId)) != SQLITE_OK)
 								{
-									wxLogError("Failed to bind attribute_id: %d", nSqlite3Ret);
+									LOGERR("Failed to bind attribute_id: %d", nSqlite3Ret);
 									bValuesOk = false;
 									break;
 								}
@@ -1058,21 +1058,21 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 									)) != SQLITE_OK
 								)
 								{
-									wxLogError("Failed to bind value_tag_id: %d", nSqlite3Ret);
+									LOGERR("Failed to bind value_tag_id: %d", nSqlite3Ret);
 									bValuesOk = false;
 									break;
 								}
 								nSqlite3Ret = sqlite3_step(pSqlStmt);
 								if (nSqlite3Ret != SQLITE_DONE)
 								{
-									wxLogError("Failed to insert attribute_values row: %d", nSqlite3Ret);
+									LOGERR("Failed to insert attribute_values row: %d", nSqlite3Ret);
 									bValuesOk = false;
 									break;
 								}
 								nSqlite3Ret = sqlite3_reset(pSqlStmt);
 								if (nSqlite3Ret != SQLITE_OK)
 								{
-									wxLogError("sqlite3_reset failed: %d", nSqlite3Ret);
+									LOGERR("sqlite3_reset failed: %d", nSqlite3Ret);
 									bValuesOk = false;
 									break;
 								}
@@ -1110,15 +1110,15 @@ bool CSqliteTagStore::DoesAttributeExist(PAttr pAttr)
 
 	if (NULL == pAttr)
 	{
-		wxLogError("Attribute is NULL");
+		LOGERR("Attribute is NULL");
 	}
 	else if (NULL == pAttr->getName())
 	{
-		wxLogError("Attribute has no name tag");
+		LOGERR("Attribute has no name tag");
 	}
 	else if (static_cast<int>(pAttr->getName()->GetId()) <= INVALID_ID)
 	{
-		wxLogError("Attribute name tag is not persisted");
+		LOGERR("Attribute name tag is not persisted");
 	}
 	else
 	{
@@ -1135,7 +1135,7 @@ bool CSqliteTagStore::DoesAttributeExist(PAttr pAttr)
 			}
 			if (static_cast<int>(pVal->GetId()) <= INVALID_ID)
 			{
-				wxLogError(
+				LOGERR(
 					"DoesAttributeExist: value tag at index [%d] is not persisted",
 					static_cast<int>(i));
 				bValueTagsOk = false;
@@ -1149,7 +1149,7 @@ bool CSqliteTagStore::DoesAttributeExist(PAttr pAttr)
 		}
 		else if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s)",
 				DatabasePath());
 		}
@@ -1186,18 +1186,18 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 
 	if (NULL == pEntity)
 	{
-		wxLogError("Incoming entity is NULL!");
+		LOGERR("Incoming entity is NULL!");
 	}
 	else
 	{
 		const int nEntityId = static_cast<int>(pEntity->GetId());
 		if (nEntityId <= INVALID_ID)
 		{
-			wxLogError("Invalid entity id; persist the entity row first.");
+			LOGERR("Invalid entity id; persist the entity row first.");
 		}
 		else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -1217,7 +1217,7 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 				PTag pCurrentTag = tags.at(i);
 				if (NULL == pCurrentTag)
 				{
-					wxLogError("Tag is NULL at entity tag index [%zu]!", i);
+					LOGERR("Tag is NULL at entity tag index [%zu]!", i);
 					bRet = false;
 					continue;
 				}
@@ -1229,7 +1229,7 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 				}
 				if (static_cast<int>(pCurrentTag->GetId()) <= INVALID_ID)
 				{
-					wxLogError(
+					LOGERR(
 						"Invalid tag id at entity tag index [%zu] after save.",
 						i
 					);
@@ -1240,14 +1240,14 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 				if ((nSqlRet = sqlite3_prepare_v2(
 					pDatabase, szSelectTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 				{
-					wxLogError("Failed to prepare tag lookup: %d", nSqlRet);
+					LOGERR("Failed to prepare tag lookup: %d", nSqlRet);
 					bRet = false;
 					continue;
 				}
 				if ((nSqlRet = sqlite3_bind_int(
 					pSqlStmt, 1, static_cast<int>(pCurrentTag->GetId()))) != SQLITE_OK)
 				{
-					wxLogError("Failed to bind tag id: %d", nSqlRet);
+					LOGERR("Failed to bind tag id: %d", nSqlRet);
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 					bRet     = false;
@@ -1260,7 +1260,7 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 
 				if (nSqlRet != SQLITE_ROW)
 				{
-					wxLogError(
+					LOGERR(
 						"Tag (ID = %d) does not exist in database at entity tag index [%zu]",
 						static_cast<int>(pCurrentTag->GetId()),
 						i
@@ -1272,13 +1272,13 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 				if ((nSqlRet = sqlite3_prepare_v2(
 					pDatabase, szInsertEntityTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 				{
-					wxLogError("Failed to prepare entity_tags insert: %d", nSqlRet);
+					LOGERR("Failed to prepare entity_tags insert: %d", nSqlRet);
 					bRet = false;
 					continue;
 				}
 				if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nEntityId)) != SQLITE_OK)
 				{
-					wxLogError("Failed to bind entity_id: %d", nSqlRet);
+					LOGERR("Failed to bind entity_id: %d", nSqlRet);
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 					bRet     = false;
@@ -1287,7 +1287,7 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 				if ((nSqlRet = sqlite3_bind_int(
 					pSqlStmt, 2, static_cast<int>(pCurrentTag->GetId()))) != SQLITE_OK)
 				{
-					wxLogError("Failed to bind tag_id: %d", nSqlRet);
+					LOGERR("Failed to bind tag_id: %d", nSqlRet);
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 					bRet     = false;
@@ -1300,11 +1300,11 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 
 				if (SQLITE_DONE == nSqlRet)
 				{
-					wxLogInfo("Successfully added entity tag to database");
+					LOGINFO("Successfully added entity tag to database");
 				}
 				else if (SQLITE_CONSTRAINT == nSqlRet)
 				{
-					wxLogInfo(
+					LOGINFO(
 						"entity_tags link (entity_id=%d, tag_id=%d) already exists; skipping",
 						nEntityId,
 						static_cast<int>(pCurrentTag->GetId())
@@ -1312,7 +1312,7 @@ bool CSqliteTagStore::SaveEntityTags(PEntity pEntity)
 				}
 				else
 				{
-					wxLogError(
+					LOGERR(
 						"Failed to add entity tag to database, error code = %d",
 						nSqlRet
 					);
@@ -1346,18 +1346,18 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 
 	if (NULL == pEntity)
 	{
-		wxLogError("Incoming entity is NULL!");
+		LOGERR("Incoming entity is NULL!");
 	}
 	else
 	{
 		const int nEntityId = static_cast<int>(pEntity->GetId());
 		if (nEntityId <= INVALID_ID)
 		{
-			wxLogError("Invalid entity id; persist the entity row first.");
+			LOGERR("Invalid entity id; persist the entity row first.");
 		}
 		else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -1376,7 +1376,7 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 				PAttr pCurrentAttr = attrs.at(i);
 				if (NULL == pCurrentAttr)
 				{
-					wxLogError("Attribute is NULL at entity attribute index [%zu]!", i);
+					LOGERR("Attribute is NULL at entity attribute index [%zu]!", i);
 					bRet = false;
 					continue;
 				}
@@ -1409,7 +1409,7 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 				}
 				if (bNeedAttrSave && !SaveAttribute(pCurrentAttr))
 				{
-					wxLogError(
+					LOGERR(
 						"Could not persist attribute at entity index [%zu] before entity link.",
 						i
 					);
@@ -1420,7 +1420,7 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 				const int nCurrentAttrId = static_cast<int>(pCurrentAttr->GetId());
 				if (nCurrentAttrId <= INVALID_ID)
 				{
-					wxLogError(
+					LOGERR(
 						"Invalid attribute id at entity index [%zu] after save.",
 						i
 					);
@@ -1431,13 +1431,13 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 				if ((nSqlRet = sqlite3_prepare_v2(
 					pDatabase, szInsertEntityAttr, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 				{
-					wxLogError("Failed to prepare entity_attributes insert: %d", nSqlRet);
+					LOGERR("Failed to prepare entity_attributes insert: %d", nSqlRet);
 					bRet = false;
 					continue;
 				}
 				if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nEntityId)) != SQLITE_OK)
 				{
-					wxLogError("Failed to bind entity_id: %d", nSqlRet);
+					LOGERR("Failed to bind entity_id: %d", nSqlRet);
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 					bRet     = false;
@@ -1445,7 +1445,7 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 				}
 				if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentAttrId)) != SQLITE_OK)
 				{
-					wxLogError("Failed to bind attribute_id: %d", nSqlRet);
+					LOGERR("Failed to bind attribute_id: %d", nSqlRet);
 					sqlite3_finalize(pSqlStmt);
 					pSqlStmt = NULL;
 					bRet     = false;
@@ -1458,11 +1458,11 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 
 				if (SQLITE_DONE == nSqlRet)
 				{
-					wxLogInfo("Successfully added entity attribute to database");
+					LOGINFO("Successfully added entity attribute to database");
 				}
 				else if (SQLITE_CONSTRAINT == nSqlRet)
 				{
-					wxLogInfo(
+					LOGINFO(
 						"entity_attributes link (entity_id=%d, attribute_id=%d) already exists; skipping",
 						nEntityId,
 						nCurrentAttrId
@@ -1470,7 +1470,7 @@ bool CSqliteTagStore::SaveEntityAttributes(PEntity pEntity)
 				}
 				else
 				{
-					wxLogError(
+					LOGERR(
 						"Failed to add entity attribute to database, error code = %d",
 						nSqlRet
 					);
@@ -1504,7 +1504,7 @@ bool CSqliteTagStore::SaveEntitySubEntity(PEntity pParent, PEntity pSubEntity)
 
 	if (NULL == pParent || NULL == pSubEntity)
 	{
-		wxLogError("Parent or sub-entity is NULL!");
+		LOGERR("Parent or sub-entity is NULL!");
 	}
 	else
 	{
@@ -1512,11 +1512,11 @@ bool CSqliteTagStore::SaveEntitySubEntity(PEntity pParent, PEntity pSubEntity)
 		const int nSubId    = static_cast<int>(pSubEntity->GetId());
 		if (nParentId <= INVALID_ID || nSubId <= INVALID_ID)
 		{
-			wxLogError("Invalid entity id; persist both entity rows first.");
+			LOGERR("Invalid entity id; persist both entity rows first.");
 		}
 		else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -1530,15 +1530,15 @@ bool CSqliteTagStore::SaveEntitySubEntity(PEntity pParent, PEntity pSubEntity)
 			if ((nSqlRet = sqlite3_prepare_v2(
 				pDatabase, szInsertEntitySubEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 			{
-				wxLogError("Failed to prepare entity_sub_entities insert: %d", nSqlRet);
+				LOGERR("Failed to prepare entity_sub_entities insert: %d", nSqlRet);
 			}
 			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nParentId)) != SQLITE_OK)
 			{
-				wxLogError("Failed to bind parent entity_id: %d", nSqlRet);
+				LOGERR("Failed to bind parent entity_id: %d", nSqlRet);
 			}
 			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nSubId)) != SQLITE_OK)
 			{
-				wxLogError("Failed to bind sub_entity_id: %d", nSqlRet);
+				LOGERR("Failed to bind sub_entity_id: %d", nSqlRet);
 			}
 			else
 			{
@@ -1549,7 +1549,7 @@ bool CSqliteTagStore::SaveEntitySubEntity(PEntity pParent, PEntity pSubEntity)
 				}
 				else if (SQLITE_CONSTRAINT == nSqlRet)
 				{
-					wxLogInfo(
+					LOGINFO(
 						"entity_sub_entities link (entity_id=%d, sub_entity_id=%d) already exists; skipping",
 						nParentId,
 						nSubId
@@ -1558,7 +1558,7 @@ bool CSqliteTagStore::SaveEntitySubEntity(PEntity pParent, PEntity pSubEntity)
 				}
 				else
 				{
-					wxLogError(
+					LOGERR(
 						"Failed to add entity sub-entity link to database, error code = %d",
 						nSqlRet
 					);
@@ -1590,7 +1590,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else
 	{
@@ -1599,7 +1599,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -1607,7 +1607,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare file lookup: %d", nSqlRet);
+			LOGERR("Failed to prepare file lookup: %d", nSqlRet);
 		}
 		else if (
 			(nSqlRet = sqlite3_bind_text(
@@ -1619,17 +1619,17 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 			)) != SQLITE_OK
 		)
 		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
+			LOGERR("Failed to bind filepath: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_ROW)
 		{
 			if (nSqlRet == SQLITE_DONE)
 			{
-				wxLogInfo("File does not exist in database; save the file row first.");
+				LOGINFO("File does not exist in database; save the file row first.");
 			}
 			else
 			{
-				wxLogError("File lookup failed: invalid SQL return code [%d]", nSqlRet);
+				LOGERR("File lookup failed: invalid SQL return code [%d]", nSqlRet);
 			}
 		}
 		else
@@ -1640,7 +1640,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 
 			if (nFileId <= INVALID_ID)
 			{
-				wxLogError("Invalid file id read from database [%d]", nFileId);
+				LOGERR("Invalid file id read from database [%d]", nFileId);
 			}
 			else
 			{
@@ -1656,7 +1656,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 					Entity* pCurrentEntity = entities.at(i);
 					if (NULL == pCurrentEntity)
 					{
-						wxLogError("Entity is NULL at index [%d]!", i);
+						LOGERR("Entity is NULL at index [%d]!", i);
 						bRet = false;
 						continue;
 					}
@@ -1664,20 +1664,20 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 					const int nCurrentEntityId = static_cast<int>(pCurrentEntity->GetId());
 					if (nCurrentEntityId <= INVALID_ID)
 					{
-						wxLogError("Invalid entity id at index [%d]!", i);
+						LOGERR("Invalid entity id at index [%d]!", i);
 						bRet = false;
 						continue;
 					}
 
 					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare entity lookup: %d", nSqlRet);
+						LOGERR("Failed to prepare entity lookup: %d", nSqlRet);
 						bRet = false;
 						continue;
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nCurrentEntityId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind entity id: %d", nSqlRet);
+						LOGERR("Failed to bind entity id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -1690,7 +1690,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 
 					if (nSqlRet != SQLITE_ROW)
 					{
-						wxLogError(
+						LOGERR(
 							"Entity (ID = %d) does not exist in database at index [%d]",
 							nCurrentEntityId,
 							i
@@ -1701,13 +1701,13 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 
 					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFileEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare file_entities insert: %d", nSqlRet);
+						LOGERR("Failed to prepare file_entities insert: %d", nSqlRet);
 						bRet = false;
 						continue;
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind file_id: %d", nSqlRet);
+						LOGERR("Failed to bind file_id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -1715,7 +1715,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentEntityId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind entity_id: %d", nSqlRet);
+						LOGERR("Failed to bind entity_id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -1728,7 +1728,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 
 					if (SQLITE_DONE == nSqlRet)
 					{
-						wxLogInfo("Successfully added file's entity to database");
+						LOGINFO("Successfully added file's entity to database");
 					}
 					else if (SQLITE_CONSTRAINT == nSqlRet)
 					{
@@ -1736,7 +1736,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 						   primary key on file_entities). The link is already in
 						   the desired state, so treat this as success rather than
 						   an error. */
-						wxLogInfo(
+						LOGINFO(
 							"file_entities link (file_id=%d, entity_id=%d) already exists; skipping",
 							nFileId,
 							nCurrentEntityId
@@ -1744,7 +1744,7 @@ bool CSqliteTagStore::SaveFileEntities(PFile pFile)
 					}
 					else
 					{
-						wxLogError("Failed to add file's entity to database, error code = %d", nSqlRet);
+						LOGERR("Failed to add file's entity to database, error code = %d", nSqlRet);
 						bRet = false;
 					}
 				}
@@ -1776,7 +1776,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else
 	{
@@ -1785,7 +1785,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -1793,7 +1793,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare sql statement: %d", nSqlRet);
+			LOGERR("Failed to prepare sql statement: %d", nSqlRet);
 		}
 		else if (
 			(nSqlRet = sqlite3_bind_text(
@@ -1805,11 +1805,11 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 			)) != SQLITE_OK
 		)
 		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
+			LOGERR("Failed to bind filepath: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_ROW)
 		{
-			wxLogError(
+			LOGERR(
 				"The file does not exist in the database, you probably didn't mean to call this function. return code: [%d]",
 				nSqlRet
 			);
@@ -1822,7 +1822,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 
 			if (nFileId <= INVALID_ID)
 			{
-				wxLogError("Invalid file id read from database [%d]", nFileId);
+				LOGERR("Invalid file id read from database [%d]", nFileId);
 			}
 			else
 			{
@@ -1837,7 +1837,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 					Attr* pCurrentAttr = attrs.at(i);
 					if (NULL == pCurrentAttr)
 					{
-						wxLogError("Attribute is NULL at index [%d]!", i);
+						LOGERR("Attribute is NULL at index [%d]!", i);
 						bRet = false;
 						continue;
 					}
@@ -1883,7 +1883,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 						}
 						if (bNeedAttrSave && !SaveAttribute(pCurrentAttr))
 						{
-							wxLogError(
+							LOGERR(
 								"Could not persist attribute (and its tags) at index [%d] before file link.",
 								i
 							);
@@ -1895,20 +1895,20 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 					const int nCurrentAttrId = static_cast<int>(pCurrentAttr->GetId());
 					if (nCurrentAttrId <= INVALID_ID)
 					{
-						wxLogError("Invalid attribute id at index [%d] after save.", i);
+						LOGERR("Invalid attribute id at index [%d] after save.", i);
 						bRet = false;
 						continue;
 					}
 
 					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFileAttr, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare file_attributes insert: %d", nSqlRet);
+						LOGERR("Failed to prepare file_attributes insert: %d", nSqlRet);
 						bRet = false;
 						continue;
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind file_id: %d", nSqlRet);
+						LOGERR("Failed to bind file_id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -1916,7 +1916,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentAttrId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind attribute_id: %d", nSqlRet);
+						LOGERR("Failed to bind attribute_id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -1929,7 +1929,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 
 					if (SQLITE_DONE == nSqlRet)
 					{
-						wxLogInfo("Successfully added file's attribute to database");
+						LOGINFO("Successfully added file's attribute to database");
 					}
 					else if (SQLITE_CONSTRAINT == nSqlRet)
 					{
@@ -1937,7 +1937,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 						   (composite primary key on file_attributes). The link
 						   is already in the desired state, so treat this as
 						   success rather than an error. */
-						wxLogInfo(
+						LOGINFO(
 							"file_attributes link (file_id=%d, attribute_id=%d) already exists; skipping",
 							nFileId,
 							nCurrentAttrId
@@ -1945,7 +1945,7 @@ bool CSqliteTagStore::SaveFileAttributes(PFile pFile)
 					}
 					else
 					{
-						wxLogError("Failed to add file's attribute to database, error code = %d", nSqlRet);
+						LOGERR("Failed to add file's attribute to database, error code = %d", nSqlRet);
 						bRet = false;
 					}
 				}
@@ -1977,7 +1977,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else
 	{
@@ -1986,7 +1986,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -1994,7 +1994,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare file lookup: %d", nSqlRet);
+			LOGERR("Failed to prepare file lookup: %d", nSqlRet);
 		}
 		else if (
 			(nSqlRet = sqlite3_bind_text(
@@ -2006,11 +2006,11 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 			)) != SQLITE_OK
 		)
 		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
+			LOGERR("Failed to bind filepath: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_ROW)
 		{
-			wxLogError(
+			LOGERR(
 				"File does not exist in database; save the file row first. Error code = %d",
 				nSqlRet
 			);
@@ -2023,11 +2023,11 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 			if (nFileId <= INVALID_ID)
 			{
-				wxLogError("Invalid file id read from database [%d]", nFileId);
+				LOGERR("Invalid file id read from database [%d]", nFileId);
 			}
 			else
 			{
-				wxLogInfo("Attempting to add all tags for file [%s] to database", sFilePath);
+				LOGINFO("Attempting to add all tags for file [%s] to database", sFilePath.c_str());
 
 				const std::vector<PTag>& tags = pFile->getTags();
 				bRet                          = true;
@@ -2041,7 +2041,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 					Tag* pCurrentTag = tags.at(i);
 					if (NULL == pCurrentTag)
 					{
-						wxLogError("%s: Tag is NULL at index [%d]!", __FUNCTION__, i);
+						LOGERR("Tag is NULL at index [%d]!", i);
 						bRet = false;
 						continue;
 					}
@@ -2049,9 +2049,8 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 					const int nCurrentTagId = static_cast<int>(pCurrentTag->GetId());
 					if (nCurrentTagId <= INVALID_ID)
 					{
-						wxLogError(
-							"%s: tag id invalid at index [%d] (persist tags first).",
-							__FUNCTION__,
+						LOGERR(
+							"tag id invalid at index [%d] (persist tags first).",
 							i
 						);
 						bRet = false;
@@ -2060,13 +2059,13 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare tag lookup: %d", nSqlRet);
+						LOGERR("Failed to prepare tag lookup: %d", nSqlRet);
 						bRet = false;
 						continue;
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nCurrentTagId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind tag id: %d", nSqlRet);
+						LOGERR("Failed to bind tag id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -2079,7 +2078,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 					if (nSqlRet != SQLITE_ROW)
 					{
-						wxLogError(
+						LOGERR(
 							"Tag (ID = %d) does not exist in database at index [%d]",
 							nCurrentTagId,
 							i
@@ -2090,13 +2089,13 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 					if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFileTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 					{
-						wxLogError("Failed to prepare file_tags insert: %d", nSqlRet);
+						LOGERR("Failed to prepare file_tags insert: %d", nSqlRet);
 						bRet = false;
 						continue;
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind file_id: %d", nSqlRet);
+						LOGERR("Failed to bind file_id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -2104,7 +2103,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 					}
 					if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nCurrentTagId)) != SQLITE_OK)
 					{
-						wxLogError("Failed to bind tag_id: %d", nSqlRet);
+						LOGERR("Failed to bind tag_id: %d", nSqlRet);
 						sqlite3_finalize(pSqlStmt);
 						pSqlStmt = NULL;
 						bRet     = false;
@@ -2117,7 +2116,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 
 					if (SQLITE_DONE == nSqlRet)
 					{
-						wxLogInfo("Successfully added file's tag to database");
+						LOGINFO("Successfully added file's tag to database");
 					}
 					else if (SQLITE_CONSTRAINT == nSqlRet)
 					{
@@ -2125,7 +2124,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 						   primary key on file_tags). The link is already in the
 						   desired state, so treat this as success rather than an
 						   error. */
-						wxLogInfo(
+						LOGINFO(
 							"file_tags link (file_id=%d, tag_id=%d) already exists; skipping",
 							nFileId,
 							nCurrentTagId
@@ -2133,7 +2132,7 @@ bool CSqliteTagStore::SaveFileTags(PFile pFile)
 					}
 					else
 					{
-						wxLogError("Failed to add file's tag to database, error code = %d", nSqlRet);
+						LOGERR("Failed to add file's tag to database, error code = %d", nSqlRet);
 						bRet = false;
 					}
 				}
@@ -2165,18 +2164,18 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else
 	{
 		const std::string sFilePath = pFile->GetFilePath();
 		static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
 
-		wxLogDebug("Attempting to add file [%s] to database", sFilePath);
+		LOGDBG("Attempting to add file [%s] to database", sFilePath.c_str());
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -2184,7 +2183,7 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare file lookup: %d", nSqlRet);
+			LOGERR("Failed to prepare file lookup: %d", nSqlRet);
 		}
 		else if (
 			(nSqlRet = sqlite3_bind_text(
@@ -2196,7 +2195,7 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 			)) != SQLITE_OK
 		)
 		{
-			wxLogError("Failed to bind filepath: %d", nSqlRet);
+			LOGERR("Failed to bind filepath: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_step(pSqlStmt)) == SQLITE_ROW)
 		{
@@ -2219,7 +2218,7 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 
 			if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szInsertFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 			{
-				wxLogError("Failed to prepare file insert: %d", nSqlRet);
+				LOGERR("Failed to prepare file insert: %d", nSqlRet);
 			}
 			else if (
 				(nSqlRet = sqlite3_bind_text(
@@ -2231,15 +2230,15 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 				)) != SQLITE_OK
 			)
 			{
-				wxLogError("Failed to bind filepath for insert: %d", nSqlRet);
+				LOGERR("Failed to bind filepath for insert: %d", nSqlRet);
 			}
 			else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
 			{
-				wxLogError("Failed to add file to database, error code = %d", nSqlRet);
+				LOGERR("Failed to add file to database, error code = %d", nSqlRet);
 			}
 			else
 			{
-				wxLogInfo("Successfully added file to database");
+				LOGINFO("Successfully added file to database");
 				pFile->SetId(static_cast<ENTITY_ID_T>(sqlite3_last_insert_rowid(pTagsDatabase)));
 
 				const bool bTags  = SaveFileTags(pFile);
@@ -2248,7 +2247,7 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 				bRet = bTags && bAttrs && bEnts;
 				if (!bRet)
 				{
-					wxLogError(
+					LOGERR(
 						"File row was inserted but one or more of tags / attributes / entities link saves failed."
 					);
 				}
@@ -2262,7 +2261,7 @@ bool CSqliteTagStore::SaveFile(PFile pFile)
 		}
 		else
 		{
-			wxLogError("File lookup failed: %d", nSqlRet);
+			LOGERR("File lookup failed: %d", nSqlRet);
 		}
 
 		if (NULL != pSqlStmt)
@@ -2290,7 +2289,7 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 
 	if (NULL == pFile)
 	{
-		wxLogError("DeleteFile: file pointer is NULL");
+		LOGERR("DeleteFile: file pointer is NULL");
 		return false;
 	}
 
@@ -2298,7 +2297,7 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 
 	if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 	{
-		wxLogError(
+		LOGERR(
 			"Failed to open database (%s): %d",
 			szDatabaseFilePath,
 			nSqlRet
@@ -2309,7 +2308,7 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 	nSqlRet = sqlite3_exec(pTagsDatabase, "BEGIN IMMEDIATE;", NULL, NULL, NULL);
 	if (nSqlRet != SQLITE_OK)
 	{
-		wxLogError("BEGIN TRANSACTION failed: %d", nSqlRet);
+		LOGERR("BEGIN TRANSACTION failed: %d", nSqlRet);
 		sqlite3_close(pTagsDatabase);
 		return false;
 	}
@@ -2317,7 +2316,7 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 	static const char szSelectFile[] = "SELECT id FROM files WHERE filepath = ?;";
 	if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szSelectFile, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 	{
-		wxLogError("Failed to prepare filepath lookup for delete: %d", nSqlRet);
+		LOGERR("Failed to prepare filepath lookup for delete: %d", nSqlRet);
 		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
 		sqlite3_close(pTagsDatabase);
 		return false;
@@ -2332,7 +2331,7 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 		)) != SQLITE_OK
 	)
 	{
-		wxLogError("Failed to bind filepath for delete: %d", nSqlRet);
+		LOGERR("Failed to bind filepath for delete: %d", nSqlRet);
 		sqlite3_finalize(pSqlStmt);
 		sqlite3_exec(pTagsDatabase, "ROLLBACK;", NULL, NULL, NULL);
 		sqlite3_close(pTagsDatabase);
@@ -2372,13 +2371,13 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 	{
 		if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, kDeleteStmts[i], -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("DeleteFile: prepare failed (%zu): %d", i, nSqlRet);
+			LOGERR("DeleteFile: prepare failed (%zu): %d", i, nSqlRet);
 			bRet = false;
 			break;
 		}
 		if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 		{
-			wxLogError("DeleteFile: bind failed (%zu): %d", i, nSqlRet);
+			LOGERR("DeleteFile: bind failed (%zu): %d", i, nSqlRet);
 			sqlite3_finalize(pSqlStmt);
 			pSqlStmt = NULL;
 			bRet = false;
@@ -2389,7 +2388,7 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 		pSqlStmt = NULL;
 		if (nSqlRet != SQLITE_DONE)
 		{
-			wxLogError("DeleteFile: step failed (%zu): %d", i, nSqlRet);
+			LOGERR("DeleteFile: step failed (%zu): %d", i, nSqlRet);
 			bRet = false;
 			break;
 		}
@@ -2424,11 +2423,11 @@ bool CSqliteTagStore::RemoveFileTag(PFile pFile, PTag pTag)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else if (NULL == pTag)
 	{
-		wxLogError("Incoming tag is NULL!");
+		LOGERR("Incoming tag is NULL!");
 	}
 	else
 	{
@@ -2445,7 +2444,7 @@ bool CSqliteTagStore::RemoveFileTag(PFile pFile, PTag pTag)
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -2453,26 +2452,26 @@ bool CSqliteTagStore::RemoveFileTag(PFile pFile, PTag pTag)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare file_tags delete: %d", nSqlRet);
+			LOGERR("Failed to prepare file_tags delete: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind file_id: %d", nSqlRet);
+			LOGERR("Failed to bind file_id: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nTagId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind tag_id: %d", nSqlRet);
+			LOGERR("Failed to bind tag_id: %d", nSqlRet);
 		}
 		else
 		{
 			nSqlRet = sqlite3_step(pSqlStmt);
 			if (nSqlRet != SQLITE_DONE)
 			{
-				wxLogError("file_tags delete failed, error code = %d", nSqlRet);
+				LOGERR("file_tags delete failed, error code = %d", nSqlRet);
 			}
 			else
 			{
-				wxLogInfo("Removed file_tags link (file_id=%d, tag_id=%d)", nFileId, nTagId);
+				LOGINFO("Removed file_tags link (file_id=%d, tag_id=%d)", nFileId, nTagId);
 				bRet = true;
 			}
 		}
@@ -2503,11 +2502,11 @@ bool CSqliteTagStore::RemoveFileAttribute(PFile pFile, PAttr pAttr)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else if (NULL == pAttr)
 	{
-		wxLogError("Incoming attribute is NULL!");
+		LOGERR("Incoming attribute is NULL!");
 	}
 	else
 	{
@@ -2524,7 +2523,7 @@ bool CSqliteTagStore::RemoveFileAttribute(PFile pFile, PAttr pAttr)
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -2532,26 +2531,26 @@ bool CSqliteTagStore::RemoveFileAttribute(PFile pFile, PAttr pAttr)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileAttr, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare file_attributes delete: %d", nSqlRet);
+			LOGERR("Failed to prepare file_attributes delete: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind file_id: %d", nSqlRet);
+			LOGERR("Failed to bind file_id: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nAttrId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind attribute_id: %d", nSqlRet);
+			LOGERR("Failed to bind attribute_id: %d", nSqlRet);
 		}
 		else
 		{
 			nSqlRet = sqlite3_step(pSqlStmt);
 			if (nSqlRet != SQLITE_DONE)
 			{
-				wxLogError("file_attributes delete failed, error code = %d", nSqlRet);
+				LOGERR("file_attributes delete failed, error code = %d", nSqlRet);
 			}
 			else
 			{
-				wxLogInfo("Removed file_attributes link (file_id=%d, attribute_id=%d)", nFileId, nAttrId);
+				LOGINFO("Removed file_attributes link (file_id=%d, attribute_id=%d)", nFileId, nAttrId);
 				bRet = true;
 			}
 		}
@@ -2582,11 +2581,11 @@ bool CSqliteTagStore::RemoveFileEntity(PFile pFile, PEntity pEntity)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL!");
+		LOGERR("Incoming file is NULL!");
 	}
 	else if (NULL == pEntity)
 	{
-		wxLogError("Incoming entity is NULL!");
+		LOGERR("Incoming entity is NULL!");
 	}
 	else
 	{
@@ -2603,7 +2602,7 @@ bool CSqliteTagStore::RemoveFileEntity(PFile pFile, PEntity pEntity)
 
 		if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s), error code = %d",
 				szDatabaseFilePath,
 				nSqlRet
@@ -2611,26 +2610,26 @@ bool CSqliteTagStore::RemoveFileEntity(PFile pFile, PEntity pEntity)
 		}
 		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare file_entities delete: %d", nSqlRet);
+			LOGERR("Failed to prepare file_entities delete: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind file_id: %d", nSqlRet);
+			LOGERR("Failed to bind file_id: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nEntityId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind entity_id: %d", nSqlRet);
+			LOGERR("Failed to bind entity_id: %d", nSqlRet);
 		}
 		else
 		{
 			nSqlRet = sqlite3_step(pSqlStmt);
 			if (nSqlRet != SQLITE_DONE)
 			{
-				wxLogError("file_entities delete failed, error code = %d", nSqlRet);
+				LOGERR("file_entities delete failed, error code = %d", nSqlRet);
 			}
 			else
 			{
-				wxLogInfo("Removed file_entities link (file_id=%d, entity_id=%d)", nFileId, nEntityId);
+				LOGINFO("Removed file_entities link (file_id=%d, entity_id=%d)", nFileId, nEntityId);
 				bRet = true;
 			}
 		}
@@ -2659,7 +2658,7 @@ bool CSqliteTagStore::DeleteAll()
 
 	if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
 	{
-		wxLogError(
+		LOGERR(
 			"Failed to open database (%s): %d",
 			szDatabaseFilePath,
 			nSqlRet
@@ -2670,7 +2669,7 @@ bool CSqliteTagStore::DeleteAll()
 	nSqlRet = sqlite3_exec(pTagsDatabase, "BEGIN IMMEDIATE;", NULL, NULL, NULL);
 	if (nSqlRet != SQLITE_OK)
 	{
-		wxLogError("DeleteAll: BEGIN TRANSACTION failed: %d", nSqlRet);
+		LOGERR("DeleteAll: BEGIN TRANSACTION failed: %d", nSqlRet);
 		sqlite3_close(pTagsDatabase);
 		return false;
 	}
@@ -2697,7 +2696,7 @@ bool CSqliteTagStore::DeleteAll()
 		nSqlRet = sqlite3_exec(pTagsDatabase, aDeleteSql[i], NULL, NULL, &pszErr);
 		if (nSqlRet != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"DeleteAll: statement failed (%s): %s",
 				aDeleteSql[i],
 				(NULL != pszErr) ? pszErr : "unknown error"
@@ -2716,7 +2715,7 @@ bool CSqliteTagStore::DeleteAll()
 		nSqlRet = sqlite3_exec(pTagsDatabase, "COMMIT;", NULL, NULL, NULL);
 		if (nSqlRet != SQLITE_OK)
 		{
-			wxLogError("DeleteAll: COMMIT failed: %d", nSqlRet);
+			LOGERR("DeleteAll: COMMIT failed: %d", nSqlRet);
 			bOk = false;
 		}
 	}
@@ -2740,11 +2739,11 @@ bool CSqliteTagStore::SaveEntity(PEntity pEntity)
 
 	if (NULL == pEntity)
 	{
-		wxLogError("Incoming entity is NULL!");
+		LOGERR("Incoming entity is NULL!");
 	}
 	else if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 	{
-		wxLogError("Failed to open database file (%s)", DatabasePath());
+		LOGERR("Failed to open database file (%s)", DatabasePath());
 	}
 	else
 	{
@@ -2752,11 +2751,11 @@ bool CSqliteTagStore::SaveEntity(PEntity pEntity)
 
 		if ((nSqlite3Ret = sqlite3_prepare_v2(pDatabase, szInsert, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare entity insert: %d", nSqlite3Ret);
+			LOGERR("Failed to prepare entity insert: %d", nSqlite3Ret);
 		}
 		else if ((nSqlite3Ret = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
 		{
-			wxLogError("Failed to execute entity insert: %d", nSqlite3Ret);
+			LOGERR("Failed to execute entity insert: %d", nSqlite3Ret);
 		}
 		else
 		{
@@ -2789,7 +2788,7 @@ bool CSqliteTagStore::DoesEntityExist(PEntity pEntity)
 
 	if (NULL == pEntity)
 	{
-		wxLogError("Entity is NULL");
+		LOGERR("Entity is NULL");
 	}
 	else
 	{
@@ -2800,7 +2799,7 @@ bool CSqliteTagStore::DoesEntityExist(PEntity pEntity)
 		const int nEntityId = static_cast<int>(pEntity->GetId());
 		if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to open main database file (%s)",
 				DatabasePath()
 			);
@@ -2808,15 +2807,15 @@ bool CSqliteTagStore::DoesEntityExist(PEntity pEntity)
 		else if ((nSqlRet = sqlite3_prepare_v2(pDatabase,
 			szSelectEntity, -1, &pSelectStatement, NULL)) != SQLITE_OK)
 		{
-			wxLogError("Failed to prepare sql statement: [%s] | Error code = %d", szSelectEntity, nSqlRet);
+			LOGERR("Failed to prepare sql statement: [%s] | Error code = %d", szSelectEntity, nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSelectStatement, 1, nEntityId)) != SQLITE_OK)
 		{
-			wxLogError("Failed to bind entity id: %d", nSqlRet);
+			LOGERR("Failed to bind entity id: %d", nSqlRet);
 		}
 		else if (((nSqlRet = sqlite3_step(pSelectStatement)) != SQLITE_DONE) && (nSqlRet != SQLITE_ROW))
 		{
-			wxLogError("Invalid SQL return code: [%d]", nSqlRet);
+			LOGERR("Invalid SQL return code: [%d]", nSqlRet);
 		}
 		else
 		{

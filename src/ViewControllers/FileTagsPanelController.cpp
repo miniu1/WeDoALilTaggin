@@ -10,6 +10,7 @@
 #include "Localization.h"
 #include "TagAutocompleteCompleter.h"
 #include "TagCreationForm.h"
+#include "logging/Logging.h"
 
 FileTagsPanelController::FileTagsPanelController(
 	FileTagsPanel*  pPanel,
@@ -28,7 +29,7 @@ void FileTagsPanelController::HandleAddTagViaForm()
 	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
 	if (rFiles.empty())
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD).ToStdString().c_str());
 		return;
 	}
 
@@ -71,12 +72,12 @@ void FileTagsPanelController::HandleInterrogate()
 	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
 	if (rFiles.empty())
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE));
+		LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_INTERROGATE).ToStdString().c_str());
 		return;
 	}
 	if (rFiles.size() != 1u)
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_MULTI_FILE_INTERROGATE));
+		LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_MULTI_FILE_INTERROGATE).ToStdString().c_str());
 		return;
 	}
 	PFile pFile = rFiles.front();
@@ -114,7 +115,7 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
 	if (rFiles.empty())
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD));
+		LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_ADD).ToStdString().c_str());
 		return;
 	}
 
@@ -136,7 +137,7 @@ void FileTagsPanelController::HandleQuickInputSubmit(const wxString& sTagValue)
 
 	if (!bAnyAdded && rFiles.size() == 1u)
 	{
-		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_TAG_ALREADY_ON_FILE));
+		LOGWARN("%s", Localization::instance().GetString(STRING_ID::STR_TAG_ALREADY_ON_FILE).ToStdString().c_str());
 	}
 	if (bAnyAdded)
 	{
@@ -155,19 +156,19 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
 	if (rFiles.empty())
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE));
+		LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE).ToStdString().c_str());
 		return;
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_TAG_TO_REMOVE));
+		LOGWARN("%s", Localization::instance().GetString(STRING_ID::STR_SELECT_TAG_TO_REMOVE).ToStdString().c_str());
 		return;
 	}
 
 	const wxString sTagName = pPanel->GetTagsListString(nSelection);
 	if (sTagName.IsEmpty())
 	{
-		wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE));
+		LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_SELECTION_OUT_OF_RANGE).ToStdString().c_str());
 		return;
 	}
 
@@ -181,7 +182,7 @@ void FileTagsPanelController::HandleRemoveTag(int nSelection)
 		}
 		if (!Models()->Tags().RemoveTagByNameFromFile(pFile, sTarget))
 		{
-			wxLogError("%s", Localization::instance().GetString(STRING_ID::STR_TAG_REMOVE_DB_FAILED));
+			LOGERR("%s", Localization::instance().GetString(STRING_ID::STR_TAG_REMOVE_DB_FAILED).ToStdString().c_str());
 		}
 	}
 	pPanel->PopulateTags(rFiles);

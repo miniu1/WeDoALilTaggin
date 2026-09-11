@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <vector>
+#include "logging/Logging.h"
 
 void InterrogateFileAsync(
 	wxWindow*                  pParent,
@@ -36,9 +37,9 @@ void InterrogateFileAsync(
 			const bool bHasDebug = !result.belowThresholdDebug.empty();
 			if (!bHasSuggestions && !bHasDebug)
 			{
-				wxLogMessage(
+				LOGINFO(
 					"%s",
-					Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_NONE));
+					Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_NONE).ToStdString().c_str());
 				return;
 			}
 

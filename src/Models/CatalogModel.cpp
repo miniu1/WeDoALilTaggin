@@ -5,7 +5,7 @@
 #include "Ai/IAiTrainingEngine.h"
 #include "TagManager.h"
 
-#include <wx/log.h>
+#include "logging/Logging.h"
 
 CatalogModel::CatalogModel(IAiTrainingEngine& rTraining, IAiFeedbackStore& rFeedback)
 	: m_rTraining(rTraining),
@@ -51,7 +51,7 @@ bool CatalogModel::Remove(PFile pFile)
 
 	if (!TagManager::instance().DeleteFile(pFile))
 	{
-		wxLogError("Could not remove the file from the catalog.");
+		LOGERR("Could not remove the file from the catalog.");
 		return false;
 	}
 

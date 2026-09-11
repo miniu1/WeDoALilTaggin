@@ -13,6 +13,7 @@
 #include "SearchWidgets.h"
 #include "UiIds.h"
 #include "UiLayout.h"
+#include "logging/Logging.h"
 /* ========================================================================= */
 /* =============================== FilesPanel ============================== */
 /* ========================================================================= */
@@ -353,31 +354,31 @@ void FilesPanel::OnFilesPanelPageNext(wxCommandEvent& rEvent)
 
 void FilesPanel::OnMouse(wxMouseEvent& rEvent)
 {
-	wxLogMessage("Mouse event!");
+	LOGINFO("Mouse event!");
 }
 
 void FilesPanel::OnClick(wxMouseEvent& rEvent)
 {
 	// TODO: remove
-	wxLogMessage("Clicked!");
+	LOGINFO("Clicked!");
 	wxObject* object = rEvent.GetEventObject();
 	wxClassInfo* classInfo = object->GetClassInfo();
 	if (object->IsKindOf(GetClassInfo()))
 	{
-		wxLogMessage("Clicked on FilesPanel!");
+		LOGINFO("Clicked on FilesPanel!");
 	}
 }
 
 void FilesPanel::OnEnter(wxMouseEvent& rEvent)
 {
-	wxLogMessage("Entered!");
+	LOGINFO("Entered!");
 }
 
 bool FilesPanel::DoesFileExist(const File* pFile)
 {
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL");
+		LOGERR("Incoming file is NULL");
 		return false;
 	}
 
@@ -906,11 +907,11 @@ bool FilesPanel::AddFile(PFile pFile)
 
 	if (NULL == pFile)
 	{
-		wxLogError("Incoming file is NULL");
+		LOGERR("Incoming file is NULL");
 	}
 	else if (DoesFileExist(pFile))
 	{
-		wxLogDebug("File already on panel - not adding");
+		LOGDBG("File already on panel - not adding");
 	}
 	else
 	{

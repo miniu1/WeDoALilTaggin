@@ -53,7 +53,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)tests;$(ProjectDir)sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
@@ -68,7 +68,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)tests;$(ProjectDir)sqlite-amalgamation-3420000;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
@@ -85,6 +85,8 @@
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\AttributeDbIdentity.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
+    <ClCompile Include="src\logging\CLoggerRegistry.cpp" />
+    <ClCompile Include="src\logging\Logging.cpp" />
     <ClCompile Include="src\Models\TagNamePrefixIndex.cpp" />
     <ClCompile Include="src\TagStorePath.cpp" />
     <ClCompile Include="sqlite-amalgamation-3420000\sqlite3.c">
@@ -99,6 +101,7 @@
     <ClCompile Include="tests\SqliteTagStoreTest.cpp" />
     <ClCompile Include="tests\TagStorePathTest.cpp" />
     <ClCompile Include="tests\ImageLayoutTest.cpp" />
+    <ClCompile Include="tests\LoggingTest.cpp" />
     <ClCompile Include="tests\SuggestionVocabularyCacheTest.cpp" />
     <ClCompile Include="tests\TagAutocompleteTest.cpp" />
   </ItemGroup>
@@ -114,6 +117,9 @@
     <ClInclude Include="src\AiModelStatus.h" />
     <ClInclude Include="src\AttributeDbIdentity.h" />
     <ClInclude Include="src\ITagStore.h" />
+    <ClInclude Include="src\logging\CLoggerRegistry.h" />
+    <ClInclude Include="src\logging\ILogger.h" />
+    <ClInclude Include="src\logging\Logging.h" />
     <ClInclude Include="src\TagStorePath.h" />
     <ClInclude Include="tests\FakeTagStore.h" />
     <ClInclude Include="src\ImageLayout.h" />

@@ -18,7 +18,7 @@ namespace {
 
 std::string ToUtf8(const wxString& sText)
 {
-	return std::string(sText.utf8_str());
+	return sText.ToStdString();
 }
 
 std::string LocUtf8(STRING_ID eId)

@@ -48,6 +48,10 @@
 #include "Ai/CAiManager.h"
 #include "Ai/DeepDanbooruTrainReviewPresenter.h"
 
+#include "logging/CLogger.h"
+#include "logging/CLoggerRegistry.h"
+#include "logging/Logging.h"
+
 #include "HistoryManager.h"
 #include "Localization.h"
 #include "Theme.h"
@@ -81,8 +85,6 @@
 /* ========================================================================= */
 /* ================================ Defines ================================ */
 /* ========================================================================= */
-#define LOGERR()
-
 #define NEW_SCOPE
 
 
@@ -264,12 +266,12 @@ void TagginFrame::HandleThumbnailClick(ImageViewer* pViewer, bool bCtrl, bool bS
 
 void TagginFrame::OnEnter(wxMouseEvent& rEvent)
 {
-	wxLogMessage("Mouse motion detected!");
+	LOGINFO("Mouse motion detected!");
 }
 
 void TagginFrame::OnClick(wxMouseEvent& rEvent)
 {
-	wxLogMessage("Mouse click detected!");
+	LOGINFO("Mouse click detected!");
 }
 
 void TagginFrame::OnExit(wxCommandEvent& rEvent)
@@ -310,7 +312,7 @@ void TagginFrame::OnAddFile(wxCommandEvent& rEvent)
 	);
 	if (addFileDialog.ShowModal() == wxID_CANCEL)
 	{
-		wxLogInfo("User cancelled file selection");
+		LOGINFO("User cancelled file selection");
 	}
 	else
 	{
@@ -365,7 +367,7 @@ void TagginFrame::OnTrainDeepDanbooru(wxCommandEvent& rEvent)
 	std::string sError;
 	if (!Presenter.StartTraining(&sError))
 	{
-		wxLogError("%s", sError);
+		LOGERR("%s", sError.c_str());
 	}
 }
 
@@ -992,7 +994,7 @@ void TagginApp::OnClick(wxMouseEvent& rEvent)
 	}
 	else
 	{
-		//wxLogMessage("Click!");
+		//LOGINFO("Click!");
 	}
 
 	rEvent.Skip();
@@ -1002,13 +1004,39 @@ BEGIN_EVENT_TABLE(TagginApp, wxApp)
 	EVT_LEFT_DOWN(TagginApp::OnClick)
 END_EVENT_TABLE()
 
+#define B2(n) n, n+1, n+1, n+2
+#define B4(n) B2(n), B2(n+1), B2(n+1), B2(n+2)
+#define B6(n) B4(n), B4(n+1), B4(n+1), B4(n+2)
+
+const int gnNumNumbersInChar = 256;
+static const char gnCountLookupTable[gnNumNumbersInChar] = {
+	B6(0), B6(1), B6(1), B6(2)
+};
+int CountOnes(unsigned int nNumber)
+{
+	const int nNumberSize = sizeof(nNumber);
+	int nOnesCount = 0;
+	for (int i = 0; i < nNumberSize; i++)
+	{
+		nOnesCount += gnCountLookupTable[(nNumber >> (8 * i)) & 0xFF];
+	}
+	return nOnesCount;
+}
+
 bool TagginApp::OnInit()
 {
 	bool bRet = false;
 
+	//unsigned int nNumber = 2;
+	//wxLogInfo(wxString::Format(("Number of 1's in number %d is %d"), nNumber, CountOnes(nNumber)));
+
 	/* Must run before the main frame (and thus FilesPanel) is built, so
 	   wxImage::LoadFile in ImageViewer::SetImage can decode PNG/JPEG/WebP/etc. */
 	wxInitAllImageHandlers();
+
+	ILogger& rLogger = CLogger::Instance();
+	rLogger.Init();
+	CLoggerRegistry::Instance().SetLogger(rLogger);
 
 	// TODO: these guys should all have init functions, and we should be calling that instead.
 	//       perhaps we can loop through all managers and just call init() on them?

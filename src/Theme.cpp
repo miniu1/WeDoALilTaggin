@@ -4,6 +4,8 @@
 #include <wx/fileconf.h>
 #include <wx/settings.h>
 
+#include "logging/Logging.h"
+
 namespace {
 
 const wxChar* const THEME_CONFIG_PATH  = wxT("settings.ini");
@@ -146,6 +148,8 @@ void Theme::Load()
 			m_mode = ThemeMode::Light;
 		}
 	}
+
+	LOGDBG("Loaded theme %d", m_mode);
 }
 
 void Theme::Save()

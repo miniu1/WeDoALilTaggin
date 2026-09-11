@@ -3,7 +3,7 @@
 
 #include "ViewLayout.h"
 
-#include <wx/log.h>
+#include "logging/Logging.h"
 
 ViewManager& ViewManager::instance()
 {
@@ -36,6 +36,7 @@ AppView ViewManager::CurrentView() const
 
 void ViewManager::RequestView(AppView view, const ViewArgs* pArgs)
 {
+	LOGDBG("Requested view: %d, current view: %d", view, (m_stack.empty() ? -1 : static_cast<int>(m_stack.back())));
 	if (NULL == m_pLayout)
 	{
 		return;
@@ -126,7 +127,7 @@ void ViewManager::DeactivateView(AppView view)
 
 	if (m_stack.back() != view)
 	{
-		wxLogDebug(
+		LOGDBG(
 			"ViewManager::DeactivateView: caller is not the current top view"
 		);
 		return;

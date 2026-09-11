@@ -88,6 +88,9 @@
     <ClCompile Include="src\ImagePreviewDialog.cpp" />
     <ClCompile Include="src\ImagePreviewPanel.cpp" />
     <ClCompile Include="src\Localization.cpp" />
+    <ClCompile Include="src\logging\CLogger.cpp" />
+    <ClCompile Include="src\logging\CLoggerRegistry.cpp" />
+    <ClCompile Include="src\logging\Logging.cpp" />
     <ClCompile Include="src\Theme.cpp" />
     <ClCompile Include="src\ThemeWidgets.cpp" />
     <ClCompile Include="src\ThemedDialog.cpp" />
@@ -217,6 +220,10 @@
     <ClInclude Include="src\ImagePreviewDialog.h" />
     <ClInclude Include="src\ImagePreviewPanel.h" />
     <ClInclude Include="src\Localization.h" />
+    <ClInclude Include="src\logging\CLogger.h" />
+    <ClInclude Include="src\logging\CLoggerRegistry.h" />
+    <ClInclude Include="src\logging\ILogger.h" />
+    <ClInclude Include="src\logging\Logging.h" />
     <ClInclude Include="src\Theme.h" />
     <ClInclude Include="src\ThemeWidgets.h" />
     <ClInclude Include="src\ThemedDialog.h" />

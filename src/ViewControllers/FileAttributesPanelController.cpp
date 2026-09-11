@@ -11,6 +11,7 @@
 #include "File.h"
 #include "Tag.h"
 #include "DomainObjectBuilders.h"
+#include "logging/Logging.h"
 
 namespace {
 
@@ -93,7 +94,7 @@ void FileAttributesPanelController::HandleQuickInputSubmit(const wxString& sAttr
 	}
 	if (pPanel->GetSelectedFiles().empty())
 	{
-		wxLogError("There is no selected file - cannot add an attribute.");
+		LOGERR("There is no selected file - cannot add an attribute.");
 		return;
 	}
 
@@ -196,19 +197,19 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 	const std::vector<PFile>& rFiles = pPanel->GetSelectedFiles();
 	if (rFiles.empty())
 	{
-		wxLogError("There is no selected file - cannot remove an attribute.");
+		LOGERR("There is no selected file - cannot remove an attribute.");
 		return;
 	}
 	if (wxNOT_FOUND == nSelection)
 	{
-		wxLogWarning("%s", Tr(STRING_ID::STR_SELECT_ATTR_TO_REMOVE));
+		LOGWARN("%s", Tr(STRING_ID::STR_SELECT_ATTR_TO_REMOVE).ToStdString().c_str());
 		return;
 	}
 
 	const wxString sDisplay = pPanel->GetAttrsListString(nSelection);
 	if (sDisplay.IsEmpty())
 	{
-		wxLogError("Attribute selection is out of range.");
+		LOGERR("Attribute selection is out of range.");
 		return;
 	}
 
@@ -221,7 +222,7 @@ void FileAttributesPanelController::HandleDeleteAttribute(int nSelection)
 		}
 		if (!Models()->Tags().RemoveAttributeFromFile(rFiles[f], pAttr))
 		{
-			wxLogError(
+			LOGERR(
 				"Attribute was removed from the file in memory, but removing it from the database failed."
 			);
 		}

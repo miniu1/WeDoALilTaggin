@@ -33,7 +33,6 @@
 #include <wx/file.h>
 #include <wx/fileconf.h>
 #include <wx/filename.h>
-#include <wx/log.h>
 #include <wx/string.h>
 #include <wx/thread.h>
 #include <wx/utils.h>
@@ -43,6 +42,7 @@
 #endif
 
 #include "sqlite3.h"
+#include "logging/Logging.h"
 
 using namespace std;
 
@@ -128,7 +128,7 @@ bool EnsureTrainingDatabaseSchema(sqlite3* pDb)
 	{
 		if (NULL != pszErr)
 		{
-			wxLogError(
+			LOGERR(
 				"DeepDanbooru: Failed to create training database schema: %s",
 				pszErr);
 			sqlite3_free(pszErr);
@@ -268,7 +268,7 @@ bool WritePendingImagesManifest(
 	std::ofstream out(sManifestPath.c_str(), std::ios::trunc);
 	if (!out)
 	{
-		wxLogError(
+		LOGERR(
 			"DeepDanbooru: Failed to write pending images manifest [%s]",
 			sManifestPath.c_str());
 		return false;
@@ -466,7 +466,7 @@ std::string FormatSubprocessOutputTail(const wxArrayString& outLines, size_t nMa
 		{
 			oss << ' ';
 		}
-		oss << outLines[i].utf8_str();
+		oss << outLines[i].ToStdString();
 	}
 	return oss.str();
 }
@@ -2564,7 +2564,7 @@ bool ApplyDeepDanbooruTrainSnapshotImpl(const DeepDanbooruTrainSnapshot& snapsho
 		if (!FileExistsOnDisk(snapshot.sModelBackupPath)
 			|| !CopyFileOnDisk(snapshot.sModelBackupPath, sModelPath))
 		{
-			wxLogError("DeepDanbooru undo: failed to restore model from backup.");
+			LOGERR("DeepDanbooru undo: failed to restore model from backup.");
 			return false;
 		}
 	}
@@ -2576,7 +2576,7 @@ bool ApplyDeepDanbooruTrainSnapshotImpl(const DeepDanbooruTrainSnapshot& snapsho
 	if (!FileExistsOnDisk(snapshot.sTagsBackupPath)
 		|| !CopyFileOnDisk(snapshot.sTagsBackupPath, sTagsPath))
 	{
-		wxLogError("DeepDanbooru undo: failed to restore tags.txt from backup.");
+		LOGERR("DeepDanbooru undo: failed to restore tags.txt from backup.");
 		return false;
 	}
 
@@ -2592,7 +2592,7 @@ bool ApplyDeepDanbooruTrainSnapshotImpl(const DeepDanbooruTrainSnapshot& snapsho
 		const DeepDanbooruTrainFileSnapshot& fileSnap = snapshot.files[i];
 		if (!ApplyTrainingDbRow(fileSnap.dbRow))
 		{
-			wxLogWarning(
+			LOGWARN(
 				"DeepDanbooru undo: failed to restore training DB row for [%s].",
 				fileSnap.sCatalogFilePath.c_str());
 		}
@@ -2640,7 +2640,7 @@ bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 	AiThreadSafety::Lock guard;
 	if (params.bBlocked)
 	{
-		wxLogWarning("DeepDanbooru training blocked: no pending file or tag changes.");
+		LOGWARN("DeepDanbooru training blocked: no pending file or tag changes.");
 		return false;
 	}
 
@@ -2648,7 +2648,7 @@ bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 
 	if (params.selectedFilePaths.empty())
 	{
-		wxLogWarning("DeepDanbooru training blocked: no files selected.");
+		LOGWARN("DeepDanbooru training blocked: no files selected.");
 		return false;
 	}
 
@@ -2657,7 +2657,7 @@ bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 		m_NewFiles);
 	if (selectedFiles.empty())
 	{
-		wxLogWarning("DeepDanbooru training blocked: selected files are missing or stale.");
+		LOGWARN("DeepDanbooru training blocked: selected files are missing or stale.");
 		return false;
 	}
 
@@ -2715,7 +2715,7 @@ bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 
 		if (!CopyFileToDeepDanbooruTrainingDirectory(pFile))
 		{
-			wxLogError(
+			LOGERR(
 				"Failed to copy file [%s] to DeepDanbooru training directory.",
 				pFile->GetFilePath().c_str());
 			continue;
@@ -2737,7 +2737,7 @@ bool CDeepDanbooruManager::SyncAndTrain(const DeepDanbooruTrainParams& params)
 
 	if (!DeepDanbooruExpandModel())
 	{
-		wxLogError(
+		LOGERR(
 			"DeepDanbooru model expansion failed. Training aborted to keep "
 			"tags.txt and model output dimensions aligned.");
 		return false;
@@ -2816,7 +2816,7 @@ void DeepDanbooruAddTagtoTagsTextFile(PTag pTag)
 	FILE* pTagsFile = fopen(sTagsPath.c_str(), "a+");
 	if (NULL == pTagsFile)
 	{
-		wxLogError("DeepDanbooru: Failed to open tags file [%s]", sTagsPath.c_str());
+		LOGERR("DeepDanbooru: Failed to open tags file [%s]", sTagsPath.c_str());
 		return;
 	}
 
@@ -2873,7 +2873,7 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 	sqlite3* pDb = NULL;
 	if (sqlite3_open(cfg.DatabasePath().c_str(), &pDb) != SQLITE_OK)
 	{
-		wxLogError("DeepDanbooru: Failed to open database [%s]", cfg.DatabasePath().c_str());
+		LOGERR("DeepDanbooru: Failed to open database [%s]", cfg.DatabasePath().c_str());
 		return;
 	}
 
@@ -2887,7 +2887,7 @@ void DeepDanbooruAddFileToDatabase(PFile pFile)
 	sqlite3_stmt* pSelect = NULL;
 	if (sqlite3_prepare_v2(pDb, pszSelectSql, -1, &pSelect, NULL) != SQLITE_OK)
 	{
-		wxLogError(
+		LOGERR(
 			"DeepDanbooru: Failed to prepare database query: %s",
 			sqlite3_errmsg(pDb));
 		sqlite3_close(pDb);
@@ -2947,7 +2947,7 @@ bool DeepDanbooruExpandModel(void)
 	const long nExit = RunDeepDanbooruModule(oss.str(), outLines);
 	if (nExit < 0)
 	{
-		wxLogError("Failed to start DeepDanbooru expand-model process.");
+		LOGERR("Failed to start DeepDanbooru expand-model process.");
 		return false;
 	}
 	if (0 != nExit)
@@ -2955,14 +2955,14 @@ bool DeepDanbooruExpandModel(void)
 		const std::string sDetail = FormatSubprocessOutputTail(outLines);
 		if (!sDetail.empty())
 		{
-			wxLogError(
+			LOGERR(
 				"DeepDanbooru expand-model exited with code %ld: %s",
 				nExit,
 				sDetail.c_str());
 		}
 		else
 		{
-			wxLogError(
+			LOGERR(
 				"DeepDanbooru expand-model exited with code %ld. "
 				"Check that tags.txt matches the model head size.",
 				nExit);
@@ -2976,7 +2976,7 @@ bool DeepDanbooruTrain(const DeepDanbooruTrainParams& params)
 {
 	if (params.bBlocked)
 	{
-		wxLogWarning("DeepDanbooru training blocked: no pending file or tag changes.");
+		LOGWARN("DeepDanbooru training blocked: no pending file or tag changes.");
 		return false;
 	}
 
@@ -3013,7 +3013,7 @@ bool DeepDanbooruTrain(const DeepDanbooruTrainParams& params)
 	const long nExit = RunDeepDanbooruModule(oss.str(), outLines);
 	if (nExit < 0)
 	{
-		wxLogError("Failed to start DeepDanbooru training process.");
+		LOGERR("Failed to start DeepDanbooru training process.");
 		return false;
 	}
 	if (0 != nExit)
@@ -3021,14 +3021,14 @@ bool DeepDanbooruTrain(const DeepDanbooruTrainParams& params)
 		const std::string sDetail = FormatSubprocessOutputTail(outLines);
 		if (!sDetail.empty())
 		{
-			wxLogError(
+			LOGERR(
 				"DeepDanbooru train-project exited with code %ld: %s",
 				nExit,
 				sDetail.c_str());
 		}
 		else
 		{
-			wxLogError("DeepDanbooru train-project exited with code %ld.", nExit);
+			LOGERR("DeepDanbooru train-project exited with code %ld.", nExit);
 		}
 		return false;
 	}
@@ -3057,7 +3057,7 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 	const long nRc = RunDeepDanbooruModule(oss.str(), outLines);
 	if (nRc < 0)
 	{
-		wxLogError("Failed to start DeepDanbooru evaluate process.");
+		LOGERR("Failed to start DeepDanbooru evaluate process.");
 		return suggestions;
 	}
 	if (0 != nRc)
@@ -3065,14 +3065,14 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 		const std::string sDetail = FormatSubprocessOutputTail(outLines);
 		if (!sDetail.empty())
 		{
-			wxLogError(
+			LOGERR(
 				"DeepDanbooru evaluate exited with code %ld: %s",
 				nRc,
 				sDetail.c_str());
 		}
 		else
 		{
-			wxLogError(
+			LOGERR(
 				"DeepDanbooru evaluate exited with code %ld. "
 				"If tags.txt has more entries than the model output, run expand-model.",
 				nRc);
@@ -3082,7 +3082,7 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 
 	for (size_t nLine = 0; nLine < outLines.GetCount(); ++nLine)
 	{
-		const string sLine = string(outLines[nLine].utf8_str());
+		const string sLine = outLines[nLine].ToStdString();
 		DeepDanbooruTagSuggestion suggestion;
 		if (!ParseEvaluateLine(sLine, suggestion))
 		{
@@ -3155,7 +3155,7 @@ bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile)
 	ofstream dst(sDestPath.c_str(), ios::binary);
 	if (!src || !dst)
 	{
-		wxLogError("Failed to copy image to [%s]", sDestPath.c_str());
+		LOGERR("Failed to copy image to [%s]", sDestPath.c_str());
 		return false;
 	}
 

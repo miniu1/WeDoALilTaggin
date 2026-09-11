@@ -2,7 +2,7 @@
 
 #include "Localization.h"
 
-#include <wx/log.h>
+#include "logging/Logging.h"
 
 PTag MakeTag(const std::string& sName)
 {
@@ -63,10 +63,10 @@ PEntity CreateEntity(
 
 	if (sName.IsEmpty())
 	{
-		wxLogWarning(
+		LOGWARN(
 			"%s",
 			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_EMPTY_NAME));
+				STRING_ID::STR_ENTITY_CREATION_EMPTY_NAME).ToStdString().c_str());
 	}
 	else
 	{

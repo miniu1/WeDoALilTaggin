@@ -12,6 +12,7 @@
 #include "FileEntitiesPanelController.h"
 #include "Tag.h"
 #include "DomainObjectBuilders.h"
+#include "logging/Logging.h"
 
 EntityDetailsViewController::EntityDetailsViewController(
 	EntityDetailsView* pView, IModelProvider* pModels)
@@ -65,7 +66,7 @@ void EntityDetailsViewController::HandleAddTag()
 
 	if (!Models()->Tags().AddTagToEntity(pEntity, sTagValue.ToStdString()))
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
 		return;
 	}
 
@@ -103,14 +104,14 @@ void EntityDetailsViewController::HandleAddAttribute()
 
 		if (NULL == pAttrName)
 		{
-			wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+			LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
 		}
 		else
 		{
 			PAttr pNewAttribute = MakeAttribute(pAttrName, attrValues);
 			if (!Models()->Tags().AddAttributeToEntity(pEntity, pNewAttribute))
 			{
-				wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+				LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
 			}
 			else
 			{

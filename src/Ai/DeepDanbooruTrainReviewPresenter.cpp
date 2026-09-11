@@ -13,7 +13,7 @@ namespace
 {
 std::string ToStd(const wxString& sText)
 {
-	return std::string(sText.utf8_str());
+	return sText.ToStdString();
 }
 
 wxString ToWx(const std::string& sText)

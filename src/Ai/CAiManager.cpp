@@ -9,6 +9,7 @@
 #include "ClipManualTags.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
+#include "logging/Logging.h"
 
 #include <mutex>
 #include <string>
@@ -300,6 +301,7 @@ void CAiManager::RestorePendingQueue(
 
 void CAiManager::LoadPendingFromDisk()
 {
+	LOGDBG("Entry");
 	EnsureDefaultModelBackends();
 	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
 	if (NULL != pTraining)

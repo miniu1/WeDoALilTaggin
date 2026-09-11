@@ -6,7 +6,6 @@
 #include <wx/button.h>
 #include <wx/image.h>
 #include <wx/listbox.h>
-#include <wx/log.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
@@ -18,6 +17,7 @@
 #include "UiLayout.h"
 
 #include <set>
+#include "logging/Logging.h"
 
 namespace {
 
@@ -105,7 +105,7 @@ EntityCreationForm::EntityCreationForm(wxWindow* pParent, IModelProvider* pModel
 	}
 	else
 	{
-		wxLogWarning(
+		LOGWARN(
 			"EntityCreationForm: IModelProvider not set; autocomplete lists will be empty.");
 	}
 
@@ -268,10 +268,10 @@ void EntityCreationForm::OnOk(wxCommandEvent& rEvent)
 	const wxString sName = GetInputEntityName();
 	if (sName.IsEmpty())
 	{
-		wxLogWarning(
+		LOGWARN(
 			"%s",
 			Localization::instance().GetString(
-				STRING_ID::STR_ENTITY_CREATION_EMPTY_NAME));
+				STRING_ID::STR_ENTITY_CREATION_EMPTY_NAME).ToStdString().c_str());
 		return;
 	}
 	rEvent.Skip();

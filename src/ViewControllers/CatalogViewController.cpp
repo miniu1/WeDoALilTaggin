@@ -13,6 +13,7 @@
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "ViewManager.h"
+#include "logging/Logging.h"
 
 CatalogViewController::CatalogViewController(CatalogView* pCatalogView, IModelProvider* pModels)
 	: Base(pCatalogView, pModels),
@@ -164,7 +165,7 @@ bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)
 	const std::vector<PFile> selected = m_pFilesPanel->GetSelectedFiles();
 	if (selected.empty())
 	{
-		wxLogWarning("%s", Tr(STRING_ID::STR_CATALOG_NO_FILE_SELECTED));
+		LOGWARN("%s", Tr(STRING_ID::STR_CATALOG_NO_FILE_SELECTED).ToStdString().c_str());
 		return false;
 	}
 

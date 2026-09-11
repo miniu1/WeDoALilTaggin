@@ -22,12 +22,12 @@
 
 #include <wx/arrstr.h>
 #include <wx/filename.h>
-#include <wx/log.h>
 #include <wx/stdpaths.h>
 #include <wx/utils.h>
 
 #if defined(_WIN32)
 #include <windows.h>
+#include "logging/Logging.h"
 #endif
 
 namespace {
@@ -61,7 +61,7 @@ std::string ResolveClipScriptsDir(const DeepDanbooruConfig& cfg)
 	fn.SetFullName(wxEmptyString);
 	fn.AppendDir(wxT("scripts"));
 	fn.AppendDir(wxT("taggin_clip"));
-	return std::string(fn.GetPath(wxPATH_NATIVE).utf8_str());
+	return fn.GetPath(wxPATH_NATIVE).ToStdString();
 }
 
 bool TagNameExistsInProjectTagsFile(const std::string& sTagName)
@@ -382,7 +382,7 @@ bool ParseClipJsonPayload(
 			{
 				*psError = sErr;
 			}
-			wxLogWarning("CLIP interrogation: %s", sErr.c_str());
+			LOGWARN("CLIP interrogation: %s", sErr.c_str());
 		}
 	}
 
@@ -468,7 +468,7 @@ std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 	const std::vector<std::string> clipTags = BuildTagList(cfg);
 	if (clipTags.empty())
 	{
-		wxLogWarning(
+		LOGWARN(
 			"CLIP interrogation skipped: no candidate tags. "
 			"Check Settings > AI model > Model status for diagnostics.");
 		return suggestions;
@@ -479,16 +479,16 @@ std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 	std::ifstream scriptCheck(sScriptPath.c_str());
 	if (!scriptCheck.good())
 	{
-		wxLogWarning("CLIP script not found: %s", sScriptPath.c_str());
+		LOGWARN("CLIP script not found: %s", sScriptPath.c_str());
 		return suggestions;
 	}
 
 	wxFileName fnTemp;
 	fnTemp.AssignTempFileName(wxT("taggin_clip_tags"));
-	const std::string sTagsFile = std::string(fnTemp.GetFullPath().utf8_str());
+	const std::string sTagsFile = fnTemp.GetFullPath().ToStdString();
 	if (!WriteTagListFile(sTagsFile, clipTags))
 	{
-		wxLogError("Failed to write CLIP tags temp file.");
+		LOGERR("Failed to write CLIP tags temp file.");
 		return suggestions;
 	}
 
@@ -497,7 +497,7 @@ std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 	const std::vector<ClipManualTagPair> exemplarPairs = CollectManualClipTagPairs(cfg);
 	wxFileName fnManifest;
 	fnManifest.AssignTempFileName(wxT("taggin_clip_manifest"));
-	const std::string sManifestPath = std::string(fnManifest.GetFullPath().utf8_str());
+	const std::string sManifestPath = fnManifest.GetFullPath().ToStdString();
 	const bool bWroteManifest =
 		!exemplarPairs.empty() && WriteClipExemplarManifest(sManifestPath, exemplarPairs);
 
@@ -542,17 +542,17 @@ std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 
 	if (nRc != 0)
 	{
-		wxLogError("CLIP interrogation exited with code %ld.", nRc);
+		LOGERR("CLIP interrogation exited with code %ld.", nRc);
 		if (outLines.GetCount() > 0)
 		{
-			wxLogWarning("CLIP output: %s", outLines[0].utf8_str());
+			LOGWARN("CLIP output: %s", outLines[0].ToStdString().c_str());
 		}
 	}
 
 	std::string sJson;
 	for (size_t i = 0; i < outLines.GetCount(); ++i)
 	{
-		const std::string sLine = std::string(outLines[i].utf8_str());
+		const std::string sLine = outLines[i].ToStdString();
 		if (!sLine.empty() && '{' == sLine[0])
 		{
 			sJson = sLine;
@@ -563,7 +563,7 @@ std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 		std::string sAccum;
 		for (size_t i = 0; i < outLines.GetCount(); ++i)
 		{
-			sAccum += std::string(outLines[i].utf8_str());
+			sAccum += outLines[i].ToStdString();
 			if (i + 1 < outLines.GetCount())
 			{
 				sAccum += '\n';
@@ -602,15 +602,15 @@ TrainLoraPreview BuildTrainLoraPreview()
 
 	wxFileName fnDb(wxStandardPaths::Get().GetExecutablePath());
 	fnDb.SetFullName(wxT("feedback.sqlite"));
-	preview.sFeedbackDbPath = std::string(fnDb.GetFullPath().utf8_str());
+	preview.sFeedbackDbPath = fnDb.GetFullPath().ToStdString();
 
 	wxFileName fnCsv(wxStandardPaths::Get().GetTempDir(), wxT("taggin_clip_feedback.csv"));
-	preview.sTempCsvPath = std::string(fnCsv.GetFullPath().utf8_str());
+	preview.sTempCsvPath = fnCsv.GetFullPath().ToStdString();
 
 	wxFileName fnOut;
 	fnOut.AssignDir(wxString(cfg.ProjectPath().c_str(), wxConvUTF8));
 	fnOut.SetFullName(wxT("clip_lora.pt"));
-	preview.sOutputPath = std::string(fnOut.GetFullPath().utf8_str());
+	preview.sOutputPath = fnOut.GetFullPath().ToStdString();
 
 	preview.sPythonPath     = cfg.PythonPath();
 	preview.sClipModel      = cfg.ClipModelName();
@@ -640,7 +640,7 @@ TrainLoraPreview BuildTrainLoraPreview()
 			szLine,
 			sizeof(szLine),
 			"%s — %s (%s)",
-			fnImage.GetFullName().utf8_str(),
+			fnImage.GetFullName().ToStdString().c_str(),
 			row.sTag.c_str(),
 			row.sSource.c_str());
 		preview.pairLines.push_back(szLine);
@@ -680,9 +680,8 @@ bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psE
 	{
 		if (NULL != psError)
 		{
-			*psError = std::string(
-				Localization::instance().GetString(
-					STRING_ID::STR_CLIP_TRAIN_SCRIPT_MISSING).utf8_str());
+			*psError = Localization::instance().GetString(
+					STRING_ID::STR_CLIP_TRAIN_SCRIPT_MISSING).ToStdString();
 		}
 		return false;
 	}
@@ -690,7 +689,7 @@ bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psE
 	wxFileName fnOut;
 	fnOut.AssignDir(wxString(cfg.ProjectPath().c_str(), wxConvUTF8));
 	fnOut.SetFullName(wxT("clip_lora.pt"));
-	const std::string sOutput = std::string(fnOut.GetFullPath().utf8_str());
+	const std::string sOutput = fnOut.GetFullPath().ToStdString();
 
 	std::ostringstream oss;
 	oss << "--feedback-csv " << QuotePathForCmd(sFeedbackCsvPath)
@@ -704,7 +703,7 @@ bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psE
 	{
 		if (NULL != psError && outLines.GetCount() > 0)
 		{
-			*psError = std::string(outLines[outLines.GetCount() - 1].utf8_str());
+			*psError = outLines[outLines.GetCount() - 1].ToStdString();
 		}
 		return false;
 	}

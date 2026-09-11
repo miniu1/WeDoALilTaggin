@@ -239,7 +239,7 @@ std::string VenvPythonRelativeToDir(const wxString& sDir)
 	fn.AppendDir(wxT("bin"));
 	fn.SetFullName(wxT("python"));
 #endif
-	return std::string(fn.GetFullPath(wxPATH_NATIVE).utf8_str());
+	return fn.GetFullPath(wxPATH_NATIVE).ToStdString();
 }
 
 std::string ResolveDefaultPythonPath()
@@ -661,7 +661,7 @@ std::string DeepDanbooruConfig::LastTrainModeLabel() const
 	const STRING_ID eId = m_bLastTrainHeadOnly
 		? STRING_ID::STR_SETTINGS_AI_STATUS_TRAIN_HEAD_ONLY
 		: STRING_ID::STR_SETTINGS_AI_STATUS_TRAIN_FULL_OR_UNKNOWN;
-	return std::string(Localization::instance().GetString(eId).utf8_str());
+	return Localization::instance().GetString(eId).ToStdString();
 }
 
 const char* DeepDanbooruConfig::BaselineProjectName()

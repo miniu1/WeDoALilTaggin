@@ -5,6 +5,7 @@
 #include "Attribute.h"
 #include "AttributeDetailsView.h"
 #include "Detail/DetailWidgets.h"
+#include "logging/Logging.h"
 
 AttributeDetailsViewController::AttributeDetailsViewController(
 	AttributeDetailsView* pView, IModelProvider* pModels)
@@ -58,7 +59,7 @@ void AttributeDetailsViewController::HandleAddTagValue()
 
 	if (!Models()->Tags().AddValueToAttribute(pAttr, sTagValue.ToStdString()))
 	{
-		wxLogError("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED));
+		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
 		return;
 	}
 

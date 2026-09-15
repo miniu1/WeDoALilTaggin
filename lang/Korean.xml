@@ -50,6 +50,7 @@
   <string key="STR_FILE_ENTITIES_PANEL_TITLE">엔티티</string>
   <string key="STR_FILE_INFO_ENTER_TAG_PROMPT">태그 입력</string>
   <string key="STR_ATTR_ADD_TOOLTIP">새 속성 만들기</string>
+  <string key="STR_ATTR_ALREADY_ON_FILE">해당 속성은 이미 이 파일에 있습니다.</string>
   <string key="STR_ENTITY_ADD_TOOLTIP">새 엔티티 만들기</string>
   <string key="STR_TAG_ADD_TOOLTIP">새 태그 만들기</string>
   <string key="STR_TAG_INTERROGATE_TOOLTIP">CLIP 분석으로 태그 제안</string>

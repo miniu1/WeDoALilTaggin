@@ -84,6 +84,7 @@
     <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\AttributeDbIdentity.cpp" />
+    <ClCompile Include="src\AttributeQuickInput.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
     <ClCompile Include="src\logging\CLoggerRegistry.cpp" />
     <ClCompile Include="src\logging\Logging.cpp" />
@@ -98,6 +99,7 @@
     <ClCompile Include="tests\AiThreadSafetyTest.cpp" />
     <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
     <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />
+    <ClCompile Include="tests\AttributeQuickInputTest.cpp" />
     <ClCompile Include="tests\SqliteTagStoreTest.cpp" />
     <ClCompile Include="tests\TagStorePathTest.cpp" />
     <ClCompile Include="tests\ImageLayoutTest.cpp" />
@@ -116,6 +118,7 @@
     <ClInclude Include="src\Ai\SuggestionVocabularyCache.h" />
     <ClInclude Include="src\AiModelStatus.h" />
     <ClInclude Include="src\AttributeDbIdentity.h" />
+    <ClInclude Include="src\AttributeQuickInput.h" />
     <ClInclude Include="src\ITagStore.h" />
     <ClInclude Include="src\logging\CLoggerRegistry.h" />
     <ClInclude Include="src\logging\ILogger.h" />

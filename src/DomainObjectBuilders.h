@@ -23,6 +23,7 @@ PTag MakeTag(const std::string& sName);
 
 PAttr MakeAttribute(PTag pName, const std::vector<PTag>& rValues);
 PAttr MakeAttribute(const std::string& sName, const std::string& sValue);
+PAttr MakeAttribute(const std::string& sName, const std::vector<std::string>& rValues);
 
 /* Build a full entity tree (name attr, tags, attrs, nested sub-entities).
    Returns NULL on invalid input; caller owns the graph until a successful

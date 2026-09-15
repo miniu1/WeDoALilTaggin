@@ -50,6 +50,7 @@
   <string key="STR_FILE_ENTITIES_PANEL_TITLE">Entities</string>
   <string key="STR_FILE_INFO_ENTER_TAG_PROMPT">Enter tag</string>
   <string key="STR_ATTR_ADD_TOOLTIP">Create a new attribute</string>
+  <string key="STR_ATTR_ALREADY_ON_FILE">That attribute is already on this file.</string>
   <string key="STR_ENTITY_ADD_TOOLTIP">Create a new entity</string>
   <string key="STR_TAG_ADD_TOOLTIP">Create a new tag</string>
   <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with AI model</string>

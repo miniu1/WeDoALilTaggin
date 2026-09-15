@@ -27,7 +27,8 @@ public:
 	void OnSize(wxSizeEvent& rEvent);
 
 	/* Enter in the quick-input field: add the named attribute if it already
-	   exists in the system, otherwise pop the AttributeCreationForm. */
+	   exists, create immediately from a complete "name: value" string, or
+	   pop the AttributeCreationForm when only a name is present. */
 	void OnAttrQuickInputEnter(wxCommandEvent& rEvent);
 
 	/* "+" button: open the attribute creation form (no prefill). */

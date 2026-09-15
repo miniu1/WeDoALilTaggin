@@ -12,11 +12,16 @@
 
 #include "Localization.h"
 #include "Models/IModelProvider.h"
+#include "AttributeQuickInput.h"
+#include "DomainObjectBuilders.h"
+#include "QuickInputHelper.h"
 #include "TagAutocompleteCompleter.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
 #include <set>
+#include <string>
+#include <vector>
 #include "logging/Logging.h"
 
 namespace {
@@ -386,68 +391,7 @@ void EntityCreationForm::RefreshDialogLayout()
 
 wxString EntityCreationForm::FormatAttrDisplay(PAttr pAttr) const
 {
-	if (NULL == pAttr || NULL == pAttr->getName())
-	{
-		return wxEmptyString;
-	}
-
-	wxString sDisplay = pAttr->getName()->getName() + wxT(" : ");
-	const std::vector<PTag>& vals = pAttr->getVals();
-	for (size_t i = 0; i < vals.size(); ++i)
-	{
-		if (NULL != vals.at(i))
-		{
-			sDisplay += vals.at(i)->getName();
-		}
-		if (i + 1 < vals.size())
-		{
-			sDisplay += wxT(", ");
-		}
-	}
-	return sDisplay;
-}
-
-PAttr EntityCreationForm::ResolveAttributeByDisplay(const wxString& sDisplay) const
-{
-	if (NULL == m_pModels)
-	{
-		return NULL;
-	}
-
-	const std::vector<PAttr>& rAttrs = m_pModels->Tags().AllAttributes();
-	for (size_t i = 0; i < rAttrs.size(); ++i)
-	{
-		const PAttr pAttr = rAttrs.at(i);
-		if (NULL != pAttr && FormatAttrDisplay(pAttr) == sDisplay)
-		{
-			return pAttr;
-		}
-	}
-	return NULL;
-}
-
-void EntityCreationForm::ParseAttrNameValue(
-	const wxString& sInput,
-	wxString&       rName,
-	wxString&       rValue)
-{
-	rName = sInput;
-	rValue.Clear();
-
-	const int nColon = sInput.Find(':');
-	if (wxNOT_FOUND == nColon)
-	{
-		rName.Trim(true);
-		rName.Trim(false);
-		return;
-	}
-
-	rName = sInput.Left(nColon);
-	rValue = sInput.Mid(nColon + 1);
-	rName.Trim(true);
-	rName.Trim(false);
-	rValue.Trim(true);
-	rValue.Trim(false);
+	return wxString(QuickInputHelper::FormatAttrDisplay(pAttr).c_str(), wxConvUTF8);
 }
 
 void EntityCreationForm::OnAddTagBtn(wxCommandEvent& /*rEvent*/)
@@ -509,19 +453,44 @@ void EntityCreationForm::OnAttrEnter(wxCommandEvent& /*rEvent*/)
 		return;
 	}
 
-	PAttr const pExisting = ResolveAttributeByDisplay(sTrimmed);
-	if (NULL != pExisting)
-	{
-		AddStagedAttribute(pExisting);
-		m_pAttrInput->Clear();
-		m_pAttrInput->SetFocus();
-		return;
-	}
+	AttributeQuickInput parsed;
+	const bool bParsed = AttributeQuickInputParse::Parse(
+		sTrimmed.ToStdString(),
+		parsed
+	);
 
-	wxString sName;
-	wxString sValue;
-	ParseAttrNameValue(sTrimmed, sName, sValue);
-	OpenAttributeCreator(sName, sValue);
+	if (bParsed)
+	{
+		PAttr const pAttr = QuickInputHelper::ResolveAttributeByQuickInput(
+			m_pModels,
+			parsed
+		);
+		if (NULL != pAttr)
+		{
+			AddStagedAttribute(pAttr);
+			m_pAttrInput->Clear();
+			m_pAttrInput->SetFocus();
+		}
+		else if (AttributeQuickInputParse::IsComplete(parsed))
+		{
+			AddStagedAttribute(MakeAttribute(parsed.sName, parsed.values));
+			m_pAttrInput->Clear();
+			m_pAttrInput->SetFocus();
+		}
+		else
+		{
+			/* Name-only ("hair_color") or colon with no value ("hair_color:"). Open the form so the user can enter values. */
+			wxString sName = wxString(parsed.sName.c_str(), wxConvUTF8);
+			OpenAttributeCreator(sName, wxEmptyString);
+		}
+	}
+	else
+	{
+		/* Name-only ("hair_color") or colon with no value ("hair_color:",
+		   "hair_color:   "): open the form so the user can enter values. */
+		wxString sName = sTrimmed;
+		OpenAttributeCreator(sName, wxEmptyString);
+	}
 }
 
 // TODO: this function is also defined in the FileEntitiesPanelController.cpp file, should consolidate

@@ -28,6 +28,42 @@ void deleteVector(T& v)
 	v.clear();
 }
 
+template<typename T>
+bool ContainsPointer(const std::vector<T>& rItems, T pItem)
+{
+	return std::find(rItems.begin(), rItems.end(), pItem) != rItems.end();
+}
+
+template<typename T>
+void ErasePointer(std::vector<T>& rItems, T pItem)
+{
+	typename std::vector<T>::iterator it =
+		std::find(rItems.begin(), rItems.end(), pItem);
+	if (it != rItems.end())
+	{
+		rItems.erase(it);
+	}
+}
+
+template<typename T>
+void EraseMapSlotsForPointer(
+	std::unordered_map<ENTITY_ID_T, T>& rMap,
+	T                                   pItem)
+{
+	for (typename std::unordered_map<ENTITY_ID_T, T>::iterator it = rMap.begin();
+		 it != rMap.end(); )
+	{
+		if (it->second == pItem)
+		{
+			it = rMap.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+}
+
 } // namespace
 
 TagManager& TagManager::instance()
@@ -304,6 +340,77 @@ void TagManager::ReindexEntity(PEntity pEntity)
 	if (id > INVALID_ID)
 	{
 		m_entityById.insert({ id, pEntity });
+	}
+}
+
+bool TagManager::EnsureTag(PTag pTag)
+{
+	AiThreadSafety::Lock guard;
+	bool bOk = false;
+
+	if (NULL == pTag)
+	{
+	}
+	else
+	{
+		ReindexTag(pTag);
+		bOk = ContainsPointer(m_tags, pTag);
+	}
+
+	return bOk;
+}
+
+bool TagManager::EnsureAttribute(PAttr pAttr)
+{
+	AiThreadSafety::Lock guard;
+	bool bOk = false;
+
+	if (NULL == pAttr)
+	{
+	}
+	else
+	{
+		ReindexAttribute(pAttr);
+		bOk = ContainsPointer(m_attributes, pAttr);
+	}
+
+	return bOk;
+}
+
+bool TagManager::EnsureEntity(PEntity pEntity)
+{
+	AiThreadSafety::Lock guard;
+	bool bOk = false;
+
+	if (NULL == pEntity)
+	{
+	}
+	else
+	{
+		ReindexEntity(pEntity);
+		bOk = ContainsPointer(m_entities, pEntity);
+	}
+
+	return bOk;
+}
+
+void TagManager::DropAttributeFromCatalog(PAttr pAttr)
+{
+	AiThreadSafety::Lock guard;
+	if (NULL != pAttr)
+	{
+		EraseMapSlotsForPointer(m_attributeById, pAttr);
+		ErasePointer(m_attributes, pAttr);
+	}
+}
+
+void TagManager::DropEntityFromCatalog(PEntity pEntity)
+{
+	AiThreadSafety::Lock guard;
+	if (NULL != pEntity)
+	{
+		EraseMapSlotsForPointer(m_entityById, pEntity);
+		ErasePointer(m_entities, pEntity);
 	}
 }
 
@@ -886,29 +993,25 @@ bool TagManager::SaveAttributeToDatabase(PAttr pAttr)
 		{
 			const ENTITY_ID_T nId = pAttr->GetId();
 			PAttr pExisting = (nId > INVALID_ID) ? getAttributeById(nId) : NULL;
-			if (NULL == pExisting)
+			if (NULL == pExisting || pExisting == pAttr)
 			{
-				if (!addAttribute(pAttr))
-				{
-					/* Attribute is already in m_attributes (added before persist)
-					   but still keyed under INVALID_ID, so getAttributeById()
-					   missed it. ReindexAttribute() re-keys the map to the real
-					   id without pushing a second vector slot. */
-					ReindexAttribute(pAttr);
-				}
-			}
-			else if (pExisting != pAttr)
-			{
-				/* Same DB row (name tag + value set already existed); catalog
-				   already holds a pointer for this id. Keep success so file/entity
-				   links still proceed with this object (valid id). */
-				LOGDBG(
-					"SaveAttributeToDatabase: attribute id %d already in catalog; skip duplicate register.",
-					static_cast<int>(nId));
+				/* ReindexAttribute is idempotent: EnsureAttribute may already
+				   have pushed this pointer under INVALID_ID. Do not use
+				   addAttribute here — that would insert a second vector slot
+				   once persist assigns a real id. */
+				ReindexAttribute(pAttr);
 			}
 			else
 			{
-				ReindexAttribute(pAttr);
+				/* Same DB row (name tag + value set already existed); catalog
+				   already holds a pointer for this id. Drop this pointer if
+				   EnsureAttribute added it before persist, so AllAttributes()
+				   does not list a duplicate. Keep success so file/entity
+				   links still proceed with this object (valid id). */
+				DropAttributeFromCatalog(pAttr);
+				LOGDBG(
+					"SaveAttributeToDatabase: attribute id %d already in catalog; skip duplicate register.",
+					static_cast<int>(nId));
 			}
 		}
 	}
@@ -956,21 +1059,16 @@ bool TagManager::SaveEntityToDatabase(PEntity pEntity)
 		{
 			const ENTITY_ID_T nId = pEntity->GetId();
 			PEntity pExisting = (nId > INVALID_ID) ? getEntityById(nId) : NULL;
-			if (NULL == pExisting)
+			if (NULL == pExisting || pExisting == pEntity)
 			{
-				if (!addEntity(pEntity))
-				{
-					ReindexEntity(pEntity);
-				}
+				/* Same as attributes: ReindexEntity, not addEntity, so an
+				   EnsureEntity before persist does not duplicate the vector. */
+				ReindexEntity(pEntity);
 			}
 			else if (pExisting != pEntity)
 			{
 				LOGERR("SaveEntityToDatabase: entity id collision for id %d", static_cast<int>(nId));
 				bRowOk = false;
-			}
-			else
-			{
-				ReindexEntity(pEntity);
 			}
 		}
 
@@ -1254,10 +1352,15 @@ bool TagManager::AddTagToFile(PFile pFile, PTag pTag, bool bNotifyManualClip)
 
 	if (NULL == pFile || NULL == pTag)
 	{
+		LOGERR("Tag or file is NULL");
+	}
+	else if (!EnsureTag(pTag))
+	{
+		LOGERR("Failed to add tag to memory");
 	}
 	else
 	{
-		/* Persist + catalog (ReindexTag) before the file_tags link; SaveFileTags
+		/* Persist + reindex before the file_tags link; SaveFileTags
 		   assumes tags already have valid ids. */
 		SaveTagToDatabase(pTag);
 		if (static_cast<int>(pTag->GetId()) <= INVALID_ID)
@@ -1266,17 +1369,29 @@ bool TagManager::AddTagToFile(PFile pFile, PTag pTag, bool bNotifyManualClip)
 		}
 		else
 		{
-			pFile->addTag(pTag);
+			const bool bNewlyLinkedToFile = !ContainsPointer(pFile->getTags(), pTag);
+			if (bNewlyLinkedToFile)
+			{
+				pFile->addTag(pTag);
+			}
 			if (!SaveFileTagsToDatabase(pFile))
 			{
+				if (bNewlyLinkedToFile)
+				{
+					/* Persist failed; undo the in-memory add from this call. */
+					pFile->removeTag(pTag);
+				}
 			}
 			else
 			{
-				HistoryManager::instance().RecordTagAddedToFile(pFile, pTag);
-				CAiManager::instance().MarkFileDirty(pFile);
-				if (bNotifyManualClip)
+				if (bNewlyLinkedToFile)
 				{
-					CAiManager::instance().OnManualTagAddedToFile(pFile, pTag);
+					HistoryManager::instance().RecordTagAddedToFile(pFile, pTag);
+					CAiManager::instance().MarkFileDirty(pFile);
+					if (bNotifyManualClip)
+					{
+						CAiManager::instance().OnManualTagAddedToFile(pFile, pTag);
+					}
 				}
 				bOk = true;
 			}
@@ -1293,6 +1408,7 @@ bool TagManager::RemoveTagFromFile(PFile pFile, PTag pTag)
 
 	if (NULL == pFile || NULL == pTag)
 	{
+		LOGERR("Tag or file is NULL");
 	}
 	else
 	{
@@ -1319,21 +1435,41 @@ bool TagManager::AddAttributeToFile(PFile pFile, PAttr pAttr)
 
 	if (NULL == pFile || NULL == pAttr)
 	{
+		LOGERR("Attribute or file is NULL");
+	}
+	else if (!EnsureAttribute(pAttr))
+	{
+		LOGERR("Failed to add attribute to memory");
 	}
 	else if (!SaveAttributeToDatabase(pAttr))
 	{
-		/* SaveAttributeToDatabase persists tags/attr row and registers the
-		   attribute in the in-memory catalog (addAttribute / ReindexAttribute). */
+		if (pAttr->GetId() <= INVALID_ID)
+		{
+			LOGDBG("Failed to save attribute to database, dropping from catalog");
+			DropAttributeFromCatalog(pAttr);
+		}
 	}
 	else
 	{
-		pFile->addAttribute(pAttr);
+		const bool bNewlyLinkedToFile = !ContainsPointer(pFile->getAttributes(), pAttr);
+		if (bNewlyLinkedToFile)
+		{
+			pFile->addAttribute(pAttr);
+		}
 		if (!SaveFileAttributesToDatabase(pFile))
 		{
+			if (bNewlyLinkedToFile)
+			{
+				/* Persist failed; undo the in-memory add from this call. */
+				pFile->removeAttribute(pAttr);
+			}
 		}
 		else
 		{
-			HistoryManager::instance().RecordAttributeAddedToFile(pFile, pAttr);
+			if (bNewlyLinkedToFile)
+			{
+				HistoryManager::instance().RecordAttributeAddedToFile(pFile, pAttr);
+			}
 			bOk = true;
 		}
 	}
@@ -1357,6 +1493,51 @@ bool TagManager::RemoveAttributeFromFile(PFile pFile, PAttr pAttr)
 	return true;
 }
 
+bool TagManager::AddAttributeToEntity(PEntity pEntity, PAttr pAttr)
+{
+	AiThreadSafety::Lock guard;
+	bool bOk = false;
+
+	if (NULL == pEntity || NULL == pAttr)
+	{
+		LOGERR("Attribute or entity is NULL");
+	}
+	else if (!EnsureAttribute(pAttr))
+	{
+		LOGERR("Failed to add attribute to memory");
+	}
+	else if (!SaveAttributeToDatabase(pAttr))
+	{
+		if (pAttr->GetId() <= INVALID_ID)
+		{
+			LOGDBG("Failed to save attribute to database, dropping from catalog");
+			DropAttributeFromCatalog(pAttr);
+		}
+	}
+	else
+	{
+		const bool bNewlyLinkedToEntity = !ContainsPointer(pEntity->GetAttributes(), pAttr);
+		if (bNewlyLinkedToEntity)
+		{
+			pEntity->AddAttribute(pAttr);
+		}
+		if (!SaveEntityAttributesToDatabase(pEntity))
+		{
+			if (bNewlyLinkedToEntity)
+			{
+				/* Persist failed; undo the in-memory add from this call. */
+				pEntity->RemoveAttribute(pAttr);
+			}
+		}
+		else
+		{
+			bOk = true;
+		}
+	}
+
+	return bOk;
+}
+
 bool TagManager::AddEntityToFile(PFile pFile, PEntity pEntity)
 {
 	AiThreadSafety::Lock guard;
@@ -1364,19 +1545,41 @@ bool TagManager::AddEntityToFile(PFile pFile, PEntity pEntity)
 
 	if (NULL == pFile || NULL == pEntity)
 	{
+		LOGERR("Entity or file is NULL");
+	}
+	else if (!EnsureEntity(pEntity))
+	{
+		LOGERR("Failed to add entity to memory");
 	}
 	else if (!SaveEntityToDatabase(pEntity))
 	{
+		if (pEntity->GetId() <= INVALID_ID)
+		{
+			LOGDBG("Failed to save entity to database, dropping from catalog");
+			DropEntityFromCatalog(pEntity);
+		}
 	}
 	else
 	{
-		pFile->addEntity(pEntity);
+		const bool bNewlyLinked = !ContainsPointer(pFile->getEntities(), pEntity);
+		if (bNewlyLinked)
+		{
+			pFile->addEntity(pEntity);
+		}
 		if (!SaveFileEntitiesToDatabase(pFile))
 		{
+			if (bNewlyLinked)
+			{
+				/* Persist failed; undo the in-memory add from this call. */
+				pFile->removeEntity(pEntity);
+			}
 		}
 		else
 		{
-			HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
+			if (bNewlyLinked)
+			{
+				HistoryManager::instance().RecordEntityAddedToFile(pFile, pEntity);
+			}
 			bOk = true;
 		}
 	}
@@ -1407,9 +1610,18 @@ bool TagManager::AddSubEntity(PEntity pParent, PEntity pSubEntity)
 
 	if (NULL == pParent || NULL == pSubEntity)
 	{
+		LOGERR("Parent or sub entity is NULL");
+	}
+	else if (!EnsureEntity(pSubEntity))
+	{
+		LOGERR("Failed to add sub entity to memory");
 	}
 	else if (!SaveEntityToDatabase(pSubEntity))
 	{
+		if (pSubEntity->GetId() <= INVALID_ID)
+		{
+			DropEntityFromCatalog(pSubEntity);
+		}
 	}
 	else if (!SaveEntityToDatabase(pParent))
 	{
@@ -1417,17 +1629,10 @@ bool TagManager::AddSubEntity(PEntity pParent, PEntity pSubEntity)
 	}
 	else
 	{
-		const std::vector<Entity*>& rSubs = pParent->GetSubEntities();
-		bool bAlreadyLinked = false;
-		for (size_t i = 0; i < rSubs.size(); ++i)
-		{
-			if (rSubs[i] == pSubEntity)
-			{
-				bAlreadyLinked = true;
-				break;
-			}
-		}
-		if (!bAlreadyLinked)
+		const bool bNewlyLinked = !ContainsPointer(
+			pParent->GetSubEntities(),
+			pSubEntity);
+		if (bNewlyLinked)
 		{
 			pParent->AddSubEntity(pSubEntity);
 		}

@@ -34,6 +34,29 @@ PAttr MakeAttribute(const std::string& sName, const std::string& sValue)
 	return pAttr;
 }
 
+PAttr MakeAttribute(const std::string& sName, const std::vector<std::string>& rValues)
+{
+	PAttr pAttr = NULL;
+	PTag const pName = MakeTag(sName);
+	if (NULL == pName)
+	{
+	}
+	else
+	{
+		std::vector<PTag> vals;
+		for (size_t i = 0; i < rValues.size(); ++i)
+		{
+			PTag const pVal = MakeTag(rValues[i]);
+			if (NULL != pVal)
+			{
+				vals.push_back(pVal);
+			}
+		}
+		pAttr = MakeAttribute(pName, vals);
+	}
+	return pAttr;
+}
+
 void DestroyEntityTree(PEntity pEntity)
 {
 	if (NULL == pEntity)

@@ -8,6 +8,7 @@
 #include <wx/textctrl.h>
 
 #include "Attribute.h"
+#include "AttributeQuickInput.h"
 #include "Models/ILocalizationModel.h"
 #include "Models/IModelProvider.h"
 #include "Tag.h"
@@ -45,6 +46,8 @@ wxButton* MakeIconButton(
 
 BEGIN_EVENT_TABLE(AttributeCreationForm, BaseForm)
 	EVT_BUTTON(GUI_ID_ATTR_ADD_VALUE_BTN, AttributeCreationForm::OnAddValueBtn)
+	EVT_BUTTON(wxID_OK, AttributeCreationForm::OnOk)
+	EVT_TEXT_ENTER(GUI_ID_ATTR_NAME_INPUT, AttributeCreationForm::OnNameEnter)
 END_EVENT_TABLE()
 
 AttributeCreationForm::AttributeCreationForm() : AttributeCreationForm(NULL, NULL)
@@ -169,16 +172,27 @@ void AttributeCreationForm::UpdateLabels()
 
 void AttributeCreationForm::OnShow(wxShowEvent& rEvent)
 {
-	if (rEvent.IsShown() && NULL != m_pAttrNameInput)
+	if (rEvent.IsShown())
 	{
-		CallAfter([this]() {
-			if (NULL != m_pAttrNameInput)
-			{
-				m_pAttrNameInput->SetFocus();
-			}
-		});
+		CallAfter([this]() { FocusInitialField(); });
 	}
 	rEvent.Skip();
+}
+
+void AttributeCreationForm::FocusInitialField()
+{
+	/* Name already filled (name-only quick input) -> start on the value
+	   field. Empty form (the + button) -> start on the name field. */
+	if (!GetInputAttrName().IsEmpty()
+		&& !m_valueInputs.empty()
+		&& NULL != m_valueInputs.front())
+	{
+		m_valueInputs.front()->SetFocus();
+	}
+	else if (NULL != m_pAttrNameInput)
+	{
+		m_pAttrNameInput->SetFocus();
+	}
 }
 
 void AttributeCreationForm::RefreshTabOrder()
@@ -311,14 +325,109 @@ void AttributeCreationForm::OnAddValueBtn(wxCommandEvent& /*rEvent*/)
 	AddValueRow();
 }
 
+void AttributeCreationForm::OnOk(wxCommandEvent& /*rEvent*/)
+{
+	ApplyCompactSyntaxFromNameField();
+	TrySubmit();
+}
+
+void AttributeCreationForm::OnNameEnter(wxCommandEvent& /*rEvent*/)
+{
+	ApplyCompactSyntaxFromNameField();
+	if (TrySubmit())
+	{
+	}
+	else if (!m_valueInputs.empty() && NULL != m_valueInputs.front())
+	{
+		m_valueInputs.front()->SetFocus();
+	}
+}
+
 void AttributeCreationForm::OnValueEnter(wxCommandEvent& rEvent)
 {
 	wxTextCtrl* const pInput = wxDynamicCast(rEvent.GetEventObject(), wxTextCtrl);
-	if (NULL == pInput || pInput->GetValue().Trim().IsEmpty())
+	if (NULL == pInput)
 	{
 		return;
 	}
-	AddValueRow();
+
+	wxString sValue = pInput->GetValue();
+	sValue.Trim(true);
+	sValue.Trim(false);
+	if (sValue.IsEmpty())
+	{
+		return;
+	}
+
+	if (TrySubmit())
+	{
+	}
+	else if (NULL != m_pAttrNameInput)
+	{
+		m_pAttrNameInput->SetFocus();
+	}
+}
+
+void AttributeCreationForm::ApplyCompactSyntaxFromNameField()
+{
+	if (NULL == m_pAttrNameInput)
+	{
+		return;
+	}
+
+	AttributeQuickInput parsed;
+	if (!AttributeQuickInputParse::Parse(
+			m_pAttrNameInput->GetValue().ToStdString(),
+			parsed))
+	{
+		return;
+	}
+
+	SetInputAttrName(wxString(parsed.sName.c_str(), wxConvUTF8));
+	if (parsed.values.empty())
+	{
+		return;
+	}
+
+	if (m_valueInputs.empty())
+	{
+		AppendValueInput(wxString(parsed.values[0].c_str(), wxConvUTF8));
+	}
+	else if (NULL != m_valueInputs[0])
+	{
+		m_valueInputs[0]->SetValue(wxString(parsed.values[0].c_str(), wxConvUTF8));
+	}
+
+	for (size_t i = 1; i < parsed.values.size(); ++i)
+	{
+		const wxString sValue(parsed.values[i].c_str(), wxConvUTF8);
+		if (i < m_valueInputs.size() && NULL != m_valueInputs[i])
+		{
+			m_valueInputs[i]->SetValue(sValue);
+		}
+		else
+		{
+			AppendValueInput(sValue);
+		}
+	}
+	RefreshDialogLayout();
+}
+
+bool AttributeCreationForm::TrySubmit()
+{
+	bool bSubmitted = false;
+	if (GetInputAttrName().IsEmpty())
+	{
+	}
+	else if (0 == GetNumInputAttrValues())
+	{
+	}
+	else
+	{
+		EndModal(wxID_OK);
+		bSubmitted = true;
+	}
+	return bSubmitted;
 }
 
 void AttributeCreationForm::AddValueRow()

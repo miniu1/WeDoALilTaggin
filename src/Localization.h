@@ -416,6 +416,7 @@ enum class STRING_ID
 
 	/* ----- File info sub-panel user warnings ----- */
 	STR_TAG_ALREADY_ON_FILE,
+	STR_ATTR_ALREADY_ON_FILE,
 	STR_SELECT_TAG_TO_REMOVE,
 	STR_SELECT_ATTR_TO_REMOVE,
 	STR_SELECT_ENTITY_TO_REMOVE,

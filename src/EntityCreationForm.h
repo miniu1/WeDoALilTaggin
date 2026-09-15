@@ -73,12 +73,7 @@ private:
 	void        RefreshAttrsList();
 	void        RefreshSubsList();
 	void        RefreshDialogLayout();
-	PAttr       ResolveAttributeByDisplay(const wxString& sDisplay) const;
 	wxString    FormatAttrDisplay(PAttr pAttr) const;
-	static void ParseAttrNameValue(
-		const wxString& sInput,
-		wxString&       rName,
-		wxString&       rValue);
 	static EntityCreationSubEntityInput CollectSubEntityFromForm(
 		EntityCreationForm& rForm);
 

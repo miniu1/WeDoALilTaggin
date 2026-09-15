@@ -120,6 +120,7 @@ int RunAiThreadSafetyTests();
 int RunTagAutocompleteTests();
 int RunSuggestionVocabularyCacheTests();
 int RunAttributeDbIdentityTests();
+int RunAttributeQuickInputTests();
 int RunSqliteTagStoreTests();
 int RunTagStorePathTests();
 int RunLoggingTests();
@@ -139,6 +140,7 @@ int main()
 	const int nTagAutocompleteFailures = RunTagAutocompleteTests();
 	const int nSuggestionVocabFailures = RunSuggestionVocabularyCacheTests();
 	const int nAttributeDbIdentityFailures = RunAttributeDbIdentityTests();
+	const int nAttributeQuickInputFailures = RunAttributeQuickInputTests();
 	const int nSqliteTagStoreFailures = RunSqliteTagStoreTests();
 	const int nTagStorePathFailures = RunTagStorePathTests();
 	const int nLoggingFailures = RunLoggingTests();
@@ -150,13 +152,14 @@ int main()
 		|| 0 != nTagAutocompleteFailures
 		|| 0 != nSuggestionVocabFailures
 		|| 0 != nAttributeDbIdentityFailures
+		|| 0 != nAttributeQuickInputFailures
 		|| 0 != nSqliteTagStoreFailures
 		|| 0 != nTagStorePathFailures
 		|| 0 != nLoggingFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d sqlite tag store + %d tag store path + %d logging test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
 			nAiModelStatusFailures,
@@ -164,6 +167,7 @@ int main()
 			nTagAutocompleteFailures,
 			nSuggestionVocabFailures,
 			nAttributeDbIdentityFailures,
+			nAttributeQuickInputFailures,
 			nSqliteTagStoreFailures,
 			nTagStorePathFailures,
 			nLoggingFailures);

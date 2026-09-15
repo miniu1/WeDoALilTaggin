@@ -383,6 +383,7 @@ static const StringEntry kStringTable[] = {
 	{ STRING_ID::STR_CATALOG_REMOVE_FILE_TITLE, wxT("STR_CATALOG_REMOVE_FILE_TITLE"), wxT("Confirm remove file") },
 	{ STRING_ID::STR_CATALOG_MULTI_SELECT_STATUS_FMT, wxT("STR_CATALOG_MULTI_SELECT_STATUS_FMT"), wxT("%u files selected") },
 	{ STRING_ID::STR_TAG_ALREADY_ON_FILE, wxT("STR_TAG_ALREADY_ON_FILE"), wxT("That tag is already on this file.") },
+	{ STRING_ID::STR_ATTR_ALREADY_ON_FILE, wxT("STR_ATTR_ALREADY_ON_FILE"), wxT("That attribute is already on this file.") },
 	{ STRING_ID::STR_SELECT_TAG_TO_REMOVE, wxT("STR_SELECT_TAG_TO_REMOVE"), wxT("Select a tag in the list to remove it.") },
 	{ STRING_ID::STR_SELECT_ATTR_TO_REMOVE, wxT("STR_SELECT_ATTR_TO_REMOVE"), wxT("Select an attribute in the list to remove it.") },
 	{ STRING_ID::STR_SELECT_ENTITY_TO_REMOVE, wxT("STR_SELECT_ENTITY_TO_REMOVE"), wxT("Select an entity in the list to remove it.") },

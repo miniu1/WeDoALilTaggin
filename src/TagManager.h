@@ -108,12 +108,16 @@ public:
 		PTag  pTag,
 		bool  bNotifyManualClip = true);
 	bool RemoveTagFromFile(PFile pFile, PTag pTag);
+
+	/* Catalog the child in memory, persist the child, attach to the parent,
+	   then persist the parent-child link. */
 	bool AddAttributeToFile(PFile pFile, PAttr pAttr);
 	bool RemoveAttributeFromFile(PFile pFile, PAttr pAttr);
+	bool AddAttributeToEntity(PEntity pEntity, PAttr pAttr);
 	bool AddEntityToFile(PFile pFile, PEntity pEntity);
 	bool RemoveEntityFromFile(PFile pFile, PEntity pEntity);
 
-	/* Persists pSubEntity (and graph), links it under pParent in memory and DB. */
+	/* Catalog pSubEntity, persist it (and graph), link under pParent in memory and DB. */
 	bool AddSubEntity(PEntity pParent, PEntity pSubEntity);
 
 	/* Takes ownership of pFile on success; deletes it on failure. */
@@ -161,6 +165,17 @@ private:
 	void ReindexAttribute(PAttr pAttr);
 	/* Same as ReindexFile after SaveEntityToDatabase assigns a real id. */
 	void ReindexEntity(PEntity pEntity);
+
+	/* Put the child in catalog memory (vector; id map only when id is valid).
+	   Safe for new objects still keyed as INVALID_ID. */
+	bool EnsureTag(PTag pTag);
+	bool EnsureAttribute(PAttr pAttr);
+	bool EnsureEntity(PEntity pEntity);
+
+	/* Remove from catalog indexes without deleting. Used when persist reuses
+	   an existing row whose canonical pointer is already in the catalog. */
+	void DropAttributeFromCatalog(PAttr pAttr);
+	void DropEntityFromCatalog(PEntity pEntity);
 
 	void InvalidateTagNameIndex() const;
 	void EnsureTagNameIndex() const;

@@ -3,6 +3,7 @@
 
 #include "ViewController.h"
 #include "Attribute.h" /* PAttr */
+#include "AttributeQuickInput.h"
 
 #include <wx/arrstr.h>
 #include <wx/string.h>
@@ -14,9 +15,9 @@ class IModelProvider;
 /* ===================== FileAttributesPanelController ===================== */
 /* ========================================================================= */
 /* Controller for FileAttributesPanel. Owns the attribute stripe's decisions:
-   whether a typed name already exists (attach it) or not (pop the
-   AttributeCreationForm), plus building/persisting attributes through
-   TagManager. The panel forwards input intents here and stays passive. */
+   attach an existing catalog attribute, create immediately from a complete
+   "name: value" quick input, or pop AttributeCreationForm for name-only
+   input. Persistence goes through ITagsModel. The panel stays passive. */
 /* ========================================================================= */
 class FileAttributesPanelController : public TypedController<FileAttributesPanel>
 {
@@ -30,9 +31,10 @@ public:
 	/* "Add Attribute" button: pop the creation form (no prefill). */
 	void HandleAddAttrViaForm();
 
-	/* Enter in the quick-input field: attach the named attribute when it
-	   already exists, otherwise pop the creation form prefilled with the name. */
-	void HandleQuickInputSubmit(const wxString& sAttrName);
+	/* Enter in the quick-input field: attach an existing catalog attribute,
+	   create immediately from a complete "name: value" string, or pop the
+	   creation form for name-only input ("hair_color", "hair_color:"). */
+	void HandleQuickInputSubmit(const wxString& sAttrInput);
 
 	/* Delete key on the attribute list: remove the attribute at the list-box
 	   index nSelection from the selected file (file-only) and record the
@@ -47,11 +49,11 @@ public:
 	static wxString FormatAttrDisplay(PAttr pAttr);
 
 private:
-	/* Resolve a catalog attribute from its full display string, or NULL. */
-	PAttr ResolveAttributeByDisplay(const wxString& sDisplay) const;
-
 	/* Attach an already-existing attribute to the selected file and persist. */
 	void AddExistingAttributeToFile(PAttr pAttr);
+
+	/* Create a new attribute from a complete quick-input parse and attach it. */
+	void AddNewAttributeFromQuickInput(const AttributeQuickInput& rInput);
 
 	/* Pop the AttributeCreationForm (optionally prefilling name and/or value),
 	   build the attribute, attach it to the file, and persist. */

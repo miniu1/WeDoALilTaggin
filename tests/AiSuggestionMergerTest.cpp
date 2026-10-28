@@ -82,6 +82,13 @@ public:
 		return m_result;
 	}
 
+	CLocalizeTagsResult LocalizeTags(
+		File* /*pFile*/,
+		const std::vector<std::string>& /*rTagNames*/) override
+	{
+		return CLocalizeTagsResult();
+	}
+
 	bool OwnsTag(const std::string& sTag) const override
 	{
 		if (m_bOwnsAll)

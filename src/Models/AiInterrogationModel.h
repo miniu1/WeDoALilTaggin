@@ -23,6 +23,11 @@ public:
 		PFile                  pFile,
 		CAiInterrogateCallback fnCallback) override;
 
+	void LocalizeTagsAsync(
+		PFile                           pFile,
+		const std::vector<std::string>& rTagNames,
+		CAiLocalizeTagsCallback         fnCallback) override;
+
 	bool ApplyInterrogationResults(
 		PFile                              pFile,
 		const std::vector<CTagSuggestion>& rAll,
@@ -30,10 +35,27 @@ public:
 
 	void OnManualTagAddedToFile(PFile pFile, PTag pTag) override;
 
+	void StoreHeatmap(
+		const std::string&     sFilepath,
+		const std::string&     sTagName,
+		const CSpatialHeatmap& rHeatmap) override;
+
+	bool RemoveHeatmap(
+		const std::string& sFilepath,
+		const std::string& sTagName) override;
+
+	const CSpatialHeatmap* GetHeatmap(
+		const std::string& sFilepath,
+		const std::string& sTagName) const override;
+
 private:
 	void LogInterrogationFeedback(
 		PFile                              pFile,
 		const std::vector<CTagSuggestion>& rAll,
+		const std::vector<CTagSuggestion>& rSelectedNew);
+
+	void PersistSelectedHeatmaps(
+		PFile                              pFile,
 		const std::vector<CTagSuggestion>& rSelectedNew);
 
 	IAiInterrogationEngine& m_rEngine;

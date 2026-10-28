@@ -26,6 +26,7 @@ CTagSuggestion ToNeutral(const DeepDanbooruTagSuggestion& rIn)
 	out.sTag = rIn.sTag;
 	out.fScore = rIn.fScore;
 	out.eSource = SourceFromString(rIn.sSource.empty() ? kSourcePrimary : rIn.sSource);
+	out.Heatmap = rIn.Heatmap;
 	return out;
 }
 
@@ -35,6 +36,7 @@ DeepDanbooruTagSuggestion FromNeutral(const CTagSuggestion& rIn)
 	out.sTag = rIn.sTag;
 	out.fScore = rIn.fScore;
 	out.sSource = SourceToString(rIn.eSource);
+	out.Heatmap = rIn.Heatmap;
 	return out;
 }
 

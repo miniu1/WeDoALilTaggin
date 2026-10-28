@@ -82,10 +82,13 @@
   <ItemGroup>
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
     <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
+    <ClCompile Include="src\Ai\HeatmapStore.cpp" />
+    <ClCompile Include="src\Ai\SpatialCamJson.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\AttributeDbIdentity.cpp" />
     <ClCompile Include="src\AttributeQuickInput.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
+    <ClCompile Include="src\ImageHeatmapLayout.cpp" />
     <ClCompile Include="src\logging\CLoggerRegistry.cpp" />
     <ClCompile Include="src\logging\Logging.cpp" />
     <ClCompile Include="src\Models\TagNamePrefixIndex.cpp" />
@@ -98,6 +101,7 @@
     <ClCompile Include="tests\AiModelStatusTest.cpp" />
     <ClCompile Include="tests\AiThreadSafetyTest.cpp" />
     <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
+    <ClCompile Include="tests\HeatmapStoreTest.cpp" />
     <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />
     <ClCompile Include="tests\AttributeQuickInputTest.cpp" />
     <ClCompile Include="tests\SqliteTagStoreTest.cpp" />

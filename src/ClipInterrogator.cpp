@@ -61,7 +61,8 @@ std::string ResolveClipScriptsDir(const DeepDanbooruConfig& cfg)
 	fn.SetFullName(wxEmptyString);
 	fn.AppendDir(wxT("scripts"));
 	fn.AppendDir(wxT("taggin_clip"));
-	return fn.GetPath(wxPATH_NATIVE).ToStdString();
+	/* Must pass wxPATH_GET_VOLUME: GetPath(wxPATH_NATIVE) is flags=0 and drops the drive. */
+	return fn.GetPath(wxPATH_GET_VOLUME, wxPATH_NATIVE).ToStdString();
 }
 
 bool TagNameExistsInProjectTagsFile(const std::string& sTagName)

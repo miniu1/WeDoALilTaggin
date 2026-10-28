@@ -34,9 +34,10 @@ using DanbooruFeedbackSummary       = CAiFeedbackSummary;
 /* Legacy suggestion type kept for gradual migration (sSource string). */
 struct DeepDanbooruTagSuggestion
 {
-	std::string sTag;
-	float       fScore;
-	std::string sSource; /* "danbooru" or "clip" */
+	std::string     sTag;
+	float           fScore;
+	std::string     sSource; /* "danbooru" or "clip" */
+	CSpatialHeatmap Heatmap;
 };
 
 struct InterrogateImageResult
@@ -235,6 +236,10 @@ bool DeepDanbooruTrain(const DeepDanbooruTrainParams& params);
 std::vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile);
 std::vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateImage(PFile pFile);
 wxArrayString DeepDanbooruInterrogateCLIPOnImage(PFile file);
+
+CLocalizeTagsResult DeepDanbooruLocalizeTags(
+	PFile                           pFile,
+	const std::vector<std::string>& rTagNames);
 
 bool CopyFileToDeepDanbooruTrainingDirectory(PFile pFile);
 

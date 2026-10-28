@@ -5,6 +5,10 @@
 #include "ViewManager.h" /* ViewArgs (base of FileDetailsArgs) */
 #include "File.h"        /* PFile */
 #include "Detail/DetailWidgets.h"
+#include "ImageHeatmapLayout.h"
+
+#include <string>
+#include <vector>
 
 /** Forward Declarations */
 class wxButton;
@@ -36,6 +40,10 @@ public:
 
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
+	void SetTagChipHighlights(const std::vector<std::string>& rHotTagNames);
+	/* Paint tag heatmaps on the preview (palette order) with a tag tooltip. */
+	void ShowImageTagHeatmaps(const std::vector<CTagHeatmapOverlay>& rOverlays);
+	void ClearImageHeatmaps();
 
 	void Rebuild();
 
@@ -61,6 +69,7 @@ private:
 	void OnImageClicked(wxMouseEvent& rEvent);
 	void OnImageContextMenu(wxContextMenuEvent& rEvent);
 	void ShowImageContextMenu(const wxPoint& ptImageClient);
+	void OnImageHeatmapMotion(int nClientX, int nClientY, bool bInsideImage);
 
 	PFile                        m_pFile;
 

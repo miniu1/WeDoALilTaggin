@@ -56,6 +56,13 @@ CInterrogateImageResult CDeepDanbooruModelBackend::Interrogate(File* pFile)
 	return result;
 }
 
+CLocalizeTagsResult CDeepDanbooruModelBackend::LocalizeTags(
+	File*                           pFile,
+	const std::vector<std::string>& rTagNames)
+{
+	return DeepDanbooruLocalizeTags(pFile, rTagNames);
+}
+
 bool CDeepDanbooruModelBackend::OwnsTag(const std::string& sTag) const
 {
 	return !DeepDanbooruConfig::instance().IsExpandedTag(sTag);

@@ -31,6 +31,14 @@ void AiInterrogationModel::InterrogateImageAsync(
 	m_rEngine.InterrogateAsync(pFile, std::move(fnCallback));
 }
 
+void AiInterrogationModel::LocalizeTagsAsync(
+	PFile                           pFile,
+	const std::vector<std::string>& rTagNames,
+	CAiLocalizeTagsCallback         fnCallback)
+{
+	m_rEngine.LocalizeTagsAsync(pFile, rTagNames, std::move(fnCallback));
+}
+
 void AiInterrogationModel::LogInterrogationFeedback(
 	PFile                              pFile,
 	const std::vector<CTagSuggestion>& rAll,
@@ -78,6 +86,25 @@ void AiInterrogationModel::LogInterrogationFeedback(
 	}
 }
 
+void AiInterrogationModel::PersistSelectedHeatmaps(
+	PFile                              pFile,
+	const std::vector<CTagSuggestion>& rSelectedNew)
+{
+	if (NULL == pFile)
+	{
+		return;
+	}
+	const std::string sPath = pFile->GetFilePath();
+	for (size_t i = 0; i < rSelectedNew.size(); ++i)
+	{
+		const CTagSuggestion& item = rSelectedNew[i];
+		if (item.Heatmap.HasData())
+		{
+			m_rEngine.StoreHeatmap(sPath, item.sTag, item.Heatmap);
+		}
+	}
+}
+
 bool AiInterrogationModel::ApplyInterrogationResults(
 	PFile                              pFile,
 	const std::vector<CTagSuggestion>& rAll,
@@ -100,6 +127,7 @@ bool AiInterrogationModel::ApplyInterrogationResults(
 			}
 		}
 
+		PersistSelectedHeatmaps(pFile, rSelectedNew);
 		m_rEngine.PromoteAcceptedSecondaryTags(rSelectedNew);
 	}
 
@@ -109,4 +137,26 @@ bool AiInterrogationModel::ApplyInterrogationResults(
 void AiInterrogationModel::OnManualTagAddedToFile(PFile pFile, PTag pTag)
 {
 	m_rEngine.OnManualTagAddedToFile(pFile, pTag);
+}
+
+void AiInterrogationModel::StoreHeatmap(
+	const std::string&     sFilepath,
+	const std::string&     sTagName,
+	const CSpatialHeatmap& rHeatmap)
+{
+	m_rEngine.StoreHeatmap(sFilepath, sTagName, rHeatmap);
+}
+
+bool AiInterrogationModel::RemoveHeatmap(
+	const std::string& sFilepath,
+	const std::string& sTagName)
+{
+	return m_rEngine.RemoveHeatmap(sFilepath, sTagName);
+}
+
+const CSpatialHeatmap* AiInterrogationModel::GetHeatmap(
+	const std::string& sFilepath,
+	const std::string& sTagName) const
+{
+	return m_rEngine.GetHeatmap(sFilepath, sTagName);
 }

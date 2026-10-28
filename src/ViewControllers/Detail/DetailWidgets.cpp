@@ -281,9 +281,12 @@ void NavChip::OnClick(wxMouseEvent& rEvent)
 /* TagChip                                                                   */
 /* ------------------------------------------------------------------------- */
 
-TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
+TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate, TagHover fnHover)
 	: BaseView(pParent),
-	  m_pInner(NULL)
+	  m_pInner(NULL),
+	  m_pTag(pTag),
+	  m_fnHover(std::move(fnHover)),
+	  m_bSpatialHighlight(false)
 {
 	SetBackgroundColour(pParent->GetBackgroundColour());
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
@@ -298,11 +301,48 @@ TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate)
 	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
 	pSizer->Add(m_pInner, 0, wxALIGN_CENTER);
 	SetSizer(pSizer);
+
+	Bind(wxEVT_ENTER_WINDOW, &TagChip::OnEnter, this);
+	Bind(wxEVT_LEAVE_WINDOW, &TagChip::OnLeave, this);
+	if (NULL != m_pInner)
+	{
+		m_pInner->Bind(wxEVT_ENTER_WINDOW, &TagChip::OnEnter, this);
+		m_pInner->Bind(wxEVT_LEAVE_WINDOW, &TagChip::OnLeave, this);
+	}
 }
 
 void TagChip::ApplyTheme()
 {
 	ApplyThemeInheritingParentBackground(this);
+	if (m_bSpatialHighlight)
+	{
+		SetBackgroundColour(Theme::instance().Get(ColorRole::Hover));
+	}
+}
+
+void TagChip::SetSpatialHighlight(bool bHighlight)
+{
+	m_bSpatialHighlight = bHighlight;
+	ApplyTheme();
+	Refresh(false);
+}
+
+void TagChip::OnEnter(wxMouseEvent& rEvent)
+{
+	if (m_fnHover)
+	{
+		m_fnHover(m_pTag, true);
+	}
+	rEvent.Skip();
+}
+
+void TagChip::OnLeave(wxMouseEvent& rEvent)
+{
+	if (m_fnHover)
+	{
+		m_fnHover(m_pTag, false);
+	}
+	rEvent.Skip();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -774,7 +814,8 @@ void PopulateTagChips(wxWindow*      pParent,
                       DetailNav      fnNavigate,
                       const wxString& sEmptyLabel,
                       DetailAction   fnOnAddTag,
-                      DetailAction   fnOnInterrogate)
+                      DetailAction   fnOnInterrogate,
+                      TagHover       fnOnTagHover)
 {
 	ClearSizerChildren(pSizer);
 	if (rTags.empty() && !fnOnAddTag && !fnOnInterrogate)
@@ -788,7 +829,11 @@ void PopulateTagChips(wxWindow*      pParent,
 	wxWrapSizer* const pWrap = new wxWrapSizer(wxHORIZONTAL);
 	for (size_t i = 0; i < rTags.size(); ++i)
 	{
-		pWrap->Add(new TagChip(pParent, rTags[i], fnNavigate), 0, wxALL, UI_LABEL_TIGHT_BOTTOM_PX);
+		pWrap->Add(
+			new TagChip(pParent, rTags[i], fnNavigate, fnOnTagHover),
+			0,
+			wxALL,
+			UI_LABEL_TIGHT_BOTTOM_PX);
 	}
 	if (fnOnInterrogate)
 	{

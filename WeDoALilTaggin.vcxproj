@@ -52,6 +52,8 @@
     <ClCompile Include="src\Ai\AiTrainReviewDialog.cpp" />
     <ClCompile Include="src\Ai\AiTrainingService.cpp" />
     <ClCompile Include="src\Ai\AiTypeAdapters.cpp" />
+    <ClCompile Include="src\Ai\HeatmapStore.cpp" />
+    <ClCompile Include="src\Ai\SpatialCamJson.cpp" />
     <ClCompile Include="src\Ai\CAiManager.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\Ai\ClipLoraTrainReviewPresenter.cpp" />
@@ -87,6 +89,7 @@
     <ClCompile Include="src\ImageViewer.cpp" />
     <ClCompile Include="src\ImagePreviewViewer.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
+    <ClCompile Include="src\ImageHeatmapLayout.cpp" />
     <ClCompile Include="src\ImagePreviewDialog.cpp" />
     <ClCompile Include="src\ImagePreviewPanel.cpp" />
     <ClCompile Include="src\Localization.cpp" />
@@ -173,6 +176,8 @@
     <ClInclude Include="src\Ai\AiTrainingService.h" />
     <ClInclude Include="src\Ai\AiTrainingTypes.h" />
     <ClInclude Include="src\Ai\AiTypeAdapters.h" />
+    <ClInclude Include="src\Ai\HeatmapStore.h" />
+    <ClInclude Include="src\Ai\SpatialCamJson.h" />
     <ClInclude Include="src\Ai\CAiManager.h" />
     <ClInclude Include="src\Ai\SuggestionVocabularyCache.h" />
     <ClInclude Include="src\Ai\ClipLoraTrainReviewPresenter.h" />
@@ -221,6 +226,7 @@
     <ClInclude Include="src\ImageViewer.h" />
     <ClInclude Include="src\ImagePreviewViewer.h" />
     <ClInclude Include="src\ImageLayout.h" />
+    <ClInclude Include="src\ImageHeatmapLayout.h" />
     <ClInclude Include="src\ImagePreviewDialog.h" />
     <ClInclude Include="src\ImagePreviewPanel.h" />
     <ClInclude Include="src\Localization.h" />
@@ -363,7 +369,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
 xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
+if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -389,7 +397,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
 xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
+if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -411,7 +421,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
 xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
+if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -437,7 +449,9 @@ xcopy /Y /D "$(ProjectDir)lang\*.xml" "$(OutDir)lang\"
 if not exist "$(OutDir)icons" mkdir "$(OutDir)icons"
 xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
+if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

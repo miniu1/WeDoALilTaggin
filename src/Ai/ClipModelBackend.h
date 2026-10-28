@@ -23,6 +23,9 @@ public:
 
 	/* IAiModelInterrogationBackend */
 	CInterrogateImageResult Interrogate(File* pFile) override;
+	CLocalizeTagsResult LocalizeTags(
+		File*                           pFile,
+		const std::vector<std::string>& rTagNames) override;
 	bool OwnsTag(const std::string& sTag) const override;
 
 	/* IAiModelTrainingBackend */

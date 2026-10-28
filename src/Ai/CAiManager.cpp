@@ -15,8 +15,17 @@
 #include <string>
 
 #include <wx/app.h>
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
 
 namespace {
+
+std::string ResolveHeatmapDatabasePath()
+{
+	wxFileName fn(wxStandardPaths::Get().GetExecutablePath());
+	fn.SetFullName(wxT("heatmaps.sqlite"));
+	return fn.GetFullPath().ToStdString();
+}
 
 class InterrogateWorker : public wxThread
 {
@@ -49,6 +58,55 @@ private:
 	CAiInterrogateCallback m_fnCallback;
 };
 
+class LocalizeWorker : public wxThread
+{
+public:
+	LocalizeWorker(
+		PFile                           pFile,
+		std::vector<std::string>        TagNames,
+		CAiLocalizeTagsCallback         fnCallback)
+		: wxThread(wxTHREAD_DETACHED),
+		  m_pFile(pFile),
+		  m_TagNames(std::move(TagNames)),
+		  m_fnCallback(std::move(fnCallback))
+	{
+	}
+
+	virtual ExitCode Entry() override
+	{
+		CLocalizeTagsResult result =
+			CAiManager::instance().LocalizeTags(m_pFile, m_TagNames);
+		if (NULL != m_pFile)
+		{
+			for (size_t i = 0; i < result.Localizations.size(); ++i)
+			{
+				const CTagLocalization& loc = result.Localizations[i];
+				if (loc.Heatmap.HasData())
+				{
+					CAiManager::instance().StoreHeatmap(
+						m_pFile->GetFilePath(),
+						loc.sTag,
+						loc.Heatmap);
+				}
+			}
+		}
+		if (m_fnCallback)
+		{
+			wxTheApp->CallAfter(
+				[cb = m_fnCallback, result]() mutable
+				{
+					cb(result);
+				});
+		}
+		return static_cast<ExitCode>(0);
+	}
+
+private:
+	PFile                    m_pFile;
+	std::vector<std::string> m_TagNames;
+	CAiLocalizeTagsCallback  m_fnCallback;
+};
+
 CAiInterrogationService& InterrogationService()
 {
 	static CAiInterrogationService s_service(CAiManager::instance().Config());
@@ -70,7 +128,8 @@ CAiManager& CAiManager::instance()
 }
 
 CAiManager::CAiManager()
-	: m_bDefaultsRegistered(false)
+	: m_bDefaultsRegistered(false),
+	  m_heatmapStore(ResolveHeatmapDatabasePath())
 {
 }
 
@@ -167,6 +226,14 @@ CInterrogateImageResult CAiManager::Interrogate(PFile pFile)
 	return InterrogationService().Interrogate(m_modelBackends, pFile);
 }
 
+CLocalizeTagsResult CAiManager::LocalizeTags(
+	PFile                           pFile,
+	const std::vector<std::string>& rTagNames)
+{
+	EnsureDefaultModelBackends();
+	return InterrogationService().LocalizeTags(m_modelBackends, pFile, rTagNames);
+}
+
 void CAiManager::InterrogateAsync(PFile pFile, CAiInterrogateCallback fnCallback)
 {
 	InterrogateWorker* const pWorker = new InterrogateWorker(pFile, std::move(fnCallback));
@@ -178,6 +245,45 @@ void CAiManager::InterrogateAsync(PFile pFile, CAiInterrogateCallback fnCallback
 			fnCallback(CInterrogateImageResult());
 		}
 	}
+}
+
+void CAiManager::LocalizeTagsAsync(
+	PFile                           pFile,
+	const std::vector<std::string>& rTagNames,
+	CAiLocalizeTagsCallback         fnCallback)
+{
+	LocalizeWorker* const pWorker =
+		new LocalizeWorker(pFile, rTagNames, std::move(fnCallback));
+	if (wxTHREAD_NO_ERROR != pWorker->Create() || wxTHREAD_NO_ERROR != pWorker->Run())
+	{
+		delete pWorker;
+		if (fnCallback)
+		{
+			fnCallback(CLocalizeTagsResult());
+		}
+	}
+}
+
+void CAiManager::StoreHeatmap(
+	const std::string&     sFilepath,
+	const std::string&     sTagName,
+	const CSpatialHeatmap& rHeatmap)
+{
+	m_heatmapStore.StoreHeatmap(sFilepath, sTagName, rHeatmap);
+}
+
+bool CAiManager::RemoveHeatmap(
+	const std::string& sFilepath,
+	const std::string& sTagName)
+{
+	return m_heatmapStore.RemoveHeatmap(sFilepath, sTagName);
+}
+
+const CSpatialHeatmap* CAiManager::GetHeatmap(
+	const std::string& sFilepath,
+	const std::string& sTagName) const
+{
+	return m_heatmapStore.GetHeatmap(sFilepath, sTagName);
 }
 
 void CAiManager::PromoteAcceptedSecondaryTags(

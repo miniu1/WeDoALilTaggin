@@ -73,6 +73,14 @@ CInterrogateImageResult CClipModelBackend::Interrogate(File* pFile)
 	return result;
 }
 
+CLocalizeTagsResult CClipModelBackend::LocalizeTags(
+	File* /*pFile*/,
+	const std::vector<std::string>& /*rTagNames*/)
+{
+	/* Phase 1: CLIP has no spatial CAM path. */
+	return CLocalizeTagsResult();
+}
+
 bool CClipModelBackend::OwnsTag(const std::string& sTag) const
 {
 	return DeepDanbooruConfig::instance().IsExpandedTag(sTag);

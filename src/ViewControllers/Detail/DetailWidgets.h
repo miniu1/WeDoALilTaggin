@@ -28,6 +28,9 @@ using DetailNav = std::function<void(ENTITY_TYPE_T kind, PGenEntity pObj)>;
 /* Fired when the user activates an action chip (e.g. add tag). */
 using DetailAction = std::function<void()>;
 
+/* Tag chip hover for spatial overlay (enter=true on enter, false on leave). */
+using TagHover = std::function<void(PTag pTag, bool bEnter)>;
+
 /* Returns the standard ViewManager drill-in callback used by detail views. */
 DetailNav StandardDetailNavigation();
 
@@ -67,12 +70,20 @@ private:
 class TagChip : public BaseView
 {
 public:
-	TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate);
+	TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate, TagHover fnHover = TagHover());
 
 	void ApplyTheme() override;
+	void SetSpatialHighlight(bool bHighlight);
+	PTag GetTag() const { return m_pTag; }
 
 private:
+	void OnEnter(wxMouseEvent& rEvent);
+	void OnLeave(wxMouseEvent& rEvent);
+
 	NavChip* m_pInner;
+	PTag     m_pTag;
+	TagHover m_fnHover;
+	bool     m_bSpatialHighlight;
 };
 
 /* ========================================================================= */
@@ -189,7 +200,8 @@ void PopulateTagChips(wxWindow*      pParent,
                       DetailNav      fnNavigate,
                       const wxString& sEmptyLabel,
                       DetailAction   fnOnAddTag = nullptr,
-                      DetailAction   fnOnInterrogate = nullptr);
+                      DetailAction   fnOnInterrogate = nullptr,
+                      TagHover       fnOnTagHover = nullptr);
 
 void PopulateAttributeRows(wxWindow*      pParent,
                            wxSizer*       pSizer,

@@ -4,6 +4,7 @@
 #include "Ai/IAiInterrogationEngine.h"
 #include "Ai/IAiTrainingEngine.h"
 #include "Ai/IAiModelBackend.h"
+#include "Ai/HeatmapStore.h"
 #include "Ai/SuggestionVocabularyCache.h"
 
 #include <set>
@@ -37,6 +38,25 @@ public:
 	/* IAiInterrogationEngine */
 	CInterrogateImageResult Interrogate(PFile pFile) override;
 	void InterrogateAsync(PFile pFile, CAiInterrogateCallback fnCallback) override;
+	CLocalizeTagsResult LocalizeTags(
+		PFile                           pFile,
+		const std::vector<std::string>& rTagNames) override;
+	void LocalizeTagsAsync(
+		PFile                           pFile,
+		const std::vector<std::string>& rTagNames,
+		CAiLocalizeTagsCallback         fnCallback) override;
+
+	void StoreHeatmap(
+		const std::string&     sFilepath,
+		const std::string&     sTagName,
+		const CSpatialHeatmap& rHeatmap) override;
+	bool RemoveHeatmap(
+		const std::string& sFilepath,
+		const std::string& sTagName) override;
+	const CSpatialHeatmap* GetHeatmap(
+		const std::string& sFilepath,
+		const std::string& sTagName) const override;
+
 	void PromoteAcceptedSecondaryTags(
 		const std::vector<CTagSuggestion>& rAccepted) override;
 
@@ -140,6 +160,7 @@ private:
 	bool                          m_bDefaultsRegistered;
 
 	mutable CSuggestionVocabularyCache m_suggestionVocabularyCache;
+	mutable CHeatmapStore              m_heatmapStore;
 };
 
 #endif

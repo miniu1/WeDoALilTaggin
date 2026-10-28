@@ -2,24 +2,46 @@
 
 #include <wx/wx.h>
 
+#include <algorithm>
 #include <vector>
 
 #include "Attribute.h"
 #include "AttributeCreationForm.h"
 #include "Detail/DetailWidgets.h"
-#include "Entity.h"
 #include "FileInterrogationHelper.h"
 #include "FileDetailsView.h"
 #include "FileEntitiesPanelController.h"
 #include "File.h"
+#include "ImageHeatmapLayout.h"
 #include "ImagePreviewDialog.h"
+#include "Models/IModelProvider.h"
+#include "Tag.h"
 #include "TagCreationForm.h"
 #include "DomainObjectBuilders.h"
 #include "logging/Logging.h"
 
+namespace {
+
+const float kFileDetailsHeatmapHoverThreshold = 0.35f;
+
+struct CHotTagHit
+{
+	float                  fValue;
+	const std::string*     psTag;
+	const CSpatialHeatmap* pHeatmap;
+};
+
+bool HotTagStronger(const CHotTagHit& a, const CHotTagHit& b)
+{
+	return a.fValue > b.fValue;
+}
+
+} /* anonymous namespace */
+
 FileDetailsViewController::FileDetailsViewController(
 	FileDetailsView* pView, IModelProvider* pModels)
-	: Base(pView, pModels)
+	: Base(pView, pModels),
+	  m_unLocalizeGeneration(0)
 {
 }
 
@@ -61,6 +83,169 @@ void FileDetailsViewController::HandleShowImagePreview()
 	dlg.ShowModal();
 }
 
+void FileDetailsViewController::FetchHeatmapData(PFile pFile)
+{
+	m_HeatmapSession.clear();
+	m_sActiveHoverTag.clear();
+	++m_unLocalizeGeneration;
+	const unsigned int unGeneration = m_unLocalizeGeneration;
+
+	FileDetailsView* const pView = GetView();
+	if (NULL != pView)
+	{
+		pView->ClearImageHeatmaps();
+	}
+	ClearChipHighlights();
+
+	if (NULL == pFile || NULL == Models())
+	{
+		return;
+	}
+
+	const std::vector<PTag>& rTags = pFile->getTags();
+	std::vector<std::string> Missing;
+	for (size_t i = 0; i < rTags.size(); ++i)
+	{
+		if (NULL == rTags[i])
+		{
+			continue;
+		}
+		const std::string sName = rTags[i]->getName();
+		const CSpatialHeatmap* pStored =
+			Models()->AiInterrogation().GetHeatmap(pFile->GetFilePath(), sName);
+		if (NULL != pStored && pStored->HasData())
+		{
+			m_HeatmapSession[sName] = *pStored;
+		}
+		else
+		{
+			Missing.push_back(sName);
+		}
+	}
+
+	ApplyHeatmapSessionToView();
+
+	if (Missing.empty())
+	{
+		return;
+	}
+
+	Models()->AiInterrogation().LocalizeTagsAsync(
+		pFile,
+		Missing,
+		[this, unGeneration, pFile](const CLocalizeTagsResult& result) {
+			if (unGeneration != m_unLocalizeGeneration)
+			{
+				return;
+			}
+			for (size_t i = 0; i < result.Localizations.size(); ++i)
+			{
+				const CTagLocalization& loc = result.Localizations[i];
+				if (loc.Heatmap.HasData())
+				{
+					m_HeatmapSession[loc.sTag] = loc.Heatmap;
+				}
+			}
+			ApplyHeatmapSessionToView();
+			(void)pFile;
+		});
+}
+
+void FileDetailsViewController::ApplyHeatmapSessionToView()
+{
+	/* Session maps are consumed on hover; nothing to paint until hover. */
+}
+
+void FileDetailsViewController::ClearChipHighlights()
+{
+	FileDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+	pView->SetTagChipHighlights(std::vector<std::string>());
+}
+
+void FileDetailsViewController::HandleTagHover(PTag pTag, bool bEnter)
+{
+	FileDetailsView* const pView = GetView();
+	std::vector<CTagHeatmapOverlay> Overlays;
+
+	if (bEnter && NULL != pTag)
+	{
+		m_sActiveHoverTag = pTag->getName();
+		std::map<std::string, CSpatialHeatmap>::const_iterator it =
+			m_HeatmapSession.find(m_sActiveHoverTag);
+		if (m_HeatmapSession.end() != it && it->second.HasData())
+		{
+			CTagHeatmapOverlay overlay;
+			overlay.sTag = it->first;
+			overlay.Heatmap = it->second;
+			Overlays.push_back(overlay);
+		}
+	}
+	else
+	{
+		m_sActiveHoverTag.clear();
+	}
+
+	if (NULL != pView)
+	{
+		pView->ShowImageTagHeatmaps(Overlays);
+	}
+}
+
+void FileDetailsViewController::HandleImageHover(
+	float fImageU,
+	float fImageV,
+	bool  bInsideImage)
+{
+	FileDetailsView* const pView = GetView();
+	std::vector<CHotTagHit> Hits;
+
+	if (bInsideImage)
+	{
+		for (std::map<std::string, CSpatialHeatmap>::const_iterator it =
+				 m_HeatmapSession.begin();
+			it != m_HeatmapSession.end();
+			++it)
+		{
+			float fValue = 0.0f;
+			if (ImageHeatmapLayout::SampleHeatmapAtImageUV(
+					it->second,
+					fImageU,
+					fImageV,
+					&fValue)
+				&& fValue >= kFileDetailsHeatmapHoverThreshold)
+			{
+				CHotTagHit hit;
+				hit.fValue = fValue;
+				hit.psTag = &it->first;
+				hit.pHeatmap = &it->second;
+				Hits.push_back(hit);
+			}
+		}
+		std::sort(Hits.begin(), Hits.end(), HotTagStronger);
+	}
+
+	std::vector<CTagHeatmapOverlay> Overlays;
+	std::vector<std::string> HotTags;
+	for (size_t i = 0; i < Hits.size(); ++i)
+	{
+		CTagHeatmapOverlay overlay;
+		overlay.sTag = *Hits[i].psTag;
+		overlay.Heatmap = *Hits[i].pHeatmap;
+		Overlays.push_back(overlay);
+		HotTags.push_back(overlay.sTag);
+	}
+
+	if (NULL != pView)
+	{
+		pView->ShowImageTagHeatmaps(Overlays);
+		pView->SetTagChipHighlights(HotTags);
+	}
+}
+
 void FileDetailsViewController::HandleAddTag()
 {
 	FileDetailsView* const pView = GetView();
@@ -96,6 +281,7 @@ void FileDetailsViewController::HandleAddTag()
 		if (bAnyAdded)
 		{
 			pView->Rebuild();
+			FetchHeatmapData(pFile);
 		}
 	}
 
@@ -121,11 +307,12 @@ void FileDetailsViewController::HandleInterrogate()
 		pView,
 		Models(),
 		pFile,
-		[pView]() {
+		[this, pView, pFile]() {
 			if (NULL != pView)
 			{
 				pView->Rebuild();
 			}
+			FetchHeatmapData(pFile);
 		});
 }
 

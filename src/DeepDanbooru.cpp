@@ -1,12 +1,12 @@
 #include "DeepDanbooru.h"
 
 #include "Ai/AiThreadSafety.h"
-
+#include "Ai/AiTypeAdapters.h"
+#include "Ai/CAiManager.h"
+#include "Ai/SpatialCamJson.h"
 #include "BufferSizes.h"
 #include "DeepDanbooruConfig.h"
 #include "HistoryManager.h"
-#include "Ai/AiTypeAdapters.h"
-#include "Ai/CAiManager.h"
 #include "Models/TagNamePrefixIndex.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
@@ -33,6 +33,7 @@
 #include <wx/file.h>
 #include <wx/fileconf.h>
 #include <wx/filename.h>
+#include <wx/stdpaths.h>
 #include <wx/string.h>
 #include <wx/thread.h>
 #include <wx/utils.h>
@@ -539,6 +540,96 @@ bool ParseEvaluateLine(const std::string& sLine, DeepDanbooruTagSuggestion& outS
 	outSuggestion.sTag = sTag;
 	outSuggestion.sSource = "danbooru";
 	return true;
+}
+
+const int kCamEvaluateTopN = 40;
+
+std::string ResolveTagginDdScriptsDir()
+{
+	wxFileName fn(wxStandardPaths::Get().GetExecutablePath());
+	fn.SetFullName(wxEmptyString);
+	fn.AppendDir(wxT("scripts"));
+	fn.AppendDir(wxT("taggin_dd"));
+	/* Must pass wxPATH_GET_VOLUME: GetPath(wxPATH_NATIVE) is flags=0 and drops the drive,
+	   so paths like \Users\... resolve against the process CWD drive (e.g. G:). */
+	return fn.GetPath(wxPATH_GET_VOLUME, wxPATH_NATIVE).ToStdString();
+}
+
+std::string JoinWxArrayLines(const wxArrayString& outLines)
+{
+	std::ostringstream oss;
+	for (size_t i = 0; i < outLines.GetCount(); ++i)
+	{
+		if (i > 0)
+		{
+			oss << '\n';
+		}
+		oss << outLines[i].ToStdString();
+	}
+	return oss.str();
+}
+
+long RunTagginDdLocalizeScript(
+	const std::string& sModeArgs,
+	wxArrayString&     outLines)
+{
+	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	cfg.EnsureDefaults();
+	const std::string sExe = cfg.PythonPath();
+	const std::string sScript = JoinPath(ResolveTagginDdScriptsDir(), "localize.py");
+	const std::string sCwd = StripTrailingPathSeparators(cfg.RootDir());
+	std::ostringstream ossArgs;
+	ossArgs << QuotePathForCmd(sScript) << ' ' << sModeArgs;
+#if defined(_WIN32)
+	return RunProcessCaptureStdoutHidden(sExe, ossArgs.str(), sCwd, outLines);
+#else
+	std::ostringstream oss;
+	oss << QuotePathForCmd(sExe) << ' ' << ossArgs.str();
+	return wxExecute(
+		wxString(oss.str().c_str(), wxMBConvUTF8()),
+		outLines,
+		wxEXEC_HIDE_CONSOLE);
+#endif
+}
+
+bool TryInterrogateWithCamJson(
+	PFile                                    pFile,
+	std::vector<DeepDanbooruTagSuggestion>&  rOut)
+{
+	bool bOk = false;
+	if (NULL != pFile)
+	{
+		DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+		cfg.EnsureDefaults();
+		std::ostringstream oss;
+		oss << "--mode evaluate"
+			<< " --project-path " << QuotePathForCmd(cfg.ProjectPath())
+			<< " --image " << QuotePathForCmd(pFile->GetFilePath())
+			<< " --threshold 0.0"
+			<< " --top-n " << kCamEvaluateTopN
+			<< " --allow-gpu";
+
+		wxArrayString outLines;
+		const long nRc = RunTagginDdLocalizeScript(oss.str(), outLines);
+		if (0 == nRc)
+		{
+			const std::string sJson = JoinWxArrayLines(outLines);
+			std::vector<DeepDanbooruTagSuggestion> parsed;
+			if (SpatialCamJson::ParseEvaluateJson(sJson, parsed, NULL))
+			{
+				for (size_t i = 0; i < parsed.size(); ++i)
+				{
+					const float fThreshold = cfg.ThresholdForTag(parsed[i].sTag);
+					if (parsed[i].fScore >= fThreshold)
+					{
+						rOut.push_back(parsed[i]);
+					}
+				}
+				bOk = true;
+			}
+		}
+	}
+	return bOk;
 }
 
 } // namespace
@@ -3043,6 +3134,11 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 		return suggestions;
 	}
 
+	if (TryInterrogateWithCamJson(pFile, suggestions))
+	{
+		return suggestions;
+	}
+
 	DeepDanbooruConfig::instance().EnsureDefaults();
 	const DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
 	ostringstream oss;
@@ -3097,6 +3193,61 @@ vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateDanbooru(PFile pFile)
 	}
 
 	return suggestions;
+}
+
+CLocalizeTagsResult DeepDanbooruLocalizeTags(
+	PFile                          pFile,
+	const std::vector<std::string>& rTagNames)
+{
+	CLocalizeTagsResult result;
+	if (NULL == pFile || rTagNames.empty())
+	{
+		return result;
+	}
+
+	DeepDanbooruConfig& cfg = DeepDanbooruConfig::instance();
+	cfg.EnsureDefaults();
+
+	wxFileName fnTemp;
+	fnTemp.AssignTempFileName(wxT("taggin_dd_tags_"));
+	const std::string sTagsFile = fnTemp.GetFullPath().ToStdString();
+	{
+		std::ofstream out(sTagsFile.c_str());
+		if (!out)
+		{
+			return result;
+		}
+		for (size_t i = 0; i < rTagNames.size(); ++i)
+		{
+			if (!rTagNames[i].empty())
+			{
+				out << rTagNames[i] << '\n';
+			}
+		}
+	}
+
+	std::ostringstream oss;
+	oss << "--mode localize"
+		<< " --project-path " << QuotePathForCmd(cfg.ProjectPath())
+		<< " --image " << QuotePathForCmd(pFile->GetFilePath())
+		<< " --tags-file " << QuotePathForCmd(sTagsFile)
+		<< " --allow-gpu";
+
+	wxArrayString outLines;
+	const long nRc = RunTagginDdLocalizeScript(oss.str(), outLines);
+	wxRemoveFile(fnTemp.GetFullPath());
+	if (0 != nRc)
+	{
+		LOGWARN("DeepDanbooru CAM localize exited with code %ld.", nRc);
+		return result;
+	}
+
+	const std::string sJson = JoinWxArrayLines(outLines);
+	if (!SpatialCamJson::ParseLocalizeJson(sJson, result))
+	{
+		LOGWARN("DeepDanbooru CAM localize JSON parse failed.");
+	}
+	return result;
 }
 
 vector<DeepDanbooruTagSuggestion> DeepDanbooruInterrogateImage(PFile pFile)

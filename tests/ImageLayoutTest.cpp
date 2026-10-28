@@ -124,6 +124,7 @@ int RunAttributeQuickInputTests();
 int RunSqliteTagStoreTests();
 int RunTagStorePathTests();
 int RunLoggingTests();
+int RunHeatmapStoreTests();
 
 int main()
 {
@@ -144,6 +145,7 @@ int main()
 	const int nSqliteTagStoreFailures = RunSqliteTagStoreTests();
 	const int nTagStorePathFailures = RunTagStorePathTests();
 	const int nLoggingFailures = RunLoggingTests();
+	const int nHeatmapFailures = RunHeatmapStoreTests();
 
 	if (0 != g_nFailures
 		|| 0 != nMergerFailures
@@ -155,11 +157,12 @@ int main()
 		|| 0 != nAttributeQuickInputFailures
 		|| 0 != nSqliteTagStoreFailures
 		|| 0 != nTagStorePathFailures
-		|| 0 != nLoggingFailures)
+		|| 0 != nLoggingFailures
+		|| 0 != nHeatmapFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging + %d heatmap test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
 			nAiModelStatusFailures,
@@ -170,7 +173,8 @@ int main()
 			nAttributeQuickInputFailures,
 			nSqliteTagStoreFailures,
 			nTagStorePathFailures,
-			nLoggingFailures);
+			nLoggingFailures,
+			nHeatmapFailures);
 		return EXIT_FAILURE;
 	}
 

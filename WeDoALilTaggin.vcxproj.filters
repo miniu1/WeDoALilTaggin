@@ -57,6 +57,12 @@
     <ClCompile Include="src\Ai\AiTypeAdapters.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Ai\HeatmapStore.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Ai\SpatialCamJson.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Ai\CAiManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -115,6 +121,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\ImageLayout.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ImageHeatmapLayout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\ImagePreviewDialog.cpp">
@@ -389,6 +398,12 @@
     <ClInclude Include="src\Ai\AiTypeAdapters.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Ai\HeatmapStore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\SpatialCamJson.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Ai\CAiManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -558,6 +573,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ImageLayout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ImageHeatmapLayout.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\ImagePreviewDialog.h">

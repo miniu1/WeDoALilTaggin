@@ -48,11 +48,79 @@ inline EAiBackendRole RoleFromInterrogationSource(EInterrogationSource eSource)
 	return eRet;
 }
 
+/* Geometry of the model input canvas and the letterboxed content inside it. */
+struct CSpatialMeta
+{
+	unsigned int unModelWidth;
+	unsigned int unModelHeight;
+	unsigned int unContentX;
+	unsigned int unContentY;
+	unsigned int unContentWidth;
+	unsigned int unContentHeight;
+
+	CSpatialMeta()
+		: unModelWidth(0),
+		  unModelHeight(0),
+		  unContentX(0),
+		  unContentY(0),
+		  unContentWidth(0),
+		  unContentHeight(0)
+	{
+	}
+
+	bool IsValid() const
+	{
+		return (unModelWidth > 0) && (unModelHeight > 0)
+			&& (unContentWidth > 0) && (unContentHeight > 0);
+	}
+};
+
+/* Coarse intensity grid in model space (row-major, values in [0,1]). */
+struct CSpatialHeatmap
+{
+	unsigned int       unWidth;
+	unsigned int       unHeight;
+	std::vector<float> Heatmap;
+	CSpatialMeta       Meta;
+
+	CSpatialHeatmap()
+		: unWidth(0),
+		  unHeight(0)
+	{
+	}
+
+	bool HasData() const
+	{
+		const size_t nExpected =
+			static_cast<size_t>(unWidth) * static_cast<size_t>(unHeight);
+		return (unWidth > 0) && (unHeight > 0) && (Heatmap.size() == nExpected);
+	}
+};
+
 struct CTagSuggestion
 {
 	std::string            sTag;
 	float                  fScore;
 	EInterrogationSource   eSource;
+	CSpatialHeatmap        Heatmap;
+};
+
+struct CTagLocalization
+{
+	std::string     sTag;
+	float           fModelScore;
+	CSpatialHeatmap Heatmap;
+
+	CTagLocalization()
+		: fModelScore(0.0f)
+	{
+	}
+};
+
+struct CLocalizeTagsResult
+{
+	std::vector<CTagLocalization> Localizations;
+	CSpatialMeta                  Meta;
 };
 
 struct CInterrogateImageResult
@@ -64,6 +132,9 @@ struct CInterrogateImageResult
 
 using CAiInterrogateCallback =
 	std::function<void(const CInterrogateImageResult&)>;
+
+using CAiLocalizeTagsCallback =
+	std::function<void(const CLocalizeTagsResult&)>;
 
 /* Storage/feedback still use "danbooru" / "clip" strings. */
 inline EInterrogationSource InterrogationSourceFromString(const std::string& sSource)

@@ -8,6 +8,8 @@
 #include "UiIds.h"
 #include "UiLayout.h"
 
+#include <functional>
+
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/font.h>
@@ -73,6 +75,10 @@ void FileDetailsView::BuildWidgets()
 		{
 			ShowImageContextMenu(rEvent.GetPosition());
 		}
+	});
+	// TODO: I wonder against using callbacks, is it not possible for the image to call this view? maybe not
+	m_pImage->SetOnHeatmapMotion([this](int nX, int nY, bool bInside) {
+		OnImageHeatmapMotion(nX, nY, bInside);
 	});
 	pContentSizer->Add(m_pImagePanel, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
@@ -152,6 +158,82 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 	BaseView::Activate(pArgs);
 	m_bImageLeftDown = false;
 	m_bImageMaximizeLeftDown = false;
+
+	FileDetailsViewController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->FetchHeatmapData(m_pFile);
+	}
+}
+
+void FileDetailsView::SetTagChipHighlights(const std::vector<std::string>& rHotTagNames)
+{
+	if (NULL == m_pTagsSection)
+	{
+		return;
+	}
+
+	std::function<void(wxWindow*)> fnWalk = [&](wxWindow* pRoot) {
+		if (NULL == pRoot)
+		{
+			return;
+		}
+		DetailWidgets::TagChip* const pChip =
+			dynamic_cast<DetailWidgets::TagChip*>(pRoot);
+		if (NULL != pChip && NULL != pChip->GetTag())
+		{
+			bool bHot = false;
+			const std::string sName = pChip->GetTag()->getName();
+			for (size_t i = 0; i < rHotTagNames.size(); ++i)
+			{
+				if (rHotTagNames[i] == sName)
+				{
+					bHot = true;
+					break;
+				}
+			}
+			pChip->SetSpatialHighlight(bHot);
+		}
+		wxWindowList& kids = pRoot->GetChildren();
+		for (wxWindowList::compatibility_iterator kit = kids.GetFirst();
+			kit;
+			kit = kit->GetNext())
+		{
+			fnWalk(kit->GetData());
+		}
+	};
+	fnWalk(m_pTagsSection);
+}
+
+void FileDetailsView::ShowImageTagHeatmaps(const std::vector<CTagHeatmapOverlay>& rOverlays)
+{
+	if (NULL != m_pImage)
+	{
+		m_pImage->ShowTagHeatmaps(rOverlays);
+	}
+}
+
+void FileDetailsView::ClearImageHeatmaps()
+{
+	ShowImageTagHeatmaps(std::vector<CTagHeatmapOverlay>());
+}
+
+void FileDetailsView::OnImageHeatmapMotion(int nClientX, int nClientY, bool bInsideImage)
+{
+	FileDetailsViewController* const pController = GetController();
+	if (NULL != pController && NULL != m_pImage)
+	{
+		float fImageU = 0.0f;
+		float fImageV = 0.0f;
+		const bool bInside = bInsideImage
+			&& ImageHeatmapLayout::DrawPointToImageUV(
+				m_pImage->GetImageDrawLayout(),
+				nClientX,
+				nClientY,
+				&fImageU,
+				&fImageV);
+		pController->HandleImageHover(fImageU, fImageV, bInside);
+	}
 }
 
 void FileDetailsView::SetFile(PFile pFile)
@@ -252,7 +334,14 @@ void FileDetailsView::Rebuild()
 			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
 			MakeAddTagCb(),
-			MakeInterrogateCb());
+			MakeInterrogateCb(),
+			[this](PTag pTag, bool bEnter) {
+				FileDetailsViewController* const pController = GetController();
+				if (NULL != pController)
+				{
+					pController->HandleTagHover(pTag, bEnter);
+				}
+			});
 	}
 
 	if (NULL != m_pAttrsSection)

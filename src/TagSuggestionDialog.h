@@ -10,6 +10,7 @@
 #include <vector>
 
 class ImagePreviewPanel;
+class ImagePreviewViewer;
 class wxCheckListBox;
 class wxListBox;
 
@@ -29,10 +30,21 @@ public:
 private:
 	void OnSelectAll(wxCommandEvent& rEvent);
 	void OnSelectNone(wxCommandEvent& rEvent);
+	void OnNewListMotion(wxMouseEvent& rEvent);
+	void OnOnFileListMotion(wxMouseEvent& rEvent);
+	void OnListLeave(wxMouseEvent& rEvent);
+	void OnImageHeatmapMotion(int nClientX, int nClientY, bool bInsideImage);
+	void ShowSuggestionHeatmap(const CTagSuggestion* pSuggestion);
+	void ClearSuggestionHeatmap();
+	const CTagSuggestion* SuggestionAtListIndex(
+		wxListBox* pList,
+		const std::vector<CTagSuggestion>& rItems,
+		int nIndex) const;
 
 	static bool IsTagOnFile(PFile pFile, const std::string& sTag);
 
 	ImagePreviewPanel* m_pImagePreview;
+	ImagePreviewViewer* m_pPreviewViewer;
 	wxCheckListBox* m_pNewList;
 	wxListBox*      m_pOnFileList;
 	wxListBox*      m_pDebugList;

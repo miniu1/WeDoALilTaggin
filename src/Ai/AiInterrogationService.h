@@ -5,6 +5,7 @@
 #include "Ai/InterrogationTypes.h"
 #include "File.h"
 
+#include <string>
 #include <vector>
 
 class IAiConfigStore;
@@ -18,6 +19,11 @@ public:
 	CInterrogateImageResult Interrogate(
 		const std::vector<IAiModelBackend*>& rBackends,
 		File*                                pFile) const;
+
+	CLocalizeTagsResult LocalizeTags(
+		const std::vector<IAiModelBackend*>& rBackends,
+		File*                                pFile,
+		const std::vector<std::string>&      rTagNames) const;
 
 private:
 	IAiConfigStore& m_rConfig;

@@ -1,11 +1,16 @@
 #ifndef FILE_DETAILS_VIEW_CONTROLLER_H
 #define FILE_DETAILS_VIEW_CONTROLLER_H
 
+#include "Ai/InterrogationTypes.h"
 #include "ViewController.h"
 #include "UniqueGenericEntity.h"
 
+#include <map>
+#include <string>
+
 class FileDetailsView;
 class IModelProvider;
+class Tag;
 
 /* ========================================================================= */
 /* ======================== FileDetailsViewController ======================= */
@@ -28,6 +33,18 @@ public:
 	void HandleAddAttribute();
 	void HandleAddEntity();
 	void HandleShowImagePreview();
+	void FetchHeatmapData(PFile pFile);
+	void HandleTagHover(PTag pTag, bool bEnter);
+	/* fImageU/fImageV are [0,1] coords within the displayed image. */
+	void HandleImageHover(float fImageU, float fImageV, bool bInsideImage);
+
+private:
+	void ApplyHeatmapSessionToView();
+	void ClearChipHighlights();
+
+	std::map<std::string, CSpatialHeatmap> m_HeatmapSession;
+	std::string                            m_sActiveHoverTag;
+	unsigned int                           m_unLocalizeGeneration;
 };
 
 #endif

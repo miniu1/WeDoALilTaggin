@@ -27,7 +27,8 @@ PFile CatalogModel::AddFromPath(const wxString& sPath)
 	}
 
 	PFile pFile = new File();
-	pFile->SetFilePath(sPath.ToStdString());
+	/* Catalog paths are UTF-8 (views, DB lookups and AI scripts decode them so). */
+	pFile->SetFilePath(sPath.ToStdString(wxConvUTF8));
 
 	if (!TagManager::instance().CommitNewFile(pFile))
 	{

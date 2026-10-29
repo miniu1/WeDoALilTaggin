@@ -6,6 +6,8 @@
 #include "Media/ThumbnailProviders.h"
 #include "TagManager.h"
 
+#include <wx/filefn.h>
+
 #include "logging/Logging.h"
 
 CatalogModel::CatalogModel(IAiTrainingEngine& rTraining, IAiFeedbackStore& rFeedback)
@@ -21,23 +23,41 @@ const std::vector<PFile>& CatalogModel::Files() const
 
 PFile CatalogModel::AddFromPath(const wxString& sPath)
 {
-	if (sPath.empty())
-	{
-		return NULL;
-	}
+	PFile pAdded = NULL;
 
-	PFile pFile = new File();
 	/* Catalog paths are UTF-8 (views, DB lookups and AI scripts decode them so). */
-	pFile->SetFilePath(sPath.ToStdString(wxConvUTF8));
-
-	if (!TagManager::instance().CommitNewFile(pFile))
+	const std::string sUtf8Path = sPath.ToStdString(wxConvUTF8);
+	if (sUtf8Path.empty())
 	{
-		return NULL;
+		LOGWARN("Add file requested with an empty path");
+	}
+	else if (!wxFileExists(sPath))
+	{
+		LOGWARN("Add file requested for [%s], but it does not exist or is a folder", sUtf8Path.c_str());
+	}
+	else
+	{
+		PFile pFile = new File();
+		pFile->SetFilePath(sUtf8Path);
+		LOGINFO(
+			"Adding file [%s] (media kind %d)",
+			sUtf8Path.c_str(),
+			static_cast<int>(pFile->GetMediaKind()));
+
+		/* CommitNewFile deletes pFile on failure and logs the reason. */
+		if (!TagManager::instance().CommitNewFile(pFile))
+		{
+			LOGWARN("File [%s] was not added to the catalog", sUtf8Path.c_str());
+		}
+		else
+		{
+			m_rTraining.AddNewFile(pFile);
+			FireChanged();
+			pAdded = pFile;
+		}
 	}
 
-	m_rTraining.AddNewFile(pFile);
-	FireChanged();
-	return pFile;
+	return pAdded;
 }
 
 bool CatalogModel::Remove(PFile pFile)

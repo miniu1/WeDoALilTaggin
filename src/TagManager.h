@@ -41,6 +41,8 @@ public:
 	Attr*   getAttributeById(ENTITY_ID_T id) const;
 	Entity* getEntityById(ENTITY_ID_T id) const;
 	File*   getFileById(ENTITY_ID_T id) const;
+	/* Catalog file whose path matches sFilePath exactly, or NULL. */
+	File*   FindFileByPath(const std::string& sFilePath) const;
 
 	/* ASCII case-insensitive catalog lookup. Does not create or persist. */
 	PTag GetTagByName(const std::string& sName) const;

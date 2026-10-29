@@ -214,8 +214,14 @@ bool TagManager::addFile(PFile pFile)
 		return false;
 	}
 	const ENTITY_ID_T id = pFile->GetId();
-	if (m_fileById.find(id) != m_fileById.end())
+	const std::unordered_map<ENTITY_ID_T, PFile>::const_iterator itExisting = m_fileById.find(id);
+	if (itExisting != m_fileById.end())
 	{
+		LOGWARN(
+			"File id [%lu] already indexed (by [%s]); not adding [%s]",
+			id,
+			(NULL != itExisting->second) ? itExisting->second->GetFilePath().c_str() : "",
+			pFile->GetFilePath().c_str());
 		return false;
 	}
 	m_files.push_back(pFile);
@@ -1272,7 +1278,7 @@ bool TagManager::SaveFileToDatabase(PFile pFile)
 	else
 	{
 		bRet = m_pTagStore->SaveFile(pFile);
-		if (NULL != pFile && pFile->GetId() > INVALID_ID)
+		if (NULL != pFile && IsValidEntityId(pFile->GetId()))
 		{
 			ReindexFile(pFile);
 		}
@@ -1652,22 +1658,47 @@ bool TagManager::AddSubEntity(PEntity pParent, PEntity pSubEntity)
 bool TagManager::CommitNewFile(PFile pFile)
 {
 	AiThreadSafety::Lock guard;
+	bool bCommitted = false;
 	if (NULL == pFile)
 	{
-		return false;
+		LOGERR("Incoming file is NULL");
 	}
-	if (!addFile(pFile))
+	else if (NULL != FindFileByPath(pFile->GetFilePath()))
 	{
+		LOGWARN("File [%s] is already in the catalog; not adding it again", pFile->GetFilePath().c_str());
 		delete pFile;
-		return false;
 	}
-	if (!SaveFileToDatabase(pFile))
+	else if (!addFile(pFile))
 	{
-		removeFile(pFile);
-		return false;
+		LOGERR("Could not add file [%s] to the in-memory catalog", pFile->GetFilePath().c_str());
+		delete pFile;
 	}
-	HistoryManager::instance().RecordFileAdded(pFile);
-	return true;
+	else if (!SaveFileToDatabase(pFile))
+	{
+		LOGERR("Could not save file [%s] to the database; rolled back", pFile->GetFilePath().c_str());
+		removeFile(pFile);
+	}
+	else
+	{
+		LOGINFO("Committed new file [%s] (id = %lu)", pFile->GetFilePath().c_str(), pFile->GetId());
+		HistoryManager::instance().RecordFileAdded(pFile);
+		bCommitted = true;
+	}
+	return bCommitted;
+}
+
+PFile TagManager::FindFileByPath(const std::string& sFilePath) const
+{
+	PFile pFound = NULL;
+	for (size_t i = 0; i < m_files.size(); ++i)
+	{
+		if (NULL != m_files[i] && m_files[i]->GetFilePath() == sFilePath)
+		{
+			pFound = m_files[i];
+			break;
+		}
+	}
+	return pFound;
 }
 
 bool TagManager::DeleteFile(PFile pFile)

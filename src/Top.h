@@ -45,6 +45,13 @@ const std::string attributeNameFilepath { "Filepath" };
 
 typedef unsigned long ENTITY_ID_T;
 
+/* ENTITY_ID_T is unsigned, so "id > INVALID_ID" is always false; compare
+   for equality against the converted sentinel instead. */
+inline bool IsValidEntityId(ENTITY_ID_T unId)
+{
+	return static_cast<ENTITY_ID_T>(INVALID_ID) != unId;
+}
+
 typedef enum ENTITY_TYPES {
 	ENTITY_TYPE_FILE,
 	ENTITY_TYPE_ENTITY,

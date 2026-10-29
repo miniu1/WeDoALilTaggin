@@ -13,6 +13,12 @@ class CClipModelBackend
 public:
 	std::string    Id() const override;
 	EAiBackendRole Role() const override;
+	bool           SupportsMediaKind(EMediaKind eKind) const override;
+
+	/* Same rule as SupportsMediaKind, for CLIP helpers that hold no backend
+	   pointer (ClipManualTags). */
+	static bool SupportsMediaKindStatic(EMediaKind eKind);
+	static bool SupportsPathStatic(const std::string& sPath);
 
 	IAiModelInterrogationBackend*       Interrogation() override;
 	const IAiModelInterrogationBackend* Interrogation() const override;

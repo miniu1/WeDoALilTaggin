@@ -37,6 +37,10 @@ enum class STRING_ID
 	STR_ABOUT_MESSAGE,
 	STR_ABOUT_TITLE,
 	STR_ADD_FILE_DIALOG_TITLE,
+	STR_ADD_FILE_FILTER_ALL_SUPPORTED,
+	STR_ADD_FILE_FILTER_ALL_FILES,
+	STR_MEDIA_KIND_IMAGES,
+	STR_MEDIA_KIND_AUDIO,
 	STR_MENU_FILE,
 	STR_MENU_EDIT,
 	STR_MENU_VIEW,
@@ -308,6 +312,7 @@ enum class STRING_ID
 	STR_TAG_INTERROGATE_TOOLTIP,
 	STR_TAG_INTERROGATE_CHIP_LABEL,
 	STR_CONTEXT_INTERROGATE,
+	STR_INTERROGATE_UNSUPPORTED_MEDIA,
 
 	/* ----- Entity creation dialog (FileEntitiesPanel) ----- */
 	STR_ENTITY_CREATION_TITLE,
@@ -453,6 +458,10 @@ public:
 	/* Builtin English default for kStringId, independent of the active
 	   language (and of lang/*.xml overlays). */
 	wxString GetDefaultString(STRING_ID kStringId) const;
+
+	/* Translated string for a STRING_ID key name (e.g. "STR_MEDIA_KIND_AUDIO");
+	   returns sKey unchanged when the key is unknown. */
+	wxString GetStringByKey(const wxString& sKey) const;
 
 	Language CurrentLanguage() const;
 	void     SetLanguage(Language lang);

@@ -1,6 +1,7 @@
 #include "ClipManualTags.h"
 
 #include "Ai/AiThreadSafety.h"
+#include "Ai/ClipModelBackend.h"
 #include "File.h"
 #include "Models/DeepDanbooruModel.h"
 #include "TagFeedbackStore.h"
@@ -74,6 +75,14 @@ std::vector<ClipManualTagPair> CollectManualClipTagPairs(const DeepDanbooruConfi
 		{
 			PFile pFile = rFiles[f];
 			if (NULL == pFile)
+			{
+				continue;
+			}
+
+			/* TODO: consolidate CLIP manual-tag / feedback collection behind
+			   CAiManager so media-kind filtering (and other per-model policy) is
+			   applied in one place instead of duplicated here. */
+			if (!CClipModelBackend::SupportsMediaKindStatic(pFile->GetMediaKind()))
 			{
 				continue;
 			}
@@ -154,6 +163,19 @@ TagFeedbackTrainCollection CollectMergedClipTrainSamples()
 	TagFeedbackTrainCollection result =
 		TagFeedbackStore::instance().CollectSecondaryTrainSamples();
 
+	/* TODO: consolidate CLIP manual-tag / feedback collection behind
+	   CAiManager so media-kind filtering (and other per-model policy) is
+	   applied in one place instead of duplicated here. */
+	std::vector<TagFeedbackTrainRow> supportedSamples;
+	for (size_t i = 0; i < result.acceptedSamples.size(); ++i)
+	{
+		if (CClipModelBackend::SupportsPathStatic(result.acceptedSamples[i].sImagePath))
+		{
+			supportedSamples.push_back(result.acceptedSamples[i]);
+		}
+	}
+	result.acceptedSamples.swap(supportedSamples);
+
 	std::set<std::string> seen;
 	for (size_t i = 0; i < result.acceptedSamples.size(); ++i)
 	{
@@ -212,6 +234,14 @@ bool ExportMergedClipTrainCsv(const std::string& sOutputPath)
 void LogManualClipTagIfCandidate(PFile pFile, PTag pTag)
 {
 	if (NULL == pFile || NULL == pTag)
+	{
+		return;
+	}
+
+	/* TODO: consolidate CLIP manual-tag / feedback collection behind
+	   CAiManager so media-kind filtering (and other per-model policy) is
+	   applied in one place instead of duplicated here. */
+	if (!CClipModelBackend::SupportsMediaKindStatic(pFile->GetMediaKind()))
 	{
 		return;
 	}

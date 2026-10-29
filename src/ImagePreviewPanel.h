@@ -3,6 +3,7 @@
 
 #include "BaseView.h"
 #include "File.h"
+#include "Models/Thumbnail.h"
 
 #include <functional>
 
@@ -23,6 +24,8 @@ public:
 	ImagePreviewPanel(wxWindow* pParent);
 
 	void SetFile(PFile pFile);
+	/* Show a model-provided thumbnail (image / cover art / placeholder). */
+	void SetThumbnail(PFile pFile, const CThumbnail& rThumbnail);
 	PFile GetFile() const { return m_pFile; }
 
 	ImagePreviewViewer* GetPreviewViewer() const { return m_pImageViewer; }

@@ -12,6 +12,10 @@ class IAiInterrogationEngine
 public:
 	virtual ~IAiInterrogationEngine() {}
 
+	/* True when at least one registered interrogation model supports the
+	   file's media kind. */
+	virtual bool CanInterrogate(PFile pFile) = 0;
+
 	virtual CInterrogateImageResult Interrogate(PFile pFile) = 0;
 
 	virtual void InterrogateAsync(PFile pFile, CAiInterrogateCallback fnCallback) = 0;

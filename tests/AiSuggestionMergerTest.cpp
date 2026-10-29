@@ -66,6 +66,10 @@ public:
 
 	std::string    Id() const override { return m_sId; }
 	EAiBackendRole Role() const override { return m_eRole; }
+	bool SupportsMediaKind(EMediaKind eKind) const override
+	{
+		return EMediaKind::Image == eKind;
+	}
 
 	IAiModelInterrogationBackend* Interrogation() override { return this; }
 	const IAiModelInterrogationBackend* Interrogation() const override

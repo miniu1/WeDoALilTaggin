@@ -31,9 +31,12 @@ int   FileFree(PFile file);
 #include <vector>
 #include <iostream>
 
+#include "Media/MediaFileType.h"
+
 class File : public UniqueGenericEntity {
 private:
 	std::string          m_sFilePath;
+	EMediaKind           m_eMediaKind; /* derived from m_sFilePath; not persisted */
 
 	std::vector<PTag>    tags;
 	std::vector<PAttr>   attributes;
@@ -74,6 +77,9 @@ public:
 
 	std::string                 GetFilePath() const;
 	void                        SetFilePath(const std::string& sPath);
+
+	/* Media kind classified from the path's extension. */
+	EMediaKind                  GetMediaKind() const;
 
 	bool operator==(const File& pOtherFile) const;
 };

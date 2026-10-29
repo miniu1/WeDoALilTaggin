@@ -131,6 +131,21 @@ void CatalogViewController::HandleInterrogateRequested(PFile pFile)
 		});
 }
 
+bool CatalogViewController::CanInterrogate(PFile pFile) const
+{
+	return (NULL != Models()) && Models()->AiInterrogation().CanInterrogate(pFile);
+}
+
+CThumbnail CatalogViewController::LoadThumbnail(PFile pFile) const
+{
+	CThumbnail thumb;
+	if (NULL != Models())
+	{
+		thumb = Models()->Catalog().LoadThumbnail(pFile);
+	}
+	return thumb;
+}
+
 void CatalogViewController::HandleFilterQueryChanged(const wxString& sQuery)
 {
 	if (NULL == m_pFilesPanel)

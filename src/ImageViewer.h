@@ -5,6 +5,7 @@
 
 #include "BaseView.h"
 #include "File.h"
+#include "Models/Thumbnail.h"
 
 /* ========================================================================= */
 /* ============================== ImageViewer ============================== */
@@ -28,6 +29,9 @@ public:
 	void OnClick(wxMouseEvent& rEvent);
 
 	void SetImage(wxString filename, wxBitmapType format);
+	/* Show a model-provided thumbnail; when its Image is invalid the tile
+	   draws the media kind's placeholder glyph and the file name. */
+	void SetThumbnail(const CThumbnail& rThumbnail);
 	void ClearImage();
 	void SetFile(PFile newFile);
 	PFile GetFile();
@@ -38,8 +42,11 @@ public:
 protected:
 	void InvalidateScaledBitmap();
 	void EnsureScaledBitmap(int nWidth, int nHeight);
+	void RenderPlaceholder(wxDC& dc, int nWidth, int nHeight);
+	void RenderSelection(wxDC& dc, int nWidth, int nHeight);
 
 	PFile             m_pFile;
+	EMediaKind        m_eMediaKind;
 	wxImage           m_image;
 	wxBitmap          m_bitmapImg;
 	int               m_nCachedDrawW;

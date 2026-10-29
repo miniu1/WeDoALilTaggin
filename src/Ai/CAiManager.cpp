@@ -1,6 +1,7 @@
 #include "Ai/CAiManager.h"
 
 #include "Ai/AiInterrogationService.h"
+#include "Ai/AiMediaSupport.h"
 #include "Ai/AiTrainingService.h"
 #include "Ai/AiTypeAdapters.h"
 #include "Ai/ClipModelBackend.h"
@@ -19,6 +20,8 @@
 #include <wx/stdpaths.h>
 
 namespace {
+
+const char* const kUnsupportedMediaTrainNote = "unsupported file type";
 
 std::string ResolveHeatmapDatabasePath()
 {
@@ -202,6 +205,22 @@ IAiModelTrainingBackend* CAiManager::PrimaryTrainingBackend() const
 	return TrainingBackend(EAiBackendRole::Primary);
 }
 
+bool CAiManager::RoleSupportsFile(EAiBackendRole eRole, PFile pFile) const
+{
+	return AiMediaSupport::BackendSupportsFile(FindBackendByRole(eRole), pFile);
+}
+
+bool CAiManager::PrimaryBackendSupports(PFile pFile) const
+{
+	return RoleSupportsFile(EAiBackendRole::Primary, pFile);
+}
+
+bool CAiManager::CanInterrogate(PFile pFile)
+{
+	EnsureDefaultModelBackends();
+	return AiMediaSupport::AnyInterrogatorSupportsFile(m_modelBackends, pFile);
+}
+
 const std::vector<std::string>& CAiManager::SuggestionVocabularyTags() const
 {
 	const_cast<CAiManager*>(this)->EnsureDefaultModelBackends();
@@ -320,14 +339,18 @@ void CAiManager::PromoteAcceptedSecondaryTags(
 
 void CAiManager::OnManualTagAddedToFile(PFile pFile, PTag pTag)
 {
-	LogManualClipTagIfCandidate(pFile, pTag);
+	EnsureDefaultModelBackends();
+	if (RoleSupportsFile(EAiBackendRole::Secondary, pFile))
+	{
+		LogManualClipTagIfCandidate(pFile, pTag);
+	}
 }
 
 void CAiManager::MarkFileDirty(PFile pFile)
 {
 	EnsureDefaultModelBackends();
 	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
-	if (NULL != pTraining)
+	if ((NULL != pTraining) && PrimaryBackendSupports(pFile))
 	{
 		pTraining->MarkFileDirty(pFile);
 	}
@@ -337,7 +360,7 @@ void CAiManager::AddNewFile(PFile pFile)
 {
 	EnsureDefaultModelBackends();
 	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
-	if (NULL != pTraining)
+	if ((NULL != pTraining) && PrimaryBackendSupports(pFile))
 	{
 		pTraining->AddNewFile(pFile);
 	}
@@ -401,7 +424,10 @@ void CAiManager::RestorePendingQueue(
 	IAiModelTrainingBackend* const pTraining = PrimaryTrainingBackend();
 	if (NULL != pTraining)
 	{
-		pTraining->RestorePendingQueue(filePaths, tagNames);
+		pTraining->RestorePendingQueue(
+			AiMediaSupport::FilterSupportedPaths(
+				FindBackendByRole(EAiBackendRole::Primary), filePaths),
+			tagNames);
 	}
 }
 
@@ -616,12 +642,24 @@ bool CAiManager::IsFileEligibleForTraining(
 	std::string*                              pStatusNoteOut)
 {
 	EnsureDefaultModelBackends();
-	return TrainingService().IsFileEligibleForTraining(
-		PrimaryTrainingBackend(),
-		pFile,
-		rCoverage,
-		rPendingNewTags,
-		pStatusNoteOut);
+	bool bEligible = false;
+	if (!PrimaryBackendSupports(pFile))
+	{
+		if (NULL != pStatusNoteOut)
+		{
+			*pStatusNoteOut = kUnsupportedMediaTrainNote;
+		}
+	}
+	else
+	{
+		bEligible = TrainingService().IsFileEligibleForTraining(
+			PrimaryTrainingBackend(),
+			pFile,
+			rCoverage,
+			rPendingNewTags,
+			pStatusNoteOut);
+	}
+	return bEligible;
 }
 
 EAiPendingFileTrainStatus CAiManager::ComputeFileTrainStatus(
@@ -632,13 +670,25 @@ EAiPendingFileTrainStatus CAiManager::ComputeFileTrainStatus(
 	std::string*                              pStatusNoteOut)
 {
 	EnsureDefaultModelBackends();
-	return TrainingService().ComputeFileTrainStatus(
-		PrimaryTrainingBackend(),
-		pFile,
-		bSelected,
-		rCoverage,
-		rPendingNewTags,
-		pStatusNoteOut);
+	EAiPendingFileTrainStatus eStatus = EAiPendingFileTrainStatus::NoTrainingData;
+	if (!PrimaryBackendSupports(pFile))
+	{
+		if (NULL != pStatusNoteOut)
+		{
+			*pStatusNoteOut = kUnsupportedMediaTrainNote;
+		}
+	}
+	else
+	{
+		eStatus = TrainingService().ComputeFileTrainStatus(
+			PrimaryTrainingBackend(),
+			pFile,
+			bSelected,
+			rCoverage,
+			rPendingNewTags,
+			pStatusNoteOut);
+	}
+	return eStatus;
 }
 
 void CAiManager::UpdateFileTrainEntries(

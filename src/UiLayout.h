@@ -39,4 +39,11 @@
 #define UI_SIDEBAR_NAV_FONT_SCALE_DEN       2
 #define UI_SIDEBAR_LABEL_PAD_CHARS          2
 
+/* Media placeholder tiles (no thumbnail image): glyph edge is this fraction
+   of the tile's shorter side; caption sits below with the gap / inset. */
+#define UI_PLACEHOLDER_GLYPH_RATIO          0.45
+#define UI_PLACEHOLDER_CAPTION_GAP_PX       6
+#define UI_PLACEHOLDER_INSET_PX             8
+#define UI_THUMB_SELECTION_PEN_WIDTH_PX     3
+
 #endif

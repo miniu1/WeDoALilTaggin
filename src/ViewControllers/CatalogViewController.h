@@ -4,6 +4,7 @@
 #include "ViewController.h"
 
 #include "File.h"
+#include "Models/Thumbnail.h"
 
 #include <vector>
 
@@ -68,6 +69,12 @@ public:
 	void HandleFileActivated(PFile pFile);
 	void HandleInterrogateRequested(PFile pFile);
 	void HandleFilterQueryChanged(const wxString& sQuery);
+
+	/* True when an AI model supports pFile (Interrogate menu state). */
+	bool CanInterrogate(PFile pFile) const;
+
+	/* Thumbnail (image / cover art / placeholder kind) for a catalog tile. */
+	CThumbnail LoadThumbnail(PFile pFile) const;
 
 private:
 	/* Confirmation dialog + model removal for the selected file. */

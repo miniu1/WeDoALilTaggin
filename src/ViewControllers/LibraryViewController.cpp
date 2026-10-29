@@ -162,6 +162,17 @@ bool LibraryViewController::IsInterrogateEnabledForRow(int nRow) const
 	return bEnabled;
 }
 
+bool LibraryViewController::CanInterrogateRow(int nRow) const
+{
+	bool bCan = false;
+	if (IsInterrogateEnabledForRow(nRow) && (NULL != Models()))
+	{
+		bCan = Models()->AiInterrogation().CanInterrogate(
+			m_pageItems[static_cast<size_t>(nRow)].pFile);
+	}
+	return bCan;
+}
+
 void LibraryViewController::HandleViewDetails(int nRow)
 {
 	if (nRow < 0 || nRow >= static_cast<int>(m_pageItems.size()))

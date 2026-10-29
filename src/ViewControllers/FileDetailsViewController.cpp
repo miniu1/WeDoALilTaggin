@@ -79,8 +79,29 @@ void FileDetailsViewController::HandleShowImagePreview()
 		return;
 	}
 
-	ImagePreviewDialog dlg(pView, pFile);
+	ImagePreviewDialog dlg(pView, pFile, LoadThumbnail(pFile));
 	dlg.ShowModal();
+}
+
+bool FileDetailsViewController::CanInterrogate() const
+{
+	bool bCan = false;
+	FileDetailsView* const pView = GetView();
+	if ((NULL != pView) && (NULL != Models()))
+	{
+		bCan = Models()->AiInterrogation().CanInterrogate(pView->GetFile());
+	}
+	return bCan;
+}
+
+CThumbnail FileDetailsViewController::LoadThumbnail(PFile pFile) const
+{
+	CThumbnail thumb;
+	if (NULL != Models())
+	{
+		thumb = Models()->Catalog().LoadThumbnail(pFile);
+	}
+	return thumb;
 }
 
 void FileDetailsViewController::FetchHeatmapData(PFile pFile)
@@ -97,7 +118,8 @@ void FileDetailsViewController::FetchHeatmapData(PFile pFile)
 	}
 	ClearChipHighlights();
 
-	if (NULL == pFile || NULL == Models())
+	if (NULL == pFile || NULL == Models()
+		|| !Models()->AiInterrogation().CanInterrogate(pFile))
 	{
 		return;
 	}

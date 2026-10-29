@@ -19,6 +19,8 @@ public:
 		IAiTrainingEngine&      rTraining,
 		ITagsModel&             rTags);
 
+	bool CanInterrogate(PFile pFile) const override;
+
 	void InterrogateImageAsync(
 		PFile                  pFile,
 		CAiInterrogateCallback fnCallback) override;

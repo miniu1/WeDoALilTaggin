@@ -24,11 +24,26 @@ AiInterrogationModel::AiInterrogationModel(
 	(void)m_rTraining;
 }
 
+bool AiInterrogationModel::CanInterrogate(PFile pFile) const
+{
+	return m_rEngine.CanInterrogate(pFile);
+}
+
 void AiInterrogationModel::InterrogateImageAsync(
 	PFile                  pFile,
 	CAiInterrogateCallback fnCallback)
 {
-	m_rEngine.InterrogateAsync(pFile, std::move(fnCallback));
+	if (!CanInterrogate(pFile))
+	{
+		if (fnCallback)
+		{
+			fnCallback(CInterrogateImageResult());
+		}
+	}
+	else
+	{
+		m_rEngine.InterrogateAsync(pFile, std::move(fnCallback));
+	}
 }
 
 void AiInterrogationModel::LocalizeTagsAsync(

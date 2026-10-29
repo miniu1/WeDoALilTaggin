@@ -3,6 +3,10 @@
   <string key="STR_ABOUT_MESSAGE">We do a lil&apos; Taggin here</string>
   <string key="STR_ABOUT_TITLE">About Taggin</string>
   <string key="STR_ADD_FILE_DIALOG_TITLE">Add a file</string>
+  <string key="STR_ADD_FILE_FILTER_ALL_SUPPORTED">All supported files</string>
+  <string key="STR_ADD_FILE_FILTER_ALL_FILES">All files</string>
+  <string key="STR_MEDIA_KIND_IMAGES">Images</string>
+  <string key="STR_MEDIA_KIND_AUDIO">Audio</string>
   <string key="STR_APP_TITLE">Taggin</string>
   <string key="STR_ATTR_CREATION_NAME_PLACEHOLDER">Enter Attribute Name...</string>
   <string key="STR_ATTR_CREATION_NAME_LABEL">Name:</string>
@@ -393,4 +397,5 @@ This cannot be undone.</string>
   <string key="STR_TAG_SUGGESTION_NO_NEW">(No new tags — model agrees with existing tags)</string>
   <string key="STR_TAG_SUGGESTION_NO_ON_FILE">(None)</string>
   <string key="STR_CONTEXT_INTERROGATE">Interrogate image</string>
+  <string key="STR_INTERROGATE_UNSUPPORTED_MEDIA">No AI model supports this file type.</string>
 </translations>

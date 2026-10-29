@@ -30,6 +30,10 @@ static const StringEntry kStringTable[] = {
 	{ STRING_ID::STR_ABOUT_MESSAGE, wxT("STR_ABOUT_MESSAGE"), wxT("We do a lil' Taggin here") },
 	{ STRING_ID::STR_ABOUT_TITLE, wxT("STR_ABOUT_TITLE"), wxT("About Taggin") },
 	{ STRING_ID::STR_ADD_FILE_DIALOG_TITLE, wxT("STR_ADD_FILE_DIALOG_TITLE"), wxT("Add a file") },
+	{ STRING_ID::STR_ADD_FILE_FILTER_ALL_SUPPORTED, wxT("STR_ADD_FILE_FILTER_ALL_SUPPORTED"), wxT("All supported files") },
+	{ STRING_ID::STR_ADD_FILE_FILTER_ALL_FILES, wxT("STR_ADD_FILE_FILTER_ALL_FILES"), wxT("All files") },
+	{ STRING_ID::STR_MEDIA_KIND_IMAGES, wxT("STR_MEDIA_KIND_IMAGES"), wxT("Images") },
+	{ STRING_ID::STR_MEDIA_KIND_AUDIO, wxT("STR_MEDIA_KIND_AUDIO"), wxT("Audio") },
 	{ STRING_ID::STR_MENU_FILE, wxT("STR_MENU_FILE"), wxT("&File") },
 	{ STRING_ID::STR_MENU_EDIT, wxT("STR_MENU_EDIT"), wxT("&Edit") },
 	{ STRING_ID::STR_MENU_VIEW, wxT("STR_MENU_VIEW"), wxT("&View") },
@@ -293,6 +297,7 @@ static const StringEntry kStringTable[] = {
 	{ STRING_ID::STR_TAG_INTERROGATE_TOOLTIP, wxT("STR_TAG_INTERROGATE_TOOLTIP"), wxT("Suggest tags with AI model") },
 	{ STRING_ID::STR_TAG_INTERROGATE_CHIP_LABEL, wxT("STR_TAG_INTERROGATE_CHIP_LABEL"), wxT("AI") },
 	{ STRING_ID::STR_CONTEXT_INTERROGATE, wxT("STR_CONTEXT_INTERROGATE"), wxT("Interrogate image") },
+	{ STRING_ID::STR_INTERROGATE_UNSUPPORTED_MEDIA, wxT("STR_INTERROGATE_UNSUPPORTED_MEDIA"), wxT("No AI model supports this file type.") },
 	{ STRING_ID::STR_ENTITY_CREATION_TITLE, wxT("STR_ENTITY_CREATION_TITLE"), wxT("Create Entity") },
 	{ STRING_ID::STR_ENTITY_CREATION_NAME_LABEL, wxT("STR_ENTITY_CREATION_NAME_LABEL"), wxT("Name:") },
 	{ STRING_ID::STR_ENTITY_CREATION_NAME_PLACEHOLDER, wxT("STR_ENTITY_CREATION_NAME_PLACEHOLDER"), wxT("Enter entity name...") },
@@ -699,5 +704,18 @@ wxString Localization::GetDefaultString(STRING_ID kStringId) const
 		}
 	}
 
+	return sResult;
+}
+
+wxString Localization::GetStringByKey(const wxString& sKey) const
+{
+	static const std::map<wxString, STRING_ID> keyLookup = BuildKeyLookup();
+
+	wxString sResult = sKey;
+	const std::map<wxString, STRING_ID>::const_iterator keyIt = keyLookup.find(sKey);
+	if (keyIt != keyLookup.end())
+	{
+		sResult = GetString(keyIt->second);
+	}
 	return sResult;
 }

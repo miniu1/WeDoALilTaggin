@@ -14,6 +14,9 @@ class IAiInterrogationModel
 public:
 	virtual ~IAiInterrogationModel() {}
 
+	/* True when at least one AI model supports the file's media kind. */
+	virtual bool CanInterrogate(PFile pFile) const = 0;
+
 	virtual void InterrogateImageAsync(
 		PFile                  pFile,
 		CAiInterrogateCallback fnCallback) = 0;

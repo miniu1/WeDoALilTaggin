@@ -158,6 +158,7 @@ int FileFree(PFile file) {
 using namespace std;
 
 File::File()
+	: m_eMediaKind(EMediaKind::Unknown)
 {
 
 }
@@ -165,11 +166,13 @@ File::File()
 File::File(const int nFileId, const unsigned char* pszFilePath) :
 	  UniqueGenericEntity(nFileId)
 	, m_sFilePath((const char*) pszFilePath) // HELP, INSPECT ME
+	, m_eMediaKind(MediaFileType::ClassifyMediaPath(m_sFilePath))
 {
 
 }
 
 File::File(const File& file) 
+	: m_eMediaKind(EMediaKind::Unknown)
 {
 
 }
@@ -452,7 +455,19 @@ std::string File::GetFilePath() const
 
 void File::SetFilePath(const std::string& sPath)
 {
-	m_sFilePath = sPath;
+	m_sFilePath  = sPath;
+	m_eMediaKind = MediaFileType::ClassifyMediaPath(m_sFilePath);
+}
+
+EMediaKind File::GetMediaKind() const
+{
+	EMediaKind eKind = m_eMediaKind;
+	/* Legacy files carry the path only in a "filepath" attribute. */
+	if (m_sFilePath.empty())
+	{
+		eKind = MediaFileType::ClassifyMediaPath(GetFilePath());
+	}
+	return eKind;
 }
 
 std::string File::GetBaseName() const

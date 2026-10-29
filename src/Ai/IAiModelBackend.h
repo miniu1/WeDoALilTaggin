@@ -5,6 +5,7 @@
 #include "Ai/IAiModelTrainingBackend.h"
 #include "Ai/IAiModelVocabularyBackend.h"
 #include "Ai/InterrogationTypes.h"
+#include "Media/MediaFileType.h"
 
 #include <string>
 
@@ -23,6 +24,10 @@ public:
 
 	virtual std::string    Id() const = 0;
 	virtual EAiBackendRole Role() const = 0;
+
+	/* Media kinds this model can interrogate / train on. CAiManager (via
+	   AiMediaSupport) keeps every other file away from the model. */
+	virtual bool SupportsMediaKind(EMediaKind eKind) const = 0;
 
 	/* Null when this model does not interrogate. */
 	virtual IAiModelInterrogationBackend* Interrogation() = 0;

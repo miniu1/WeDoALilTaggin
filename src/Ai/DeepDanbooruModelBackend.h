@@ -13,6 +13,9 @@ class CDeepDanbooruModelBackend
 public:
 	std::string    Id() const override;
 	EAiBackendRole Role() const override;
+	bool           SupportsMediaKind(EMediaKind eKind) const override;
+
+	static bool SupportsMediaKindStatic(EMediaKind eKind);
 
 	IAiModelInterrogationBackend*       Interrogation() override;
 	const IAiModelInterrogationBackend* Interrogation() const override;

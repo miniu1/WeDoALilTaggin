@@ -3,6 +3,7 @@
 
 #include "Ai/IAiFeedbackStore.h"
 #include "Ai/IAiTrainingEngine.h"
+#include "Media/ThumbnailProviders.h"
 #include "TagManager.h"
 
 #include "logging/Logging.h"
@@ -104,6 +105,22 @@ std::string CatalogModel::DatabasePath() const
 void CatalogModel::SetDatabasePath(const std::string& sPath)
 {
 	TagManager::instance().SetDatabasePath(sPath.c_str());
+}
+
+CThumbnail CatalogModel::LoadThumbnail(PFile pFile) const
+{
+	CThumbnail thumb;
+	if (NULL != pFile)
+	{
+		thumb.eKind = pFile->GetMediaKind();
+		const IThumbnailProvider* const pProvider =
+			CThumbnailProviderRegistry::instance().Find(thumb.eKind);
+		if ((NULL != pProvider) && !pProvider->Load(pFile->GetFilePath(), thumb.Image))
+		{
+			thumb.Image = wxImage();
+		}
+	}
+	return thumb;
 }
 
 void CatalogModel::NotifyChanged()

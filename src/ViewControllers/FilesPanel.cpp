@@ -609,6 +609,7 @@ void FilesPanel::ShowThumbnailContextMenu(ImageViewer* pViewer, const wxPoint& p
 
 	wxMenu menu;
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
+	menu.Enable(GUI_ID_CONTEXT_INTERROGATE, pController->CanInterrogate(pFile));
 
 	/* GetPopupMenuSelectionFromUser expects coords relative to the popup window. */
 	const int nChoice = pViewer->GetPopupMenuSelectionFromUser(menu, ptViewerClient);
@@ -848,8 +849,11 @@ ImageViewer* FilesPanel::CreateThumbnailFor(PFile pFile)
 	imageView->SetMinSize(cellSize);
 	imageView->SetSize(cellSize);
 	imageView->SetFile(pFile);
-	// TODO: would like to determine file type and pass that in if there's any value in doing so
-	imageView->SetImage(pFile->GetFilePath(), wxBITMAP_TYPE_ANY);
+	CatalogViewController* const pController = GetCatalogController();
+	if (NULL != pController)
+	{
+		imageView->SetThumbnail(pController->LoadThumbnail(pFile));
+	}
 	imageView->Show(false);
 	/* Route arrow-key presses on this thumbnail through FilesPanel's
 	   navigation logic. Bind here (instead of in ImageViewer's own ctor)

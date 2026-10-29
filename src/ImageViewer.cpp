@@ -1,6 +1,8 @@
 #include "ImageViewer.h"
 
 #include "ImageLayout.h"
+#include "MediaPlaceholderPainter.h"
+#include "Theme.h"
 #include "UiLayout.h"
 
 #include <wx/wx.h>
@@ -19,6 +21,7 @@ END_EVENT_TABLE()
 ImageViewer::ImageViewer(wxWindow* parent)
 	: BaseView(parent),
 	  m_pFile(NULL),
+	  m_eMediaKind(EMediaKind::Unknown),
 	  m_nCachedDrawW(0),
 	  m_nCachedDrawH(0),
 	  m_nCachedClientW(0),
@@ -38,7 +41,16 @@ ImageViewer::ImageViewer() : ImageViewer(NULL)
 void ImageViewer::SetImage(wxString filename, wxBitmapType format)
 {
 	m_image.LoadFile(filename, format);
+	m_eMediaKind = MediaFileType::ClassifyMediaPath(filename.ToStdString(wxConvUTF8));
 	InvalidateScaledBitmap();
+}
+
+void ImageViewer::SetThumbnail(const CThumbnail& rThumbnail)
+{
+	m_image      = rThumbnail.Image;
+	m_eMediaKind = rThumbnail.eKind;
+	InvalidateScaledBitmap();
+	Refresh();
 }
 
 void ImageViewer::ClearImage()
@@ -130,41 +142,53 @@ void ImageViewer::Render(wxDC& dc)
 	dc.SetPen(*wxTRANSPARENT_PEN);
 	dc.DrawRectangle(0, 0, nWidth, nHeight);
 
-	if (!m_image.IsOk())
+	if (!m_image.IsOk() || m_image.GetWidth() < 1 || m_image.GetHeight() < 1)
 	{
-		dc.SetTextForeground(*wxRED);
-		dc.DrawText(
-			"Could not load image (missing path or bad file).",
-			UI_IMAGE_ERROR_TEXT_INSET_PX,
-			UI_IMAGE_ERROR_TEXT_INSET_PX);
-		return;
+		RenderPlaceholder(dc, nWidth, nHeight);
+	}
+	else
+	{
+		EnsureScaledBitmap(nWidth, nHeight);
+		if (m_bitmapImg.IsOk())
+		{
+			dc.DrawBitmap(m_bitmapImg, m_nImageDrawX, m_nImageDrawY, true);
+		}
 	}
 
-	const int nImgW = m_image.GetWidth();
-	const int nImgH = m_image.GetHeight();
-	if (nImgW < 1 || nImgH < 1)
+	RenderSelection(dc, nWidth, nHeight);
+}
+
+void ImageViewer::RenderPlaceholder(wxDC& dc, int nWidth, int nHeight)
+{
+	wxString sCaption;
+	if (NULL != m_pFile)
 	{
-		return;
+		sCaption = wxString::FromUTF8(m_pFile->GetBaseName().c_str());
+		if (sCaption.empty())
+		{
+			sCaption = wxString(m_pFile->GetBaseName().c_str());
+		}
 	}
 
-	EnsureScaledBitmap(nWidth, nHeight);
-	if (!m_bitmapImg.IsOk())
-	{
-		return;
-	}
-	dc.DrawBitmap(m_bitmapImg, m_nImageDrawX, m_nImageDrawY, true);
+	MediaPlaceholderPainter::Paint(
+		dc,
+		wxRect(0, 0, nWidth, nHeight),
+		m_eMediaKind,
+		Theme::instance().Get(ColorRole::Text),
+		sCaption);
+}
 
+void ImageViewer::RenderSelection(wxDC& dc, int nWidth, int nHeight)
+{
 	if (m_bSelected)
 	{
-		const int nPad = 0;
-		wxPen pen(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT), 3, wxPENSTYLE_SOLID);
+		wxPen pen(
+			wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT),
+			UI_THUMB_SELECTION_PEN_WIDTH_PX,
+			wxPENSTYLE_SOLID);
 		dc.SetPen(pen);
 		dc.SetBrush(*wxTRANSPARENT_BRUSH);
-		dc.DrawRectangle(
-			nPad,
-			nPad,
-			nWidth - 2 * nPad,
-			nHeight - 2 * nPad);
+		dc.DrawRectangle(0, 0, nWidth, nHeight);
 	}
 }
 

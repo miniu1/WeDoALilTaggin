@@ -366,9 +366,10 @@ void FileDetailsView::Rebuild()
 			MakeAddEntityCb());
 	}
 
-	if (NULL != m_pImagePanel)
+	FileDetailsViewController* const pController = GetController();
+	if ((NULL != m_pImagePanel) && (NULL != pController))
 	{
-		m_pImagePanel->SetFile(m_pFile);
+		m_pImagePanel->SetThumbnail(m_pFile, pController->LoadThumbnail(m_pFile));
 	}
 
 	UpdateJson();
@@ -493,6 +494,7 @@ void FileDetailsView::ShowImageContextMenu(const wxPoint& ptImageClient)
 
 	wxMenu menu;
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
+	menu.Enable(GUI_ID_CONTEXT_INTERROGATE, pController->CanInterrogate());
 
 	const int nChoice = m_pImage->GetPopupMenuSelectionFromUser(menu, ptImageClient);
 	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)

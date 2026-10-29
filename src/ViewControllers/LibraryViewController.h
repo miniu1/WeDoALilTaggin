@@ -54,6 +54,8 @@ public:
 	void HandleDelete(int nRow);
 	void HandleDeleteAll();
 	bool IsInterrogateEnabledForRow(int nRow) const;
+	/* True when the row's file has an AI model that supports its media kind. */
+	bool CanInterrogateRow(int nRow) const;
 
 protected:
 	void OnLanguageChanged() override;

@@ -46,4 +46,10 @@
 #define UI_PLACEHOLDER_INSET_PX             8
 #define UI_THUMB_SELECTION_PEN_WIDTH_PX     3
 
+/* Toggle chips (e.g. FilesPanel media-kind filter): text / icon padding. */
+#define UI_TOGGLE_CHIP_PAD_X_PX             8
+#define UI_TOGGLE_CHIP_PAD_Y_PX             3
+#define UI_TOGGLE_CHIP_ICON_GAP_PX          4
+#define UI_TOGGLE_CHIP_GAP_PX               4
+
 #endif

@@ -110,6 +110,23 @@ void TestWildcardHasOneGroupPerRow()
 	}
 }
 
+void TestKindFilterRule()
+{
+	std::set<EMediaKind> active;
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Image), "no active kinds shows images");
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Audio), "no active kinds shows audio");
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Unknown), "no active kinds shows other");
+
+	active.insert(EMediaKind::Audio);
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Audio), "audio chip shows audio");
+	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Image), "audio chip hides images");
+	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Unknown), "audio chip hides other");
+
+	active.insert(EMediaKind::Unknown);
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Unknown), "other chip adds unknown files");
+	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Image), "images stay hidden");
+}
+
 } /* anonymous namespace */
 
 int RunMediaFileTypeTests()
@@ -119,6 +136,7 @@ int RunMediaFileTypeTests()
 	TestUnknownAndEdgeCases();
 	TestKindTableIntegrity();
 	TestWildcardHasOneGroupPerRow();
+	TestKindFilterRule();
 
 	if (0 != g_nFailures)
 	{

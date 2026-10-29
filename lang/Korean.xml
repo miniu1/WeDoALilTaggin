@@ -63,6 +63,8 @@
   <string key="STR_THUMB_SIZE_SMALL_TOOLTIP">작은 썸네일</string>
   <string key="STR_THUMB_SIZE_MEDIUM_TOOLTIP">중간 썸네일</string>
   <string key="STR_THUMB_SIZE_LARGE_TOOLTIP">큰 썸네일</string>
+  <string key="STR_MEDIA_KIND_OTHER">기타</string>
+  <string key="STR_MEDIA_KIND_FILTER_TOOLTIP">선택한 파일 형식만 표시 (선택하지 않으면 모두 표시)</string>
   <string key="STR_KIND_ATTRIBUTE">속성</string>
   <string key="STR_KIND_ENTITY">엔티티</string>
   <string key="STR_KIND_FILE">파일</string>

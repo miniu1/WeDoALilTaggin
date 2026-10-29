@@ -128,6 +128,11 @@ const CMediaKindInfo* FindMediaKindInfo(EMediaKind eKind)
 	return pInfo;
 }
 
+bool KindPassesFilter(const std::set<EMediaKind>& rActiveKinds, EMediaKind eKind)
+{
+	return rActiveKinds.empty() || (rActiveKinds.count(eKind) > 0);
+}
+
 std::string WildcardPatternsFor(EMediaKind eKind)
 {
 	std::string sPatterns;

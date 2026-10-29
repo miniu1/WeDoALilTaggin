@@ -63,6 +63,8 @@
   <string key="STR_THUMB_SIZE_SMALL_TOOLTIP">Small thumbnails</string>
   <string key="STR_THUMB_SIZE_MEDIUM_TOOLTIP">Medium thumbnails</string>
   <string key="STR_THUMB_SIZE_LARGE_TOOLTIP">Large thumbnails</string>
+  <string key="STR_MEDIA_KIND_OTHER">Other</string>
+  <string key="STR_MEDIA_KIND_FILTER_TOOLTIP">Show only selected file types (none selected shows all)</string>
   <string key="STR_KIND_ATTRIBUTE">Attribute</string>
   <string key="STR_KIND_ENTITY">Entity</string>
   <string key="STR_KIND_FILE">File</string>

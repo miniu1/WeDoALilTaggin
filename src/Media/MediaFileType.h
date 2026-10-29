@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <set>
 #include <string>
 
 /* ========================================================================= */
@@ -43,6 +44,10 @@ namespace MediaFileType
 
 	/* Returns NULL when eKind has no table row (e.g. Unknown). */
 	const CMediaKindInfo* FindMediaKindInfo(EMediaKind eKind);
+
+	/* Media-kind filter rule: an empty active set shows every kind,
+	   otherwise only kinds in the set pass. */
+	bool KindPassesFilter(const std::set<EMediaKind>& rActiveKinds, EMediaKind eKind);
 
 	/* Semicolon-joined "*.ext" patterns for one kind (empty if no row). */
 	std::string WildcardPatternsFor(EMediaKind eKind);

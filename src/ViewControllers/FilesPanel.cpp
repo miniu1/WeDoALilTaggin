@@ -10,6 +10,7 @@
 #include "ImageViewer.h"
 #include "FilterIconButton.h"
 #include "ThumbnailSizeButton.h"
+#include "ToggleChipButton.h"
 #include "SearchWidgets.h"
 #include "UiIds.h"
 #include "UiLayout.h"
@@ -24,6 +25,7 @@ FilesPanel::FilesPanel(wxWindow* parent) : BaseView(parent),
 	m_pInlineSearchBar(NULL), m_bInlineSearchVisible(false),
 	m_pThumbSizeBar(NULL), m_pThumbSizeSmall(NULL),
 	m_pThumbSizeMedium(NULL), m_pThumbSizeLarge(NULL),
+	m_pKindChipSizer(NULL),
 	m_nThumbStridePx(FILES_PANEL_THUMB_STRIDE_FROM_LENGTH(FILES_PANEL_THUMB_LENGTH_MEDIUM_PX)),
 	m_pPrevPageBtn(NULL), m_pPageCounter(NULL), m_pNextPageBtn(NULL),
 	m_pThumbArea(NULL),
@@ -1062,10 +1064,68 @@ void FilesPanel::BuildThumbnailSizeBar()
 	pSizer->Add(m_pThumbSizeSmall,  0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_LABEL_TIGHT_BOTTOM_PX);
 	pSizer->Add(m_pThumbSizeMedium, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_LABEL_TIGHT_BOTTOM_PX);
 	pSizer->Add(m_pThumbSizeLarge,  0, wxALIGN_CENTER_VERTICAL, 0);
+
+	/* Media-kind filter chips sit to the right of the size icons; the
+	   controller supplies them via SetMediaKindFilterOptions. */
+	m_pKindChipSizer = new wxBoxSizer(wxHORIZONTAL);
+	pSizer->AddSpacer(UI_FORM_SECTION_GAP_PX);
+	pSizer->Add(m_pKindChipSizer, 0, wxALIGN_CENTER_VERTICAL, 0);
 	m_pThumbSizeBar->SetSizer(pSizer);
 
 	/* Medium is the historical default, so it starts active. */
 	m_pThumbSizeMedium->SetActive(true);
+}
+
+void FilesPanel::SetMediaKindFilterOptions(const std::vector<CMediaKindFilterOption>& rOptions)
+{
+	if (NULL == m_pKindChipSizer || NULL == m_pThumbSizeBar)
+	{
+		return;
+	}
+
+	bool bSameKinds = (rOptions.size() == m_kindChipKinds.size());
+	for (size_t i = 0; bSameKinds && i < rOptions.size(); ++i)
+	{
+		bSameKinds = (rOptions[i].eKind == m_kindChipKinds[i]);
+	}
+
+	if (!bSameKinds)
+	{
+		m_pKindChipSizer->Clear(true);
+		m_kindChips.clear();
+		m_kindChipKinds.clear();
+		for (size_t i = 0; i < rOptions.size(); ++i)
+		{
+			const EMediaKind eKind = rOptions[i].eKind;
+			ToggleChipButton* const pChip = new ToggleChipButton(m_pThumbSizeBar, wxID_ANY);
+			pChip->Bind(wxEVT_BUTTON, [this, eKind](wxCommandEvent& /*rEvent*/) {
+				CatalogViewController* const pController = GetCatalogController();
+				if (NULL != pController)
+				{
+					pController->HandleMediaKindFilterToggled(eKind);
+				}
+			});
+			m_pKindChipSizer->Add(
+				pChip,
+				0,
+				wxALIGN_CENTER_VERTICAL | wxRIGHT,
+				UI_TOGGLE_CHIP_GAP_PX);
+			m_kindChips.push_back(pChip);
+			m_kindChipKinds.push_back(eKind);
+		}
+	}
+
+	for (size_t i = 0; i < rOptions.size() && i < m_kindChips.size(); ++i)
+	{
+		ToggleChipButton* const pChip = m_kindChips[i];
+		pChip->SetChipLabel(rOptions[i].sLabel);
+		pChip->SetChipIcon(rOptions[i].Icon);
+		pChip->SetToolTip(rOptions[i].sTooltip);
+		pChip->SetActive(rOptions[i].bActive);
+	}
+
+	m_pThumbSizeBar->Layout();
+	Layout();
 }
 
 void FilesPanel::UpdateLabels()

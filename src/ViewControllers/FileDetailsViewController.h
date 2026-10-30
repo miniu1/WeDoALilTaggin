@@ -31,6 +31,8 @@ public:
 
 	void HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj);
 	void HandleAddTag();
+	/* Remove pTag from the shown file and drop that tag's stored heatmap. */
+	void HandleRemoveTag(PTag pTag);
 	void HandleInterrogate();
 	/* True when an AI model supports the shown file (Interrogate menu state). */
 	bool CanInterrogate() const;

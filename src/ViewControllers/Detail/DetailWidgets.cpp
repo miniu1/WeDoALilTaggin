@@ -20,6 +20,16 @@ namespace {
 const int ATTR_VISUAL_MIN_WIDTH_PX  = 120;
 const int ATTR_VISUAL_MIN_HEIGHT_PX = 100;
 
+const int NAV_CHIP_PAD_H_PX = 9;
+const int NAV_CHIP_PAD_V_PX = 4;
+
+/* Remove ("x") affordance inside a NavChip: square box as tall as the text,
+   separated from the label by a small gap; the cross is inset within it. */
+const int    NAV_CHIP_REMOVE_GAP_PX        = 3;
+const int    NAV_CHIP_REMOVE_RIGHT_PAD_PX  = 5;
+const double NAV_CHIP_REMOVE_CROSS_INSET   = 0.28;
+const int    NAV_CHIP_REMOVE_CROSS_PEN_PX  = 2;
+
 wxString TagNameOrEmpty(PTag pTag)
 {
 	if (NULL == pTag)
@@ -192,13 +202,19 @@ NavChip::NavChip(wxWindow*       pParent,
                  const wxString& sLabel,
                  ENTITY_TYPE_T   kKind,
                  PGenEntity      pObj,
-                 DetailNav       fnNavigate)
+                 DetailNav       fnNavigate,
+                 DetailAction    fnOnRemove,
+                 const wxString& sRemoveTooltip)
 	: BaseView(pParent),
 	  m_sLabel(sLabel),
 	  m_kind(kKind),
 	  m_pObj(pObj),
 	  m_fnNavigate(std::move(fnNavigate)),
-	  m_bLeftDown(false)
+	  m_fnOnRemove(std::move(fnOnRemove)),
+	  m_sRemoveTooltip(sRemoveTooltip),
+	  m_bLeftDown(false),
+	  m_bRemoveDown(false),
+	  m_bRemoveHovered(false)
 {
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	SetCursor(wxCursor(wxCURSOR_HAND));
@@ -206,14 +222,69 @@ NavChip::NavChip(wxWindow*       pParent,
 	/* Size from the label text; the pill is drawn entirely in OnPaint so we
 	   do not need a child wxStaticText (which paints an opaque background on
 	   MSW and clips the rounded rectangle in the middle). */
-	const int nPadH = 9;
-	const int nPadV = 4;
 	const wxSize textSize = GetTextExtent(sLabel);
-	SetMinSize(wxSize(textSize.x + 2 * nPadH, textSize.y + 2 * nPadV));
+	int nWidth = textSize.x + 2 * NAV_CHIP_PAD_H_PX;
+	if (HasRemove())
+	{
+		nWidth += NAV_CHIP_REMOVE_GAP_PX + textSize.y
+			+ NAV_CHIP_REMOVE_RIGHT_PAD_PX - NAV_CHIP_PAD_H_PX;
+	}
+	SetMinSize(wxSize(nWidth, textSize.y + 2 * NAV_CHIP_PAD_V_PX));
 
 	Bind(wxEVT_PAINT, &NavChip::OnPaint, this);
 	Bind(wxEVT_LEFT_DOWN, &NavChip::OnLeftDown, this);
 	Bind(wxEVT_LEFT_UP, &NavChip::OnClick, this);
+	if (HasRemove())
+	{
+		Bind(wxEVT_MOTION, &NavChip::OnMotion, this);
+		Bind(wxEVT_LEAVE_WINDOW, &NavChip::OnLeave, this);
+	}
+}
+
+wxRect NavChip::GetRemoveRect() const
+{
+	wxRect rRemove;
+	if (HasRemove())
+	{
+		const wxSize Client = GetClientSize();
+		const int nBox = GetCharHeight();
+		rRemove = wxRect(
+			Client.x - NAV_CHIP_REMOVE_RIGHT_PAD_PX - nBox,
+			(Client.y - nBox) / 2,
+			nBox,
+			nBox);
+	}
+	return rRemove;
+}
+
+void NavChip::SetRemoveHovered(bool bHovered)
+{
+	if (m_bRemoveHovered != bHovered)
+	{
+		m_bRemoveHovered = bHovered;
+		if (bHovered)
+		{
+			SetToolTip(m_sRemoveTooltip);
+		}
+		else
+		{
+			UnsetToolTip();
+		}
+		Refresh(false);
+	}
+}
+
+void NavChip::OnMotion(wxMouseEvent& rEvent)
+{
+	SetRemoveHovered(GetRemoveRect().Contains(rEvent.GetPosition()));
+	rEvent.Skip();
+}
+
+void NavChip::OnLeave(wxMouseEvent& rEvent)
+{
+	SetRemoveHovered(false);
+	m_bRemoveDown = false;
+	rEvent.Skip();
 }
 
 void NavChip::ApplyTheme()
@@ -245,14 +316,39 @@ void NavChip::OnPaint(wxPaintEvent& /*rEvent*/)
 	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
 	dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 
+	wxRect rLabel = GetClientRect();
+	if (HasRemove())
+	{
+		const wxRect rRemove = GetRemoveRect();
+		rLabel.x     = NAV_CHIP_PAD_H_PX;
+		rLabel.width = rRemove.x - NAV_CHIP_REMOVE_GAP_PX - NAV_CHIP_PAD_H_PX;
+
+		if (m_bRemoveHovered)
+		{
+			dc.SetBrush(wxBrush(theme.Get(ColorRole::Hover)));
+			dc.SetPen(*wxTRANSPARENT_PEN);
+			dc.DrawEllipse(rRemove);
+		}
+
+		const int nInset = static_cast<int>(rRemove.width * NAV_CHIP_REMOVE_CROSS_INSET);
+		const int nL = rRemove.x + nInset;
+		const int nT = rRemove.y + nInset;
+		const int nR = rRemove.GetRight() - nInset;
+		const int nB = rRemove.GetBottom() - nInset;
+		dc.SetPen(wxPen(theme.Get(ColorRole::Text), NAV_CHIP_REMOVE_CROSS_PEN_PX));
+		dc.DrawLine(nL, nT, nR, nB);
+		dc.DrawLine(nL, nB, nR, nT);
+	}
+
 	dc.SetTextForeground(theme.Get(ColorRole::Text));
 	dc.SetBackgroundMode(wxTRANSPARENT);
-	dc.DrawLabel(m_sLabel, GetClientRect(), wxALIGN_CENTER);
+	dc.DrawLabel(m_sLabel, rLabel, wxALIGN_CENTER);
 }
 
-void NavChip::OnLeftDown(wxMouseEvent& /*rEvent*/)
+void NavChip::OnLeftDown(wxMouseEvent& rEvent)
 {
 	m_bLeftDown = true;
+	m_bRemoveDown = HasRemove() && GetRemoveRect().Contains(rEvent.GetPosition());
 }
 
 void NavChip::OnClick(wxMouseEvent& rEvent)
@@ -265,13 +361,22 @@ void NavChip::OnClick(wxMouseEvent& rEvent)
 		return;
 	}
 	m_bLeftDown = false;
+	const bool bRemoveClick = m_bRemoveDown && GetRemoveRect().Contains(rEvent.GetPosition());
+	m_bRemoveDown = false;
 
 	if (rEvent.GetClickCount() >= 2)
 	{
 		return;
 	}
 
-	if (m_fnNavigate && NULL != m_pObj)
+	if (bRemoveClick)
+	{
+		/* Deferred: the handler typically rebuilds the chip list, which
+		   destroys this window; copy the callback so nothing touches this. */
+		const DetailAction fnRemove = m_fnOnRemove;
+		wxTheApp->CallAfter([fnRemove]() { fnRemove(); });
+	}
+	else if (m_fnNavigate && NULL != m_pObj)
 	{
 		m_fnNavigate(m_kind, m_pObj);
 	}
@@ -281,7 +386,12 @@ void NavChip::OnClick(wxMouseEvent& rEvent)
 /* TagChip                                                                   */
 /* ------------------------------------------------------------------------- */
 
-TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate, TagHover fnHover)
+TagChip::TagChip(
+	wxWindow* pParent,
+	PTag      pTag,
+	DetailNav fnNavigate,
+	TagHover  fnHover,
+	TagRemove fnRemove)
 	: BaseView(pParent),
 	  m_pInner(NULL),
 	  m_pTag(pTag),
@@ -291,12 +401,20 @@ TagChip::TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate, TagHover fn
 	SetBackgroundColour(pParent->GetBackgroundColour());
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 
+	DetailAction fnOnRemove;
+	if (fnRemove)
+	{
+		fnOnRemove = [fnRemove, pTag]() { fnRemove(pTag); };
+	}
+
 	m_pInner = new NavChip(
 		this,
 		TagNameOrEmpty(pTag),
 		ENTITY_TYPE_TAG,
 		pTag,
-		std::move(fnNavigate));
+		std::move(fnNavigate),
+		fnOnRemove,
+		Localization::instance().GetString(STRING_ID::STR_TAG_REMOVE_FROM_FILE_TOOLTIP));
 
 	wxBoxSizer* const pSizer = new wxBoxSizer(wxHORIZONTAL);
 	pSizer->Add(m_pInner, 0, wxALIGN_CENTER);
@@ -815,7 +933,8 @@ void PopulateTagChips(wxWindow*      pParent,
                       const wxString& sEmptyLabel,
                       DetailAction   fnOnAddTag,
                       DetailAction   fnOnInterrogate,
-                      TagHover       fnOnTagHover)
+                      TagHover       fnOnTagHover,
+                      TagRemove      fnOnTagRemove)
 {
 	ClearSizerChildren(pSizer);
 	if (rTags.empty() && !fnOnAddTag && !fnOnInterrogate)
@@ -830,7 +949,7 @@ void PopulateTagChips(wxWindow*      pParent,
 	for (size_t i = 0; i < rTags.size(); ++i)
 	{
 		pWrap->Add(
-			new TagChip(pParent, rTags[i], fnNavigate, fnOnTagHover),
+			new TagChip(pParent, rTags[i], fnNavigate, fnOnTagHover, fnOnTagRemove),
 			0,
 			wxALL,
 			UI_LABEL_TIGHT_BOTTOM_PX);

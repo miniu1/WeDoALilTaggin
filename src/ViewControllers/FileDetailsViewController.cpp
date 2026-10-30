@@ -310,6 +310,38 @@ void FileDetailsViewController::HandleAddTag()
 	pTagCreateDiag->Destroy();
 }
 
+void FileDetailsViewController::HandleRemoveTag(PTag pTag)
+{
+	FileDetailsView* const pView = GetView();
+	PFile const pFile = (NULL != pView) ? pView->GetFile() : NULL;
+
+	if (NULL == pView || NULL == pFile || NULL == pTag || NULL == Models())
+	{
+		LOGERR("%s", Tr(STRING_ID::STR_TAG_NO_SELECTED_FILE_REMOVE).ToStdString().c_str());
+	}
+	else
+	{
+		const std::string sTagName = pTag->getName();
+		if (!Models()->Tags().RemoveTagFromFile(pFile, pTag))
+		{
+			LOGERR("%s", Tr(STRING_ID::STR_TAG_REMOVE_DB_FAILED).ToStdString().c_str());
+		}
+		else
+		{
+			Models()->AiInterrogation().RemoveHeatmap(pFile->GetFilePath(), sTagName);
+			LOGINFO("Removed tag [%s] from file [%s]", sTagName.c_str(), pFile->GetFilePath().c_str());
+		}
+
+		/* The removed chip's leave event never fires once it is destroyed, so
+		   clear any hover overlay it started. */
+		m_HeatmapSession.erase(sTagName);
+		m_sActiveHoverTag.clear();
+		pView->ShowImageTagHeatmaps(std::vector<CTagHeatmapOverlay>());
+		ClearChipHighlights();
+		pView->Rebuild();
+	}
+}
+
 void FileDetailsViewController::HandleInterrogate()
 {
 	FileDetailsView* const pView = GetView();

@@ -57,6 +57,7 @@
   <string key="STR_ATTR_ALREADY_ON_FILE">That attribute is already on this file.</string>
   <string key="STR_ENTITY_ADD_TOOLTIP">Create a new entity</string>
   <string key="STR_TAG_ADD_TOOLTIP">Create a new tag</string>
+  <string key="STR_TAG_REMOVE_FROM_FILE_TOOLTIP">Remove this tag from the file</string>
   <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with AI model</string>
   <string key="STR_FILE_TAGS_PANEL_TITLE">Tags</string>
   <string key="STR_FILTER_ICON_TOOLTIP">Filter</string>

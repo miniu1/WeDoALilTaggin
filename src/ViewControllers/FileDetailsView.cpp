@@ -341,6 +341,13 @@ void FileDetailsView::Rebuild()
 				{
 					pController->HandleTagHover(pTag, bEnter);
 				}
+			},
+			[this](PTag pTag) {
+				FileDetailsViewController* const pController = GetController();
+				if (NULL != pController)
+				{
+					pController->HandleRemoveTag(pTag);
+				}
 			});
 	}
 

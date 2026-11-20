@@ -4,6 +4,8 @@
 #include "Ai/AiTrainingTypes.h"
 #include "DeepDanbooru.h"
 
+#include <string>
+#include <utility>
 #include <vector>
 
 /* Phase 2 CLIP sidecar: scores custom/expanded tags via Python open_clip script. */
@@ -26,6 +28,14 @@ std::vector<DeepDanbooruTagSuggestion> InterrogateImageEx(
 	std::vector<DeepDanbooruTagSuggestion>* pBelowThreshold);
 
 bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psError);
+
+/* Encode texts with OpenCLIP text tower (prompt ensembling). Each output
+   vector is L2-normalized. Returns false on subprocess / parse failure. */
+bool EncodeTextEmbeddings(
+	const DeepDanbooruConfig&                  cfg,
+	const std::vector<std::string>&            rTexts,
+	std::vector<std::pair<std::string, std::vector<float> > >& rOutEmbeddings,
+	std::string*                               psError);
 
 } /* namespace Clip */
 

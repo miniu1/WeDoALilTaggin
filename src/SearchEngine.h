@@ -9,8 +9,15 @@
 #include <string>
 #include <vector>
 
+class ITagSimilarityProvider;
+
 /* Stateless helpers that operate on a SearchFilter. */
 namespace SearchEngine {
+
+/* Optional backend for ≈ / similar: tag expansion. Non-owning; NULL disables
+   similarity expansion (exact search still works). */
+void SetTagSimilarityProvider(ITagSimilarityProvider* pProvider);
+ITagSimilarityProvider* GetTagSimilarityProvider();
 
 /* Suggestion produced for the autocomplete popup. The pointer is non-owning
    and is valid as long as the underlying object lives in TagManager. */
@@ -35,13 +42,16 @@ struct Suggestion {
      foo         AND-required tag/attr/entity/filename (resolved against TagManager)
      -foo        NOT-excluded
      ~foo        OR-alternative
+     <U+2248>foo similarity: expand via ITagSimilarityProvider into OR-related tags
+     similar:foo same as U+2248 (ASCII-friendly)
    Items are split on whitespace. Quoted "two words" stays together as one term.
    Unknown identifiers fall back to a filename term so the user can still search
    by partial filename even if no matching catalog item exists.
 
    Strings that begin with `tag:`, `attr:`, `entity:`, or `file:` force the
    namespace lookup (so a literal that happens to be a filename can be tagged
-   as a filename and vice versa). */
+   as a filename and vice versa). Similarity prefixes are peeled before
+   namespace prefixes (U+2248 tag:foo / similar:tag:foo). */
 SearchFilter ParseQuery(const wxString& sRaw);
 
 /* Returns true if pFile satisfies every term in the filter. The matching

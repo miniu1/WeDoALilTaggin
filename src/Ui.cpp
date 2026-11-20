@@ -56,6 +56,7 @@
 #include "Localization.h"
 #include "Theme.h"
 #include "ThemeWidgets.h"
+#include "Ai/ClipTagEmbeddingIndex.h"
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "SearchResultsView.h"
@@ -1042,6 +1043,7 @@ bool TagginApp::OnInit()
 	//       perhaps we can loop through all managers and just call init() on them?
 	TagManager::instance().LoadAll();
 	CAiManager::instance().LoadPendingFromDisk();
+	SearchEngine::SetTagSimilarityProvider(&CClipTagEmbeddingIndex::instance());
 	Localization::instance().Init();
 	Theme::instance().Load();
 

@@ -1,5 +1,8 @@
 #include "SearchEngine.h"
 
+#include "Ai/ITagSimilarityProvider.h"
+#include "Ai/TagSimilarityConstants.h"
+#include "Ai/TagSimilarityToken.h"
 #include "TagManager.h"
 
 #include <wx/string.h>
@@ -7,10 +10,13 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace {
+
+ITagSimilarityProvider* g_pTagSimilarityProvider = NULL;
 
 /* ASCII lower-case used for case-insensitive comparisons. */
 std::string ToLower(const std::string& sIn)
@@ -34,11 +40,13 @@ bool ContainsCI(const std::string& sHay, const std::string& sNeedle)
 
 /* Split a query string into tokens, honoring double quotes. Each token keeps
    its leading operator character (`-` or `~`) and any `tag:` / `attr:` / `entity:`
-   / `file:` namespace prefix. */
+   / `file:` / similarity prefix. Uses UTF-8 so ≈ survives tokenization. */
 std::vector<std::string> Tokenize(const wxString& sRaw)
 {
 	std::vector<std::string> out;
-	const std::string s = std::string(sRaw.mb_str());
+	const wxScopedCharBuffer utf8 = sRaw.ToUTF8();
+	const std::string s =
+		(NULL != utf8.data()) ? std::string(utf8.data(), utf8.length()) : std::string();
 	std::string cur;
 	bool bInQuotes = false;
 	for (size_t i = 0; i < s.size(); ++i)
@@ -67,20 +75,22 @@ std::vector<std::string> Tokenize(const wxString& sRaw)
 	return out;
 }
 
-/* Peel off a leading `-` (NOT) or `~` (OR), then any `tag:` / `attr:` /
-   `entity:` / `file:` namespace prefix. Returns the bare identifier. */
+/* Peel off a leading `-` (NOT) or `~` (OR), then similarity (≈ / similar:),
+   then any `tag:` / `attr:` / `entity:` / `file:` namespace prefix. */
 struct ParsedTok {
 	FilterOp op;
 	enum class Ns { Auto, Tag, Attr, Entity, File } ns;
+	bool bSimilar;
 	std::string sIdent;
 };
 
 ParsedTok ParseToken(const std::string& sTok)
 {
 	ParsedTok r;
-	r.op     = FilterOp::And;
-	r.ns     = ParsedTok::Ns::Auto;
-	r.sIdent = sTok;
+	r.op       = FilterOp::And;
+	r.ns       = ParsedTok::Ns::Auto;
+	r.bSimilar = false;
+	r.sIdent   = sTok;
 
 	if (!r.sIdent.empty() && r.sIdent[0] == '-')
 	{
@@ -92,6 +102,8 @@ ParsedTok ParseToken(const std::string& sTok)
 		r.op     = FilterOp::Or;
 		r.sIdent = r.sIdent.substr(1);
 	}
+
+	r.bSimilar = StripTagSimilarityPrefix(r.sIdent);
 
 	struct NsPrefix { const char* sz; ParsedTok::Ns ns; };
 	const NsPrefix kPrefixes[] = {
@@ -126,6 +138,64 @@ PTag FindTagByName(const std::string& sName)
 		}
 	}
 	return NULL;
+}
+
+void AddSimilarTagTerms(SearchFilter& rFilter, const ParsedTok& rTok)
+{
+	ITagSimilarityProvider* pProvider = g_pTagSimilarityProvider;
+	if (NULL == pProvider)
+	{
+		PTag pExact = FindTagByName(rTok.sIdent);
+		if (NULL != pExact)
+		{
+			const FilterOp expandOp =
+				(rTok.op == FilterOp::Not) ? FilterOp::Not : FilterOp::Or;
+			rFilter.AddTag(pExact, expandOp);
+		}
+		else
+		{
+			rFilter.AddFileName(rTok.sIdent, rTok.op);
+		}
+	}
+	else
+	{
+		const std::vector<SimilarTagHit> hits = pProvider->FindSimilarTags(
+			rTok.sIdent,
+			kTagSimilarityDefaultTopK,
+			kTagSimilarityAbsoluteFloor,
+			kTagSimilarityRelativeMargin);
+
+		const FilterOp expandOp =
+			(rTok.op == FilterOp::Not) ? FilterOp::Not : FilterOp::Or;
+		std::set<std::string> added;
+		bool bAnyTag = false;
+		for (size_t i = 0; i < hits.size(); ++i)
+		{
+			if (hits[i].sTagName.empty() || !added.insert(hits[i].sTagName).second)
+			{
+				continue;
+			}
+			PTag pTag = FindTagByName(hits[i].sTagName);
+			if (NULL != pTag)
+			{
+				rFilter.AddTag(pTag, expandOp);
+				bAnyTag = true;
+			}
+		}
+
+		/* Always include an exact catalog match for the query text when present. */
+		PTag pExact = FindTagByName(rTok.sIdent);
+		if (NULL != pExact && added.insert(rTok.sIdent).second)
+		{
+			rFilter.AddTag(pExact, expandOp);
+			bAnyTag = true;
+		}
+
+		if (!bAnyTag)
+		{
+			rFilter.AddFileName(rTok.sIdent, rTok.op);
+		}
+	}
 }
 
 PAttr FindAttrByName(const std::string& sName)
@@ -222,6 +292,16 @@ bool FileHasEntity(PFile pFile, PEntity pEntity)
 
 namespace SearchEngine {
 
+void SetTagSimilarityProvider(ITagSimilarityProvider* pProvider)
+{
+	g_pTagSimilarityProvider = pProvider;
+}
+
+ITagSimilarityProvider* GetTagSimilarityProvider()
+{
+	return g_pTagSimilarityProvider;
+}
+
 SearchFilter ParseQuery(const wxString& sRaw)
 {
 	SearchFilter f;
@@ -231,6 +311,13 @@ SearchFilter ParseQuery(const wxString& sRaw)
 		const ParsedTok p = ParseToken(rToks[i]);
 		if (p.sIdent.empty())
 		{
+			continue;
+		}
+
+		if (p.bSimilar)
+		{
+			/* Similarity terms expand into related catalog tags (OR / NOT). */
+			AddSimilarTagTerms(f, p);
 			continue;
 		}
 
@@ -363,7 +450,10 @@ bool MatchesFile(PFile pFile, const SearchFilter& rFilter)
 std::vector<Suggestion> Suggest(const wxString& sPrefix, size_t nMaxPerGroup)
 {
 	std::vector<Suggestion> out;
-	std::string sNeedle = std::string(sPrefix.mb_str());
+	const wxScopedCharBuffer utf8Needle = sPrefix.ToUTF8();
+	std::string sNeedle = (NULL != utf8Needle.data())
+		? std::string(utf8Needle.data(), utf8Needle.length())
+		: std::string();
 
 	/* If a leading operator is present (`-foo`, `~foo`), match against the
 	   identifier after it so the dropdown still surfaces results. */
@@ -371,6 +461,7 @@ std::vector<Suggestion> Suggest(const wxString& sPrefix, size_t nMaxPerGroup)
 	{
 		sNeedle = sNeedle.substr(1);
 	}
+	StripTagSimilarityPrefix(sNeedle);
 
 	/* Strip namespace prefix so `tag:gi` matches tag names starting with "gi". */
 	struct NsPrefix { const char* sz; SuggestionKind only; bool bRestrict; };

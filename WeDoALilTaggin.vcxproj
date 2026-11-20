@@ -53,6 +53,9 @@
     <ClCompile Include="src\Ai\AiTrainingService.cpp" />
     <ClCompile Include="src\Ai\AiTypeAdapters.cpp" />
     <ClCompile Include="src\Ai\HeatmapStore.cpp" />
+    <ClCompile Include="src\Ai\ClipTagEmbeddingIndex.cpp" />
+    <ClCompile Include="src\Ai\TagEmbeddingMath.cpp" />
+    <ClCompile Include="src\Ai\TagEmbeddingStore.cpp" />
     <ClCompile Include="src\Ai\SpatialCamJson.cpp" />
     <ClCompile Include="src\Ai\CAiManager.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
@@ -182,6 +185,12 @@
     <ClInclude Include="src\Ai\AiTrainingTypes.h" />
     <ClInclude Include="src\Ai\AiTypeAdapters.h" />
     <ClInclude Include="src\Ai\HeatmapStore.h" />
+    <ClInclude Include="src\Ai\ClipTagEmbeddingIndex.h" />
+    <ClInclude Include="src\Ai\ITagSimilarityProvider.h" />
+    <ClInclude Include="src\Ai\TagEmbeddingMath.h" />
+    <ClInclude Include="src\Ai\TagEmbeddingStore.h" />
+    <ClInclude Include="src\Ai\TagSimilarityConstants.h" />
+    <ClInclude Include="src\Ai\TagSimilarityToken.h" />
     <ClInclude Include="src\Ai\SpatialCamJson.h" />
     <ClInclude Include="src\Ai\CAiManager.h" />
     <ClInclude Include="src\Ai\SuggestionVocabularyCache.h" />

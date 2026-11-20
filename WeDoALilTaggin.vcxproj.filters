@@ -60,6 +60,15 @@
     <ClCompile Include="src\Ai\HeatmapStore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Ai\ClipTagEmbeddingIndex.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Ai\TagEmbeddingMath.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Ai\TagEmbeddingStore.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Ai\SpatialCamJson.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -414,6 +423,24 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\HeatmapStore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\ClipTagEmbeddingIndex.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\ITagSimilarityProvider.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\TagEmbeddingMath.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\TagEmbeddingStore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\TagSimilarityConstants.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Ai\TagSimilarityToken.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Ai\SpatialCamJson.h">

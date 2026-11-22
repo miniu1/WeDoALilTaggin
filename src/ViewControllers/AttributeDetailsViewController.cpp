@@ -5,6 +5,7 @@
 #include "Attribute.h"
 #include "AttributeDetailsView.h"
 #include "Detail/DetailWidgets.h"
+#include "TagAutocompleteCompleter.h"
 #include "logging/Logging.h"
 
 AttributeDetailsViewController::AttributeDetailsViewController(
@@ -33,7 +34,7 @@ void AttributeDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEnti
 	}
 }
 
-void AttributeDetailsViewController::HandleAddTagValue()
+void AttributeDetailsViewController::HandleQuickAddTagValue(const wxString& sTagValue)
 {
 	AttributeDetailsView* const pView = GetView();
 	if (NULL == pView)
@@ -47,21 +48,28 @@ void AttributeDetailsViewController::HandleAddTagValue()
 		return;
 	}
 
-	const wxString sTagValue = wxGetTextFromUser(
-		Tr(STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT),
-		Tr(STRING_ID::STR_TAG_ADD_TOOLTIP),
-		wxEmptyString,
-		pView);
-	if (sTagValue.IsEmpty())
+	wxString sTrimmed = sTagValue;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
 	{
 		return;
 	}
 
-	if (!Models()->Tags().AddValueToAttribute(pAttr, sTagValue.ToStdString()))
+	if (!Models()->Tags().AddValueToAttribute(pAttr, sTrimmed.ToStdString()))
 	{
 		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
-		return;
 	}
+	else
+	{
+		pView->Rebuild();
+	}
+}
 
-	pView->Rebuild();
+void AttributeDetailsViewController::BindTagAutocomplete(wxTextCtrl* pInput)
+{
+	if (NULL != pInput && NULL != Models())
+	{
+		::BindTagAutocomplete(pInput, &Models()->Tags());
+	}
 }

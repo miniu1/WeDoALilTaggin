@@ -32,6 +32,12 @@
 #define UI_CHIP_CORNER_RADIUS_PX            9
 #define UI_TOOLBAR_BTN_CORNER_RADIUS_PX     3
 
+/* Inline add-chip (details + pill that expands into a text field). */
+#define UI_INLINE_CHIP_PAD_H_PX             9
+#define UI_INLINE_CHIP_PAD_V_PX             4
+#define UI_INLINE_CHIP_MIN_CHARS            3
+#define UI_INLINE_CHIP_GROW_EXTRA_CHARS     1
+
 /* Frame sidebar chrome: fixed width from English nav labels; font is
    default GUI point size * NUM/DEN (1.5x). Horizontal pad is measured as
    this many 'M' characters on each side of the widest label. */

@@ -6,18 +6,18 @@
 #include <vector>
 
 #include "Attribute.h"
-#include "AttributeCreationForm.h"
+#include "AttributeQuickInput.h"
 #include "Detail/DetailWidgets.h"
+#include "DomainObjectBuilders.h"
 #include "FileInterrogationHelper.h"
 #include "FileDetailsView.h"
-#include "FileEntitiesPanelController.h"
 #include "File.h"
 #include "ImageHeatmapLayout.h"
 #include "ImagePreviewDialog.h"
 #include "Models/IModelProvider.h"
+#include "QuickInputHelper.h"
 #include "Tag.h"
-#include "TagCreationForm.h"
-#include "DomainObjectBuilders.h"
+#include "TagAutocompleteCompleter.h"
 #include "logging/Logging.h"
 
 namespace {
@@ -246,7 +246,7 @@ void FileDetailsViewController::HandleImageHover(
 	}
 }
 
-void FileDetailsViewController::HandleAddTag()
+void FileDetailsViewController::HandleQuickAddTag(const wxString& sTagValue)
 {
 	FileDetailsView* const pView = GetView();
 	if (NULL == pView)
@@ -261,31 +261,24 @@ void FileDetailsViewController::HandleAddTag()
 		return;
 	}
 
-	TagCreationForm* pTagCreateDiag = new TagCreationForm(pView, pFile, Models());
-	if (wxID_OK == pTagCreateDiag->ShowModal())
+	wxString sTrimmed = sTagValue;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
 	{
-		bool bAnyAdded = false;
-		for (int i = 0; i < pTagCreateDiag->GetNumInputTagValues(); i++)
-		{
-			const wxString sTagValue = pTagCreateDiag->GetInputTagValueAtIndex(i);
-			if (sTagValue == wxEmptyString)
-			{
-				continue;
-			}
-
-			if (Models()->Tags().AddTagByNameToFile(pFile, sTagValue.ToStdString()))
-			{
-				bAnyAdded = true;
-			}
-		}
-		if (bAnyAdded)
-		{
-			pView->Rebuild();
-			FetchHeatmapData(pFile);
-		}
+		return;
 	}
 
-	pTagCreateDiag->Destroy();
+	const std::string sName = sTrimmed.ToStdString();
+	if (Models()->Tags().FileHasTag(pFile, sName))
+	{
+		LOGWARN("%s", Tr(STRING_ID::STR_TAG_ALREADY_ON_FILE).ToStdString().c_str());
+	}
+	else if (Models()->Tags().AddTagByNameToFile(pFile, sName))
+	{
+		pView->Rebuild();
+		FetchHeatmapData(pFile);
+	}
 }
 
 void FileDetailsViewController::HandleInterrogate()
@@ -316,7 +309,7 @@ void FileDetailsViewController::HandleInterrogate()
 		});
 }
 
-void FileDetailsViewController::HandleAddAttribute()
+void FileDetailsViewController::HandleQuickAddAttribute(const wxString& sAttrInput)
 {
 	FileDetailsView* const pView = GetView();
 	if (NULL == pView)
@@ -330,30 +323,45 @@ void FileDetailsViewController::HandleAddAttribute()
 		return;
 	}
 
-	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
-	if (pAttrForm->ShowModal() == wxID_OK)
+	wxString sTrimmed = sAttrInput;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
 	{
-		PTag pAttrName = MakeTag(pAttrForm->GetInputAttrName().ToStdString());
-		std::vector<PTag> attrValues;
-		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
-		{
-			PTag const pVal = MakeTag(
-				pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
-			if (NULL != pVal)
-			{
-				attrValues.push_back(pVal);
-			}
-		}
-
-		PAttr pNewAttribute = MakeAttribute(pAttrName, attrValues);
-		Models()->Tags().AddAttributeToFile(pFile, pNewAttribute);
-		pView->Rebuild();
+		return;
 	}
 
-	pAttrForm->Destroy();
+	AttributeQuickInput parsed;
+	const bool bParsed = AttributeQuickInputParse::Parse(
+		sTrimmed.ToStdString(),
+		parsed);
+
+	PAttr pAttr = NULL;
+	if (bParsed)
+	{
+		pAttr = QuickInputHelper::ResolveAttributeByQuickInput(Models(), parsed);
+		if (NULL == pAttr && AttributeQuickInputParse::IsComplete(parsed))
+		{
+			pAttr = MakeAttribute(parsed.sName, parsed.values);
+		}
+	}
+
+	if (NULL != pAttr)
+	{
+		if (Models()->Tags().AddAttributeToFile(pFile, pAttr))
+		{
+			pView->Rebuild();
+		}
+	}
+	else
+	{
+		LOGWARN(
+			"Attribute quick add needs name:value (got '%s')",
+			sTrimmed.ToStdString().c_str());
+	}
 }
 
-void FileDetailsViewController::HandleAddEntity()
+void FileDetailsViewController::HandleQuickAddEntity(const wxString& sEntityName)
 {
 	FileDetailsView* const pView = GetView();
 	if (NULL == pView)
@@ -367,9 +375,62 @@ void FileDetailsViewController::HandleAddEntity()
 		return;
 	}
 
-	if (FileEntitiesPanelController::ShowEntityCreationFormAndPersist(
-		pView, Models(), pFile, wxEmptyString))
+	wxString sTrimmed = sEntityName;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
+	{
+		return;
+	}
+
+	PEntity pExisting = NULL;
+	const std::vector<PEntity>& rEntities = Models()->Tags().AllEntities();
+	for (size_t i = 0; i < rEntities.size(); ++i)
+	{
+		if (NULL == rEntities[i])
+		{
+			continue;
+		}
+		const PTag pDisp = rEntities[i]->GetDisplayName();
+		if (NULL != pDisp
+			&& wxString::FromUTF8(pDisp->getName().c_str()) == sTrimmed)
+		{
+			pExisting = rEntities[i];
+			break;
+		}
+	}
+
+	bool bAdded = false;
+	if (NULL != pExisting)
+	{
+		bAdded = Models()->Tags().AddEntityToFile(pFile, pExisting);
+	}
+	else
+	{
+		PEntity pCreated = CreateEntity(
+			sTrimmed,
+			std::vector<wxString>(),
+			std::vector<PAttr>());
+		if (NULL != pCreated)
+		{
+			bAdded = Models()->Tags().AddEntityToFile(pFile, pCreated);
+			if (!bAdded)
+			{
+				DestroyEntityTree(pCreated);
+			}
+		}
+	}
+
+	if (bAdded)
 	{
 		pView->Rebuild();
+	}
+}
+
+void FileDetailsViewController::BindTagAutocomplete(wxTextCtrl* pInput)
+{
+	if (NULL != pInput && NULL != Models())
+	{
+		::BindTagAutocomplete(pInput, &Models()->Tags());
 	}
 }

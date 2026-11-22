@@ -50,7 +50,8 @@ protected:
 
 private:
 	DetailWidgets::DetailNav MakeNavigateCb();
-	DetailWidgets::DetailAction MakeAddTagCb();
+	DetailWidgets::DetailTextSubmit MakeAddTagCb();
+	DetailWidgets::DetailAutocompleteBind MakeTagAutocompleteBindCb();
 
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);

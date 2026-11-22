@@ -5,12 +5,15 @@
 #include "ViewController.h"
 #include "UniqueGenericEntity.h"
 
+#include <wx/string.h>
+
 #include <map>
 #include <string>
 
 class FileDetailsView;
 class IModelProvider;
 class Tag;
+class wxTextCtrl;
 
 /* ========================================================================= */
 /* ======================== FileDetailsViewController ======================= */
@@ -28,10 +31,14 @@ public:
 	void Init() override;
 
 	void HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj);
-	void HandleAddTag();
+	/* Inline + chip commit: add tag by name (no modal). */
+	void HandleQuickAddTag(const wxString& sTagValue);
 	void HandleInterrogate();
-	void HandleAddAttribute();
-	void HandleAddEntity();
+	/* Inline + chip: name:value attribute when complete (no modal). */
+	void HandleQuickAddAttribute(const wxString& sAttrInput);
+	/* Inline + chip: attach existing entity by name, or create name-only. */
+	void HandleQuickAddEntity(const wxString& sEntityName);
+	void BindTagAutocomplete(wxTextCtrl* pInput);
 	void HandleShowImagePreview();
 	void FetchHeatmapData(PFile pFile);
 	void HandleTagHover(PTag pTag, bool bEnter);

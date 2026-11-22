@@ -253,13 +253,13 @@ DetailWidgets::DetailNav FileDetailsView::MakeNavigateCb()
 	};
 }
 
-DetailWidgets::DetailAction FileDetailsView::MakeAddTagCb()
+DetailWidgets::DetailTextSubmit FileDetailsView::MakeAddTagCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		FileDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddTag();
+			pController->HandleQuickAddTag(sValue);
 		}
 	};
 }
@@ -275,24 +275,35 @@ DetailWidgets::DetailAction FileDetailsView::MakeInterrogateCb()
 	};
 }
 
-DetailWidgets::DetailAction FileDetailsView::MakeAddAttributeCb()
+DetailWidgets::DetailTextSubmit FileDetailsView::MakeAddAttributeCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		FileDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddAttribute();
+			pController->HandleQuickAddAttribute(sValue);
 		}
 	};
 }
 
-DetailWidgets::DetailAction FileDetailsView::MakeAddEntityCb()
+DetailWidgets::DetailTextSubmit FileDetailsView::MakeAddEntityCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		FileDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddEntity();
+			pController->HandleQuickAddEntity(sValue);
+		}
+	};
+}
+
+DetailWidgets::DetailAutocompleteBind FileDetailsView::MakeTagAutocompleteBindCb()
+{
+	return [this](wxTextCtrl* pInput) {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->BindTagAutocomplete(pInput);
 		}
 	};
 }
@@ -341,7 +352,8 @@ void FileDetailsView::Rebuild()
 				{
 					pController->HandleTagHover(pTag, bEnter);
 				}
-			});
+			},
+			MakeTagAutocompleteBindCb());
 	}
 
 	if (NULL != m_pAttrsSection)

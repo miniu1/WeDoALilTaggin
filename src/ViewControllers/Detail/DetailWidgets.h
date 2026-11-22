@@ -25,8 +25,14 @@ namespace DetailWidgets {
 /* Fired when the user activates a navigable item (chip click, tree dbl-click). */
 using DetailNav = std::function<void(ENTITY_TYPE_T kind, PGenEntity pObj)>;
 
-/* Fired when the user activates an action chip (e.g. add tag). */
+/* Fired when the user activates an action chip (e.g. interrogate). */
 using DetailAction = std::function<void()>;
+
+/* Fired when an inline add-chip commits typed text (Enter / non-empty blur). */
+using DetailTextSubmit = std::function<void(const wxString& sValue)>;
+
+/* Optional: wire autocomplete onto the inline chip's text control. */
+using DetailAutocompleteBind = std::function<void(wxTextCtrl* pInput)>;
 
 /* Tag chip hover for spatial overlay (enter=true on enter, false on leave). */
 using TagHover = std::function<void(PTag pTag, bool bEnter)>;
@@ -89,12 +95,15 @@ private:
 /* ========================================================================= */
 /* ============================ AddTagChip ================================= */
 /* ========================================================================= */
-/* Themed "+" pill; click invokes DetailAction. */
+/* Themed "+" pill. Click enters inline edit: a chip-styled text field that
+   grows/shrinks with input. Enter (or non-empty blur) submits via
+   DetailTextSubmit; Escape / empty blur restores the "+" state. */
 class AddTagChip : public BaseView
 {
 public:
 	AddTagChip(wxWindow* pParent,
-	           DetailAction fnOnAdd,
+	           DetailTextSubmit fnOnSubmit,
+	           DetailAutocompleteBind fnBindAutocomplete = DetailAutocompleteBind(),
 	           const wxString& sTooltip = wxString());
 
 	void ApplyTheme() override;
@@ -103,9 +112,24 @@ private:
 	void OnPaint(wxPaintEvent& rEvent);
 	void OnLeftDown(wxMouseEvent& rEvent);
 	void OnClick(wxMouseEvent& rEvent);
+	void OnInputText(wxCommandEvent& rEvent);
+	void OnInputEnter(wxCommandEvent& rEvent);
+	void OnInputKeyDown(wxKeyEvent& rEvent);
+	void OnInputKillFocus(wxFocusEvent& rEvent);
 
-	DetailAction m_fnOnAdd;
-	bool         m_bLeftDown;
+	void BeginEdit();
+	void EndEdit(bool bSubmit);
+	void UpdateEditSize();
+	void ApplyIdleSize();
+	wxSize MeasureChipSize(const wxString& sText) const;
+
+	DetailTextSubmit       m_fnOnSubmit;
+	DetailAutocompleteBind m_fnBindAutocomplete;
+	wxString               m_sTooltip;
+	wxTextCtrl*            m_pInput;
+	bool                   m_bEditing;
+	bool                   m_bLeftDown;
+	bool                   m_bSuppressKillFocus;
 };
 
 /* Themed "AI" pill; click invokes DetailAction (image interrogation). */
@@ -136,7 +160,8 @@ public:
 	AttributeRow(wxWindow* pParent,
 	             PAttr pAttr,
 	             DetailNav fnNavigate,
-	             DetailAction fnOnAddTag = nullptr);
+	             DetailTextSubmit fnOnAddTag = DetailTextSubmit(),
+	             DetailAutocompleteBind fnBindAutocomplete = DetailAutocompleteBind());
 
 	void ApplyTheme() override;
 
@@ -199,23 +224,26 @@ void PopulateTagChips(wxWindow*      pParent,
                       const std::vector<PTag>& rTags,
                       DetailNav      fnNavigate,
                       const wxString& sEmptyLabel,
-                      DetailAction   fnOnAddTag = nullptr,
+                      DetailTextSubmit fnOnAddTag = DetailTextSubmit(),
                       DetailAction   fnOnInterrogate = nullptr,
-                      TagHover       fnOnTagHover = nullptr);
+                      TagHover       fnOnTagHover = nullptr,
+                      DetailAutocompleteBind fnBindAutocomplete = DetailAutocompleteBind());
 
 void PopulateAttributeRows(wxWindow*      pParent,
                            wxSizer*       pSizer,
                            const std::vector<PAttr>& rAttrs,
                            DetailNav      fnNavigate,
                            const wxString& sEmptyLabel,
-                           DetailAction   fnOnAddAttr = nullptr);
+                           DetailTextSubmit fnOnAddAttr = DetailTextSubmit(),
+                           DetailAutocompleteBind fnBindAutocomplete = DetailAutocompleteBind());
 
 void PopulateEntitySection(wxWindow*      pParent,
                            wxSizer*       pSizer,
                            const std::vector<PEntity>& rEntities,
                            DetailNav      fnNavigate,
                            const wxString& sEmptyLabel,
-                           DetailAction   fnOnAddEntity = nullptr);
+                           DetailTextSubmit fnOnAddEntity = DetailTextSubmit(),
+                           DetailAutocompleteBind fnBindAutocomplete = DetailAutocompleteBind());
 
 void PopulateUsageChips(wxWindow*      pParent,
                         wxSizer*       pSizer,

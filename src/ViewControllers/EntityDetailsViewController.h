@@ -4,8 +4,11 @@
 #include "ViewController.h"
 #include "UniqueGenericEntity.h"
 
+#include <wx/string.h>
+
 class EntityDetailsView;
 class IModelProvider;
+class wxTextCtrl;
 
 /* ========================================================================= */
 /* ======================= EntityDetailsViewController ====================== */
@@ -23,9 +26,10 @@ public:
 	void Init() override;
 
 	void HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj);
-	void HandleAddTag();
-	void HandleAddAttribute();
-	void HandleAddEntity();
+	void HandleQuickAddTag(const wxString& sTagValue);
+	void HandleQuickAddAttribute(const wxString& sAttrInput);
+	void HandleQuickAddEntity(const wxString& sEntityName);
+	void BindTagAutocomplete(wxTextCtrl* pInput);
 };
 
 #endif

@@ -83,6 +83,8 @@
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
     <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
     <ClCompile Include="src\Ai\HeatmapStore.cpp" />
+    <ClCompile Include="src\Ai\TagEmbeddingMath.cpp" />
+    <ClCompile Include="src\Ai\TagEmbeddingStore.cpp" />
     <ClCompile Include="src\Ai\SpatialCamJson.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\AttributeDbIdentity.cpp" />
@@ -102,6 +104,7 @@
     <ClCompile Include="tests\AiThreadSafetyTest.cpp" />
     <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
     <ClCompile Include="tests\HeatmapStoreTest.cpp" />
+    <ClCompile Include="tests\TagEmbeddingSimilarityTest.cpp" />
     <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />
     <ClCompile Include="tests\AttributeQuickInputTest.cpp" />
     <ClCompile Include="tests\SqliteTagStoreTest.cpp" />
@@ -120,6 +123,10 @@
     <ClInclude Include="src\Ai\IAiModelVocabularyBackend.h" />
     <ClInclude Include="src\Ai\InterrogationTypes.h" />
     <ClInclude Include="src\Ai\SuggestionVocabularyCache.h" />
+    <ClInclude Include="src\Ai\TagEmbeddingMath.h" />
+    <ClInclude Include="src\Ai\TagEmbeddingStore.h" />
+    <ClInclude Include="src\Ai\TagSimilarityConstants.h" />
+    <ClInclude Include="src\Ai\TagSimilarityToken.h" />
     <ClInclude Include="src\AiModelStatus.h" />
     <ClInclude Include="src\AttributeDbIdentity.h" />
     <ClInclude Include="src\AttributeQuickInput.h" />

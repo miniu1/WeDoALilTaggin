@@ -19,6 +19,8 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 #include <wx/arrstr.h>
 #include <wx/filename.h>
@@ -712,6 +714,250 @@ bool TrainLoraFromFeedback(const std::string& sFeedbackCsvPath, std::string* psE
 	cfg.SetClipLoraPath(sOutput);
 	cfg.Save();
 	return true;
+}
+
+namespace {
+
+bool ParseFloatArray(const std::string& sJson, size_t nPos, std::vector<float>& rOut, size_t* pnEnd)
+{
+	bool bRet = false;
+	rOut.clear();
+	while (nPos < sJson.size() && isspace(static_cast<unsigned char>(sJson[nPos])))
+	{
+		++nPos;
+	}
+	if (nPos >= sJson.size() || '[' != sJson[nPos])
+	{
+		bRet = false;
+	}
+	else
+	{
+		++nPos;
+		bRet = true;
+		while (nPos < sJson.size())
+		{
+			while (nPos < sJson.size()
+				&& (isspace(static_cast<unsigned char>(sJson[nPos])) || ',' == sJson[nPos]))
+			{
+				++nPos;
+			}
+			if (nPos >= sJson.size())
+			{
+				bRet = false;
+				break;
+			}
+			if (']' == sJson[nPos])
+			{
+				++nPos;
+				break;
+			}
+			size_t nEnd = nPos;
+			const float fValue = ParseJsonNumber(sJson, nPos, &nEnd);
+			if (nEnd == nPos)
+			{
+				bRet = false;
+				break;
+			}
+			rOut.push_back(fValue);
+			nPos = nEnd;
+		}
+	}
+	if (NULL != pnEnd)
+	{
+		*pnEnd = nPos;
+	}
+	return bRet;
+}
+
+bool ParseEncodeTextJson(
+	const std::string& sJson,
+	std::vector<std::pair<std::string, std::vector<float> > >& rOut,
+	std::string* psError)
+{
+	rOut.clear();
+	const size_t nErrKey = sJson.find("\"error\"");
+	if (std::string::npos != nErrKey)
+	{
+		const size_t nColon = sJson.find(':', nErrKey);
+		if (std::string::npos != nColon && NULL != psError)
+		{
+			size_t nEnd = 0;
+			*psError = ParseJsonString(sJson, nColon + 1, &nEnd);
+		}
+		return false;
+	}
+
+	const size_t nArrKey = sJson.find("\"embeddings\"");
+	if (std::string::npos == nArrKey)
+	{
+		if (NULL != psError)
+		{
+			*psError = "encode_text.py output missing embeddings array";
+		}
+		return false;
+	}
+	size_t nPos = sJson.find('[', nArrKey);
+	if (std::string::npos == nPos)
+	{
+		if (NULL != psError)
+		{
+			*psError = "encode_text.py embeddings array not found";
+		}
+		return false;
+	}
+	++nPos;
+
+	while (nPos < sJson.size())
+	{
+		while (nPos < sJson.size()
+			&& (isspace(static_cast<unsigned char>(sJson[nPos])) || ',' == sJson[nPos]))
+		{
+			++nPos;
+		}
+		if (nPos >= sJson.size() || ']' == sJson[nPos])
+		{
+			break;
+		}
+		if ('{' != sJson[nPos])
+		{
+			break;
+		}
+
+		std::string sText;
+		std::vector<float> vector;
+		const size_t nObjEnd = sJson.find('}', nPos);
+		if (std::string::npos == nObjEnd)
+		{
+			break;
+		}
+
+		const size_t nTextKey = sJson.find("\"text\"", nPos);
+		if (std::string::npos != nTextKey && nTextKey < nObjEnd)
+		{
+			const size_t nColon = sJson.find(':', nTextKey);
+			if (std::string::npos != nColon)
+			{
+				size_t nEnd = 0;
+				sText = ParseJsonString(sJson, nColon + 1, &nEnd);
+			}
+		}
+
+		const size_t nVecKey = sJson.find("\"vector\"", nPos);
+		if (std::string::npos != nVecKey && nVecKey < nObjEnd)
+		{
+			const size_t nColon = sJson.find(':', nVecKey);
+			if (std::string::npos != nColon)
+			{
+				size_t nEnd = 0;
+				if (!ParseFloatArray(sJson, nColon + 1, vector, &nEnd))
+				{
+					if (NULL != psError)
+					{
+						*psError = "failed to parse embedding vector";
+					}
+					return false;
+				}
+			}
+		}
+
+		if (!sText.empty() && !vector.empty())
+		{
+			rOut.push_back(std::make_pair(sText, vector));
+		}
+		nPos = nObjEnd + 1;
+	}
+	return true;
+}
+
+} /* anonymous namespace */
+
+bool EncodeTextEmbeddings(
+	const DeepDanbooruConfig&                  cfg,
+	const std::vector<std::string>&            rTexts,
+	std::vector<std::pair<std::string, std::vector<float> > >& rOutEmbeddings,
+	std::string*                               psError)
+{
+	bool bRet = false;
+	rOutEmbeddings.clear();
+
+	if (rTexts.empty())
+	{
+		bRet = true;
+	}
+	else
+	{
+		const std::string sScriptsDir = ResolveScriptsDirectory(cfg);
+		const std::string sScriptPath = JoinPath(sScriptsDir, "encode_text.py");
+		std::ifstream scriptCheck(sScriptPath.c_str());
+		if (!scriptCheck.good())
+		{
+			if (NULL != psError)
+			{
+				*psError = "CLIP encode_text.py not found: " + sScriptPath;
+			}
+			bRet = false;
+		}
+		else
+		{
+			wxFileName fnTemp;
+			fnTemp.AssignTempFileName(wxT("taggin_clip_texts"));
+			const std::string sTextsFile = fnTemp.GetFullPath().ToStdString();
+			if (!WriteTagListFile(sTextsFile, rTexts))
+			{
+				if (NULL != psError)
+				{
+					*psError = "Failed to write CLIP texts temp file.";
+				}
+				bRet = false;
+			}
+			else
+			{
+				const std::string sPromptBank = JoinPath(sScriptsDir, "prompt_bank.json");
+				std::ostringstream oss;
+				oss << "--texts-file " << QuotePathForCmd(sTextsFile)
+					<< " --prompt-bank " << QuotePathForCmd(sPromptBank)
+					<< " --model " << cfg.ClipModelName()
+					<< " --pretrained " << cfg.ClipPretrainedName()
+					<< " --device cuda";
+				const std::string sLoraPath = cfg.ClipLoraPath();
+				if (!sLoraPath.empty())
+				{
+					oss << " --lora " << QuotePathForCmd(sLoraPath);
+				}
+
+				wxArrayString outLines;
+				const long nRc =
+					RunPythonScript(cfg.PythonPath(), sScriptPath, oss.str(), outLines);
+				wxRemoveFile(wxString(sTextsFile.c_str(), wxConvUTF8));
+
+				if (0 != nRc)
+				{
+					if (NULL != psError)
+					{
+						if (outLines.GetCount() > 0)
+						{
+							*psError = outLines[outLines.GetCount() - 1].ToStdString();
+						}
+						else
+						{
+							*psError = "encode_text.py exited with an error";
+						}
+					}
+					bRet = false;
+				}
+				else
+				{
+					std::string sJson;
+					for (size_t i = 0; i < outLines.GetCount(); ++i)
+					{
+						sJson += outLines[i].ToStdString();
+					}
+					bRet = ParseEncodeTextJson(sJson, rOutEmbeddings, psError);
+				}
+			}
+		}
+	}
+	return bRet;
 }
 
 } /* namespace Clip */

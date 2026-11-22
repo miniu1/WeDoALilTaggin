@@ -104,13 +104,24 @@ DetailWidgets::DetailNav AttributeDetailsView::MakeNavigateCb()
 	};
 }
 
-DetailWidgets::DetailAction AttributeDetailsView::MakeAddTagCb()
+DetailWidgets::DetailTextSubmit AttributeDetailsView::MakeAddTagCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		AttributeDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddTagValue();
+			pController->HandleQuickAddTagValue(sValue);
+		}
+	};
+}
+
+DetailWidgets::DetailAutocompleteBind AttributeDetailsView::MakeTagAutocompleteBindCb()
+{
+	return [this](wxTextCtrl* pInput) {
+		AttributeDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->BindTagAutocomplete(pInput);
 		}
 	};
 }
@@ -143,7 +154,11 @@ void AttributeDetailsView::Rebuild()
 			m_pAttrRow = NULL;
 		}
 		m_pAttrRow = new DetailWidgets::AttributeRow(
-			m_pVisualPanel, m_pAttr, MakeNavigateCb(), MakeAddTagCb());
+			m_pVisualPanel,
+			m_pAttr,
+			MakeNavigateCb(),
+			MakeAddTagCb(),
+			MakeTagAutocompleteBindCb());
 		if (NULL != pSizer)
 		{
 			pSizer->Add(m_pAttrRow, 0, wxEXPAND | wxLEFT | wxRIGHT, UI_DETAIL_VIEW_MARGIN_PX);

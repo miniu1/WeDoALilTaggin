@@ -5,13 +5,14 @@
 #include <vector>
 
 #include "Attribute.h"
-#include "AttributeCreationForm.h"
+#include "AttributeQuickInput.h"
 #include "Detail/DetailWidgets.h"
+#include "DomainObjectBuilders.h"
 #include "Entity.h"
 #include "EntityDetailsView.h"
-#include "FileEntitiesPanelController.h"
+#include "QuickInputHelper.h"
 #include "Tag.h"
-#include "DomainObjectBuilders.h"
+#include "TagAutocompleteCompleter.h"
 #include "logging/Logging.h"
 
 EntityDetailsViewController::EntityDetailsViewController(
@@ -40,7 +41,7 @@ void EntityDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEntity 
 	}
 }
 
-void EntityDetailsViewController::HandleAddTag()
+void EntityDetailsViewController::HandleQuickAddTag(const wxString& sTagValue)
 {
 	EntityDetailsView* const pView = GetView();
 	if (NULL == pView)
@@ -54,92 +55,122 @@ void EntityDetailsViewController::HandleAddTag()
 		return;
 	}
 
-	const wxString sTagValue = wxGetTextFromUser(
-		Tr(STRING_ID::STR_FILE_INFO_ENTER_TAG_PROMPT),
-		Tr(STRING_ID::STR_TAG_ADD_TOOLTIP),
-		wxEmptyString,
-		pView);
-	if (sTagValue.IsEmpty())
+	wxString sTrimmed = sTagValue;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
 	{
 		return;
 	}
 
-	if (!Models()->Tags().AddTagToEntity(pEntity, sTagValue.ToStdString()))
+	if (!Models()->Tags().AddTagToEntity(pEntity, sTrimmed.ToStdString()))
 	{
 		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
-		return;
 	}
-
-	pView->Rebuild();
-}
-
-void EntityDetailsViewController::HandleAddAttribute()
-{
-	EntityDetailsView* const pView = GetView();
-	if (NULL == pView)
-	{
-		return;
-	}
-
-	PEntity pEntity = pView->GetEntity();
-	if (NULL == pEntity)
-	{
-		return;
-	}
-
-	AttributeCreationForm* pAttrForm = new AttributeCreationForm(pView, Models());
-	if (pAttrForm->ShowModal() == wxID_OK)
-	{
-		PTag pAttrName = MakeTag(pAttrForm->GetInputAttrName().ToStdString());
-		std::vector<PTag> attrValues;
-		for (int i = 0; i < pAttrForm->GetNumInputAttrValues(); i++)
-		{
-			PTag const pVal = MakeTag(
-				pAttrForm->GetInputAttrValueAtIndex(i).ToStdString());
-			if (NULL != pVal)
-			{
-				attrValues.push_back(pVal);
-			}
-		}
-
-		if (NULL == pAttrName)
-		{
-			LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
-		}
-		else
-		{
-			PAttr pNewAttribute = MakeAttribute(pAttrName, attrValues);
-			if (!Models()->Tags().AddAttributeToEntity(pEntity, pNewAttribute))
-			{
-				LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
-			}
-			else
-			{
-				pView->Rebuild();
-			}
-		}
-	}
-
-	pAttrForm->Destroy();
-}
-
-void EntityDetailsViewController::HandleAddEntity()
-{
-	EntityDetailsView* const pView = GetView();
-	if (NULL == pView)
-	{
-		return;
-	}
-
-	PEntity pEntity = pView->GetEntity();
-	if (NULL == pEntity)
-	{
-		return;
-	}
-
-	if (FileEntitiesPanelController::ShowEntityCreationFormAndPersistSubEntity(
-		pView, Models(), pEntity, wxEmptyString))
+	else
 	{
 		pView->Rebuild();
+	}
+}
+
+void EntityDetailsViewController::HandleQuickAddAttribute(const wxString& sAttrInput)
+{
+	EntityDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	PEntity pEntity = pView->GetEntity();
+	if (NULL == pEntity)
+	{
+		return;
+	}
+
+	wxString sTrimmed = sAttrInput;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
+	{
+		return;
+	}
+
+	AttributeQuickInput parsed;
+	const bool bParsed = AttributeQuickInputParse::Parse(
+		sTrimmed.ToStdString(),
+		parsed);
+
+	PAttr pAttr = NULL;
+	if (bParsed)
+	{
+		pAttr = QuickInputHelper::ResolveAttributeByQuickInput(Models(), parsed);
+		if (NULL == pAttr && AttributeQuickInputParse::IsComplete(parsed))
+		{
+			pAttr = MakeAttribute(parsed.sName, parsed.values);
+		}
+	}
+
+	if (NULL == pAttr)
+	{
+		LOGWARN(
+			"Attribute quick add needs name:value (got '%s')",
+			sTrimmed.ToStdString().c_str());
+	}
+	else if (!Models()->Tags().AddAttributeToEntity(pEntity, pAttr))
+	{
+		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
+	}
+	else
+	{
+		pView->Rebuild();
+	}
+}
+
+void EntityDetailsViewController::HandleQuickAddEntity(const wxString& sEntityName)
+{
+	EntityDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	PEntity pParent = pView->GetEntity();
+	if (NULL == pParent)
+	{
+		return;
+	}
+
+	wxString sTrimmed = sEntityName;
+	sTrimmed.Trim(true);
+	sTrimmed.Trim(false);
+	if (sTrimmed.IsEmpty())
+	{
+		return;
+	}
+
+	PEntity pCreated = CreateEntity(
+		sTrimmed,
+		std::vector<wxString>(),
+		std::vector<PAttr>());
+	if (NULL == pCreated)
+	{
+		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
+	}
+	else if (!Models()->Tags().AddSubEntity(pParent, pCreated))
+	{
+		DestroyEntityTree(pCreated);
+		LOGERR("%s", Tr(STRING_ID::STR_ENTITY_CREATION_SAVE_FAILED).ToStdString().c_str());
+	}
+	else
+	{
+		pView->Rebuild();
+	}
+}
+
+void EntityDetailsViewController::BindTagAutocomplete(wxTextCtrl* pInput)
+{
+	if (NULL != pInput && NULL != Models())
+	{
+		::BindTagAutocomplete(pInput, &Models()->Tags());
 	}
 }

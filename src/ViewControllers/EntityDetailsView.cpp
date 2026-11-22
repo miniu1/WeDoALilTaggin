@@ -140,35 +140,46 @@ DetailWidgets::DetailNav EntityDetailsView::MakeNavigateCb()
 	};
 }
 
-DetailWidgets::DetailAction EntityDetailsView::MakeAddTagCb()
+DetailWidgets::DetailTextSubmit EntityDetailsView::MakeAddTagCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		EntityDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddTag();
+			pController->HandleQuickAddTag(sValue);
 		}
 	};
 }
 
-DetailWidgets::DetailAction EntityDetailsView::MakeAddAttributeCb()
+DetailWidgets::DetailTextSubmit EntityDetailsView::MakeAddAttributeCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		EntityDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddAttribute();
+			pController->HandleQuickAddAttribute(sValue);
 		}
 	};
 }
 
-DetailWidgets::DetailAction EntityDetailsView::MakeAddEntityCb()
+DetailWidgets::DetailTextSubmit EntityDetailsView::MakeAddEntityCb()
 {
-	return [this]() {
+	return [this](const wxString& sValue) {
 		EntityDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
-			pController->HandleAddEntity();
+			pController->HandleQuickAddEntity(sValue);
+		}
+	};
+}
+
+DetailWidgets::DetailAutocompleteBind EntityDetailsView::MakeTagAutocompleteBindCb()
+{
+	return [this](wxTextCtrl* pInput) {
+		EntityDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->BindTagAutocomplete(pInput);
 		}
 	};
 }
@@ -202,7 +213,11 @@ void EntityDetailsView::Rebuild()
 			(NULL != m_pEntity) ? m_pEntity->GetTags() : std::vector<PTag>(),
 			MakeNavigateCb(),
 			GetString(STRING_ID::STR_DETAIL_NO_TAGS),
-			MakeAddTagCb());
+			MakeAddTagCb(),
+			DetailWidgets::DetailAction(),
+			DetailWidgets::TagHover(),
+			DetailWidgets::TagRemove(),
+			MakeTagAutocompleteBindCb());
 	}
 
 	if (NULL != m_pAttrsSection)

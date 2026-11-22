@@ -467,25 +467,28 @@ void TagChip::OnLeave(wxMouseEvent& rEvent)
 /* AddTagChip                                                                */
 /* ------------------------------------------------------------------------- */
 
-AddTagChip::AddTagChip(wxWindow* pParent, DetailAction fnOnAdd, const wxString& sTooltip)
-	: BaseView(pParent),
-	  m_fnOnAdd(std::move(fnOnAdd)),
-	  m_bLeftDown(false)
+AddTagChip::AddTagChip(
+	wxWindow*               pParent,
+	DetailTextSubmit        fnOnSubmit,
+	DetailAutocompleteBind  fnBindAutocomplete,
+	const wxString&         sTooltip)
+	: BaseView(pParent)
+	, m_fnOnSubmit(std::move(fnOnSubmit))
+	, m_fnBindAutocomplete(std::move(fnBindAutocomplete))
+	, m_sTooltip(
+		sTooltip.IsEmpty()
+			? Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)
+			: sTooltip)
+	, m_pInput(NULL)
+	, m_bEditing(false)
+	, m_bLeftDown(false)
+	, m_bSuppressKillFocus(false)
 {
 	SetBackgroundColour(ResolveParentBackground(pParent));
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	SetCursor(wxCursor(wxCURSOR_HAND));
-	const wxString sTip = sTooltip.IsEmpty()
-		? Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)
-		: sTooltip;
-	SetToolTip(sTip);
-
-	// TODO: make font bigger for this plus label
-	static const wxString sLabel(wxT("+"));
-	const int nPadH = 9;
-	const int nPadV = 4;
-	const wxSize textSize = GetTextExtent(sLabel);
-	SetMinSize(wxSize(textSize.x + 2 * nPadH, textSize.y + 2 * nPadV));
+	SetToolTip(m_sTooltip);
+	ApplyIdleSize();
 
 	Bind(wxEVT_PAINT, &AddTagChip::OnPaint, this);
 	Bind(wxEVT_LEFT_DOWN, &AddTagChip::OnLeftDown, this);
@@ -495,7 +498,148 @@ AddTagChip::AddTagChip(wxWindow* pParent, DetailAction fnOnAdd, const wxString& 
 void AddTagChip::ApplyTheme()
 {
 	ThemeWidgets::ApplyToDescendants(this, Theme::instance());
+	if (NULL != m_pInput)
+	{
+		const Theme& theme = Theme::instance();
+		m_pInput->SetBackgroundColour(theme.Get(ColorRole::ChipFill));
+		m_pInput->SetForegroundColour(theme.Get(ColorRole::Text));
+	}
 	Refresh(false);
+}
+
+wxSize AddTagChip::MeasureChipSize(const wxString& sText) const
+{
+	const wxSize textSize = GetTextExtent(sText);
+	return wxSize(
+		textSize.x + (2 * UI_INLINE_CHIP_PAD_H_PX),
+		textSize.y + (2 * UI_INLINE_CHIP_PAD_V_PX));
+}
+
+void AddTagChip::ApplyIdleSize()
+{
+	SetMinSize(MeasureChipSize(wxT("+")));
+	SetSize(GetMinSize());
+}
+
+void AddTagChip::UpdateEditSize()
+{
+	if (NULL == m_pInput)
+	{
+		return;
+	}
+
+	wxString sMeasure = m_pInput->GetValue();
+	if (sMeasure.Len() < UI_INLINE_CHIP_MIN_CHARS)
+	{
+		sMeasure = wxString(UI_INLINE_CHIP_MIN_CHARS, wxT('M'));
+	}
+	else
+	{
+		sMeasure += wxString(UI_INLINE_CHIP_GROW_EXTRA_CHARS, wxT('M'));
+	}
+
+	const wxSize chipSize = MeasureChipSize(sMeasure);
+	SetMinSize(chipSize);
+	SetSize(chipSize);
+	m_pInput->SetSize(
+		UI_INLINE_CHIP_PAD_H_PX,
+		UI_INLINE_CHIP_PAD_V_PX,
+		chipSize.x - (2 * UI_INLINE_CHIP_PAD_H_PX),
+		chipSize.y - (2 * UI_INLINE_CHIP_PAD_V_PX));
+
+	wxWindow* pParent = GetParent();
+	if (NULL != pParent)
+	{
+		pParent->Layout();
+		pParent->Refresh(false);
+	}
+}
+
+void AddTagChip::BeginEdit()
+{
+	if (m_bEditing)
+	{
+		return;
+	}
+
+	m_bEditing = true;
+	m_bSuppressKillFocus = true;
+	UnsetToolTip();
+	SetCursor(wxCursor(wxCURSOR_IBEAM));
+
+	const Theme& theme = Theme::instance();
+	m_pInput = new wxTextCtrl(
+		this,
+		wxID_ANY,
+		wxEmptyString,
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxTE_PROCESS_ENTER | wxBORDER_NONE);
+	m_pInput->SetBackgroundColour(theme.Get(ColorRole::ChipFill));
+	m_pInput->SetForegroundColour(theme.Get(ColorRole::Text));
+	m_pInput->Bind(wxEVT_TEXT, &AddTagChip::OnInputText, this);
+	m_pInput->Bind(wxEVT_TEXT_ENTER, &AddTagChip::OnInputEnter, this);
+	m_pInput->Bind(wxEVT_KEY_DOWN, &AddTagChip::OnInputKeyDown, this);
+	m_pInput->Bind(wxEVT_KILL_FOCUS, &AddTagChip::OnInputKillFocus, this);
+
+	if (m_fnBindAutocomplete)
+	{
+		m_fnBindAutocomplete(m_pInput);
+	}
+
+	UpdateEditSize();
+	m_pInput->SetFocus();
+	m_bSuppressKillFocus = false;
+	Refresh(false);
+}
+
+void AddTagChip::EndEdit(bool bSubmit)
+{
+	if (!m_bEditing)
+	{
+		return;
+	}
+
+	wxString sValue;
+	if (NULL != m_pInput)
+	{
+		sValue = m_pInput->GetValue();
+		sValue.Trim(true);
+		sValue.Trim(false);
+	}
+
+	m_bSuppressKillFocus = true;
+	if (NULL != m_pInput)
+	{
+		m_pInput->Destroy();
+		m_pInput = NULL;
+	}
+	m_bSuppressKillFocus = false;
+	m_bEditing = false;
+	SetCursor(wxCursor(wxCURSOR_HAND));
+	SetToolTip(m_sTooltip);
+	ApplyIdleSize();
+
+	wxWindow* pParent = GetParent();
+	if (NULL != pParent)
+	{
+		pParent->Layout();
+		pParent->Refresh(false);
+	}
+	Refresh(false);
+
+	if (bSubmit && !sValue.IsEmpty() && m_fnOnSubmit)
+	{
+		/* Defer: submit often Rebuild()s and destroys this chip. */
+		const DetailTextSubmit fnSubmit = m_fnOnSubmit;
+		const wxString sCommitted = sValue;
+		CallAfter([fnSubmit, sCommitted]() {
+			if (fnSubmit)
+			{
+				fnSubmit(sCommitted);
+			}
+		});
+	}
 }
 
 void AddTagChip::OnPaint(wxPaintEvent& /*rEvent*/)
@@ -517,19 +661,29 @@ void AddTagChip::OnPaint(wxPaintEvent& /*rEvent*/)
 	dc.SetPen(wxPen(theme.Get(ColorRole::ChipBorder), 1));
 	dc.DrawRoundedRectangle(r, UI_CHIP_CORNER_RADIUS_PX);
 
-	static const wxString sLabel(wxT("+"));
-	dc.SetTextForeground(theme.Get(ColorRole::Text));
-	dc.SetBackgroundMode(wxTRANSPARENT);
-	dc.DrawLabel(sLabel, GetClientRect(), wxALIGN_CENTER);
+	if (!m_bEditing)
+	{
+		static const wxString sLabel(wxT("+"));
+		dc.SetTextForeground(theme.Get(ColorRole::Text));
+		dc.SetBackgroundMode(wxTRANSPARENT);
+		dc.DrawLabel(sLabel, GetClientRect(), wxALIGN_CENTER);
+	}
 }
 
 void AddTagChip::OnLeftDown(wxMouseEvent& /*rEvent*/)
 {
-	m_bLeftDown = true;
+	if (!m_bEditing)
+	{
+		m_bLeftDown = true;
+	}
 }
 
 void AddTagChip::OnClick(wxMouseEvent& rEvent)
 {
+	if (m_bEditing)
+	{
+		return;
+	}
 	if (!m_bLeftDown)
 	{
 		return;
@@ -541,10 +695,45 @@ void AddTagChip::OnClick(wxMouseEvent& rEvent)
 		return;
 	}
 
-	if (m_fnOnAdd)
+	BeginEdit();
+}
+
+void AddTagChip::OnInputText(wxCommandEvent& /*rEvent*/)
+{
+	UpdateEditSize();
+}
+
+void AddTagChip::OnInputEnter(wxCommandEvent& /*rEvent*/)
+{
+	EndEdit(true);
+}
+
+void AddTagChip::OnInputKeyDown(wxKeyEvent& rEvent)
+{
+	if (WXK_ESCAPE == rEvent.GetKeyCode())
 	{
-		m_fnOnAdd();
+		EndEdit(false);
 	}
+	else
+	{
+		rEvent.Skip();
+	}
+}
+
+void AddTagChip::OnInputKillFocus(wxFocusEvent& rEvent)
+{
+	if (!m_bSuppressKillFocus && m_bEditing)
+	{
+		wxString sValue;
+		if (NULL != m_pInput)
+		{
+			sValue = m_pInput->GetValue();
+			sValue.Trim(true);
+			sValue.Trim(false);
+		}
+		EndEdit(!sValue.IsEmpty());
+	}
+	rEvent.Skip();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -639,10 +828,12 @@ void InterrogateChip::OnClick(wxMouseEvent& rEvent)
 /* AttributeRow                                                              */
 /* ------------------------------------------------------------------------- */
 
-AttributeRow::AttributeRow(wxWindow*       pParent,
-                           PAttr           pAttr,
-                           DetailNav       fnNavigate,
-                           DetailAction    fnOnAddTag)
+AttributeRow::AttributeRow(
+	wxWindow*              pParent,
+	PAttr                  pAttr,
+	DetailNav              fnNavigate,
+	DetailTextSubmit       fnOnAddTag,
+	DetailAutocompleteBind fnBindAutocomplete)
 	: BaseView(pParent)
 {
 	SetBackgroundColour(ResolveParentBackground(pParent));
@@ -678,6 +869,7 @@ AttributeRow::AttributeRow(wxWindow*       pParent,
 				new AddTagChip(
 					this,
 					fnOnAddTag,
+					fnBindAutocomplete,
 					Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)),
 				0,
 				wxALL,
@@ -926,15 +1118,17 @@ void EntityTree::OnItemActivated(wxTreeEvent& rEvent)
 /* Populate helpers                                                          */
 /* ------------------------------------------------------------------------- */
 
-void PopulateTagChips(wxWindow*      pParent,
-                      wxSizer*       pSizer,
-                      const std::vector<PTag>& rTags,
-                      DetailNav      fnNavigate,
-                      const wxString& sEmptyLabel,
-                      DetailAction   fnOnAddTag,
-                      DetailAction   fnOnInterrogate,
-                      TagHover       fnOnTagHover,
-                      TagRemove      fnOnTagRemove)
+void PopulateTagChips(
+	wxWindow*              pParent,
+	wxSizer*               pSizer,
+	const std::vector<PTag>& rTags,
+	DetailNav              fnNavigate,
+	const wxString&        sEmptyLabel,
+	DetailTextSubmit       fnOnAddTag,
+	DetailAction           fnOnInterrogate,
+	TagHover               fnOnTagHover,
+	TagRemove              fnOnTagRemove,
+	DetailAutocompleteBind fnBindAutocomplete)
 {
 	ClearSizerChildren(pSizer);
 	if (rTags.empty() && !fnOnAddTag && !fnOnInterrogate)
@@ -971,6 +1165,7 @@ void PopulateTagChips(wxWindow*      pParent,
 			new AddTagChip(
 				pParent,
 				fnOnAddTag,
+				fnBindAutocomplete,
 				Localization::instance().GetString(STRING_ID::STR_TAG_ADD_TOOLTIP)),
 			0,
 			wxALL,
@@ -979,12 +1174,14 @@ void PopulateTagChips(wxWindow*      pParent,
 	pSizer->Add(pWrap, 0, wxEXPAND);
 }
 
-void PopulateAttributeRows(wxWindow*      pParent,
-                           wxSizer*       pSizer,
-                           const std::vector<PAttr>& rAttrs,
-                           DetailNav      fnNavigate,
-                           const wxString& sEmptyLabel,
-                           DetailAction   fnOnAddAttr)
+void PopulateAttributeRows(
+	wxWindow*              pParent,
+	wxSizer*               pSizer,
+	const std::vector<PAttr>& rAttrs,
+	DetailNav              fnNavigate,
+	const wxString&        sEmptyLabel,
+	DetailTextSubmit       fnOnAddAttr,
+	DetailAutocompleteBind fnBindAutocomplete)
 {
 	ClearSizerChildren(pSizer);
 	if (rAttrs.empty() && !fnOnAddAttr)
@@ -1007,6 +1204,7 @@ void PopulateAttributeRows(wxWindow*      pParent,
 			new AddTagChip(
 				pParent,
 				fnOnAddAttr,
+				fnBindAutocomplete,
 				Localization::instance().GetString(STRING_ID::STR_ATTR_ADD_TOOLTIP)),
 			0,
 			wxALL,
@@ -1018,12 +1216,14 @@ void PopulateAttributeRows(wxWindow*      pParent,
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void PopulateEntitySection(wxWindow*      pParent,
-                           wxSizer*       pSizer,
-                           const std::vector<PEntity>& rEntities,
-                           DetailNav      fnNavigate,
-                           const wxString& sEmptyLabel,
-                           DetailAction   fnOnAddEntity)
+void PopulateEntitySection(
+	wxWindow*              pParent,
+	wxSizer*               pSizer,
+	const std::vector<PEntity>& rEntities,
+	DetailNav              fnNavigate,
+	const wxString&        sEmptyLabel,
+	DetailTextSubmit       fnOnAddEntity,
+	DetailAutocompleteBind fnBindAutocomplete)
 {
 	ClearSizerChildren(pSizer);
 	if (rEntities.empty() && !fnOnAddEntity)
@@ -1048,6 +1248,7 @@ void PopulateEntitySection(wxWindow*      pParent,
 			new AddTagChip(
 				pParent,
 				fnOnAddEntity,
+				fnBindAutocomplete,
 				Localization::instance().GetString(STRING_ID::STR_ENTITY_ADD_TOOLTIP)),
 			0,
 			wxALL,

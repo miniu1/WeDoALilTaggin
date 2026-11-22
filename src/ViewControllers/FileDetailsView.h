@@ -56,10 +56,11 @@ protected:
 
 private:
 	DetailWidgets::DetailNav MakeNavigateCb();
-	DetailWidgets::DetailAction MakeAddTagCb();
+	DetailWidgets::DetailTextSubmit MakeAddTagCb();
 	DetailWidgets::DetailAction MakeInterrogateCb();
-	DetailWidgets::DetailAction MakeAddAttributeCb();
-	DetailWidgets::DetailAction MakeAddEntityCb();
+	DetailWidgets::DetailTextSubmit MakeAddAttributeCb();
+	DetailWidgets::DetailTextSubmit MakeAddEntityCb();
+	DetailWidgets::DetailAutocompleteBind MakeTagAutocompleteBindCb();
 
 	void UpdateJson();
 	void OnRawToggled(wxCommandEvent& rEvent);

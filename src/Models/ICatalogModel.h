@@ -2,6 +2,7 @@
 #define I_CATALOG_MODEL_H
 
 #include "File.h"
+#include "Thumbnail.h"
 
 #include <wx/string.h>
 
@@ -45,6 +46,11 @@ public:
 	/* Catalog SQLite path (Tags.db). SetDatabasePath persists to settings.ini. */
 	virtual std::string DatabasePath() const = 0;
 	virtual void SetDatabasePath(const std::string& sPath) = 0;
+
+	/* Still image for a catalog file (decoded image, embedded cover art, ...)
+	   plus its media kind. Image is invalid when no picture is available, in
+	   which case views draw the kind's placeholder. */
+	virtual CThumbnail LoadThumbnail(PFile pFile) const = 0;
 
 	/* Notify listeners that the underlying catalog changed externally. */
 	virtual void NotifyChanged() = 0;

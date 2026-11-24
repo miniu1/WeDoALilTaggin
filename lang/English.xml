@@ -3,6 +3,10 @@
   <string key="STR_ABOUT_MESSAGE">We do a lil&apos; Taggin here</string>
   <string key="STR_ABOUT_TITLE">About Taggin</string>
   <string key="STR_ADD_FILE_DIALOG_TITLE">Add a file</string>
+  <string key="STR_ADD_FILE_FILTER_ALL_SUPPORTED">All supported files</string>
+  <string key="STR_ADD_FILE_FILTER_ALL_FILES">All files</string>
+  <string key="STR_MEDIA_KIND_IMAGES">Images</string>
+  <string key="STR_MEDIA_KIND_AUDIO">Audio</string>
   <string key="STR_APP_TITLE">Taggin</string>
   <string key="STR_ATTR_CREATION_NAME_PLACEHOLDER">Enter Attribute Name...</string>
   <string key="STR_ATTR_CREATION_NAME_LABEL">Name:</string>
@@ -53,12 +57,15 @@
   <string key="STR_ATTR_ALREADY_ON_FILE">That attribute is already on this file.</string>
   <string key="STR_ENTITY_ADD_TOOLTIP">Create a new entity</string>
   <string key="STR_TAG_ADD_TOOLTIP">Create a new tag</string>
+  <string key="STR_TAG_REMOVE_FROM_FILE_TOOLTIP">Remove this tag from the file</string>
   <string key="STR_TAG_INTERROGATE_TOOLTIP">Suggest tags with AI model</string>
   <string key="STR_FILE_TAGS_PANEL_TITLE">Tags</string>
   <string key="STR_FILTER_ICON_TOOLTIP">Filter</string>
   <string key="STR_THUMB_SIZE_SMALL_TOOLTIP">Small thumbnails</string>
   <string key="STR_THUMB_SIZE_MEDIUM_TOOLTIP">Medium thumbnails</string>
   <string key="STR_THUMB_SIZE_LARGE_TOOLTIP">Large thumbnails</string>
+  <string key="STR_MEDIA_KIND_OTHER">Other</string>
+  <string key="STR_MEDIA_KIND_FILTER_TOOLTIP">Show only selected file types (none selected shows all)</string>
   <string key="STR_KIND_ATTRIBUTE">Attribute</string>
   <string key="STR_KIND_ENTITY">Entity</string>
   <string key="STR_KIND_FILE">File</string>
@@ -393,4 +400,5 @@ This cannot be undone.</string>
   <string key="STR_TAG_SUGGESTION_NO_NEW">(No new tags — model agrees with existing tags)</string>
   <string key="STR_TAG_SUGGESTION_NO_ON_FILE">(None)</string>
   <string key="STR_CONTEXT_INTERROGATE">Interrogate image</string>
+  <string key="STR_INTERROGATE_UNSUPPORTED_MEDIA">No AI model supports this file type.</string>
 </translations>

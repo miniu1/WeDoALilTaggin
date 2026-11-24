@@ -38,6 +38,8 @@ public:
 	std::string DatabasePath() const override;
 	void SetDatabasePath(const std::string& sPath) override;
 
+	CThumbnail LoadThumbnail(PFile pFile) const override;
+
 	void NotifyChanged() override;
 
 	void SetOnChanged(OnChangedCb fn) override { m_fnOnChanged = std::move(fn); }

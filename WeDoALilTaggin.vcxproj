@@ -131,6 +131,11 @@
     <ClCompile Include="src\ViewManager.cpp" />
     <ClCompile Include="src\UniqueGenericEntity.c" />
     <ClCompile Include="src\util.cpp" />
+    <ClCompile Include="src\Ai\AiMediaSupport.cpp" />
+    <ClCompile Include="src\Media\AudioCoverArt.cpp" />
+    <ClCompile Include="src\Media\MediaFileType.cpp" />
+    <ClCompile Include="src\Media\ThumbnailProviders.cpp" />
+    <ClCompile Include="src\MediaPlaceholderPainter.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Attribute.h" />
@@ -281,6 +286,12 @@
     <ClInclude Include="src\ViewManager.h" />
     <ClInclude Include="src\UniqueGenericEntity.h" />
     <ClInclude Include="src\Util.h" />
+    <ClInclude Include="src\Ai\AiMediaSupport.h" />
+    <ClInclude Include="src\Media\AudioCoverArt.h" />
+    <ClInclude Include="src\Media\MediaFileType.h" />
+    <ClInclude Include="src\Media\ThumbnailProviders.h" />
+    <ClInclude Include="src\MediaPlaceholderPainter.h" />
+    <ClInclude Include="src\Models\Thumbnail.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="WeDoALilTaggin.sql" />
@@ -322,6 +333,15 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='Win32'">
+    <VcpkgTriplet>x86-windows-static-md-v142</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='x64'">
+    <VcpkgTriplet>x64-windows-static-md-v142</VcpkgTriplet>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">

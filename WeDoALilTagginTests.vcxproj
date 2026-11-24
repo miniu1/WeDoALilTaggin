@@ -32,6 +32,10 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgTriplet>x64-windows-static-md-v142</VcpkgTriplet>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionSettings" />
   <ImportGroup Label="Shared" />
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -80,7 +84,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\Ai\AiMediaSupport.cpp" />
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
+    <ClCompile Include="src\Media\AudioCoverArt.cpp" />
+    <ClCompile Include="src\Media\MediaFileType.cpp" />
     <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
     <ClCompile Include="src\Ai\HeatmapStore.cpp" />
     <ClCompile Include="src\Ai\TagEmbeddingMath.cpp" />
@@ -113,9 +120,15 @@
     <ClCompile Include="tests\LoggingTest.cpp" />
     <ClCompile Include="tests\SuggestionVocabularyCacheTest.cpp" />
     <ClCompile Include="tests\TagAutocompleteTest.cpp" />
+    <ClCompile Include="tests\MediaFileTypeTest.cpp" />
+    <ClCompile Include="tests\AiMediaSupportTest.cpp" />
+    <ClCompile Include="tests\AudioCoverArtTest.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\Ai\AiMediaSupport.h" />
     <ClInclude Include="src\Ai\AiSuggestionMerger.h" />
+    <ClInclude Include="src\Media\AudioCoverArt.h" />
+    <ClInclude Include="src\Media\MediaFileType.h" />
     <ClInclude Include="src\Ai\AiThreadSafety.h" />
     <ClInclude Include="src\Ai\IAiModelBackend.h" />
     <ClInclude Include="src\Ai\IAiModelInterrogationBackend.h" />

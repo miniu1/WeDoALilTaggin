@@ -36,6 +36,7 @@ public:
 	IAiConfigStore&   Config();
 
 	/* IAiInterrogationEngine */
+	bool CanInterrogate(PFile pFile) override;
 	CInterrogateImageResult Interrogate(PFile pFile) override;
 	void InterrogateAsync(PFile pFile, CAiInterrogateCallback fnCallback) override;
 	CLocalizeTagsResult LocalizeTags(
@@ -155,6 +156,10 @@ private:
 	IAiModelBackend* FindBackendByRole(EAiBackendRole eRole) const;
 	IAiModelTrainingBackend* TrainingBackend(EAiBackendRole eRole) const;
 	IAiModelTrainingBackend* PrimaryTrainingBackend() const;
+
+	/* Media-capability gates (AiMediaSupport) for role-routed calls. */
+	bool RoleSupportsFile(EAiBackendRole eRole, PFile pFile) const;
+	bool PrimaryBackendSupports(PFile pFile) const;
 
 	std::vector<IAiModelBackend*> m_modelBackends;
 	bool                          m_bDefaultsRegistered;

@@ -4,7 +4,10 @@
 #include "ViewController.h"
 
 #include "File.h"
+#include "Models/Thumbnail.h"
 
+#include <functional>
+#include <set>
 #include <vector>
 
 class wxKeyEvent;
@@ -68,13 +71,34 @@ public:
 	void HandleFileActivated(PFile pFile);
 	void HandleInterrogateRequested(PFile pFile);
 	void HandleFilterQueryChanged(const wxString& sQuery);
+	/* Toggle one media-kind chip. No active kinds means every kind shows;
+	   otherwise only files of an active kind pass (combined with the query). */
+	void HandleMediaKindFilterToggled(EMediaKind eKind);
+
+	/* True when an AI model supports pFile (Interrogate menu state). */
+	bool CanInterrogate(PFile pFile) const;
+
+	/* Thumbnail (image / cover art / placeholder kind) for a catalog tile. */
+	CThumbnail LoadThumbnail(PFile pFile) const;
+
+protected:
+	void OnLanguageChanged() override;
 
 private:
 	/* Confirmation dialog + model removal for the selected file. */
 	bool RequestDeleteSelectedFile(wxWindow* dialogParent);
 
+	/* Push chip labels / active state (one chip per media kind plus "Other"). */
+	void PushMediaKindFilterOptions();
+	/* Combine the query predicate and the active media kinds into the single
+	   predicate FilesPanel applies. */
+	void RebuildFileFilter();
+
 	FilesPanel*      m_pFilesPanel;
 	FileInfoPanel* m_pFileInfoPanel;
+
+	std::function<bool(PFile)> m_fnQueryFilter;
+	std::set<EMediaKind>       m_activeMediaKinds;
 };
 
 #endif

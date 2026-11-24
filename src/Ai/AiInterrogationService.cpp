@@ -1,5 +1,6 @@
 #include "Ai/AiInterrogationService.h"
 
+#include "Ai/AiMediaSupport.h"
 #include "Ai/AiSuggestionMerger.h"
 #include "Ai/IAiConfigStore.h"
 
@@ -82,7 +83,7 @@ CInterrogateImageResult CAiInterrogationService::Interrogate(
 	for (size_t i = 0; i < rBackends.size(); ++i)
 	{
 		IAiModelBackend* const pBackend = rBackends[i];
-		if (NULL == pBackend)
+		if (!AiMediaSupport::BackendSupportsFile(pBackend, pFile))
 		{
 			continue;
 		}
@@ -150,7 +151,7 @@ CLocalizeTagsResult CAiInterrogationService::LocalizeTags(
 		for (size_t i = 0; i < rBackends.size(); ++i)
 		{
 			IAiModelBackend* const pBackend = rBackends[i];
-			if (NULL == pBackend)
+			if (!AiMediaSupport::BackendSupportsFile(pBackend, pFile))
 			{
 				continue;
 			}

@@ -23,6 +23,16 @@ void InterrogateFileAsync(
 		return;
 	}
 
+	if (!pModels->AiInterrogation().CanInterrogate(pFile))
+	{
+		wxMessageBox(
+			Localization::instance().GetString(STRING_ID::STR_INTERROGATE_UNSUPPORTED_MEDIA),
+			Localization::instance().GetString(STRING_ID::STR_CONTEXT_INTERROGATE),
+			wxOK | wxICON_INFORMATION,
+			pParent);
+		return;
+	}
+
 	std::shared_ptr<wxBusyInfo> pBusy = std::make_shared<wxBusyInfo>(
 		Localization::instance().GetString(STRING_ID::STR_TAG_INTERROGATE_BUSY),
 		pParent);

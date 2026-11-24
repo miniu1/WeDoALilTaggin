@@ -216,6 +216,7 @@ void EntityDetailsView::Rebuild()
 			MakeAddTagCb(),
 			DetailWidgets::DetailAction(),
 			DetailWidgets::TagHover(),
+			DetailWidgets::TagRemove(),
 			MakeTagAutocompleteBindCb());
 	}
 

@@ -22,6 +22,21 @@ EAiBackendRole CClipModelBackend::Role() const
 	return EAiBackendRole::Secondary;
 }
 
+bool CClipModelBackend::SupportsMediaKind(EMediaKind eKind) const
+{
+	return SupportsMediaKindStatic(eKind);
+}
+
+bool CClipModelBackend::SupportsMediaKindStatic(EMediaKind eKind)
+{
+	return EMediaKind::Image == eKind;
+}
+
+bool CClipModelBackend::SupportsPathStatic(const std::string& sPath)
+{
+	return SupportsMediaKindStatic(MediaFileType::ClassifyMediaPath(sPath));
+}
+
 IAiModelInterrogationBackend* CClipModelBackend::Interrogation()
 {
 	return this;

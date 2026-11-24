@@ -310,7 +310,8 @@ void ImagePreviewViewer::PaintMaximizeOverlayOnly(wxDC& dc, const wxRect& rButto
 
 void ImagePreviewViewer::RenderHeatmapOverlay(wxDC& dc)
 {
-	if (!HasActiveHeatmap() || m_nCachedDrawW < 1 || m_nCachedDrawH < 1)
+	if (!HasActiveHeatmap() || !m_image.IsOk()
+		|| m_nCachedDrawW < 1 || m_nCachedDrawH < 1)
 	{
 		return;
 	}

@@ -443,6 +443,7 @@ void LibraryView::OnItemContextMenu(wxContextMenuEvent& rEvent)
 
 	wxMenu menu;
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
+	menu.Enable(GUI_ID_CONTEXT_INTERROGATE, pController->CanInterrogateRow(nRow));
 
 	const int nChoice = GetPopupMenuSelectionFromUser(
 		menu,

@@ -15,7 +15,25 @@ class ImageViewer;          /* defined in Ui.cpp; used only by pointer */
 class FilterIconButton;     /* defined in Ui.cpp; used only by pointer */
 class ThumbnailSizeButton;  /* defined in ThumbnailSizeButton.h; used only by pointer */
 class SearchBarPanel;       /* defined in SearchWidgets.h; used only by pointer */
+class ToggleChipButton;     /* defined in ToggleChipButton.h; used only by pointer */
 class CatalogViewController;
+
+/* One media-kind filter chip as the controller wants it shown. Icon is
+   optional (wxNullBitmap = label only). */
+struct CMediaKindFilterOption
+{
+	EMediaKind eKind;
+	wxString   sLabel;
+	wxString   sTooltip;
+	wxBitmap   Icon;
+	bool       bActive;
+
+	CMediaKindFilterOption()
+		: eKind(EMediaKind::Unknown),
+		  bActive(false)
+	{
+	}
+};
 
 /* ========================================================================= */
 /* ================================ FilesPanel ============================= */
@@ -95,6 +113,12 @@ public:
 	typedef std::function<bool(PFile)> FileFilterPredicate;
 	void SetFileFilter(const FileFilterPredicate& pred);
 
+	/** Show one toggle chip per option (in order) in the size-selector row.
+	    Chips are rebuilt when the set of kinds changes, otherwise their
+	    label / tooltip / icon / active state are updated in place. Clicks are
+	    forwarded to CatalogViewController::HandleMediaKindFilterToggled. */
+	void SetMediaKindFilterOptions(const std::vector<CMediaKindFilterOption>& rOptions);
+
 	void UpdateLabels() override;
 
 	void BuildWidgets() override;
@@ -151,6 +175,9 @@ private:
 	ThumbnailSizeButton* m_pThumbSizeSmall;
 	ThumbnailSizeButton* m_pThumbSizeMedium;
 	ThumbnailSizeButton* m_pThumbSizeLarge;
+	wxBoxSizer*                     m_pKindChipSizer;
+	std::vector<ToggleChipButton*>  m_kindChips;
+	std::vector<EMediaKind>         m_kindChipKinds;
 	/** Current outer cell size (image box + margins) used to lay out tiles. */
 	int               m_nThumbStridePx;
 	wxButton*         m_pPrevPageBtn;

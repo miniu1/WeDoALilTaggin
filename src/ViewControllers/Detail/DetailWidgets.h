@@ -37,6 +37,9 @@ using DetailAutocompleteBind = std::function<void(wxTextCtrl* pInput)>;
 /* Tag chip hover for spatial overlay (enter=true on enter, false on leave). */
 using TagHover = std::function<void(PTag pTag, bool bEnter)>;
 
+/* Fired when the user clicks a tag chip's remove ("x") affordance. */
+using TagRemove = std::function<void(PTag pTag)>;
+
 /* Returns the standard ViewManager drill-in callback used by detail views. */
 DetailNav StandardDetailNavigation();
 
@@ -46,7 +49,10 @@ void ClearSizerChildren(wxSizer* pSizer);
 /* ========================================================================= */
 /* ============================== NavChip ================================== */
 /* ========================================================================= */
-/* Themed rounded pill; click navigates via DetailNav. */
+/* Themed rounded pill; click navigates via DetailNav. When fnOnRemove is
+   set, a small "x" is drawn at the right end of the pill; clicking it fires
+   fnOnRemove (deferred, so the handler may rebuild / destroy this chip)
+   instead of navigating. */
 class NavChip : public BaseView
 {
 public:
@@ -54,7 +60,9 @@ public:
 	        const wxString& sLabel,
 	        ENTITY_TYPE_T   kind,
 	        PGenEntity      pObj,
-	        DetailNav       fnNavigate);
+	        DetailNav       fnNavigate,
+	        DetailAction    fnOnRemove = nullptr,
+	        const wxString& sRemoveTooltip = wxString());
 
 	void ApplyTheme() override;
 
@@ -62,12 +70,22 @@ private:
 	void OnPaint(wxPaintEvent& rEvent);
 	void OnLeftDown(wxMouseEvent& rEvent);
 	void OnClick(wxMouseEvent& rEvent);
+	void OnMotion(wxMouseEvent& rEvent);
+	void OnLeave(wxMouseEvent& rEvent);
+
+	bool   HasRemove() const { return static_cast<bool>(m_fnOnRemove); }
+	wxRect GetRemoveRect() const;
+	void   SetRemoveHovered(bool bHovered);
 
 	wxString      m_sLabel;
 	ENTITY_TYPE_T m_kind;
 	PGenEntity    m_pObj;
 	DetailNav     m_fnNavigate;
+	DetailAction  m_fnOnRemove;
+	wxString      m_sRemoveTooltip;
 	bool          m_bLeftDown;
+	bool          m_bRemoveDown;
+	bool          m_bRemoveHovered;
 };
 
 /* ========================================================================= */
@@ -76,7 +94,11 @@ private:
 class TagChip : public BaseView
 {
 public:
-	TagChip(wxWindow* pParent, PTag pTag, DetailNav fnNavigate, TagHover fnHover = TagHover());
+	TagChip(wxWindow* pParent,
+	        PTag      pTag,
+	        DetailNav fnNavigate,
+	        TagHover  fnHover = TagHover(),
+	        TagRemove fnRemove = TagRemove());
 
 	void ApplyTheme() override;
 	void SetSpatialHighlight(bool bHighlight);
@@ -227,6 +249,7 @@ void PopulateTagChips(wxWindow*      pParent,
                       DetailTextSubmit fnOnAddTag = DetailTextSubmit(),
                       DetailAction   fnOnInterrogate = nullptr,
                       TagHover       fnOnTagHover = nullptr,
+                      TagRemove      fnOnTagRemove = nullptr,
                       DetailAutocompleteBind fnBindAutocomplete = DetailAutocompleteBind());
 
 void PopulateAttributeRows(wxWindow*      pParent,

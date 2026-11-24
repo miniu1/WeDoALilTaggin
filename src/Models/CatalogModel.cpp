@@ -3,7 +3,10 @@
 
 #include "Ai/IAiFeedbackStore.h"
 #include "Ai/IAiTrainingEngine.h"
+#include "Media/ThumbnailProviders.h"
 #include "TagManager.h"
+
+#include <wx/filefn.h>
 
 #include "logging/Logging.h"
 
@@ -20,22 +23,41 @@ const std::vector<PFile>& CatalogModel::Files() const
 
 PFile CatalogModel::AddFromPath(const wxString& sPath)
 {
-	if (sPath.empty())
+	PFile pAdded = NULL;
+
+	/* Catalog paths are UTF-8 (views, DB lookups and AI scripts decode them so). */
+	const std::string sUtf8Path = sPath.ToStdString(wxConvUTF8);
+	if (sUtf8Path.empty())
 	{
-		return NULL;
+		LOGWARN("Add file requested with an empty path");
+	}
+	else if (!wxFileExists(sPath))
+	{
+		LOGWARN("Add file requested for [%s], but it does not exist or is a folder", sUtf8Path.c_str());
+	}
+	else
+	{
+		PFile pFile = new File();
+		pFile->SetFilePath(sUtf8Path);
+		LOGINFO(
+			"Adding file [%s] (media kind %d)",
+			sUtf8Path.c_str(),
+			static_cast<int>(pFile->GetMediaKind()));
+
+		/* CommitNewFile deletes pFile on failure and logs the reason. */
+		if (!TagManager::instance().CommitNewFile(pFile))
+		{
+			LOGWARN("File [%s] was not added to the catalog", sUtf8Path.c_str());
+		}
+		else
+		{
+			m_rTraining.AddNewFile(pFile);
+			FireChanged();
+			pAdded = pFile;
+		}
 	}
 
-	PFile pFile = new File();
-	pFile->SetFilePath(sPath.ToStdString());
-
-	if (!TagManager::instance().CommitNewFile(pFile))
-	{
-		return NULL;
-	}
-
-	m_rTraining.AddNewFile(pFile);
-	FireChanged();
-	return pFile;
+	return pAdded;
 }
 
 bool CatalogModel::Remove(PFile pFile)
@@ -104,6 +126,22 @@ std::string CatalogModel::DatabasePath() const
 void CatalogModel::SetDatabasePath(const std::string& sPath)
 {
 	TagManager::instance().SetDatabasePath(sPath.c_str());
+}
+
+CThumbnail CatalogModel::LoadThumbnail(PFile pFile) const
+{
+	CThumbnail thumb;
+	if (NULL != pFile)
+	{
+		thumb.eKind = pFile->GetMediaKind();
+		const IThumbnailProvider* const pProvider =
+			CThumbnailProviderRegistry::instance().Find(thumb.eKind);
+		if ((NULL != pProvider) && !pProvider->Load(pFile->GetFilePath(), thumb.Image))
+		{
+			thumb.Image = wxImage();
+		}
+	}
+	return thumb;
 }
 
 void CatalogModel::NotifyChanged()

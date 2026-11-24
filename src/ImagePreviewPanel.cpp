@@ -65,6 +65,20 @@ void ImagePreviewPanel::SetFile(PFile pFile)
 	SyncViewerLayout();
 }
 
+void ImagePreviewPanel::SetThumbnail(PFile pFile, const CThumbnail& rThumbnail)
+{
+	m_pFile = pFile;
+	if (NULL != m_pImageViewer)
+	{
+		m_pImageViewer->SetFile(pFile);
+		if (NULL != pFile)
+		{
+			m_pImageViewer->SetThumbnail(rThumbnail);
+		}
+		SyncViewerLayout();
+	}
+}
+
 void ImagePreviewPanel::SyncViewerLayout()
 {
 	Layout();

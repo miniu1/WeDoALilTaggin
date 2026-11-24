@@ -115,6 +115,57 @@ void CSqliteTagStore::PersistDatabasePathToSettings() const
 
 namespace {
 
+typedef std::vector<std::pair<int, std::string>> FilePathRepairs;
+
+/* Catalog paths are stored as UTF-8. Older builds stored the locale (ANSI)
+   encoding, which decodes as empty UTF-8 for non-ASCII names; convert those
+   back through the same locale converter so they can be rewritten. */
+std::string StoredFilePathToUtf8(const char* pszStored, bool& rbConverted)
+{
+	std::string sPath = (NULL != pszStored) ? pszStored : "";
+	rbConverted = false;
+	if (!sPath.empty() && wxString::FromUTF8(sPath.c_str()).empty())
+	{
+		const wxString sDecoded(sPath.c_str(), wxConvLibc);
+		if (!sDecoded.empty())
+		{
+			sPath = sDecoded.ToStdString(wxConvUTF8);
+			rbConverted = true;
+		}
+	}
+	return sPath;
+}
+
+void RewriteRepairedFilePaths(sqlite3* pDatabase, const FilePathRepairs& rRepairs)
+{
+	static const char szUpdate[] = "UPDATE files SET filepath = ? WHERE id = ?;";
+	for (size_t i = 0; i < rRepairs.size(); ++i)
+	{
+		sqlite3_stmt* pUpdate = NULL;
+		if (sqlite3_prepare_v2(pDatabase, szUpdate, SQLITE_PREPARE_FLAGS_NONE, &pUpdate, NULL) != SQLITE_OK)
+		{
+			LOGERR("Failed to prepare filepath repair for file id [%d]", rRepairs[i].first);
+		}
+		else
+		{
+			sqlite3_bind_text(pUpdate, 1, rRepairs[i].second.c_str(), -1, SQLITE_TRANSIENT);
+			sqlite3_bind_int(pUpdate, 2, rRepairs[i].first);
+			if (sqlite3_step(pUpdate) != SQLITE_DONE)
+			{
+				LOGERR("Failed to rewrite filepath as UTF-8 for file id [%d]", rRepairs[i].first);
+			}
+			else
+			{
+				LOGWARN("Rewrote locale-encoded filepath as UTF-8 for file id [%d]", rRepairs[i].first);
+			}
+		}
+		if (NULL != pUpdate)
+		{
+			sqlite3_finalize(pUpdate);
+		}
+	}
+}
+
 template<typename T>
 void BuildIdMap(const std::vector<T*>& rItems, std::unordered_map<ENTITY_ID_T, T*>& rMap)
 {
@@ -605,6 +656,7 @@ void CSqliteTagStore::LoadAllFiles(
 	std::unordered_map<ENTITY_ID_T, PTag>    tagById;
 	std::unordered_map<ENTITY_ID_T, PAttr>   attrById;
 	std::unordered_map<ENTITY_ID_T, PEntity> entityById;
+	FilePathRepairs                          pathRepairs;
 
 	BuildIdMap(rTags, tagById);
 	BuildIdMap(rAttributes, attrById);
@@ -654,7 +706,14 @@ void CSqliteTagStore::LoadAllFiles(
 			}
 			else
 			{
-				pFile = new File(nFileId, pszFilePath);
+				bool bConverted = false;
+				const std::string sFilePath = StoredFilePathToUtf8(
+					reinterpret_cast<const char*>(pszFilePath), bConverted);
+				if (bConverted)
+				{
+					pathRepairs.push_back(std::make_pair(nFileId, sFilePath));
+				}
+				pFile = new File(nFileId, reinterpret_cast<const unsigned char*>(sFilePath.c_str()));
 
 				snprintf(
 					szSqlSelectAllFiles,
@@ -821,6 +880,8 @@ void CSqliteTagStore::LoadAllFiles(
 
 		sqlite3_finalize(pSelecFilesStatement);
 		pSelecFilesStatement = NULL;
+
+		RewriteRepairedFilePaths(pDatabase, pathRepairs);
 	}
 
 	if (NULL != pSelecFilesStatement)

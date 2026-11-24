@@ -2,6 +2,8 @@
 #define FILE_DETAILS_VIEW_CONTROLLER_H
 
 #include "Ai/InterrogationTypes.h"
+#include "File.h"
+#include "Models/Thumbnail.h"
 #include "ViewController.h"
 #include "UniqueGenericEntity.h"
 
@@ -33,7 +35,13 @@ public:
 	void HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pObj);
 	/* Inline + chip commit: add tag by name (no modal). */
 	void HandleQuickAddTag(const wxString& sTagValue);
+	/* Remove pTag from the shown file and drop that tag's stored heatmap. */
+	void HandleRemoveTag(PTag pTag);
 	void HandleInterrogate();
+	/* True when an AI model supports the shown file (Interrogate menu state). */
+	bool CanInterrogate() const;
+	/* Thumbnail (cover art / image / placeholder kind) for the shown file. */
+	CThumbnail LoadThumbnail(PFile pFile) const;
 	/* Inline + chip: name:value attribute when complete (no modal). */
 	void HandleQuickAddAttribute(const wxString& sAttrInput);
 	/* Inline + chip: attach existing entity by name, or create name-only. */

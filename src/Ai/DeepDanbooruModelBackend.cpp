@@ -15,6 +15,16 @@ EAiBackendRole CDeepDanbooruModelBackend::Role() const
 	return EAiBackendRole::Primary;
 }
 
+bool CDeepDanbooruModelBackend::SupportsMediaKind(EMediaKind eKind) const
+{
+	return SupportsMediaKindStatic(eKind);
+}
+
+bool CDeepDanbooruModelBackend::SupportsMediaKindStatic(EMediaKind eKind)
+{
+	return EMediaKind::Image == eKind;
+}
+
 IAiModelInterrogationBackend* CDeepDanbooruModelBackend::Interrogation()
 {
 	return this;

@@ -16,6 +16,11 @@ wxString LocalizationModel::GetDefaultString(STRING_ID kStringId) const
 	return Localization::instance().GetDefaultString(kStringId);
 }
 
+wxString LocalizationModel::GetStringByKey(const wxString& sKey) const
+{
+	return Localization::instance().GetStringByKey(sKey);
+}
+
 Language LocalizationModel::CurrentLanguage() const
 {
 	return Localization::instance().CurrentLanguage();

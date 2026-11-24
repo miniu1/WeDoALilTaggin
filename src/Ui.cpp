@@ -43,6 +43,7 @@
 #include "Attribute.h"
 #include "Entity.h"
 #include "File.h"
+#include "Media/MediaFileType.h"
 
 #include "Ai/AiTrainReviewDialog.h"
 #include "Ai/CAiManager.h"
@@ -291,7 +292,6 @@ void TagginFrame::OnAbout(wxCommandEvent& rEvent)
 
 #define DEFAULT_DIR ""
 #define DEFAULT_FILE ""
-#define DEFAULT_WILDCARD "*"
 void TagginFrame::AddFileFromPath(const wxString& path)
 {
 	CatalogView* const pCatalog = Catalog();
@@ -303,12 +303,20 @@ void TagginFrame::AddFileFromPath(const wxString& path)
 
 void TagginFrame::OnAddFile(wxCommandEvent& rEvent)
 {
+	const Localization& rLoc = Localization::instance();
+	const std::string sWildcard = MediaFileType::BuildAddFileWildcard(
+		rLoc.GetString(STRING_ID::STR_ADD_FILE_FILTER_ALL_SUPPORTED).ToStdString(wxConvUTF8),
+		rLoc.GetString(STRING_ID::STR_ADD_FILE_FILTER_ALL_FILES).ToStdString(wxConvUTF8),
+		[&rLoc](const char* pszLabelKey) {
+			return rLoc.GetStringByKey(wxString::FromUTF8(pszLabelKey)).ToStdString(wxConvUTF8);
+		});
+
 	wxFileDialog addFileDialog(
 		this, 
-		Localization::instance().GetString(STRING_ID::STR_ADD_FILE_DIALOG_TITLE),
+		rLoc.GetString(STRING_ID::STR_ADD_FILE_DIALOG_TITLE),
 		DEFAULT_DIR, 
 		DEFAULT_FILE, 
-		DEFAULT_WILDCARD, 
+		wxString::FromUTF8(sWildcard.c_str()), 
 		(wxFD_OPEN | wxFD_FILE_MUST_EXIST)
 	);
 	if (addFileDialog.ShowModal() == wxID_CANCEL)

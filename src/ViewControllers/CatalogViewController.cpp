@@ -35,6 +35,8 @@ void CatalogViewController::Init()
 	m_pFilesPanel    = pCatalog->GetFilesPanel();
 	m_pFileInfoPanel = pCatalog->GetFileInfoPanel();
 
+	PushMediaKindFilterOptions();
+
 	Models()->Catalog().SetOnChanged(
 		[this]() {
 			RefreshFromModel();
@@ -131,6 +133,21 @@ void CatalogViewController::HandleInterrogateRequested(PFile pFile)
 		});
 }
 
+bool CatalogViewController::CanInterrogate(PFile pFile) const
+{
+	return (NULL != Models()) && Models()->AiInterrogation().CanInterrogate(pFile);
+}
+
+CThumbnail CatalogViewController::LoadThumbnail(PFile pFile) const
+{
+	CThumbnail thumb;
+	if (NULL != Models())
+	{
+		thumb = Models()->Catalog().LoadThumbnail(pFile);
+	}
+	return thumb;
+}
+
 void CatalogViewController::HandleFilterQueryChanged(const wxString& sQuery)
 {
 	if (NULL == m_pFilesPanel)
@@ -141,18 +158,90 @@ void CatalogViewController::HandleFilterQueryChanged(const wxString& sQuery)
 	const SearchFilter filter = SearchEngine::ParseQuery(sQuery);
 	if (filter.IsEmpty())
 	{
-		/* Empty/unparseable query: clear the filter so all files show. */
-		m_pFilesPanel->SetFileFilter(FilesPanel::FileFilterPredicate());
+		/* Empty/unparseable query: no query constraint. */
+		m_fnQueryFilter = std::function<bool(PFile)>();
+	}
+	else
+	{
+		/* Capture the parsed filter by value so the predicate remains valid
+		   for the panel's lifetime; matching policy stays here. */
+		m_fnQueryFilter = [filter](PFile pFile)
+		{
+			return SearchEngine::MatchesFile(pFile, filter);
+		};
+	}
+	RebuildFileFilter();
+}
+
+void CatalogViewController::HandleMediaKindFilterToggled(EMediaKind eKind)
+{
+	if (m_activeMediaKinds.erase(eKind) == 0)
+	{
+		m_activeMediaKinds.insert(eKind);
+	}
+	PushMediaKindFilterOptions();
+	RebuildFileFilter();
+}
+
+void CatalogViewController::OnLanguageChanged()
+{
+	Base::OnLanguageChanged();
+	PushMediaKindFilterOptions();
+}
+
+void CatalogViewController::PushMediaKindFilterOptions()
+{
+	if (NULL == m_pFilesPanel)
+	{
 		return;
 	}
 
-	/* Capture the parsed filter by value so the predicate remains valid for
-	   the panel's lifetime; matching policy stays here in the controller. */
-	m_pFilesPanel->SetFileFilter(
-		[filter](PFile pFile)
-		{
-			return SearchEngine::MatchesFile(pFile, filter);
-		});
+	const wxString sTooltip = Tr(STRING_ID::STR_MEDIA_KIND_FILTER_TOOLTIP);
+	std::vector<CMediaKindFilterOption> options;
+	for (size_t k = 0; k < MediaFileType::MediaKindCount(); ++k)
+	{
+		const CMediaKindInfo& rInfo = MediaFileType::MediaKindInfoAt(k);
+		CMediaKindFilterOption option;
+		option.eKind    = rInfo.eKind;
+		option.sLabel   = Loc().GetStringByKey(wxString::FromUTF8(rInfo.pszLabelKey));
+		option.sTooltip = sTooltip;
+		option.bActive  = (m_activeMediaKinds.count(rInfo.eKind) > 0);
+		options.push_back(option);
+	}
+
+	CMediaKindFilterOption other;
+	other.eKind    = EMediaKind::Unknown;
+	other.sLabel   = Tr(STRING_ID::STR_MEDIA_KIND_OTHER);
+	other.sTooltip = sTooltip;
+	other.bActive  = (m_activeMediaKinds.count(EMediaKind::Unknown) > 0);
+	options.push_back(other);
+
+	m_pFilesPanel->SetMediaKindFilterOptions(options);
+}
+
+void CatalogViewController::RebuildFileFilter()
+{
+	if (NULL == m_pFilesPanel)
+	{
+		return;
+	}
+
+	if (!m_fnQueryFilter && m_activeMediaKinds.empty())
+	{
+		m_pFilesPanel->SetFileFilter(FilesPanel::FileFilterPredicate());
+	}
+	else
+	{
+		const std::function<bool(PFile)> fnQuery = m_fnQueryFilter;
+		const std::set<EMediaKind>       kinds   = m_activeMediaKinds;
+		m_pFilesPanel->SetFileFilter(
+			[fnQuery, kinds](PFile pFile)
+			{
+				const bool bKindOk = (NULL != pFile)
+					&& MediaFileType::KindPassesFilter(kinds, pFile->GetMediaKind());
+				return bKindOk && (!fnQuery || fnQuery(pFile));
+			});
+	}
 }
 
 bool CatalogViewController::RequestDeleteSelectedFile(wxWindow* dialogParent)

@@ -53,7 +53,34 @@ ImagePreviewDialog::ImagePreviewDialog(wxWindow* pParent, PFile pFile)
 			wxString::FromUTF8(pFile->GetFilePath().c_str()),
 			wxBITMAP_TYPE_ANY);
 	}
+	BuildLayout();
+}
 
+ImagePreviewDialog::ImagePreviewDialog(
+	wxWindow*         pParent,
+	PFile             pFile,
+	const CThumbnail& rThumbnail)
+	: ThemedDialog(
+		pParent,
+		wxID_ANY,
+		wxEmptyString,
+		wxDefaultPosition,
+		DialogSizeForParent(pParent),
+		wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+	  m_pImageViewer(NULL)
+{
+	m_pImageViewer = new ImageViewer(this);
+	m_pImageViewer->ApplyTheme();
+	if (NULL != pFile)
+	{
+		m_pImageViewer->SetFile(pFile);
+		m_pImageViewer->SetThumbnail(rThumbnail);
+	}
+	BuildLayout();
+}
+
+void ImagePreviewDialog::BuildLayout()
+{
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 	pRoot->Add(m_pImageViewer, 1, wxEXPAND | wxALL, UI_IMAGE_PADDING_PX);
 	SetSizer(pRoot);

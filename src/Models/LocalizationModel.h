@@ -16,6 +16,7 @@ public:
 
 	wxString GetString(STRING_ID kStringId) const override;
 	wxString GetDefaultString(STRING_ID kStringId) const override;
+	wxString GetStringByKey(const wxString& sKey) const override;
 
 	Language CurrentLanguage() const override;
 	void     SetLanguage(Language lang) override;

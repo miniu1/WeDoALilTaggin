@@ -71,6 +71,9 @@ __pycache__/
 *$py.class
 .venv/
 
+# vcpkg manifest-mode install tree (TagLib, ...)
+vcpkg_installed/
+
 # Local scratch / agent temp files
 tmp_*.txt
 

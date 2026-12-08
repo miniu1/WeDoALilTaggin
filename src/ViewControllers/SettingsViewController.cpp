@@ -158,6 +158,7 @@ void SettingsViewController::LoadAiModelSettingsIntoView()
 	pView->SetDeepDanbooruExpandedThreshold(rConfig.ExpandedTagThreshold());
 	pView->SetDeepDanbooruAutoAdd(rConfig.AutoAddInterrogationEnabled());
 	pView->SetInterrogateBackendIndex(static_cast<int>(rConfig.InterrogateBackendMode()));
+	pView->SetPrimaryImageBackendIndex(static_cast<int>(rConfig.PrimaryImageBackendMode()));
 	pView->SetClipThreshold(rConfig.SecondaryThreshold());
 	pView->SetClipScriptsDir(rConfig.ClipScriptsDir());
 	pView->SetClipPromoteAcceptCount(rConfig.ClipPromoteAcceptCount());
@@ -297,6 +298,12 @@ void SettingsViewController::SaveAiModelSettingsFromView()
 		&& nBackend <= static_cast<int>(InterrogateBackend::ClipOnly))
 	{
 		rConfig.SetInterrogateBackendMode(static_cast<InterrogateBackend>(nBackend));
+	}
+	const int nPrimary = pView->GetPrimaryImageBackendIndex();
+	if (nPrimary >= static_cast<int>(PrimaryImageBackend::DeepDanbooru)
+		&& nPrimary <= static_cast<int>(PrimaryImageBackend::WdV3))
+	{
+		rConfig.SetPrimaryImageBackendMode(static_cast<PrimaryImageBackend>(nPrimary));
 	}
 	rConfig.SetSecondaryThreshold(pView->GetClipThreshold());
 	rConfig.SetClipScriptsDir(pView->GetClipScriptsDir());

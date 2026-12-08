@@ -61,6 +61,9 @@
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\Ai\ClipLoraTrainReviewPresenter.cpp" />
     <ClCompile Include="src\Ai\ClipModelBackend.cpp" />
+    <ClCompile Include="src\Ai\WdInterrogator.cpp" />
+    <ClCompile Include="src\Ai\WdSuggestionJson.cpp" />
+    <ClCompile Include="src\Ai\WdTaggerModelBackend.cpp" />
     <ClCompile Include="src\Ai\DeepDanbooruConfigStore.cpp" />
     <ClCompile Include="src\Ai\DeepDanbooruTrainReviewPresenter.cpp" />
     <ClCompile Include="src\Ai\DeepDanbooruModelBackend.cpp" />
@@ -201,6 +204,10 @@
     <ClInclude Include="src\Ai\DeepDanbooruConfigStore.h" />
     <ClInclude Include="src\Ai\DeepDanbooruTrainReviewPresenter.h" />
     <ClInclude Include="src\Ai\DeepDanbooruModelBackend.h" />
+    <ClInclude Include="src\Ai\WdInterrogator.h" />
+    <ClInclude Include="src\Ai\WdSuggestionJson.h" />
+    <ClInclude Include="src\Ai\WdTagNames.h" />
+    <ClInclude Include="src\Ai\WdTaggerModelBackend.h" />
     <ClInclude Include="src\Ai\IAiConfigStore.h" />
     <ClInclude Include="src\Ai\IAiFeedbackStore.h" />
     <ClInclude Include="src\Ai\IAiInterrogationEngine.h" />
@@ -404,7 +411,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
 xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
 if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"
+if not exist "$(OutDir)scripts\taggin_wd" mkdir "$(OutDir)scripts\taggin_wd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_wd\*.*" "$(OutDir)scripts\taggin_wd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -432,7 +441,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
 xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
 if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"
+if not exist "$(OutDir)scripts\taggin_wd" mkdir "$(OutDir)scripts\taggin_wd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_wd\*.*" "$(OutDir)scripts\taggin_wd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -456,7 +467,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
 xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
 if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"
+if not exist "$(OutDir)scripts\taggin_wd" mkdir "$(OutDir)scripts\taggin_wd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_wd\*.*" "$(OutDir)scripts\taggin_wd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -484,7 +497,9 @@ xcopy /Y /D "$(ProjectDir)icons\*.*" "$(OutDir)icons\"
 if not exist "$(OutDir)scripts\taggin_clip" mkdir "$(OutDir)scripts\taggin_clip"
 xcopy /Y /D "$(ProjectDir)scripts\taggin_clip\*.*" "$(OutDir)scripts\taggin_clip\"
 if not exist "$(OutDir)scripts\taggin_dd" mkdir "$(OutDir)scripts\taggin_dd"
-xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"</Command>
+xcopy /Y /D "$(ProjectDir)scripts\taggin_dd\*.*" "$(OutDir)scripts\taggin_dd\"
+if not exist "$(OutDir)scripts\taggin_wd" mkdir "$(OutDir)scripts\taggin_wd"
+xcopy /Y /D "$(ProjectDir)scripts\taggin_wd\*.*" "$(OutDir)scripts\taggin_wd\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

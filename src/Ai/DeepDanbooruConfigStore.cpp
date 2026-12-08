@@ -39,6 +39,11 @@ InterrogateBackend CDeepDanbooruConfigStore::InterrogateBackendMode() const
 	return DeepDanbooruConfig::instance().InterrogateBackendMode();
 }
 
+PrimaryImageBackend CDeepDanbooruConfigStore::PrimaryImageBackendMode() const
+{
+	return DeepDanbooruConfig::instance().PrimaryImageBackendMode();
+}
+
 bool CDeepDanbooruConfigStore::ClipAutoPromote() const
 {
 	return DeepDanbooruConfig::instance().ClipAutoPromote();
@@ -82,6 +87,21 @@ std::string CDeepDanbooruConfigStore::ImagesDir() const
 std::string CDeepDanbooruConfigStore::ClipScriptsDir() const
 {
 	return DeepDanbooruConfig::instance().ClipScriptsDir();
+}
+
+std::string CDeepDanbooruConfigStore::WdScriptsDir() const
+{
+	return DeepDanbooruConfig::instance().WdScriptsDir();
+}
+
+std::string CDeepDanbooruConfigStore::WdModelDir() const
+{
+	return DeepDanbooruConfig::instance().WdModelDir();
+}
+
+std::string CDeepDanbooruConfigStore::WdModelRepo() const
+{
+	return DeepDanbooruConfig::instance().WdModelRepo();
 }
 
 std::string CDeepDanbooruConfigStore::BaselineProjectName() const
@@ -134,6 +154,11 @@ void CDeepDanbooruConfigStore::SetInterrogateBackendMode(InterrogateBackend eMod
 	DeepDanbooruConfig::instance().SetInterrogateBackendMode(eMode);
 }
 
+void CDeepDanbooruConfigStore::SetPrimaryImageBackendMode(PrimaryImageBackend eMode)
+{
+	DeepDanbooruConfig::instance().SetPrimaryImageBackendMode(eMode);
+}
+
 void CDeepDanbooruConfigStore::SetSecondaryThreshold(float fThreshold)
 {
 	DeepDanbooruConfig::instance().SetClipThreshold(fThreshold);
@@ -157,6 +182,21 @@ void CDeepDanbooruConfigStore::SetClipAutoPromote(bool bEnabled)
 void CDeepDanbooruConfigStore::SetClipInterrogateDebug(bool bEnabled)
 {
 	DeepDanbooruConfig::instance().SetClipInterrogateDebug(bEnabled);
+}
+
+void CDeepDanbooruConfigStore::SetWdScriptsDir(const std::string& sScriptsDir)
+{
+	DeepDanbooruConfig::instance().SetWdScriptsDir(sScriptsDir);
+}
+
+void CDeepDanbooruConfigStore::SetWdModelDir(const std::string& sModelDir)
+{
+	DeepDanbooruConfig::instance().SetWdModelDir(sModelDir);
+}
+
+void CDeepDanbooruConfigStore::SetWdModelRepo(const std::string& sModelRepo)
+{
+	DeepDanbooruConfig::instance().SetWdModelRepo(sModelRepo);
 }
 
 void CDeepDanbooruConfigStore::Save()

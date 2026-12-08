@@ -7,6 +7,7 @@
 #include "Ai/ClipModelBackend.h"
 #include "Ai/DeepDanbooruConfigStore.h"
 #include "Ai/DeepDanbooruModelBackend.h"
+#include "Ai/WdTaggerModelBackend.h"
 #include "ClipManualTags.h"
 #include "TagFeedbackStore.h"
 #include "TagManager.h"
@@ -154,8 +155,12 @@ void CAiManager::EnsureDefaultModelBackends()
 		return;
 	}
 
+	static CWdTaggerModelBackend     s_wd;
 	static CDeepDanbooruModelBackend s_dd;
 	static CClipModelBackend         s_clip;
+	/* WD + DD both registered; Role() picks the active Primary from config.
+	   Inactive Primary stays available for catalog training fallback. */
+	RegisterModelBackend(&s_wd);
 	RegisterModelBackend(&s_dd);
 	RegisterModelBackend(&s_clip);
 	m_bDefaultsRegistered = true;
@@ -202,7 +207,23 @@ IAiModelTrainingBackend* CAiManager::TrainingBackend(EAiBackendRole eRole) const
 
 IAiModelTrainingBackend* CAiManager::PrimaryTrainingBackend() const
 {
-	return TrainingBackend(EAiBackendRole::Primary);
+	IAiModelTrainingBackend* pTraining = TrainingBackend(EAiBackendRole::Primary);
+	if (NULL != pTraining)
+	{
+		return pTraining;
+	}
+
+	/* WD Primary has no train path yet — keep DD catalog training usable. */
+	for (size_t i = 0; i < m_modelBackends.size(); ++i)
+	{
+		IAiModelBackend* const pBackend = m_modelBackends[i];
+		if (NULL != pBackend && "deepdanbooru" == pBackend->Id())
+		{
+			pTraining = pBackend->Training();
+			break;
+		}
+	}
+	return pTraining;
 }
 
 bool CAiManager::RoleSupportsFile(EAiBackendRole eRole, PFile pFile) const

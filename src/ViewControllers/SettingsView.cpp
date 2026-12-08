@@ -1,5 +1,6 @@
 #include "SettingsView.h"
 
+#include "Ai/AiConfigTypes.h"
 #include "Localization.h"
 #include "SettingsViewController.h"
 #include "ThemeWidgets.h"
@@ -68,6 +69,8 @@ SettingsView::SettingsView(wxWindow* pParent)
 	  m_pDdAutoAdd(NULL),
 	  m_pInterrogateBackendLabel(NULL),
 	  m_pInterrogateBackend(NULL),
+	  m_pPrimaryImageBackendLabel(NULL),
+	  m_pPrimaryImageBackend(NULL),
 	  m_pClipThreshold(NULL),
 	  m_pClipThresholdLabel(NULL),
 	  m_pClipInterrogateDebug(NULL),
@@ -170,6 +173,24 @@ void SettingsView::BuildAiModelPage()
 	m_pInterrogateBackend->SetSelection(0);
 	pBackendRow->Add(m_pInterrogateBackend, 1, wxEXPAND);
 	pPageSizer->Add(pBackendRow, 0, wxEXPAND | wxALL, UI_FORM_MARGIN_PX);
+
+	wxBoxSizer* const pPrimaryRow = new wxBoxSizer(wxHORIZONTAL);
+	m_pPrimaryImageBackendLabel = new wxStaticText(
+		pPage,
+		wxID_ANY,
+		loc.GetString(STRING_ID::STR_SETTINGS_PRIMARY_IMAGE_BACKEND_LABEL));
+	pPrimaryRow->Add(m_pPrimaryImageBackendLabel,
+		0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_FORM_MARGIN_PX);
+	m_pPrimaryImageBackend = new wxChoice(pPage, GUI_ID_SETTINGS_PRIMARY_IMAGE_BACKEND);
+	/* Order matches PrimaryImageBackend enum. */
+	m_pPrimaryImageBackend->Append(
+		loc.GetString(STRING_ID::STR_SETTINGS_PRIMARY_IMAGE_BACKEND_DD));
+	m_pPrimaryImageBackend->Append(
+		loc.GetString(STRING_ID::STR_SETTINGS_PRIMARY_IMAGE_BACKEND_WD));
+	m_pPrimaryImageBackend->SetSelection(
+		static_cast<int>(PrimaryImageBackend::WdV3));
+	pPrimaryRow->Add(m_pPrimaryImageBackend, 1, wxEXPAND);
+	pPageSizer->Add(pPrimaryRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_FORM_MARGIN_PX);
 
 	wxBoxSizer* const pStatusHeader = new wxBoxSizer(wxHORIZONTAL);
 	m_pAiModelStatusLabel = new wxStaticText(
@@ -400,6 +421,7 @@ void SettingsView::BuildAiModelPage()
 		GUI_ID_SETTINGS_DD_EXPANDED_THRESHOLD,
 		GUI_ID_SETTINGS_DD_AUTO_ADD,
 		GUI_ID_SETTINGS_INTERROGATE_BACKEND,
+		GUI_ID_SETTINGS_PRIMARY_IMAGE_BACKEND,
 		GUI_ID_SETTINGS_CLIP_THRESHOLD,
 		GUI_ID_SETTINGS_CLIP_SCRIPTS,
 		GUI_ID_SETTINGS_CLIP_PROMOTE_COUNT,
@@ -556,6 +578,25 @@ void SettingsView::UpdateLabels()
 			m_pInterrogateBackend->SetSelection(nBackendSel);
 		}
 	}
+	if (NULL != m_pPrimaryImageBackendLabel)
+	{
+		m_pPrimaryImageBackendLabel->SetLabel(
+			GetString(STRING_ID::STR_SETTINGS_PRIMARY_IMAGE_BACKEND_LABEL));
+	}
+	if (NULL != m_pPrimaryImageBackend)
+	{
+		const int nPrimarySel = m_pPrimaryImageBackend->GetSelection();
+		m_pPrimaryImageBackend->Clear();
+		m_pPrimaryImageBackend->Append(
+			GetString(STRING_ID::STR_SETTINGS_PRIMARY_IMAGE_BACKEND_DD));
+		m_pPrimaryImageBackend->Append(
+			GetString(STRING_ID::STR_SETTINGS_PRIMARY_IMAGE_BACKEND_WD));
+		if (nPrimarySel >= 0
+			&& nPrimarySel < static_cast<int>(m_pPrimaryImageBackend->GetCount()))
+		{
+			m_pPrimaryImageBackend->SetSelection(nPrimarySel);
+		}
+	}
 	if (NULL != m_pClipThresholdLabel)
 	{
 		m_pClipThresholdLabel->SetLabel(
@@ -638,6 +679,14 @@ void SettingsView::SetInterrogateBackendIndex(int nIndex)
 		m_pInterrogateBackend->SetSelection(nIndex);
 	}
 }
+void SettingsView::SetPrimaryImageBackendIndex(int nIndex)
+{
+	if (NULL != m_pPrimaryImageBackend && nIndex >= 0
+		&& nIndex < static_cast<int>(m_pPrimaryImageBackend->GetCount()))
+	{
+		m_pPrimaryImageBackend->SetSelection(nIndex);
+	}
+}
 void SettingsView::SetClipThreshold(float f)
 {
 	if (NULL != m_pClipThreshold) { m_pClipThreshold->SetValue(f); }
@@ -709,6 +758,10 @@ bool SettingsView::GetDeepDanbooruAutoAdd() const
 int SettingsView::GetInterrogateBackendIndex() const
 {
 	return (NULL != m_pInterrogateBackend) ? m_pInterrogateBackend->GetSelection() : 0;
+}
+int SettingsView::GetPrimaryImageBackendIndex() const
+{
+	return (NULL != m_pPrimaryImageBackend) ? m_pPrimaryImageBackend->GetSelection() : 0;
 }
 float SettingsView::GetClipThreshold() const
 {

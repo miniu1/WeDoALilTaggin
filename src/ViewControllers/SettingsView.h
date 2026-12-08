@@ -43,6 +43,7 @@ public:
 	void SetDeepDanbooruAutoAdd(bool b);
 	void SetAiModelStatusReport(const wxString& sReport);
 	void SetInterrogateBackendIndex(int nIndex);
+	void SetPrimaryImageBackendIndex(int nIndex);
 	void SetClipThreshold(float f);
 	void SetClipScriptsDir(const std::string& s);
 	void SetClipPromoteAcceptCount(int n);
@@ -58,6 +59,7 @@ public:
 	float       GetDeepDanbooruExpandedThreshold() const;
 	bool        GetDeepDanbooruAutoAdd() const;
 	int         GetInterrogateBackendIndex() const;
+	int         GetPrimaryImageBackendIndex() const;
 	float       GetClipThreshold() const;
 	std::string GetClipScriptsDir() const;
 	int         GetClipPromoteAcceptCount() const;
@@ -101,6 +103,8 @@ private:
 	wxCheckBox*         m_pDdAutoAdd;
 	wxStaticText*       m_pInterrogateBackendLabel;
 	wxChoice*           m_pInterrogateBackend;
+	wxStaticText*       m_pPrimaryImageBackendLabel;
+	wxChoice*           m_pPrimaryImageBackend;
 	wxSpinCtrlDouble*   m_pClipThreshold;
 	wxStaticText*       m_pClipThresholdLabel;
 	wxCheckBox*         m_pClipInterrogateDebug;

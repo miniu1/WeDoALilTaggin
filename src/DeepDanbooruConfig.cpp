@@ -33,6 +33,7 @@ const wxChar* const KEY_THRESHOLD     = wxT("default_threshold");
 const wxChar* const KEY_EXPANDED_THRESHOLD = wxT("expanded_tag_threshold");
 const wxChar* const KEY_AUTO_ADD      = wxT("auto_add_interrogation");
 const wxChar* const KEY_INTERROGATE_BACKEND = wxT("interrogate_backend");
+const wxChar* const KEY_PRIMARY_IMAGE_BACKEND = wxT("primary_image_backend");
 const wxChar* const KEY_CLIP_THRESHOLD = wxT("clip_threshold");
 const wxChar* const KEY_CLIP_SCRIPTS_DIR = wxT("clip_scripts_dir");
 const wxChar* const KEY_CLIP_MODEL = wxT("clip_model");
@@ -41,8 +42,13 @@ const wxChar* const KEY_CLIP_LORA = wxT("clip_lora_path");
 const wxChar* const KEY_CLIP_PROMOTE_COUNT = wxT("clip_promote_accept_count");
 const wxChar* const KEY_CLIP_AUTO_PROMOTE = wxT("clip_auto_promote");
 const wxChar* const KEY_CLIP_INTERROGATE_DEBUG = wxT("clip_interrogate_debug");
+const wxChar* const KEY_WD_SCRIPTS_DIR = wxT("wd_scripts_dir");
+const wxChar* const KEY_WD_MODEL_DIR = wxT("wd_model_dir");
+const wxChar* const KEY_WD_MODEL_REPO = wxT("wd_model_repo");
 const wxChar* const KEY_LAST_TRAIN_HEAD_ONLY = wxT("last_train_head_only");
 const wxChar* const KEY_LAST_DD_TRAIN_AT     = wxT("last_dd_train_at");
+
+const char* DEFAULT_WD_MODEL_REPO = "SmilingWolf/wd-vit-large-tagger-v3";
 
 const wxChar* const THRESHOLD_GROUP = wxT("tag_thresholds");
 
@@ -331,6 +337,12 @@ InterrogateBackend DeepDanbooruConfig::InterrogateBackendMode() const
 	return m_interrogateBackend;
 }
 
+PrimaryImageBackend DeepDanbooruConfig::PrimaryImageBackendMode() const
+{
+	AiThreadSafety::Lock guard;
+	return m_primaryImageBackend;
+}
+
 float DeepDanbooruConfig::ClipThreshold() const
 {
 	AiThreadSafety::Lock guard;
@@ -379,6 +391,24 @@ bool DeepDanbooruConfig::ClipInterrogateDebug() const
 	return m_bClipInterrogateDebug;
 }
 
+std::string DeepDanbooruConfig::WdScriptsDir() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sWdScriptsDir;
+}
+
+std::string DeepDanbooruConfig::WdModelDir() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sWdModelDir;
+}
+
+std::string DeepDanbooruConfig::WdModelRepo() const
+{
+	AiThreadSafety::Lock guard;
+	return m_sWdModelRepo;
+}
+
 bool DeepDanbooruConfig::LastTrainHeadOnly() const
 {
 	AiThreadSafety::Lock guard;
@@ -401,6 +431,7 @@ DeepDanbooruConfig::DeepDanbooruConfig()
 	  m_fExpandedTagThreshold(0.65f),
 	  m_bAutoAddInterrogation(false),
 	  m_interrogateBackend(InterrogateBackend::Both),
+	  m_primaryImageBackend(PrimaryImageBackend::WdV3),
 	  m_fClipThreshold(0.22f),
 	  m_sClipScriptsDir(),
 	  m_sClipModelName("ViT-B-32"),
@@ -409,6 +440,9 @@ DeepDanbooruConfig::DeepDanbooruConfig()
 	  m_nClipPromoteAcceptCount(25),
 	  m_bClipAutoPromote(true),
 	  m_bClipInterrogateDebug(false),
+	  m_sWdScriptsDir(),
+	  m_sWdModelDir(),
+	  m_sWdModelRepo(DEFAULT_WD_MODEL_REPO),
 	  m_bLastTrainHeadOnly(false),
 	  m_sLastDdTrainAt()
 {
@@ -445,6 +479,17 @@ void DeepDanbooruConfig::Load()
 		nBackend = static_cast<long>(InterrogateBackend::Both);
 	}
 	m_interrogateBackend = static_cast<InterrogateBackend>(nBackend);
+	long nPrimary = static_cast<long>(PrimaryImageBackend::WdV3);
+	config.Read(
+		KEY_PRIMARY_IMAGE_BACKEND,
+		&nPrimary,
+		static_cast<long>(PrimaryImageBackend::WdV3));
+	if (nPrimary < static_cast<long>(PrimaryImageBackend::DeepDanbooru)
+		|| nPrimary > static_cast<long>(PrimaryImageBackend::WdV3))
+	{
+		nPrimary = static_cast<long>(PrimaryImageBackend::WdV3);
+	}
+	m_primaryImageBackend = static_cast<PrimaryImageBackend>(nPrimary);
 	config.Read(KEY_CLIP_THRESHOLD, &m_fClipThreshold, 0.22f);
 	config.Read(KEY_CLIP_SCRIPTS_DIR, &sValue, wxEmptyString);
 	m_sClipScriptsDir = sValue.ToStdString();
@@ -457,6 +502,19 @@ void DeepDanbooruConfig::Load()
 	config.Read(KEY_CLIP_PROMOTE_COUNT, &m_nClipPromoteAcceptCount, 25);
 	config.Read(KEY_CLIP_AUTO_PROMOTE, &m_bClipAutoPromote, true);
 	config.Read(KEY_CLIP_INTERROGATE_DEBUG, &m_bClipInterrogateDebug, false);
+	config.Read(KEY_WD_SCRIPTS_DIR, &sValue, wxEmptyString);
+	m_sWdScriptsDir = sValue.ToStdString();
+	config.Read(KEY_WD_MODEL_DIR, &sValue, wxEmptyString);
+	m_sWdModelDir = sValue.ToStdString();
+	config.Read(
+		KEY_WD_MODEL_REPO,
+		&sValue,
+		wxString(DEFAULT_WD_MODEL_REPO, wxConvUTF8));
+	m_sWdModelRepo = sValue.ToStdString();
+	if (m_sWdModelRepo.empty())
+	{
+		m_sWdModelRepo = DEFAULT_WD_MODEL_REPO;
+	}
 	config.Read(KEY_LAST_TRAIN_HEAD_ONLY, &m_bLastTrainHeadOnly, false);
 	config.Read(KEY_LAST_DD_TRAIN_AT, &sValue, wxEmptyString);
 	m_sLastDdTrainAt = sValue.ToStdString();
@@ -493,6 +551,7 @@ void DeepDanbooruConfig::Save()
 	config.Write(KEY_EXPANDED_THRESHOLD, m_fExpandedTagThreshold);
 	config.Write(KEY_AUTO_ADD, m_bAutoAddInterrogation);
 	config.Write(KEY_INTERROGATE_BACKEND, static_cast<long>(m_interrogateBackend));
+	config.Write(KEY_PRIMARY_IMAGE_BACKEND, static_cast<long>(m_primaryImageBackend));
 	config.Write(KEY_CLIP_THRESHOLD, m_fClipThreshold);
 	config.Write(KEY_CLIP_SCRIPTS_DIR, wxString(m_sClipScriptsDir.c_str(), wxConvUTF8));
 	config.Write(KEY_CLIP_MODEL, wxString(m_sClipModelName.c_str(), wxConvUTF8));
@@ -501,6 +560,9 @@ void DeepDanbooruConfig::Save()
 	config.Write(KEY_CLIP_PROMOTE_COUNT, m_nClipPromoteAcceptCount);
 	config.Write(KEY_CLIP_AUTO_PROMOTE, m_bClipAutoPromote);
 	config.Write(KEY_CLIP_INTERROGATE_DEBUG, m_bClipInterrogateDebug);
+	config.Write(KEY_WD_SCRIPTS_DIR, wxString(m_sWdScriptsDir.c_str(), wxConvUTF8));
+	config.Write(KEY_WD_MODEL_DIR, wxString(m_sWdModelDir.c_str(), wxConvUTF8));
+	config.Write(KEY_WD_MODEL_REPO, wxString(m_sWdModelRepo.c_str(), wxConvUTF8));
 	config.Write(KEY_LAST_TRAIN_HEAD_ONLY, m_bLastTrainHeadOnly);
 	config.Write(KEY_LAST_DD_TRAIN_AT, wxString(m_sLastDdTrainAt.c_str(), wxConvUTF8));
 	config.Flush();
@@ -568,6 +630,11 @@ void DeepDanbooruConfig::SetInterrogateBackendMode(InterrogateBackend mode)
 	AiThreadSafety::Lock guard;
 	m_interrogateBackend = mode;
 }
+void DeepDanbooruConfig::SetPrimaryImageBackendMode(PrimaryImageBackend mode)
+{
+	AiThreadSafety::Lock guard;
+	m_primaryImageBackend = mode;
+}
 void DeepDanbooruConfig::SetClipThreshold(float f)
 {
 	AiThreadSafety::Lock guard;
@@ -607,6 +674,24 @@ void DeepDanbooruConfig::SetClipInterrogateDebug(bool b)
 {
 	AiThreadSafety::Lock guard;
 	m_bClipInterrogateDebug = b;
+}
+void DeepDanbooruConfig::SetWdScriptsDir(const std::string& s)
+{
+	AiThreadSafety::Lock guard;
+	m_sWdScriptsDir = s;
+}
+void DeepDanbooruConfig::SetWdModelDir(const std::string& s)
+{
+	AiThreadSafety::Lock guard;
+	m_sWdModelDir = s;
+}
+void DeepDanbooruConfig::SetWdModelRepo(const std::string& s)
+{
+	AiThreadSafety::Lock guard;
+	if (!s.empty())
+	{
+		m_sWdModelRepo = s;
+	}
 }
 void DeepDanbooruConfig::SetLastTrainHeadOnly(bool b)
 {

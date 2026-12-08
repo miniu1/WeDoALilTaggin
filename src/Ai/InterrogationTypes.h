@@ -17,7 +17,9 @@ enum class EInterrogationSource
 enum class EAiBackendRole
 {
 	Primary,
-	Secondary
+	Secondary,
+	/* Registered but not the active Primary/Secondary for interrogate merge. */
+	Inactive
 };
 
 /* Which registered model backend(s) should drop cached vocabulary. */

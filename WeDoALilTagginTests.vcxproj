@@ -86,6 +86,7 @@
   <ItemGroup>
     <ClCompile Include="src\Ai\AiMediaSupport.cpp" />
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
+    <ClCompile Include="src\Ai\WdSuggestionJson.cpp" />
     <ClCompile Include="src\Media\AudioCoverArt.cpp" />
     <ClCompile Include="src\Media\VideoThumbnail.cpp" />
     <ClCompile Include="src\Media\OpenWithDefaultApp.cpp" />
@@ -112,6 +113,7 @@
     <ClCompile Include="tests\AiModelStatusTest.cpp" />
     <ClCompile Include="tests\AiThreadSafetyTest.cpp" />
     <ClCompile Include="tests\AiSuggestionMergerTest.cpp" />
+    <ClCompile Include="tests\WdTagNamesTest.cpp" />
     <ClCompile Include="tests\HeatmapStoreTest.cpp" />
     <ClCompile Include="tests\TagEmbeddingSimilarityTest.cpp" />
     <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />

@@ -10,4 +10,11 @@ enum class InterrogateBackend
 	ClipOnly = 2
 };
 
+/* Which concrete network fills the Primary image interrogation role. */
+enum class PrimaryImageBackend
+{
+	DeepDanbooru = 0,
+	WdV3 = 1
+};
+
 #endif

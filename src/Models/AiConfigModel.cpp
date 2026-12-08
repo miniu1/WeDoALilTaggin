@@ -32,6 +32,11 @@ InterrogateBackend AiConfigModel::InterrogateBackendMode() const
 	return m_rStore.InterrogateBackendMode();
 }
 
+PrimaryImageBackend AiConfigModel::PrimaryImageBackendMode() const
+{
+	return m_rStore.PrimaryImageBackendMode();
+}
+
 bool AiConfigModel::ClipAutoPromote() const
 {
 	return m_rStore.ClipAutoPromote();
@@ -80,6 +85,21 @@ std::string AiConfigModel::ImagesDir() const
 std::string AiConfigModel::ClipScriptsDir() const
 {
 	return m_rStore.ClipScriptsDir();
+}
+
+std::string AiConfigModel::WdScriptsDir() const
+{
+	return m_rStore.WdScriptsDir();
+}
+
+std::string AiConfigModel::WdModelDir() const
+{
+	return m_rStore.WdModelDir();
+}
+
+std::string AiConfigModel::WdModelRepo() const
+{
+	return m_rStore.WdModelRepo();
 }
 
 std::string AiConfigModel::BaselineProjectName() const
@@ -132,6 +152,11 @@ void AiConfigModel::SetInterrogateBackendMode(InterrogateBackend eMode)
 	m_rStore.SetInterrogateBackendMode(eMode);
 }
 
+void AiConfigModel::SetPrimaryImageBackendMode(PrimaryImageBackend eMode)
+{
+	m_rStore.SetPrimaryImageBackendMode(eMode);
+}
+
 void AiConfigModel::SetSecondaryThreshold(float fThreshold)
 {
 	m_rStore.SetSecondaryThreshold(fThreshold);
@@ -155,6 +180,21 @@ void AiConfigModel::SetClipAutoPromote(bool bEnabled)
 void AiConfigModel::SetClipInterrogateDebug(bool bEnabled)
 {
 	m_rStore.SetClipInterrogateDebug(bEnabled);
+}
+
+void AiConfigModel::SetWdScriptsDir(const std::string& sScriptsDir)
+{
+	m_rStore.SetWdScriptsDir(sScriptsDir);
+}
+
+void AiConfigModel::SetWdModelDir(const std::string& sModelDir)
+{
+	m_rStore.SetWdModelDir(sModelDir);
+}
+
+void AiConfigModel::SetWdModelRepo(const std::string& sModelRepo)
+{
+	m_rStore.SetWdModelRepo(sModelRepo);
 }
 
 void AiConfigModel::Save()

@@ -12,7 +12,13 @@ std::string CDeepDanbooruModelBackend::Id() const
 
 EAiBackendRole CDeepDanbooruModelBackend::Role() const
 {
-	return EAiBackendRole::Primary;
+	EAiBackendRole eRole = EAiBackendRole::Inactive;
+	if (PrimaryImageBackend::DeepDanbooru
+		== DeepDanbooruConfig::instance().PrimaryImageBackendMode())
+	{
+		eRole = EAiBackendRole::Primary;
+	}
+	return eRole;
 }
 
 bool CDeepDanbooruModelBackend::SupportsMediaKind(EMediaKind eKind) const
@@ -47,12 +53,22 @@ const IAiModelTrainingBackend* CDeepDanbooruModelBackend::Training() const
 
 IAiModelVocabularyBackend* CDeepDanbooruModelBackend::Vocabulary()
 {
-	return this;
+	IAiModelVocabularyBackend* pVocab = NULL;
+	if (EAiBackendRole::Primary == Role())
+	{
+		pVocab = this;
+	}
+	return pVocab;
 }
 
 const IAiModelVocabularyBackend* CDeepDanbooruModelBackend::Vocabulary() const
 {
-	return this;
+	const IAiModelVocabularyBackend* pVocab = NULL;
+	if (EAiBackendRole::Primary == Role())
+	{
+		pVocab = this;
+	}
+	return pVocab;
 }
 
 CInterrogateImageResult CDeepDanbooruModelBackend::Interrogate(File* pFile)

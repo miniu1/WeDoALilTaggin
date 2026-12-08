@@ -56,6 +56,7 @@ public:
 	float              ExpandedTagThreshold() const;
 	bool               AutoAddInterrogation() const;
 	InterrogateBackend InterrogateBackendMode() const;
+	PrimaryImageBackend PrimaryImageBackendMode() const;
 	float              ClipThreshold() const;
 	std::string        ClipScriptsDir() const;
 	std::string        ClipModelName() const;
@@ -64,6 +65,9 @@ public:
 	int                ClipPromoteAcceptCount() const;
 	bool               ClipAutoPromote() const;
 	bool               ClipInterrogateDebug() const;
+	std::string        WdScriptsDir() const;
+	std::string        WdModelDir() const;
+	std::string        WdModelRepo() const;
 	bool               LastTrainHeadOnly() const;
 	std::string        LastDdTrainAt() const;
 	bool               HasModelBackupSnapshot() const;
@@ -80,6 +84,7 @@ public:
 	void SetExpandedTagThreshold(float f);
 	void SetAutoAddInterrogation(bool b);
 	void SetInterrogateBackendMode(InterrogateBackend mode);
+	void SetPrimaryImageBackendMode(PrimaryImageBackend mode);
 	void SetClipThreshold(float f);
 	void SetClipScriptsDir(const std::string& s);
 	void SetClipModelName(const std::string& s);
@@ -88,6 +93,9 @@ public:
 	void SetClipPromoteAcceptCount(int n);
 	void SetClipAutoPromote(bool b);
 	void SetClipInterrogateDebug(bool b);
+	void SetWdScriptsDir(const std::string& s);
+	void SetWdModelDir(const std::string& s);
+	void SetWdModelRepo(const std::string& s);
 	void SetLastTrainHeadOnly(bool b);
 	void SetLastDdTrainAt(const std::string& s);
 
@@ -133,6 +141,7 @@ private:
 	float       m_fExpandedTagThreshold;
 	bool        m_bAutoAddInterrogation;
 	InterrogateBackend m_interrogateBackend;
+	PrimaryImageBackend m_primaryImageBackend;
 	float       m_fClipThreshold;
 	std::string m_sClipScriptsDir;
 	std::string m_sClipModelName;
@@ -141,6 +150,9 @@ private:
 	int         m_nClipPromoteAcceptCount;
 	bool        m_bClipAutoPromote;
 	bool        m_bClipInterrogateDebug;
+	std::string m_sWdScriptsDir;
+	std::string m_sWdModelDir;
+	std::string m_sWdModelRepo;
 	bool        m_bLastTrainHeadOnly;
 	std::string m_sLastDdTrainAt;
 };

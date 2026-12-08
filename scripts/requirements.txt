@@ -1,5 +1,6 @@
 # Taggin Python environment — install with scripts/setup_venv.ps1 or setup_venv.bat
 -r taggin_clip/requirements.txt
+-r taggin_wd/requirements.txt
 
 # DeepDanbooru CLI (python -m deepdanbooru …)
 deepdanbooru

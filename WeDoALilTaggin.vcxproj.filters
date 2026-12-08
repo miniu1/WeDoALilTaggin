@@ -279,6 +279,9 @@
     <ClCompile Include="src\Media\VideoThumbnail.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Media\OpenWithDefaultApp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\MediaPlaceholderPainter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -750,6 +753,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Media\VideoThumbnail.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Media\OpenWithDefaultApp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Media\MediaFileType.h">

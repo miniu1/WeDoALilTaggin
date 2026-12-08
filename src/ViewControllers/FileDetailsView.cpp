@@ -24,6 +24,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pFile(pFile),
 	  m_pImagePanel(new ImagePreviewPanel(this)),
 	  m_pImage(NULL),
+	  m_pOpenMediaBtn(NULL),
 	  m_pScroll(NULL),
 	  m_pTitleLabel(NULL),
 	  m_pPathLabel(NULL),
@@ -80,7 +81,21 @@ void FileDetailsView::BuildWidgets()
 	m_pImage->SetOnHeatmapMotion([this](int nX, int nY, bool bInside) {
 		OnImageHeatmapMotion(nX, nY, bInside);
 	});
-	pContentSizer->Add(m_pImagePanel, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
+
+	wxBoxSizer* const pPreviewCol = new wxBoxSizer(wxVERTICAL);
+	pPreviewCol->Add(m_pImagePanel, 1, wxEXPAND);
+	m_pOpenMediaBtn = new wxButton(
+		this,
+		GUI_ID_FILE_DETAILS_OPEN_MEDIA,
+		wxEmptyString);
+	m_pOpenMediaBtn->Bind(wxEVT_BUTTON, &FileDetailsView::OnOpenMediaClicked, this);
+	m_pOpenMediaBtn->Hide();
+	pPreviewCol->Add(
+		m_pOpenMediaBtn,
+		0,
+		wxALIGN_CENTER_HORIZONTAL | wxTOP,
+		UI_DETAIL_VIEW_MARGIN_PX);
+	pContentSizer->Add(pPreviewCol, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
 
@@ -391,6 +406,7 @@ void FileDetailsView::Rebuild()
 		m_pImagePanel->SetThumbnail(m_pFile, pController->LoadThumbnail(m_pFile));
 	}
 
+	UpdateOpenMediaButton();
 	UpdateJson();
 	if (NULL != m_pScroll)
 	{
@@ -512,12 +528,45 @@ void FileDetailsView::ShowImageContextMenu(const wxPoint& ptImageClient)
 	}
 
 	wxMenu menu;
+	if (pController->CanOpenWithDefaultApp())
+	{
+		menu.Append(
+			GUI_ID_CONTEXT_OPEN_DEFAULT_APP,
+			GetString(STRING_ID::STR_CONTEXT_OPEN_DEFAULT_APP));
+	}
 	menu.Append(GUI_ID_CONTEXT_INTERROGATE, GetString(STRING_ID::STR_CONTEXT_INTERROGATE));
 	menu.Enable(GUI_ID_CONTEXT_INTERROGATE, pController->CanInterrogate());
 
 	const int nChoice = m_pImage->GetPopupMenuSelectionFromUser(menu, ptImageClient);
-	if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
+	if (GUI_ID_CONTEXT_OPEN_DEFAULT_APP == nChoice)
+	{
+		pController->HandleOpenWithDefaultApp();
+	}
+	else if (GUI_ID_CONTEXT_INTERROGATE == nChoice)
 	{
 		pController->HandleInterrogate();
 	}
+}
+
+void FileDetailsView::OnOpenMediaClicked(wxCommandEvent& /*rEvent*/)
+{
+	FileDetailsViewController* const pController = GetController();
+	if (NULL != pController)
+	{
+		pController->HandleOpenWithDefaultApp();
+	}
+}
+
+void FileDetailsView::UpdateOpenMediaButton()
+{
+	if (NULL == m_pOpenMediaBtn)
+	{
+		return;
+	}
+
+	FileDetailsViewController* const pController = GetController();
+	const bool bShow =
+		(NULL != pController) && pController->CanOpenWithDefaultApp();
+	m_pOpenMediaBtn->SetLabel(GetString(STRING_ID::STR_OPEN_MEDIA_BUTTON));
+	m_pOpenMediaBtn->Show(bShow);
 }

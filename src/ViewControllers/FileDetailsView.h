@@ -71,11 +71,14 @@ private:
 	void OnImageContextMenu(wxContextMenuEvent& rEvent);
 	void ShowImageContextMenu(const wxPoint& ptImageClient);
 	void OnImageHeatmapMotion(int nClientX, int nClientY, bool bInsideImage);
+	void OnOpenMediaClicked(wxCommandEvent& rEvent);
+	void UpdateOpenMediaButton();
 
 	PFile                        m_pFile;
 
 	ImagePreviewPanel*           m_pImagePanel;
 	ImagePreviewViewer*          m_pImage;
+	wxButton*                    m_pOpenMediaBtn;
 	wxScrolledWindow*            m_pScroll;
 	wxStaticText*                m_pTitleLabel;
 	wxStaticText*                m_pPathLabel;

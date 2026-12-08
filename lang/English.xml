@@ -402,5 +402,8 @@ This cannot be undone.</string>
   <string key="STR_TAG_SUGGESTION_NO_NEW">(No new tags — model agrees with existing tags)</string>
   <string key="STR_TAG_SUGGESTION_NO_ON_FILE">(None)</string>
   <string key="STR_CONTEXT_INTERROGATE">Interrogate image</string>
+  <string key="STR_CONTEXT_OPEN_DEFAULT_APP">Open</string>
+  <string key="STR_OPEN_MEDIA_BUTTON">Open</string>
+  <string key="STR_OPEN_MEDIA_FAILED">Could not open this file with the default app.</string>
   <string key="STR_INTERROGATE_UNSUPPORTED_MEDIA">No AI model supports this file type.</string>
 </translations>

@@ -14,6 +14,9 @@
 #include "File.h"
 #include "ImageHeatmapLayout.h"
 #include "ImagePreviewDialog.h"
+#include "Localization.h"
+#include "Media/MediaFileType.h"
+#include "Media/OpenWithDefaultApp.h"
 #include "Models/IModelProvider.h"
 #include "QuickInputHelper.h"
 #include "Tag.h"
@@ -65,6 +68,46 @@ void FileDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pO
 	}
 }
 
+bool FileDetailsViewController::CanOpenWithDefaultApp() const
+{
+	bool bCan = false;
+	FileDetailsView* const pView = GetView();
+	if (NULL != pView)
+	{
+		PFile const pFile = pView->GetFile();
+		if (NULL != pFile)
+		{
+			const EMediaKind eKind = pFile->GetMediaKind();
+			bCan = (EMediaKind::Video == eKind) || (EMediaKind::Audio == eKind);
+		}
+	}
+	return bCan;
+}
+
+void FileDetailsViewController::HandleOpenWithDefaultApp()
+{
+	FileDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	PFile const pFile = pView->GetFile();
+	if ((NULL == pFile) || !CanOpenWithDefaultApp())
+	{
+		return;
+	}
+
+	if (!OpenWithDefaultApp::Open(pFile->GetFilePath()))
+	{
+		wxMessageBox(
+			Localization::instance().GetString(STRING_ID::STR_OPEN_MEDIA_FAILED),
+			Localization::instance().GetString(STRING_ID::STR_OPEN_MEDIA_BUTTON),
+			wxOK | wxICON_WARNING,
+			pView);
+	}
+}
+
 void FileDetailsViewController::HandleShowImagePreview()
 {
 	FileDetailsView* const pView = GetView();
@@ -79,8 +122,15 @@ void FileDetailsViewController::HandleShowImagePreview()
 		return;
 	}
 
-	ImagePreviewDialog dlg(pView, pFile, LoadThumbnail(pFile));
-	dlg.ShowModal();
+	if (CanOpenWithDefaultApp())
+	{
+		HandleOpenWithDefaultApp();
+	}
+	else
+	{
+		ImagePreviewDialog dlg(pView, pFile, LoadThumbnail(pFile));
+		dlg.ShowModal();
+	}
 }
 
 bool FileDetailsViewController::CanInterrogate() const

@@ -87,6 +87,7 @@
     <ClCompile Include="src\Ai\AiMediaSupport.cpp" />
     <ClCompile Include="src\Ai\AiSuggestionMerger.cpp" />
     <ClCompile Include="src\Media\AudioCoverArt.cpp" />
+    <ClCompile Include="src\Media\VideoThumbnail.cpp" />
     <ClCompile Include="src\Media\MediaFileType.cpp" />
     <ClCompile Include="src\Ai\AiThreadSafety.cpp" />
     <ClCompile Include="src\Ai\HeatmapStore.cpp" />
@@ -123,11 +124,13 @@
     <ClCompile Include="tests\MediaFileTypeTest.cpp" />
     <ClCompile Include="tests\AiMediaSupportTest.cpp" />
     <ClCompile Include="tests\AudioCoverArtTest.cpp" />
+    <ClCompile Include="tests\VideoThumbnailTest.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Ai\AiMediaSupport.h" />
     <ClInclude Include="src\Ai\AiSuggestionMerger.h" />
     <ClInclude Include="src\Media\AudioCoverArt.h" />
+    <ClInclude Include="src\Media\VideoThumbnail.h" />
     <ClInclude Include="src\Media\MediaFileType.h" />
     <ClInclude Include="src\Ai\AiThreadSafety.h" />
     <ClInclude Include="src\Ai\IAiModelBackend.h" />

@@ -33,11 +33,15 @@ void TestClassifiesKnownExtensionsCaseInsensitively()
 	ExpectKind("C:\\img\\cat.PNG", EMediaKind::Image, "upper-case .PNG is image");
 	ExpectKind("photo.JpEg", EMediaKind::Image, "mixed-case .JpEg is image");
 	ExpectKind("scan.webp", EMediaKind::Image, ".webp is image");
+	ExpectKind("C:\\docs\\notes.TXT", EMediaKind::Document, "upper-case .TXT is document");
+	ExpectKind("report.pdf", EMediaKind::Document, ".pdf is document");
+	ExpectKind("letter.Docx", EMediaKind::Document, "mixed-case .Docx is document");
+	ExpectKind("sheet.xlsx", EMediaKind::Document, ".xlsx is document");
 }
 
 void TestUnknownAndEdgeCases()
 {
-	ExpectKind("C:\\docs\\notes.txt", EMediaKind::Unknown, "unlisted extension is unknown");
+	ExpectKind("C:\\bin\\tool.exe", EMediaKind::Unknown, "unlisted extension is unknown");
 	ExpectKind("C:\\docs\\README", EMediaKind::Unknown, "no extension is unknown");
 	ExpectKind("C:\\album.mp3\\cover", EMediaKind::Unknown, "dotted directory name does not leak an extension");
 	ExpectKind("C:\\music\\.mp3", EMediaKind::Unknown, "dot-prefixed name has no extension");
@@ -70,7 +74,18 @@ void TestKindTableIntegrity()
 	ExpectTrue(bRowsComplete, "every row has a label, extensions, and a concrete kind");
 	ExpectTrue(NULL != MediaFileType::FindMediaKindInfo(EMediaKind::Image), "Image has a table row");
 	ExpectTrue(NULL != MediaFileType::FindMediaKindInfo(EMediaKind::Audio), "Audio has a table row");
+	ExpectTrue(NULL != MediaFileType::FindMediaKindInfo(EMediaKind::Video), "Video has a table row");
+	ExpectTrue(NULL != MediaFileType::FindMediaKindInfo(EMediaKind::Document), "Document has a table row");
 	ExpectTrue(NULL == MediaFileType::FindMediaKindInfo(EMediaKind::Unknown), "Unknown has no table row");
+}
+
+void TestVideoExtensions()
+{
+	ExpectKind("clip.mp4", EMediaKind::Video, ".mp4 is video");
+	ExpectKind("C:\\movies\\ep.MKV", EMediaKind::Video, "upper-case .MKV is video");
+	ExpectKind("trailer.webm", EMediaKind::Video, ".webm is video");
+	ExpectKind("cam.mov", EMediaKind::Video, ".mov is video");
+	ExpectTrue(MediaFileType::ClassifyMediaPath("song.mp3") != EMediaKind::Video, "mp3 is not video");
 }
 
 void TestWildcardHasOneGroupPerRow()
@@ -115,15 +130,23 @@ void TestKindFilterRule()
 	std::set<EMediaKind> active;
 	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Image), "no active kinds shows images");
 	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Audio), "no active kinds shows audio");
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Document), "no active kinds shows documents");
 	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Unknown), "no active kinds shows other");
 
 	active.insert(EMediaKind::Audio);
 	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Audio), "audio chip shows audio");
 	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Image), "audio chip hides images");
+	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Document), "audio chip hides documents");
 	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Unknown), "audio chip hides other");
 
+	active.insert(EMediaKind::Document);
+	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Document), "document chip shows documents");
+	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Image), "images stay hidden with doc chip");
+
+	active.clear();
 	active.insert(EMediaKind::Unknown);
 	ExpectTrue(MediaFileType::KindPassesFilter(active, EMediaKind::Unknown), "other chip adds unknown files");
+	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Document), "other chip hides documents");
 	ExpectTrue(!MediaFileType::KindPassesFilter(active, EMediaKind::Image), "images stay hidden");
 }
 
@@ -133,6 +156,7 @@ int RunMediaFileTypeTests()
 {
 	g_nFailures = 0;
 	TestClassifiesKnownExtensionsCaseInsensitively();
+	TestVideoExtensions();
 	TestUnknownAndEdgeCases();
 	TestKindTableIntegrity();
 	TestWildcardHasOneGroupPerRow();

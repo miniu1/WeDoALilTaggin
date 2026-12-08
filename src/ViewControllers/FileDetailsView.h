@@ -5,8 +5,11 @@
 #include "ViewManager.h" /* ViewArgs (base of FileDetailsArgs) */
 #include "File.h"        /* PFile */
 #include "Detail/DetailWidgets.h"
+#include "Detail/TemporalTimelineView.h"
 #include "ImageHeatmapLayout.h"
+#include "TemporalAnnotation.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -20,6 +23,7 @@ class ImagePreviewPanel;
 class ImagePreviewViewer;
 class FileDetailsViewController;
 class IModelProvider;
+class TagSpanHoverPopup;
 
 struct FileDetailsArgs : public ViewArgs
 {
@@ -44,6 +48,24 @@ public:
 	/* Paint tag heatmaps on the preview (palette order) with a tag tooltip. */
 	void ShowImageTagHeatmaps(const std::vector<CTagHeatmapOverlay>& rOverlays);
 	void ClearImageHeatmaps();
+
+	/* Temporal timeline under the preview (Video). Hidden for other kinds. */
+	void SetTimelineVisible(bool bVisible);
+	void SetTimelineDuration(int64_t nDurationMs, bool bKnown);
+	void SetTimelineSpans(const std::vector<CTimelineSpanVisual>& rSpans);
+	void SetTimelineHighlightSpanId(int64_t nSpanId);
+	void ApplyTagSpanChipBadges(const std::vector<CFileTagSpan>& rTagSpans);
+
+	/* Hover popup listing/minimap of one tag's temporal spans. */
+	void ShowTagSpanHoverPopup(
+		PTag pTag,
+		const wxRect& rcChipScreen,
+		int64_t nDurationMs,
+		bool bDurationKnown,
+		const std::vector<CTimelineSpanVisual>& rSpans,
+		const std::vector<wxString>& rRangeLabels);
+	void DismissTagSpanHoverPopup();
+	wxWindow* FindTagChipWindow(PTag pTag) const;
 
 	void Rebuild();
 
@@ -79,6 +101,8 @@ private:
 	ImagePreviewPanel*           m_pImagePanel;
 	ImagePreviewViewer*          m_pImage;
 	wxButton*                    m_pOpenMediaBtn;
+	TemporalTimelineView*        m_pTimeline;
+	TagSpanHoverPopup*           m_pTagSpanPopup;
 	wxScrolledWindow*            m_pScroll;
 	wxStaticText*                m_pTitleLabel;
 	wxStaticText*                m_pPathLabel;

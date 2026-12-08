@@ -31,6 +31,9 @@
     <ClCompile Include="src\ViewControllers\AttributeDetailsViewController.cpp" />
     <ClCompile Include="src\ViewControllers\BaseView.cpp" />
     <ClCompile Include="src\ViewControllers\Detail\DetailWidgets.cpp" />
+    <ClCompile Include="src\ViewControllers\Detail\TemporalTimelineView.cpp" />
+    <ClCompile Include="src\ViewControllers\Detail\TagSpanHoverPopup.cpp" />
+    <ClCompile Include="src\TemporalTimeFormat.cpp" />
     <ClCompile Include="src\ViewControllers\CatalogView.cpp" />
     <ClCompile Include="src\Models\CatalogModel.cpp" />
     <ClCompile Include="src\Models\DeepDanbooruModel.cpp" />
@@ -141,6 +144,7 @@
     <ClCompile Include="src\Media\ThumbnailProviders.cpp" />
     <ClCompile Include="src\Media\VideoThumbnail.cpp" />
     <ClCompile Include="src\Media\OpenWithDefaultApp.cpp" />
+    <ClCompile Include="src\Media\MediaDurationProbe.cpp" />
     <ClCompile Include="src\MediaPlaceholderPainter.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -157,6 +161,10 @@
     <ClInclude Include="src\ViewControllers\FormController.h" />
     <ClInclude Include="src\ViewControllers\BaseView.h" />
     <ClInclude Include="src\ViewControllers\Detail\DetailWidgets.h" />
+    <ClInclude Include="src\ViewControllers\Detail\TemporalTimelineView.h" />
+    <ClInclude Include="src\ViewControllers\Detail\TagSpanHoverPopup.h" />
+    <ClInclude Include="src\TemporalAnnotation.h" />
+    <ClInclude Include="src\TemporalTimeFormat.h" />
     <ClInclude Include="src\ViewControllers\CatalogView.h" />
     <ClInclude Include="src\Models\CatalogModel.h" />
     <ClInclude Include="src\Models\DeepDanbooruModel.h" />
@@ -303,6 +311,7 @@
     <ClInclude Include="src\Media\ThumbnailProviders.h" />
     <ClInclude Include="src\Media\VideoThumbnail.h" />
     <ClInclude Include="src\Media\OpenWithDefaultApp.h" />
+    <ClInclude Include="src\Media\MediaDurationProbe.h" />
     <ClInclude Include="src\MediaPlaceholderPainter.h" />
     <ClInclude Include="src\Models\Thumbnail.h" />
   </ItemGroup>

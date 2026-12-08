@@ -131,6 +131,8 @@
     <ClCompile Include="tests\AudioCoverArtTest.cpp" />
     <ClCompile Include="tests\VideoThumbnailTest.cpp" />
     <ClCompile Include="tests\OpenWithDefaultAppTest.cpp" />
+    <ClCompile Include="tests\TemporalSpanTest.cpp" />
+    <ClCompile Include="src\TemporalTimeFormat.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Ai\AiMediaSupport.h" />

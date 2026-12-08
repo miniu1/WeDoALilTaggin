@@ -2,6 +2,7 @@
 
 #include "AttributeDbIdentity.h"
 #include "CatalogSchema.h"
+#include "TemporalAnnotation.h"
 #include "TagStorePath.h"
 #include "Top.h"
 
@@ -2455,6 +2456,9 @@ bool CSqliteTagStore::DeleteFile(PFile pFile)
 	}
 
 	static const char* const kDeleteStmts[] = {
+		"DELETE FROM file_tag_spans WHERE file_id = ?;",
+		"DELETE FROM file_entity_spans WHERE file_id = ?;",
+		"DELETE FROM file_media_meta WHERE file_id = ?;",
 		"DELETE FROM file_tags WHERE file_id = ?;",
 		"DELETE FROM file_attributes WHERE file_id = ?;",
 		"DELETE FROM file_entities WHERE file_id = ?;",
@@ -2534,6 +2538,8 @@ bool CSqliteTagStore::RemoveFileTag(PFile pFile, PTag pTag)
 			return true;
 		}
 
+		static const char szDeleteFileTagSpans[] =
+			"DELETE FROM file_tag_spans WHERE file_id = ? AND tag_id = ?;";
 		static const char szDeleteFileTag[] =
 			"DELETE FROM file_tags WHERE file_id = ? AND tag_id = ?;";
 
@@ -2545,22 +2551,40 @@ bool CSqliteTagStore::RemoveFileTag(PFile pFile, PTag pTag)
 				nSqlRet
 			);
 		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileTagSpans, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			LOGERR("Failed to prepare file_tags delete: %d", nSqlRet);
+			LOGERR("Failed to prepare file_tag_spans delete: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 		{
-			LOGERR("Failed to bind file_id: %d", nSqlRet);
+			LOGERR("Failed to bind file_id for tag spans: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nTagId)) != SQLITE_OK)
 		{
-			LOGERR("Failed to bind tag_id: %d", nSqlRet);
+			LOGERR("Failed to bind tag_id for tag spans: %d", nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+		{
+			LOGERR("file_tag_spans delete failed, error code = %d", nSqlRet);
 		}
 		else
 		{
-			nSqlRet = sqlite3_step(pSqlStmt);
-			if (nSqlRet != SQLITE_DONE)
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+
+			if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileTag, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+			{
+				LOGERR("Failed to prepare file_tags delete: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
+			{
+				LOGERR("Failed to bind file_id: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nTagId)) != SQLITE_OK)
+			{
+				LOGERR("Failed to bind tag_id: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
 			{
 				LOGERR("file_tags delete failed, error code = %d", nSqlRet);
 			}
@@ -2692,6 +2716,8 @@ bool CSqliteTagStore::RemoveFileEntity(PFile pFile, PEntity pEntity)
 			return true;
 		}
 
+		static const char szDeleteFileEntitySpans[] =
+			"DELETE FROM file_entity_spans WHERE file_id = ? AND entity_id = ?;";
 		static const char szDeleteFileEntity[] =
 			"DELETE FROM file_entities WHERE file_id = ? AND entity_id = ?;";
 
@@ -2703,22 +2729,40 @@ bool CSqliteTagStore::RemoveFileEntity(PFile pFile, PEntity pEntity)
 				nSqlRet
 			);
 		}
-		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+		else if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileEntitySpans, -1, &pSqlStmt, NULL)) != SQLITE_OK)
 		{
-			LOGERR("Failed to prepare file_entities delete: %d", nSqlRet);
+			LOGERR("Failed to prepare file_entity_spans delete: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
 		{
-			LOGERR("Failed to bind file_id: %d", nSqlRet);
+			LOGERR("Failed to bind file_id for entity spans: %d", nSqlRet);
 		}
 		else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nEntityId)) != SQLITE_OK)
 		{
-			LOGERR("Failed to bind entity_id: %d", nSqlRet);
+			LOGERR("Failed to bind entity_id for entity spans: %d", nSqlRet);
+		}
+		else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+		{
+			LOGERR("file_entity_spans delete failed, error code = %d", nSqlRet);
 		}
 		else
 		{
-			nSqlRet = sqlite3_step(pSqlStmt);
-			if (nSqlRet != SQLITE_DONE)
+			sqlite3_finalize(pSqlStmt);
+			pSqlStmt = NULL;
+
+			if ((nSqlRet = sqlite3_prepare_v2(pTagsDatabase, szDeleteFileEntity, -1, &pSqlStmt, NULL)) != SQLITE_OK)
+			{
+				LOGERR("Failed to prepare file_entities delete: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, nFileId)) != SQLITE_OK)
+			{
+				LOGERR("Failed to bind file_id: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, nEntityId)) != SQLITE_OK)
+			{
+				LOGERR("Failed to bind entity_id: %d", nSqlRet);
+			}
+			else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
 			{
 				LOGERR("file_entities delete failed, error code = %d", nSqlRet);
 			}
@@ -2770,6 +2814,9 @@ bool CSqliteTagStore::DeleteAll()
 	}
 
 	static const char* const aDeleteSql[] = {
+		"DELETE FROM file_tag_spans;",
+		"DELETE FROM file_entity_spans;",
+		"DELETE FROM file_media_meta;",
 		"DELETE FROM file_tags;",
 		"DELETE FROM file_attributes;",
 		"DELETE FROM file_entities;",
@@ -2928,4 +2975,689 @@ bool CSqliteTagStore::DoesEntityExist(PEntity pEntity)
 	}
 
 	return bEntityExists;
+}
+
+bool CSqliteTagStore::LoadFileTagSpans(
+	PFile                      pFile,
+	std::vector<CFileTagSpan>& rOut)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	rOut.clear();
+
+	if (NULL == pFile)
+	{
+		LOGERR("LoadFileTagSpans: file is NULL");
+	}
+	else if (static_cast<int>(pFile->GetId()) <= INVALID_ID)
+	{
+		bRet = true;
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("LoadFileTagSpans: open failed (%s): %d", szDatabaseFilePath, nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"SELECT id, tag_id, start_ms, end_ms FROM file_tag_spans "
+			"WHERE file_id = ? ORDER BY start_ms, id;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("LoadFileTagSpans: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, static_cast<int>(pFile->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("LoadFileTagSpans: bind failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+		while (SQLITE_ROW == (nSqlRet = sqlite3_step(pSqlStmt)))
+		{
+			CFileTagSpan row;
+			row.pFile         = pFile;
+			row.pTag          = NULL;
+			row.nTagId        = sqlite3_column_int(pSqlStmt, 1);
+			row.Span.nId      = sqlite3_column_int64(pSqlStmt, 0);
+			row.Span.nStartMs = sqlite3_column_int64(pSqlStmt, 2);
+			row.Span.nEndMs   = sqlite3_column_int64(pSqlStmt, 3);
+			rOut.push_back(row);
+		}
+		if ((SQLITE_DONE != nSqlRet) && (SQLITE_ROW != nSqlRet))
+		{
+			LOGERR("LoadFileTagSpans: step failed: %d", nSqlRet);
+			bRet = false;
+			rOut.clear();
+		}
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::InsertFileTagSpan(
+	PFile    pFile,
+	PTag     pTag,
+	int64_t  nStartMs,
+	int64_t  nEndMs,
+	int64_t* pnOutId)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (NULL != pnOutId)
+	{
+		*pnOutId = TemporalAnnotation::kInvalidSpanId;
+	}
+
+	if (NULL == pFile)
+	{
+		LOGERR("InsertFileTagSpan: file is NULL");
+	}
+	else if (NULL == pTag)
+	{
+		LOGERR("InsertFileTagSpan: tag is NULL");
+	}
+	else if (!TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+	{
+		LOGERR("InsertFileTagSpan: invalid range");
+	}
+	else if (
+		(static_cast<int>(pFile->GetId()) <= INVALID_ID)
+		|| (static_cast<int>(pTag->GetId()) <= INVALID_ID))
+	{
+		LOGERR("InsertFileTagSpan: missing persisted ids");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileTagSpan: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"INSERT INTO file_tag_spans (file_id, tag_id, start_ms, end_ms) "
+			"VALUES (?, ?, ?, ?);",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileTagSpan: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, static_cast<int>(pFile->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("InsertFileTagSpan: bind file_id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, static_cast<int>(pTag->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("InsertFileTagSpan: bind tag_id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 3, nStartMs)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileTagSpan: bind start_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 4, nEndMs)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileTagSpan: bind end_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("InsertFileTagSpan: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		if (NULL != pnOutId)
+		{
+			*pnOutId = static_cast<int64_t>(sqlite3_last_insert_rowid(pTagsDatabase));
+		}
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::UpdateFileTagSpan(
+	int64_t nSpanId,
+	int64_t nStartMs,
+	int64_t nEndMs)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (nSpanId <= TemporalAnnotation::kInvalidSpanId)
+	{
+		LOGERR("UpdateFileTagSpan: invalid span id");
+	}
+	else if (!TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+	{
+		LOGERR("UpdateFileTagSpan: invalid range");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileTagSpan: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"UPDATE file_tag_spans SET start_ms = ?, end_ms = ? WHERE id = ?;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileTagSpan: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 1, nStartMs)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileTagSpan: bind start_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 2, nEndMs)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileTagSpan: bind end_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 3, nSpanId)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileTagSpan: bind id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("UpdateFileTagSpan: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::DeleteFileTagSpan(int64_t nSpanId)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (nSpanId <= TemporalAnnotation::kInvalidSpanId)
+	{
+		LOGERR("DeleteFileTagSpan: invalid span id");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("DeleteFileTagSpan: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"DELETE FROM file_tag_spans WHERE id = ?;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("DeleteFileTagSpan: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 1, nSpanId)) != SQLITE_OK)
+	{
+		LOGERR("DeleteFileTagSpan: bind failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("DeleteFileTagSpan: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::LoadFileEntitySpans(
+	PFile                         pFile,
+	std::vector<CFileEntitySpan>& rOut)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	rOut.clear();
+
+	if (NULL == pFile)
+	{
+		LOGERR("LoadFileEntitySpans: file is NULL");
+	}
+	else if (static_cast<int>(pFile->GetId()) <= INVALID_ID)
+	{
+		bRet = true;
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("LoadFileEntitySpans: open failed (%s): %d", szDatabaseFilePath, nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"SELECT id, entity_id, start_ms, end_ms FROM file_entity_spans "
+			"WHERE file_id = ? ORDER BY start_ms, id;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("LoadFileEntitySpans: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, static_cast<int>(pFile->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("LoadFileEntitySpans: bind failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+		while (SQLITE_ROW == (nSqlRet = sqlite3_step(pSqlStmt)))
+		{
+			CFileEntitySpan row;
+			row.pFile          = pFile;
+			row.pEntity        = NULL;
+			row.nEntityId      = sqlite3_column_int(pSqlStmt, 1);
+			row.Span.nId       = sqlite3_column_int64(pSqlStmt, 0);
+			row.Span.nStartMs  = sqlite3_column_int64(pSqlStmt, 2);
+			row.Span.nEndMs    = sqlite3_column_int64(pSqlStmt, 3);
+			rOut.push_back(row);
+		}
+		if ((SQLITE_DONE != nSqlRet) && (SQLITE_ROW != nSqlRet))
+		{
+			LOGERR("LoadFileEntitySpans: step failed: %d", nSqlRet);
+			bRet = false;
+			rOut.clear();
+		}
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::InsertFileEntitySpan(
+	PFile    pFile,
+	PEntity  pEntity,
+	int64_t  nStartMs,
+	int64_t  nEndMs,
+	int64_t* pnOutId)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (NULL != pnOutId)
+	{
+		*pnOutId = TemporalAnnotation::kInvalidSpanId;
+	}
+
+	if (NULL == pFile)
+	{
+		LOGERR("InsertFileEntitySpan: file is NULL");
+	}
+	else if (NULL == pEntity)
+	{
+		LOGERR("InsertFileEntitySpan: entity is NULL");
+	}
+	else if (!TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+	{
+		LOGERR("InsertFileEntitySpan: invalid range");
+	}
+	else if (
+		(static_cast<int>(pFile->GetId()) <= INVALID_ID)
+		|| (static_cast<int>(pEntity->GetId()) <= INVALID_ID))
+	{
+		LOGERR("InsertFileEntitySpan: missing persisted ids");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileEntitySpan: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"INSERT INTO file_entity_spans (file_id, entity_id, start_ms, end_ms) "
+			"VALUES (?, ?, ?, ?);",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileEntitySpan: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, static_cast<int>(pFile->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("InsertFileEntitySpan: bind file_id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 2, static_cast<int>(pEntity->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("InsertFileEntitySpan: bind entity_id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 3, nStartMs)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileEntitySpan: bind start_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 4, nEndMs)) != SQLITE_OK)
+	{
+		LOGERR("InsertFileEntitySpan: bind end_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("InsertFileEntitySpan: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		if (NULL != pnOutId)
+		{
+			*pnOutId = static_cast<int64_t>(sqlite3_last_insert_rowid(pTagsDatabase));
+		}
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::UpdateFileEntitySpan(
+	int64_t nSpanId,
+	int64_t nStartMs,
+	int64_t nEndMs)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (nSpanId <= TemporalAnnotation::kInvalidSpanId)
+	{
+		LOGERR("UpdateFileEntitySpan: invalid span id");
+	}
+	else if (!TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+	{
+		LOGERR("UpdateFileEntitySpan: invalid range");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileEntitySpan: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"UPDATE file_entity_spans SET start_ms = ?, end_ms = ? WHERE id = ?;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileEntitySpan: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 1, nStartMs)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileEntitySpan: bind start_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 2, nEndMs)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileEntitySpan: bind end_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 3, nSpanId)) != SQLITE_OK)
+	{
+		LOGERR("UpdateFileEntitySpan: bind id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("UpdateFileEntitySpan: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::DeleteFileEntitySpan(int64_t nSpanId)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (nSpanId <= TemporalAnnotation::kInvalidSpanId)
+	{
+		LOGERR("DeleteFileEntitySpan: invalid span id");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("DeleteFileEntitySpan: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"DELETE FROM file_entity_spans WHERE id = ?;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("DeleteFileEntitySpan: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 1, nSpanId)) != SQLITE_OK)
+	{
+		LOGERR("DeleteFileEntitySpan: bind failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("DeleteFileEntitySpan: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::LoadFileDurationMs(PFile pFile, int64_t* pnOutMs)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (NULL != pnOutMs)
+	{
+		*pnOutMs = 0;
+	}
+
+	if (NULL == pFile)
+	{
+		LOGERR("LoadFileDurationMs: file is NULL");
+	}
+	else if (NULL == pnOutMs)
+	{
+		LOGERR("LoadFileDurationMs: out pointer is NULL");
+	}
+	else if (static_cast<int>(pFile->GetId()) <= INVALID_ID)
+	{
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("LoadFileDurationMs: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"SELECT duration_ms FROM file_media_meta WHERE file_id = ?;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("LoadFileDurationMs: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, static_cast<int>(pFile->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("LoadFileDurationMs: bind failed: %d", nSqlRet);
+	}
+	else if (SQLITE_ROW == (nSqlRet = sqlite3_step(pSqlStmt)))
+	{
+		if (SQLITE_NULL != sqlite3_column_type(pSqlStmt, 0))
+		{
+			*pnOutMs = sqlite3_column_int64(pSqlStmt, 0);
+			bRet = true;
+		}
+	}
+	else if (SQLITE_DONE != nSqlRet)
+	{
+		LOGERR("LoadFileDurationMs: step failed: %d", nSqlRet);
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
+}
+
+bool CSqliteTagStore::SaveFileDurationMs(PFile pFile, int64_t nDurationMs)
+{
+	int           nSqlRet            = SQLITE_ERROR;
+	sqlite3*      pTagsDatabase      = NULL;
+	sqlite3_stmt* pSqlStmt           = NULL;
+	const char*   szDatabaseFilePath = DatabasePath();
+	bool          bRet               = false;
+
+	if (NULL == pFile)
+	{
+		LOGERR("SaveFileDurationMs: file is NULL");
+	}
+	else if (nDurationMs < 0)
+	{
+		LOGERR("SaveFileDurationMs: negative duration");
+	}
+	else if (static_cast<int>(pFile->GetId()) <= INVALID_ID)
+	{
+		LOGERR("SaveFileDurationMs: missing persisted file id");
+	}
+	else if ((nSqlRet = sqlite3_open(szDatabaseFilePath, &pTagsDatabase)) != SQLITE_OK)
+	{
+		LOGERR("SaveFileDurationMs: open failed: %d", nSqlRet);
+	}
+	else if (
+		(nSqlRet = sqlite3_prepare_v2(
+			pTagsDatabase,
+			"INSERT INTO file_media_meta (file_id, duration_ms) VALUES (?, ?) "
+			"ON CONFLICT(file_id) DO UPDATE SET duration_ms = excluded.duration_ms;",
+			-1,
+			&pSqlStmt,
+			NULL)) != SQLITE_OK)
+	{
+		LOGERR("SaveFileDurationMs: prepare failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int(pSqlStmt, 1, static_cast<int>(pFile->GetId()))) != SQLITE_OK)
+	{
+		LOGERR("SaveFileDurationMs: bind file_id failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_bind_int64(pSqlStmt, 2, nDurationMs)) != SQLITE_OK)
+	{
+		LOGERR("SaveFileDurationMs: bind duration_ms failed: %d", nSqlRet);
+	}
+	else if ((nSqlRet = sqlite3_step(pSqlStmt)) != SQLITE_DONE)
+	{
+		LOGERR("SaveFileDurationMs: step failed: %d", nSqlRet);
+	}
+	else
+	{
+		bRet = true;
+	}
+
+	if (NULL != pSqlStmt)
+	{
+		sqlite3_finalize(pSqlStmt);
+	}
+	if (NULL != pTagsDatabase)
+	{
+		sqlite3_close(pTagsDatabase);
+	}
+	return bRet;
 }

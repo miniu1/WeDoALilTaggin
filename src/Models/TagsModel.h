@@ -56,6 +56,36 @@ public:
 	bool AddValueToAttribute(PAttr pAttr, const std::string& sName) override;
 	bool AddAttributeToEntity(PEntity pEntity, PAttr pAttr) override;
 
+	bool ListTagSpans(
+		PFile                      pFile,
+		std::vector<CFileTagSpan>& rOut) override;
+	bool AddTagSpan(
+		PFile    pFile,
+		PTag     pTag,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId = NULL) override;
+	bool UpdateTagSpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) override;
+	bool RemoveTagSpan(int64_t nSpanId) override;
+
+	bool ListEntitySpans(
+		PFile                         pFile,
+		std::vector<CFileEntitySpan>& rOut) override;
+	bool AddEntitySpan(
+		PFile    pFile,
+		PEntity  pEntity,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId = NULL) override;
+	bool UpdateEntitySpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) override;
+	bool RemoveEntitySpan(int64_t nSpanId) override;
+
 private:
 	bool BindTagToCatalog(PTag pOldTag, PTag& rCatalogTag);
 	void DiscardIfNotCataloged(PTag pTag);

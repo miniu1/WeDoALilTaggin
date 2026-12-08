@@ -2,6 +2,8 @@
 
 #include <wx/wx.h>
 
+#include <cstdlib>
+
 #include "FileInterrogationHelper.h"
 #include "CatalogView.h"
 #include "IModelProvider.h"
@@ -10,6 +12,7 @@
 #include "FileDetailsView.h"
 #include "ImageViewer.h"
 #include "File.h"
+#include "Media/MediaFileType.h"
 #include "SearchEngine.h"
 #include "SearchFilter.h"
 #include "ViewManager.h"
@@ -50,6 +53,30 @@ void CatalogViewController::Init()
 		/* Sync the info panel to whatever is selected after the initial
 		   population (RefreshFromModel clears selection). */
 		HandleFileSelectionChanged(m_pFilesPanel->GetSelectedFiles());
+	}
+
+	/* Agent/demo capture: TAG_SPAN_POPUP_DEMO=1 opens the first video file's
+	   File Details so the span hover popup can be shown without mouse ops. */
+	const char* const pszDemo = std::getenv("TAG_SPAN_POPUP_DEMO");
+	if ((NULL != pszDemo) && (pszDemo[0] != '\0') && (pszDemo[0] != '0'))
+	{
+		const std::vector<PFile>& rFiles = Models()->Catalog().Files();
+		PFile pVideo = NULL;
+		for (size_t i = 0; i < rFiles.size(); ++i)
+		{
+			if ((NULL != rFiles[i])
+				&& (EMediaKind::Video == rFiles[i]->GetMediaKind()))
+			{
+				pVideo = rFiles[i];
+				break;
+			}
+		}
+		if (NULL != pVideo)
+		{
+			pCatalog->CallAfter([this, pVideo]() {
+				HandleFileActivated(pVideo);
+			});
+		}
 	}
 }
 

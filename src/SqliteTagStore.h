@@ -49,6 +49,39 @@ public:
 	bool RemoveFileAttribute(PFile pFile, PAttr pAttr) override;
 	bool RemoveFileEntity(PFile pFile, PEntity pEntity) override;
 
+	bool LoadFileTagSpans(
+		PFile                      pFile,
+		std::vector<CFileTagSpan>& rOut) override;
+	bool InsertFileTagSpan(
+		PFile    pFile,
+		PTag     pTag,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId) override;
+	bool UpdateFileTagSpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) override;
+	bool DeleteFileTagSpan(int64_t nSpanId) override;
+
+	bool LoadFileEntitySpans(
+		PFile                         pFile,
+		std::vector<CFileEntitySpan>& rOut) override;
+	bool InsertFileEntitySpan(
+		PFile    pFile,
+		PEntity  pEntity,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId) override;
+	bool UpdateFileEntitySpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) override;
+	bool DeleteFileEntitySpan(int64_t nSpanId) override;
+
+	bool LoadFileDurationMs(PFile pFile, int64_t* pnOutMs) override;
+	bool SaveFileDurationMs(PFile pFile, int64_t nDurationMs) override;
+
 	bool DeleteFile(PFile pFile) override;
 	bool DeleteAll() override;
 

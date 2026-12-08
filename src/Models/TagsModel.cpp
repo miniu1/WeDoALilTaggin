@@ -3,6 +3,7 @@
 #include "Ai/IAiTrainingEngine.h"
 #include "Tag.h"
 #include "TagManager.h"
+#include "TemporalAnnotation.h"
 #include "TagNamePrefixIndex.h"
 
 namespace {
@@ -505,4 +506,107 @@ bool TagsModel::AddAttributeToEntity(PEntity pEntity, PAttr pAttr)
 	}
 
 	return bOk;
+}
+
+bool TagsModel::ListTagSpans(PFile pFile, std::vector<CFileTagSpan>& rOut)
+{
+	return TagManager::instance().ListTagSpans(pFile, rOut);
+}
+
+bool TagsModel::AddTagSpan(
+	PFile    pFile,
+	PTag     pTag,
+	int64_t  nStartMs,
+	int64_t  nEndMs,
+	int64_t* pnOutId)
+{
+	bool bOk = false;
+
+	if (NULL == pFile)
+	{
+	}
+	else if (NULL == pTag)
+	{
+	}
+	else if (!TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+	{
+	}
+	else if (!FileHasTag(pFile, pTag->getName()) && !AddTagToFile(pFile, pTag))
+	{
+	}
+	else
+	{
+		bOk = TagManager::instance().InsertTagSpan(
+			pFile, pTag, nStartMs, nEndMs, pnOutId);
+	}
+
+	return bOk;
+}
+
+bool TagsModel::UpdateTagSpan(int64_t nSpanId, int64_t nStartMs, int64_t nEndMs)
+{
+	return TagManager::instance().UpdateTagSpan(nSpanId, nStartMs, nEndMs);
+}
+
+bool TagsModel::RemoveTagSpan(int64_t nSpanId)
+{
+	return TagManager::instance().DeleteTagSpan(nSpanId);
+}
+
+bool TagsModel::ListEntitySpans(PFile pFile, std::vector<CFileEntitySpan>& rOut)
+{
+	return TagManager::instance().ListEntitySpans(pFile, rOut);
+}
+
+bool TagsModel::AddEntitySpan(
+	PFile    pFile,
+	PEntity  pEntity,
+	int64_t  nStartMs,
+	int64_t  nEndMs,
+	int64_t* pnOutId)
+{
+	bool bOk = false;
+
+	if (NULL == pFile)
+	{
+	}
+	else if (NULL == pEntity)
+	{
+	}
+	else if (!TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+	{
+	}
+	else
+	{
+		bool bPresent = false;
+		const std::vector<PEntity>& rEntities = pFile->getEntities();
+		for (size_t i = 0; i < rEntities.size(); ++i)
+		{
+			if (rEntities[i] == pEntity)
+			{
+				bPresent = true;
+				break;
+			}
+		}
+		if (!bPresent && !AddEntityToFile(pFile, pEntity))
+		{
+		}
+		else
+		{
+			bOk = TagManager::instance().InsertEntitySpan(
+				pFile, pEntity, nStartMs, nEndMs, pnOutId);
+		}
+	}
+
+	return bOk;
+}
+
+bool TagsModel::UpdateEntitySpan(int64_t nSpanId, int64_t nStartMs, int64_t nEndMs)
+{
+	return TagManager::instance().UpdateEntitySpan(nSpanId, nStartMs, nEndMs);
+}
+
+bool TagsModel::RemoveEntitySpan(int64_t nSpanId)
+{
+	return TagManager::instance().DeleteEntitySpan(nSpanId);
 }

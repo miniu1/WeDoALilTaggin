@@ -2,13 +2,16 @@
 
 #include "FileDetailsViewController.h"
 #include "Detail/DetailWidgets.h"
+#include "Detail/TagSpanHoverPopup.h"
 #include "EntityJson.h"
 #include "ImagePreviewPanel.h"
 #include "ImagePreviewViewer.h"
+#include "TemporalTimeFormat.h"
 #include "UiIds.h"
 #include "UiLayout.h"
 
 #include <functional>
+#include <map>
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -25,6 +28,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pImagePanel(new ImagePreviewPanel(this)),
 	  m_pImage(NULL),
 	  m_pOpenMediaBtn(NULL),
+	  m_pTimeline(NULL),
+	  m_pTagSpanPopup(NULL),
 	  m_pScroll(NULL),
 	  m_pTitleLabel(NULL),
 	  m_pPathLabel(NULL),
@@ -95,6 +100,32 @@ void FileDetailsView::BuildWidgets()
 		0,
 		wxALIGN_CENTER_HORIZONTAL | wxTOP,
 		UI_DETAIL_VIEW_MARGIN_PX);
+
+	m_pTimeline = new TemporalTimelineView(this);
+	m_pTimeline->Hide();
+	m_pTimeline->SetOnSpanHover([this](int64_t nSpanId, bool bEnter) {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleTimelineSpanHover(nSpanId, bEnter);
+		}
+	});
+	m_pTimeline->SetOnSpanClick([this](int64_t nSpanId) {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleTimelineSpanClick(nSpanId);
+		}
+	});
+	m_pTimeline->SetOnContextMenu([this](int64_t nSpanId, const wxPoint& ptClient) {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleTimelineContextMenu(nSpanId, ptClient);
+		}
+	});
+	pPreviewCol->Add(m_pTimeline, 0, wxEXPAND | wxTOP, UI_SECTION_SPACING_PX);
+
 	pContentSizer->Add(pPreviewCol, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 
 	wxBoxSizer* const pRightCol = new wxBoxSizer(wxVERTICAL);
@@ -408,12 +439,176 @@ void FileDetailsView::Rebuild()
 
 	UpdateOpenMediaButton();
 	UpdateJson();
+	DismissTagSpanHoverPopup();
+	if (NULL != pController)
+	{
+		pController->RefreshTemporalTimeline();
+	}
 	if (NULL != m_pScroll)
 	{
 		m_pScroll->FitInside();
 	}
 	Layout();
 	ApplyTheme();
+}
+
+void FileDetailsView::SetTimelineVisible(bool bVisible)
+{
+	if (NULL != m_pTimeline)
+	{
+		m_pTimeline->Show(bVisible);
+		Layout();
+	}
+}
+
+void FileDetailsView::SetTimelineDuration(int64_t nDurationMs, bool bKnown)
+{
+	if (NULL != m_pTimeline)
+	{
+		m_pTimeline->SetDurationKnown(bKnown);
+		m_pTimeline->SetDurationMs(nDurationMs);
+	}
+}
+
+void FileDetailsView::SetTimelineSpans(const std::vector<CTimelineSpanVisual>& rSpans)
+{
+	if (NULL != m_pTimeline)
+	{
+		m_pTimeline->SetSpans(rSpans);
+	}
+}
+
+void FileDetailsView::SetTimelineHighlightSpanId(int64_t nSpanId)
+{
+	if (NULL != m_pTimeline)
+	{
+		m_pTimeline->SetHighlightedSpanId(nSpanId);
+	}
+}
+
+void FileDetailsView::ApplyTagSpanChipBadges(
+	const std::vector<CFileTagSpan>& rTagSpans)
+{
+	if (NULL == m_pTagsSection)
+	{
+		return;
+	}
+
+	std::map<PTag, wxString> badges;
+	for (size_t i = 0; i < rTagSpans.size(); ++i)
+	{
+		if (NULL == rTagSpans[i].pTag)
+		{
+			continue;
+		}
+		const wxString sRange = wxString::FromUTF8(
+			TemporalTimeFormat::FormatRange(
+				rTagSpans[i].Span.nStartMs, rTagSpans[i].Span.nEndMs).c_str());
+		wxString& rBadge = badges[rTagSpans[i].pTag];
+		if (!rBadge.empty())
+		{
+			rBadge += wxT(", ");
+		}
+		rBadge += sRange;
+	}
+
+	std::function<void(wxWindow*)> fnWalk = [&](wxWindow* pRoot) {
+		if (NULL == pRoot)
+		{
+			return;
+		}
+		DetailWidgets::TagChip* const pChip =
+			dynamic_cast<DetailWidgets::TagChip*>(pRoot);
+		if (NULL != pChip)
+		{
+			std::map<PTag, wxString>::const_iterator itBadge =
+				badges.find(pChip->GetTag());
+			if (badges.end() != itBadge)
+			{
+				/* Tooltip remains as a fallback; hover popup is the primary UX. */
+				pChip->SetToolTip(itBadge->second);
+			}
+		}
+		wxWindowList& kids = pRoot->GetChildren();
+		for (wxWindowList::compatibility_iterator kit = kids.GetFirst();
+			kit;
+			kit = kit->GetNext())
+		{
+			fnWalk(kit->GetData());
+		}
+	};
+	fnWalk(m_pTagsSection);
+}
+
+wxWindow* FileDetailsView::FindTagChipWindow(PTag pTag) const
+{
+	wxWindow* pFound = NULL;
+	if ((NULL == m_pTagsSection) || (NULL == pTag))
+	{
+		return pFound;
+	}
+
+	std::function<void(wxWindow*)> fnWalk = [&](wxWindow* pRoot) {
+		if ((NULL == pRoot) || (NULL != pFound))
+		{
+			return;
+		}
+		DetailWidgets::TagChip* const pChip =
+			dynamic_cast<DetailWidgets::TagChip*>(pRoot);
+		if ((NULL != pChip) && (pChip->GetTag() == pTag))
+		{
+			pFound = pChip;
+			return;
+		}
+		wxWindowList& kids = pRoot->GetChildren();
+		for (wxWindowList::compatibility_iterator kit = kids.GetFirst();
+			kit;
+			kit = kit->GetNext())
+		{
+			fnWalk(kit->GetData());
+		}
+	};
+	fnWalk(m_pTagsSection);
+	return pFound;
+}
+
+void FileDetailsView::ShowTagSpanHoverPopup(
+	PTag pTag,
+	const wxRect& rcChipScreen,
+	int64_t nDurationMs,
+	bool bDurationKnown,
+	const std::vector<CTimelineSpanVisual>& rSpans,
+	const std::vector<wxString>& rRangeLabels)
+{
+	if (rSpans.empty() && rRangeLabels.empty())
+	{
+		DismissTagSpanHoverPopup();
+		return;
+	}
+
+	if (NULL == m_pTagSpanPopup)
+	{
+		m_pTagSpanPopup = new TagSpanHoverPopup(this);
+	}
+
+	const wxString sTitle = (NULL != pTag)
+		? wxString::FromUTF8(pTag->getName().c_str())
+		: wxString();
+	m_pTagSpanPopup->SetContent(
+		sTitle,
+		nDurationMs,
+		bDurationKnown,
+		rSpans,
+		rRangeLabels);
+	m_pTagSpanPopup->ShowNear(rcChipScreen);
+}
+
+void FileDetailsView::DismissTagSpanHoverPopup()
+{
+	if (NULL != m_pTagSpanPopup)
+	{
+		m_pTagSpanPopup->Dismiss();
+	}
 }
 
 void FileDetailsView::UpdateLabels()

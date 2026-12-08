@@ -2,7 +2,9 @@
 #define I_TAG_STORE_H
 
 #include "File.h" /* PTag, PAttr, PEntity, PFile */
+#include "TemporalAnnotation.h"
 
+#include <cstdint>
 #include <vector>
 
 /*
@@ -148,6 +150,41 @@ public:
 	virtual bool RemoveFileTag(PFile pFile, PTag pTag) = 0;
 	virtual bool RemoveFileAttribute(PFile pFile, PAttr pAttr) = 0;
 	virtual bool RemoveFileEntity(PFile pFile, PEntity pEntity) = 0;
+
+	/* Temporal span sidecar (multi-span per file+tag / file+entity). */
+	virtual bool LoadFileTagSpans(
+		PFile                      pFile,
+		std::vector<CFileTagSpan>& rOut) = 0;
+	virtual bool InsertFileTagSpan(
+		PFile    pFile,
+		PTag     pTag,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId) = 0;
+	virtual bool UpdateFileTagSpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) = 0;
+	virtual bool DeleteFileTagSpan(int64_t nSpanId) = 0;
+
+	virtual bool LoadFileEntitySpans(
+		PFile                         pFile,
+		std::vector<CFileEntitySpan>& rOut) = 0;
+	virtual bool InsertFileEntitySpan(
+		PFile    pFile,
+		PEntity  pEntity,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId) = 0;
+	virtual bool UpdateFileEntitySpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) = 0;
+	virtual bool DeleteFileEntitySpan(int64_t nSpanId) = 0;
+
+	/* Cached media duration (ms). Load returns false when no row / NULL duration. */
+	virtual bool LoadFileDurationMs(PFile pFile, int64_t* pnOutMs) = 0;
+	virtual bool SaveFileDurationMs(PFile pFile, int64_t nDurationMs) = 0;
 
 	/* Deletes the files row plus all junctions for that file (transactional). */
 	virtual bool DeleteFile(PFile pFile) = 0;

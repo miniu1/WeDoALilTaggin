@@ -2,6 +2,7 @@
 #define FAKE_TAG_STORE_H
 
 #include "ITagStore.h"
+#include "TemporalAnnotation.h"
 
 #include <string>
 #include <vector>
@@ -159,6 +160,111 @@ public:
 	{
 		(void)pFile;
 		(void)pEntity;
+		return false;
+	}
+
+	bool LoadFileTagSpans(
+		PFile                      pFile,
+		std::vector<CFileTagSpan>& rOut) override
+	{
+		(void)pFile;
+		rOut.clear();
+		return true;
+	}
+
+	bool InsertFileTagSpan(
+		PFile    pFile,
+		PTag     pTag,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId) override
+	{
+		(void)pFile;
+		(void)pTag;
+		(void)nStartMs;
+		(void)nEndMs;
+		if (NULL != pnOutId)
+		{
+			*pnOutId = TemporalAnnotation::kInvalidSpanId;
+		}
+		return false;
+	}
+
+	bool UpdateFileTagSpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) override
+	{
+		(void)nSpanId;
+		(void)nStartMs;
+		(void)nEndMs;
+		return false;
+	}
+
+	bool DeleteFileTagSpan(int64_t nSpanId) override
+	{
+		(void)nSpanId;
+		return false;
+	}
+
+	bool LoadFileEntitySpans(
+		PFile                         pFile,
+		std::vector<CFileEntitySpan>& rOut) override
+	{
+		(void)pFile;
+		rOut.clear();
+		return true;
+	}
+
+	bool InsertFileEntitySpan(
+		PFile    pFile,
+		PEntity  pEntity,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId) override
+	{
+		(void)pFile;
+		(void)pEntity;
+		(void)nStartMs;
+		(void)nEndMs;
+		if (NULL != pnOutId)
+		{
+			*pnOutId = TemporalAnnotation::kInvalidSpanId;
+		}
+		return false;
+	}
+
+	bool UpdateFileEntitySpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) override
+	{
+		(void)nSpanId;
+		(void)nStartMs;
+		(void)nEndMs;
+		return false;
+	}
+
+	bool DeleteFileEntitySpan(int64_t nSpanId) override
+	{
+		(void)nSpanId;
+		return false;
+	}
+
+	bool LoadFileDurationMs(PFile pFile, int64_t* pnOutMs) override
+	{
+		(void)pFile;
+		if (NULL != pnOutMs)
+		{
+			*pnOutMs = 0;
+		}
+		return false;
+	}
+
+	bool SaveFileDurationMs(PFile pFile, int64_t nDurationMs) override
+	{
+		(void)pFile;
+		(void)nDurationMs;
 		return false;
 	}
 

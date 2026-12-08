@@ -4,13 +4,16 @@
 #include "Ai/InterrogationTypes.h"
 #include "File.h"
 #include "Models/Thumbnail.h"
+#include "TemporalAnnotation.h"
 #include "ViewController.h"
 #include "UniqueGenericEntity.h"
 
 #include <wx/string.h>
 
+#include <cstdint>
 #include <map>
 #include <string>
+#include <vector>
 
 class FileDetailsView;
 class IModelProvider;
@@ -58,13 +61,29 @@ public:
 	/* fImageU/fImageV are [0,1] coords within the displayed image. */
 	void HandleImageHover(float fImageU, float fImageV, bool bInsideImage);
 
+	void RefreshTemporalTimeline();
+	void HandleTimelineSpanHover(int64_t nSpanId, bool bEnter);
+	void HandleTimelineSpanClick(int64_t nSpanId);
+	void HandleTimelineContextMenu(int64_t nSpanId, const wxPoint& ptClient);
+
 private:
 	void ApplyHeatmapSessionToView();
 	void ClearChipHighlights();
+	bool PromptSpanRange(
+		int64_t  nDefaultStartMs,
+		int64_t  nDefaultEndMs,
+		int64_t* pnOutStartMs,
+		int64_t* pnOutEndMs);
+	PTag PromptPickTagForSpan(PFile pFile);
+	void ShowTagSpanPopupForTag(PTag pTag);
 
 	std::map<std::string, CSpatialHeatmap> m_HeatmapSession;
 	std::string                            m_sActiveHoverTag;
 	unsigned int                           m_unLocalizeGeneration;
+	std::vector<CFileTagSpan>              m_TagSpans;
+	std::vector<CFileEntitySpan>           m_EntitySpans;
+	int64_t                                m_nDurationMs;
+	bool                                   m_bDurationKnown;
 };
 
 #endif

@@ -133,6 +133,7 @@ int RunVideoThumbnailTests();
 int RunOpenWithDefaultAppTests();
 int RunTagEmbeddingSimilarityTests();
 int RunWdTagNamesTests();
+int RunTemporalSpanTests();
 
 int main()
 {
@@ -162,6 +163,7 @@ int main()
 	const int nOpenWithDefaultAppFailures = RunOpenWithDefaultAppTests();
 	const int nTagEmbedFailures = RunTagEmbeddingSimilarityTests();
 	const int nWdTagNamesFailures = RunWdTagNamesTests();
+	const int nTemporalSpanFailures = RunTemporalSpanTests();
 
 	if (0 != g_nFailures
 		|| 0 != nMergerFailures
@@ -182,11 +184,12 @@ int main()
 		|| 0 != nVideoThumbnailFailures
 		|| 0 != nOpenWithDefaultAppFailures
 		|| 0 != nTagEmbedFailures
-		|| 0 != nWdTagNamesFailures)
+		|| 0 != nWdTagNamesFailures
+		|| 0 != nTemporalSpanFailures)
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d catalog schema + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging + %d heatmap + %d media file type + %d AI media support + %d audio cover art + %d video thumbnail + %d open default app + %d tag embedding + %d WD tag name test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d catalog schema + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging + %d heatmap + %d media file type + %d AI media support + %d audio cover art + %d video thumbnail + %d open default app + %d tag embedding + %d WD tag name + %d temporal span test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
 			nAiModelStatusFailures,
@@ -206,7 +209,8 @@ int main()
 			nVideoThumbnailFailures,
 			nOpenWithDefaultAppFailures,
 			nTagEmbedFailures,
-			nWdTagNamesFailures);
+			nWdTagNamesFailures,
+			nTemporalSpanFailures);
 		return EXIT_FAILURE;
 	}
 

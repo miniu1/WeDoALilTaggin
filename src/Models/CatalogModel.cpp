@@ -3,6 +3,8 @@
 
 #include "Ai/IAiFeedbackStore.h"
 #include "Ai/IAiTrainingEngine.h"
+#include "Media/MediaDurationProbe.h"
+#include "Media/MediaFileType.h"
 #include "Media/ThumbnailProviders.h"
 #include "TagManager.h"
 
@@ -142,6 +144,51 @@ CThumbnail CatalogModel::LoadThumbnail(PFile pFile) const
 		}
 	}
 	return thumb;
+}
+
+
+bool CatalogModel::EnsureDurationMs(PFile pFile, int64_t* pnOutMs)
+{
+	bool bOk = false;
+
+	if (NULL == pnOutMs)
+	{
+		LOGERR("EnsureDurationMs: out pointer is NULL");
+	}
+	else if (NULL == pFile)
+	{
+		LOGERR("EnsureDurationMs: file is NULL");
+	}
+	else if (TagManager::instance().LoadFileDurationMs(pFile, pnOutMs))
+	{
+		bOk = true;
+	}
+	else if (EMediaKind::Video != pFile->GetMediaKind())
+	{
+		*pnOutMs = 0;
+	}
+	else
+	{
+		int64_t nProbedMs = 0;
+		if (!MediaDurationProbe::ProbeDurationMs(pFile->GetFilePath(), &nProbedMs))
+		{
+			*pnOutMs = 0;
+			LOGINFO("EnsureDurationMs: probe failed for %s", pFile->GetFilePath().c_str());
+		}
+		else if (!TagManager::instance().SaveFileDurationMs(pFile, nProbedMs))
+		{
+			*pnOutMs = nProbedMs;
+			bOk = true;
+			LOGERR("EnsureDurationMs: cache write failed; returning probed value");
+		}
+		else
+		{
+			*pnOutMs = nProbedMs;
+			bOk = true;
+		}
+	}
+
+	return bOk;
 }
 
 void CatalogModel::NotifyChanged()

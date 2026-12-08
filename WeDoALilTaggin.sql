@@ -73,3 +73,35 @@ CREATE TABLE file_entities (
 	CONSTRAINT entities_fk FOREIGN KEY (entity_id) REFERENCES entities (id),
 	CONSTRAINT files_fk FOREIGN KEY (file_id) REFERENCES files (id)
 );
+
+CREATE TABLE file_media_meta (
+  file_id INTEGER NOT NULL PRIMARY KEY,
+  duration_ms INTEGER,
+  FOREIGN KEY (file_id) REFERENCES files(id)
+);
+
+CREATE TABLE file_tag_spans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  file_id INTEGER NOT NULL,
+  tag_id INTEGER NOT NULL,
+  start_ms INTEGER NOT NULL,
+  end_ms INTEGER NOT NULL,
+  CHECK (start_ms >= 0 AND end_ms >= start_ms),
+  FOREIGN KEY (file_id) REFERENCES files(id),
+  FOREIGN KEY (tag_id) REFERENCES tags(id)
+);
+CREATE INDEX idx_file_tag_spans_file ON file_tag_spans(file_id);
+CREATE INDEX idx_file_tag_spans_file_tag ON file_tag_spans(file_id, tag_id);
+
+CREATE TABLE file_entity_spans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  file_id INTEGER NOT NULL,
+  entity_id INTEGER NOT NULL,
+  start_ms INTEGER NOT NULL,
+  end_ms INTEGER NOT NULL,
+  CHECK (start_ms >= 0 AND end_ms >= start_ms),
+  FOREIGN KEY (file_id) REFERENCES files(id),
+  FOREIGN KEY (entity_id) REFERENCES entities(id)
+);
+CREATE INDEX idx_file_entity_spans_file ON file_entity_spans(file_id);
+CREATE INDEX idx_file_entity_spans_file_entity ON file_entity_spans(file_id, entity_id);

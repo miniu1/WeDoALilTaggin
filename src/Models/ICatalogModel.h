@@ -6,6 +6,7 @@
 
 #include <wx/string.h>
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -51,6 +52,11 @@ public:
 	   plus its media kind. Image is invalid when no picture is available, in
 	   which case views draw the kind's placeholder. */
 	virtual CThumbnail LoadThumbnail(PFile pFile) const = 0;
+
+	/* Probe + cache duration for Video files (file_media_meta). Returns true
+	   when *pnOutMs is a known duration (>= 0). Soft-fails for non-video /
+	   probe miss (writes 0 and returns false). */
+	virtual bool EnsureDurationMs(PFile pFile, int64_t* pnOutMs) = 0;
 
 	/* Notify listeners that the underlying catalog changed externally. */
 	virtual void NotifyChanged() = 0;

@@ -3,7 +3,9 @@
 
 #include "File.h"
 #include "TagNamePrefixIndex.h"
+#include "TemporalAnnotation.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -57,6 +59,39 @@ public:
 	virtual bool AddTagToEntity(PEntity pEntity, const std::string& sName)   = 0;
 	virtual bool AddValueToAttribute(PAttr pAttr, const std::string& sName)   = 0;
 	virtual bool AddAttributeToEntity(PEntity pEntity, PAttr pAttr)           = 0;
+
+	/* Temporal span sidecar. Adding a span ensures tag/entity presence on the
+	   file; removing the last span keeps presence; removing the annotation
+	   clears all its spans. */
+	virtual bool ListTagSpans(
+		PFile                      pFile,
+		std::vector<CFileTagSpan>& rOut) = 0;
+	virtual bool AddTagSpan(
+		PFile    pFile,
+		PTag     pTag,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId = NULL) = 0;
+	virtual bool UpdateTagSpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) = 0;
+	virtual bool RemoveTagSpan(int64_t nSpanId) = 0;
+
+	virtual bool ListEntitySpans(
+		PFile                         pFile,
+		std::vector<CFileEntitySpan>& rOut) = 0;
+	virtual bool AddEntitySpan(
+		PFile    pFile,
+		PEntity  pEntity,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId = NULL) = 0;
+	virtual bool UpdateEntitySpan(
+		int64_t nSpanId,
+		int64_t nStartMs,
+		int64_t nEndMs) = 0;
+	virtual bool RemoveEntitySpan(int64_t nSpanId) = 0;
 };
 
 #endif

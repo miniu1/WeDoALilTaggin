@@ -1,19 +1,23 @@
 #include "FileDetailsViewController.h"
 
 #include <wx/wx.h>
+#include <wx/textdlg.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 
 #include "Attribute.h"
 #include "AttributeQuickInput.h"
 #include "Detail/DetailWidgets.h"
+#include "Detail/TemporalTimelineView.h"
 #include "DomainObjectBuilders.h"
 #include "FileInterrogationHelper.h"
 #include "FileDetailsView.h"
 #include "File.h"
 #include "ImageHeatmapLayout.h"
 #include "ImagePreviewDialog.h"
+#include "ImagePreviewViewer.h"
 #include "Localization.h"
 #include "Media/MediaFileType.h"
 #include "Media/OpenWithDefaultApp.h"
@@ -21,11 +25,17 @@
 #include "QuickInputHelper.h"
 #include "Tag.h"
 #include "TagAutocompleteCompleter.h"
+#include "TemporalAnnotation.h"
+#include "TemporalTimeFormat.h"
 #include "logging/Logging.h"
 
 namespace {
 
 const float kFileDetailsHeatmapHoverThreshold = 0.35f;
+const int   kTimelineAddSpanMenuId            = wxID_HIGHEST + 40;
+const int   kTimelineEditSpanMenuId           = wxID_HIGHEST + 41;
+const int   kTimelineDeleteSpanMenuId         = wxID_HIGHEST + 42;
+const int64_t kDefaultNewSpanLengthMs         = 5000;
 
 struct CHotTagHit
 {
@@ -44,7 +54,9 @@ bool HotTagStronger(const CHotTagHit& a, const CHotTagHit& b)
 FileDetailsViewController::FileDetailsViewController(
 	FileDetailsView* pView, IModelProvider* pModels)
 	: Base(pView, pModels),
-	  m_unLocalizeGeneration(0)
+	  m_unLocalizeGeneration(0),
+	  m_nDurationMs(0),
+	  m_bDurationKnown(false)
 {
 }
 
@@ -255,10 +267,16 @@ void FileDetailsViewController::HandleTagHover(PTag pTag, bool bEnter)
 			overlay.Heatmap = it->second;
 			Overlays.push_back(overlay);
 		}
+		ShowTagSpanPopupForTag(pTag);
 	}
 	else
 	{
 		m_sActiveHoverTag.clear();
+		if (NULL != pView)
+		{
+			pView->DismissTagSpanHoverPopup();
+			pView->SetTimelineHighlightSpanId(TemporalAnnotation::kInvalidSpanId);
+		}
 	}
 
 	if (NULL != pView)
@@ -538,3 +556,413 @@ void FileDetailsViewController::BindTagAutocomplete(wxTextCtrl* pInput)
 		::BindTagAutocomplete(pInput, &Models()->Tags());
 	}
 }
+
+
+void FileDetailsViewController::ShowTagSpanPopupForTag(PTag pTag)
+{
+	FileDetailsView* const pView = GetView();
+	if ((NULL == pView) || (NULL == pTag))
+	{
+		return;
+	}
+
+	PFile const pFile = pView->GetFile();
+	if ((NULL == pFile) || (EMediaKind::Video != pFile->GetMediaKind()))
+	{
+		pView->DismissTagSpanHoverPopup();
+		return;
+	}
+
+	std::vector<CTimelineSpanVisual> visuals;
+	std::vector<wxString> rangeLabels;
+	int64_t nFirstSpanId = TemporalAnnotation::kInvalidSpanId;
+
+	for (size_t i = 0; i < m_TagSpans.size(); ++i)
+	{
+		if (m_TagSpans[i].pTag != pTag)
+		{
+			continue;
+		}
+		CTimelineSpanVisual vis;
+		vis.nSpanId = m_TagSpans[i].Span.nId;
+		vis.nStartMs = m_TagSpans[i].Span.nStartMs;
+		vis.nEndMs = m_TagSpans[i].Span.nEndMs;
+		vis.bEntity = false;
+		vis.sLabel = pTag->getName();
+		unsigned char unR = 0;
+		unsigned char unG = 0;
+		unsigned char unB = 0;
+		HeatmapOverlayPalette::ColorAt(visuals.size(), &unR, &unG, &unB);
+		vis.cFill = wxColour(unR, unG, unB);
+		visuals.push_back(vis);
+		rangeLabels.push_back(wxString::FromUTF8(
+			TemporalTimeFormat::FormatRange(vis.nStartMs, vis.nEndMs).c_str()));
+		if (TemporalAnnotation::kInvalidSpanId == nFirstSpanId)
+		{
+			nFirstSpanId = vis.nSpanId;
+		}
+	}
+
+	if (visuals.empty())
+	{
+		pView->DismissTagSpanHoverPopup();
+		pView->SetTimelineHighlightSpanId(TemporalAnnotation::kInvalidSpanId);
+		return;
+	}
+
+	wxWindow* const pChip = pView->FindTagChipWindow(pTag);
+	wxRect rcScreen;
+	if (NULL != pChip)
+	{
+		rcScreen = pChip->GetScreenRect();
+	}
+	else
+	{
+		const wxPoint pt = wxGetMousePosition();
+		rcScreen = wxRect(pt, wxSize(1, 1));
+	}
+
+	pView->SetTimelineHighlightSpanId(nFirstSpanId);
+	pView->ShowTagSpanHoverPopup(
+		pTag,
+		rcScreen,
+		m_nDurationMs,
+		m_bDurationKnown,
+		visuals,
+		rangeLabels);
+}
+
+void FileDetailsViewController::RefreshTemporalTimeline()
+{
+	FileDetailsView* const pView = GetView();
+	if ((NULL == pView) || (NULL == Models()))
+	{
+		return;
+	}
+
+	PFile const pFile = pView->GetFile();
+	m_TagSpans.clear();
+	m_EntitySpans.clear();
+	m_nDurationMs = 0;
+	m_bDurationKnown = false;
+
+	if ((NULL == pFile) || (EMediaKind::Video != pFile->GetMediaKind()))
+	{
+		pView->SetTimelineVisible(false);
+		pView->SetTimelineSpans(std::vector<CTimelineSpanVisual>());
+		pView->DismissTagSpanHoverPopup();
+		return;
+	}
+
+	int64_t nDurationMs = 0;
+	m_bDurationKnown = Models()->Catalog().EnsureDurationMs(pFile, &nDurationMs);
+	m_nDurationMs = nDurationMs;
+
+	Models()->Tags().ListTagSpans(pFile, m_TagSpans);
+	Models()->Tags().ListEntitySpans(pFile, m_EntitySpans);
+
+	std::vector<CTimelineSpanVisual> visuals;
+	size_t nColorIndex = 0;
+	for (size_t i = 0; i < m_TagSpans.size(); ++i)
+	{
+		CTimelineSpanVisual vis;
+		vis.nSpanId = m_TagSpans[i].Span.nId;
+		vis.nStartMs = m_TagSpans[i].Span.nStartMs;
+		vis.nEndMs = m_TagSpans[i].Span.nEndMs;
+		vis.bEntity = false;
+		vis.sLabel = (NULL != m_TagSpans[i].pTag)
+			? m_TagSpans[i].pTag->getName()
+			: std::string();
+		unsigned char unR = 0;
+		unsigned char unG = 0;
+		unsigned char unB = 0;
+		HeatmapOverlayPalette::ColorAt(nColorIndex++, &unR, &unG, &unB);
+		vis.cFill = wxColour(unR, unG, unB);
+		visuals.push_back(vis);
+	}
+	for (size_t i = 0; i < m_EntitySpans.size(); ++i)
+	{
+		CTimelineSpanVisual vis;
+		vis.nSpanId = m_EntitySpans[i].Span.nId;
+		vis.nStartMs = m_EntitySpans[i].Span.nStartMs;
+		vis.nEndMs = m_EntitySpans[i].Span.nEndMs;
+		vis.bEntity = true;
+		if (NULL != m_EntitySpans[i].pEntity)
+		{
+			PTag const pNameTag = m_EntitySpans[i].pEntity->GetDisplayName();
+			if (NULL != pNameTag)
+			{
+				vis.sLabel = pNameTag->getName();
+			}
+			else
+			{
+				vis.sLabel = m_EntitySpans[i].pEntity->GetName();
+			}
+		}
+		unsigned char unR = 0;
+		unsigned char unG = 0;
+		unsigned char unB = 0;
+		HeatmapOverlayPalette::ColorAt(nColorIndex++, &unR, &unG, &unB);
+		vis.cFill = wxColour(unR, unG, unB);
+		visuals.push_back(vis);
+	}
+
+	pView->SetTimelineVisible(true);
+	pView->SetTimelineDuration(m_nDurationMs, m_bDurationKnown);
+	pView->SetTimelineSpans(visuals);
+	pView->ApplyTagSpanChipBadges(m_TagSpans);
+
+	/* Agent/demo capture: TAG_SPAN_POPUP_DEMO=1 auto-shows the hover popup
+	   for the first tag that has spans (no mouse required). */
+	const char* const pszDemo = std::getenv("TAG_SPAN_POPUP_DEMO");
+	if ((NULL != pszDemo) && (pszDemo[0] != '\0') && (pszDemo[0] != '0')
+		&& !m_TagSpans.empty() && (NULL != m_TagSpans[0].pTag))
+	{
+		PTag const pDemoTag = m_TagSpans[0].pTag;
+		pView->CallAfter([this, pDemoTag]() {
+			ShowTagSpanPopupForTag(pDemoTag);
+		});
+	}
+}
+
+void FileDetailsViewController::HandleTimelineSpanHover(int64_t nSpanId, bool bEnter)
+{
+	FileDetailsView* const pView = GetView();
+	if (NULL == pView)
+	{
+		return;
+	}
+
+	if (!bEnter)
+	{
+		pView->SetTimelineHighlightSpanId(TemporalAnnotation::kInvalidSpanId);
+		return;
+	}
+
+	pView->SetTimelineHighlightSpanId(nSpanId);
+	std::vector<std::string> HotTags;
+	for (size_t i = 0; i < m_TagSpans.size(); ++i)
+	{
+		if ((m_TagSpans[i].Span.nId == nSpanId) && (NULL != m_TagSpans[i].pTag))
+		{
+			HotTags.push_back(m_TagSpans[i].pTag->getName());
+			break;
+		}
+	}
+	pView->SetTagChipHighlights(HotTags);
+}
+
+void FileDetailsViewController::HandleTimelineSpanClick(int64_t nSpanId)
+{
+	HandleTimelineSpanHover(nSpanId, true);
+}
+
+bool FileDetailsViewController::PromptSpanRange(
+	int64_t  nDefaultStartMs,
+	int64_t  nDefaultEndMs,
+	int64_t* pnOutStartMs,
+	int64_t* pnOutEndMs)
+{
+	bool bOk = false;
+	FileDetailsView* const pView = GetView();
+	if ((NULL == pView) || (NULL == pnOutStartMs) || (NULL == pnOutEndMs))
+	{
+	}
+	else
+	{
+		const wxString sStart = wxGetTextFromUser(
+			Tr(STRING_ID::STR_TIMELINE_START_LABEL),
+			Tr(STRING_ID::STR_TIMELINE_EDIT_SPAN),
+			wxString::FromUTF8(TemporalTimeFormat::FormatClock(nDefaultStartMs).c_str()),
+			pView);
+		const wxString sEnd = wxGetTextFromUser(
+			Tr(STRING_ID::STR_TIMELINE_END_LABEL),
+			Tr(STRING_ID::STR_TIMELINE_EDIT_SPAN),
+			wxString::FromUTF8(TemporalTimeFormat::FormatClock(nDefaultEndMs).c_str()),
+			pView);
+		if (sStart.IsEmpty() || sEnd.IsEmpty())
+		{
+		}
+		else
+		{
+			int64_t nStartMs = 0;
+			int64_t nEndMs = 0;
+			const std::string sStartUtf8 = sStart.ToStdString(wxConvUTF8);
+			const std::string sEndUtf8 = sEnd.ToStdString(wxConvUTF8);
+			if (!TemporalTimeFormat::ParseClockOrMs(sStartUtf8, &nStartMs)
+				|| !TemporalTimeFormat::ParseClockOrMs(sEndUtf8, &nEndMs)
+				|| !TemporalAnnotation::IsValidRange(nStartMs, nEndMs))
+			{
+				wxMessageBox(
+					Tr(STRING_ID::STR_TIMELINE_INVALID_RANGE),
+					Tr(STRING_ID::STR_TIMELINE_EDIT_SPAN),
+					wxOK | wxICON_WARNING,
+					pView);
+			}
+			else
+			{
+				*pnOutStartMs = nStartMs;
+				*pnOutEndMs = nEndMs;
+				bOk = true;
+			}
+		}
+	}
+	return bOk;
+}
+
+PTag FileDetailsViewController::PromptPickTagForSpan(PFile pFile)
+{
+	PTag pPicked = NULL;
+	FileDetailsView* const pView = GetView();
+	if ((NULL == pView) || (NULL == pFile))
+	{
+		return pPicked;
+	}
+
+	wxArrayString choices;
+	std::vector<PTag> tags = pFile->getTags();
+	for (size_t i = 0; i < tags.size(); ++i)
+	{
+		if (NULL != tags[i])
+		{
+			choices.Add(wxString::FromUTF8(tags[i]->getName().c_str()));
+		}
+	}
+	if (choices.IsEmpty())
+	{
+		return pPicked;
+	}
+
+	const wxString sChoice = wxGetSingleChoice(
+		Tr(STRING_ID::STR_TIMELINE_PICK_TAG),
+		Tr(STRING_ID::STR_TIMELINE_ADD_SPAN),
+		choices,
+		pView);
+	if (sChoice.IsEmpty())
+	{
+		return pPicked;
+	}
+
+	for (size_t i = 0; i < tags.size(); ++i)
+	{
+		if ((NULL != tags[i])
+			&& (wxString::FromUTF8(tags[i]->getName().c_str()) == sChoice))
+		{
+			pPicked = tags[i];
+			break;
+		}
+	}
+	return pPicked;
+}
+
+void FileDetailsViewController::HandleTimelineContextMenu(
+	int64_t nSpanId,
+	const wxPoint& ptClient)
+{
+	FileDetailsView* const pView = GetView();
+	if ((NULL == pView) || (NULL == Models()))
+	{
+		return;
+	}
+	PFile const pFile = pView->GetFile();
+	if ((NULL == pFile) || (EMediaKind::Video != pFile->GetMediaKind()))
+	{
+		return;
+	}
+
+	wxMenu menu;
+	menu.Append(
+		kTimelineAddSpanMenuId,
+		Tr(STRING_ID::STR_TIMELINE_ADD_SPAN));
+	if (nSpanId > TemporalAnnotation::kInvalidSpanId)
+	{
+		menu.Append(
+			kTimelineEditSpanMenuId,
+			Tr(STRING_ID::STR_TIMELINE_EDIT_SPAN));
+		menu.Append(
+			kTimelineDeleteSpanMenuId,
+			Tr(STRING_ID::STR_TIMELINE_DELETE_SPAN));
+	}
+	const int nCmd = pView->GetPopupMenuSelectionFromUser(menu, ptClient);
+	if (kTimelineAddSpanMenuId == nCmd)
+	{
+		PTag const pTag = PromptPickTagForSpan(pFile);
+		int64_t nStartMs = 0;
+		int64_t nEndMs = kDefaultNewSpanLengthMs;
+		if (m_bDurationKnown && (m_nDurationMs > 0))
+		{
+			nEndMs = std::min(kDefaultNewSpanLengthMs, m_nDurationMs);
+		}
+		if ((NULL != pTag)
+			&& PromptSpanRange(nStartMs, nEndMs, &nStartMs, &nEndMs))
+		{
+			Models()->Tags().AddTagSpan(pFile, pTag, nStartMs, nEndMs, NULL);
+			RefreshTemporalTimeline();
+		}
+	}
+	else if (kTimelineEditSpanMenuId == nCmd)
+	{
+		int64_t nStartMs = 0;
+		int64_t nEndMs = 0;
+		bool bFound = false;
+		bool bEntity = false;
+		for (size_t i = 0; i < m_TagSpans.size(); ++i)
+		{
+			if (m_TagSpans[i].Span.nId == nSpanId)
+			{
+				nStartMs = m_TagSpans[i].Span.nStartMs;
+				nEndMs = m_TagSpans[i].Span.nEndMs;
+				bFound = true;
+				break;
+			}
+		}
+		if (!bFound)
+		{
+			for (size_t i = 0; i < m_EntitySpans.size(); ++i)
+			{
+				if (m_EntitySpans[i].Span.nId == nSpanId)
+				{
+					nStartMs = m_EntitySpans[i].Span.nStartMs;
+					nEndMs = m_EntitySpans[i].Span.nEndMs;
+					bFound = true;
+					bEntity = true;
+					break;
+				}
+			}
+		}
+		if (bFound && PromptSpanRange(nStartMs, nEndMs, &nStartMs, &nEndMs))
+		{
+			if (bEntity)
+			{
+				Models()->Tags().UpdateEntitySpan(nSpanId, nStartMs, nEndMs);
+			}
+			else
+			{
+				Models()->Tags().UpdateTagSpan(nSpanId, nStartMs, nEndMs);
+			}
+			RefreshTemporalTimeline();
+		}
+	}
+	else if (kTimelineDeleteSpanMenuId == nCmd)
+	{
+		bool bEntity = false;
+		for (size_t i = 0; i < m_EntitySpans.size(); ++i)
+		{
+			if (m_EntitySpans[i].Span.nId == nSpanId)
+			{
+				bEntity = true;
+				break;
+			}
+		}
+		if (bEntity)
+		{
+			Models()->Tags().RemoveEntitySpan(nSpanId);
+		}
+		else
+		{
+			Models()->Tags().RemoveTagSpan(nSpanId);
+		}
+		RefreshTemporalTimeline();
+	}
+}
+

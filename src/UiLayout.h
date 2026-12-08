@@ -58,4 +58,14 @@
 #define UI_TOGGLE_CHIP_ICON_GAP_PX          4
 #define UI_TOGGLE_CHIP_GAP_PX               4
 
+/* File Details temporal timeline under video preview. */
+#define UI_TEMPORAL_TIMELINE_HEIGHT_PX      56
+#define UI_TEMPORAL_TIMELINE_LANE_H_PX       10
+#define UI_TEMPORAL_TIMELINE_LANE_GAP_PX      2
+#define UI_TEMPORAL_TIMELINE_PAD_PX           6
+#define UI_TAG_SPAN_POPUP_WIDTH_PX         220
+#define UI_TAG_SPAN_POPUP_MINI_H_PX         36
+#define UI_TAG_SPAN_POPUP_PAD_PX             8
+#define UI_TAG_SPAN_POPUP_GAP_PX             4
+
 #endif

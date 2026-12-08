@@ -40,6 +40,8 @@ public:
 
 	CThumbnail LoadThumbnail(PFile pFile) const override;
 
+	bool EnsureDurationMs(PFile pFile, int64_t* pnOutMs) override;
+
 	void NotifyChanged() override;
 
 	void SetOnChanged(OnChangedCb fn) override { m_fnOnChanged = std::move(fn); }

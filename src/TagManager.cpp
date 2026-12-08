@@ -1771,3 +1771,183 @@ void TagManager::ReconcileTagsFromDatabase()
 		}
 	}
 }
+
+bool TagManager::ListTagSpans(PFile pFile, std::vector<CFileTagSpan>& rOut)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	rOut.clear();
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("ListTagSpans: tag store is NULL");
+	}
+	else if (!m_pTagStore->LoadFileTagSpans(pFile, rOut))
+	{
+		LOGERR("ListTagSpans: store load failed");
+	}
+	else
+	{
+		for (size_t i = 0; i < rOut.size(); ++i)
+		{
+			rOut[i].pTag = getTagById(static_cast<ENTITY_ID_T>(rOut[i].nTagId));
+		}
+		bRet = true;
+	}
+	return bRet;
+}
+
+bool TagManager::InsertTagSpan(
+	PFile    pFile,
+	PTag     pTag,
+	int64_t  nStartMs,
+	int64_t  nEndMs,
+	int64_t* pnOutId)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("InsertTagSpan: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->InsertFileTagSpan(pFile, pTag, nStartMs, nEndMs, pnOutId);
+	}
+	return bRet;
+}
+
+bool TagManager::UpdateTagSpan(int64_t nSpanId, int64_t nStartMs, int64_t nEndMs)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("UpdateTagSpan: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->UpdateFileTagSpan(nSpanId, nStartMs, nEndMs);
+	}
+	return bRet;
+}
+
+bool TagManager::DeleteTagSpan(int64_t nSpanId)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("DeleteTagSpan: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->DeleteFileTagSpan(nSpanId);
+	}
+	return bRet;
+}
+
+bool TagManager::ListEntitySpans(PFile pFile, std::vector<CFileEntitySpan>& rOut)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	rOut.clear();
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("ListEntitySpans: tag store is NULL");
+	}
+	else if (!m_pTagStore->LoadFileEntitySpans(pFile, rOut))
+	{
+		LOGERR("ListEntitySpans: store load failed");
+	}
+	else
+	{
+		for (size_t i = 0; i < rOut.size(); ++i)
+		{
+			rOut[i].pEntity =
+				getEntityById(static_cast<ENTITY_ID_T>(rOut[i].nEntityId));
+		}
+		bRet = true;
+	}
+	return bRet;
+}
+
+bool TagManager::InsertEntitySpan(
+	PFile    pFile,
+	PEntity  pEntity,
+	int64_t  nStartMs,
+	int64_t  nEndMs,
+	int64_t* pnOutId)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("InsertEntitySpan: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->InsertFileEntitySpan(
+			pFile, pEntity, nStartMs, nEndMs, pnOutId);
+	}
+	return bRet;
+}
+
+bool TagManager::UpdateEntitySpan(int64_t nSpanId, int64_t nStartMs, int64_t nEndMs)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("UpdateEntitySpan: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->UpdateFileEntitySpan(nSpanId, nStartMs, nEndMs);
+	}
+	return bRet;
+}
+
+bool TagManager::DeleteEntitySpan(int64_t nSpanId)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("DeleteEntitySpan: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->DeleteFileEntitySpan(nSpanId);
+	}
+	return bRet;
+}
+
+bool TagManager::LoadFileDurationMs(PFile pFile, int64_t* pnOutMs)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("LoadFileDurationMs: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->LoadFileDurationMs(pFile, pnOutMs);
+	}
+	return bRet;
+}
+
+bool TagManager::SaveFileDurationMs(PFile pFile, int64_t nDurationMs)
+{
+	AiThreadSafety::Lock guard;
+	bool bRet = false;
+	if (NULL == m_pTagStore)
+	{
+		LOGERR("SaveFileDurationMs: tag store is NULL");
+	}
+	else
+	{
+		bRet = m_pTagStore->SaveFileDurationMs(pFile, nDurationMs);
+	}
+	return bRet;
+}

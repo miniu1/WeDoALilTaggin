@@ -2,6 +2,7 @@
 #define TAG_MANAGER_H
 
 #include "File.h" /* entity, attribute, tag */
+#include "TemporalAnnotation.h"
 #include "TagNamePrefixIndex.h"
 
 #include <string>
@@ -127,6 +128,28 @@ public:
 
 	/* Captures history, deletes from DB and memory. */
 	bool DeleteFile(PFile pFile);
+
+	/* Temporal span sidecar + cached media duration (file_media_meta). */
+	bool ListTagSpans(PFile pFile, std::vector<CFileTagSpan>& rOut);
+	bool InsertTagSpan(
+		PFile    pFile,
+		PTag     pTag,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId);
+	bool UpdateTagSpan(int64_t nSpanId, int64_t nStartMs, int64_t nEndMs);
+	bool DeleteTagSpan(int64_t nSpanId);
+	bool ListEntitySpans(PFile pFile, std::vector<CFileEntitySpan>& rOut);
+	bool InsertEntitySpan(
+		PFile    pFile,
+		PEntity  pEntity,
+		int64_t  nStartMs,
+		int64_t  nEndMs,
+		int64_t* pnOutId);
+	bool UpdateEntitySpan(int64_t nSpanId, int64_t nStartMs, int64_t nEndMs);
+	bool DeleteEntitySpan(int64_t nSpanId);
+	bool LoadFileDurationMs(PFile pFile, int64_t* pnOutMs);
+	bool SaveFileDurationMs(PFile pFile, int64_t nDurationMs);
 
 private:
 	void releaseAll();

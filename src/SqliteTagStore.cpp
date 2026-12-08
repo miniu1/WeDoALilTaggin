@@ -1,6 +1,7 @@
 #include "SqliteTagStore.h"
 
 #include "AttributeDbIdentity.h"
+#include "CatalogSchema.h"
 #include "TagStorePath.h"
 #include "Top.h"
 
@@ -184,6 +185,20 @@ void BuildIdMap(const std::vector<T*>& rItems, std::unordered_map<ENTITY_ID_T, T
 
 void CSqliteTagStore::LoadAll(CTagStoreData& rData)
 {
+	sqlite3* pDatabase = NULL;
+	if (sqlite3_open(DatabasePath(), &pDatabase) != SQLITE_OK)
+	{
+		LOGERR("LoadAll: failed to open database file (%s)", DatabasePath());
+	}
+	else if (!CatalogSchema::EnsureCatalogSchema(pDatabase))
+	{
+		LOGERR("LoadAll: EnsureCatalogSchema failed for (%s)", DatabasePath());
+	}
+	if (NULL != pDatabase)
+	{
+		sqlite3_close(pDatabase);
+	}
+
 	LoadAllTags(rData.Tags());
 	LoadAllAttributes(rData.Attributes(), rData.Tags());
 	LoadAllEntities(rData.Entities(), rData.Tags(), rData.Attributes());
@@ -267,6 +282,10 @@ void CSqliteTagStore::LoadAllAttributes(
 	{
 		LOGERR("Failed to open database file (%s)", DatabasePath());
 	}
+	else if (!CatalogSchema::EnsureCatalogSchema(pDatabase))
+	{
+		LOGERR("LoadAllAttributes: EnsureCatalogSchema failed for (%s)", DatabasePath());
+	}
 	else if ((nRet = sqlite3_prepare_v2(
 				 pDatabase,
 				 szSqlSelectAllAttrs,
@@ -274,7 +293,10 @@ void CSqliteTagStore::LoadAllAttributes(
 				 &pSelectAttrsStatement,
 				 NULL)) != SQLITE_OK)
 	{
-		LOGERR("Failed to prepare sql statement for attributes: %d", nRet);
+		LOGERR(
+			"Failed to prepare sql statement for attributes: %d (%s)",
+			nRet,
+			sqlite3_errmsg(pDatabase));
 	}
 	else
 	{
@@ -1051,6 +1073,12 @@ bool CSqliteTagStore::SaveAttribute(PAttr pAttr)
 				{
 					LOGERR("Failed to open database file (%s)", pszDatabaseFilePath);
 				}
+				else if (!CatalogSchema::EnsureCatalogSchema(pDatabase))
+				{
+					LOGERR(
+						"SaveAttribute: EnsureCatalogSchema failed for (%s)",
+						pszDatabaseFilePath);
+				}
 				else
 				{
 					const int nNameTagId = static_cast<int>(pNameT->GetId());
@@ -1212,6 +1240,12 @@ bool CSqliteTagStore::DoesAttributeExist(PAttr pAttr)
 		{
 			LOGERR(
 				"Failed to open main database file (%s)",
+				DatabasePath());
+		}
+		else if (!CatalogSchema::EnsureCatalogSchema(pDatabase))
+		{
+			LOGERR(
+				"DoesAttributeExist: EnsureCatalogSchema failed for (%s)",
 				DatabasePath());
 		}
 		else

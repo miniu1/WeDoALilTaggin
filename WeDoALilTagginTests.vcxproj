@@ -98,6 +98,7 @@
     <ClCompile Include="src\Ai\SpatialCamJson.cpp" />
     <ClCompile Include="src\Ai\SuggestionVocabularyCache.cpp" />
     <ClCompile Include="src\AttributeDbIdentity.cpp" />
+    <ClCompile Include="src\CatalogSchema.cpp" />
     <ClCompile Include="src\AttributeQuickInput.cpp" />
     <ClCompile Include="src\ImageLayout.cpp" />
     <ClCompile Include="src\ImageHeatmapLayout.cpp" />
@@ -117,6 +118,7 @@
     <ClCompile Include="tests\HeatmapStoreTest.cpp" />
     <ClCompile Include="tests\TagEmbeddingSimilarityTest.cpp" />
     <ClCompile Include="tests\AttributeDbIdentityTest.cpp" />
+    <ClCompile Include="tests\CatalogSchemaTest.cpp" />
     <ClCompile Include="tests\AttributeQuickInputTest.cpp" />
     <ClCompile Include="tests\SqliteTagStoreTest.cpp" />
     <ClCompile Include="tests\TagStorePathTest.cpp" />
@@ -150,6 +152,7 @@
     <ClInclude Include="src\Ai\TagSimilarityToken.h" />
     <ClInclude Include="src\AiModelStatus.h" />
     <ClInclude Include="src\AttributeDbIdentity.h" />
+    <ClInclude Include="src\CatalogSchema.h" />
     <ClInclude Include="src\AttributeQuickInput.h" />
     <ClInclude Include="src\ITagStore.h" />
     <ClInclude Include="src\logging\CLoggerRegistry.h" />

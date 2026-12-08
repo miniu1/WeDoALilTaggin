@@ -120,6 +120,7 @@ int RunAiThreadSafetyTests();
 int RunTagAutocompleteTests();
 int RunSuggestionVocabularyCacheTests();
 int RunAttributeDbIdentityTests();
+int RunCatalogSchemaTests();
 int RunAttributeQuickInputTests();
 int RunSqliteTagStoreTests();
 int RunTagStorePathTests();
@@ -148,6 +149,7 @@ int main()
 	const int nTagAutocompleteFailures = RunTagAutocompleteTests();
 	const int nSuggestionVocabFailures = RunSuggestionVocabularyCacheTests();
 	const int nAttributeDbIdentityFailures = RunAttributeDbIdentityTests();
+	const int nCatalogSchemaFailures = RunCatalogSchemaTests();
 	const int nAttributeQuickInputFailures = RunAttributeQuickInputTests();
 	const int nSqliteTagStoreFailures = RunSqliteTagStoreTests();
 	const int nTagStorePathFailures = RunTagStorePathTests();
@@ -168,6 +170,7 @@ int main()
 		|| 0 != nTagAutocompleteFailures
 		|| 0 != nSuggestionVocabFailures
 		|| 0 != nAttributeDbIdentityFailures
+		|| 0 != nCatalogSchemaFailures
 		|| 0 != nAttributeQuickInputFailures
 		|| 0 != nSqliteTagStoreFailures
 		|| 0 != nTagStorePathFailures
@@ -183,7 +186,7 @@ int main()
 	{
 		std::fprintf(
 			stderr,
-			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging + %d heatmap + %d media file type + %d AI media support + %d audio cover art + %d video thumbnail + %d open default app + %d tag embedding + %d WD tag name test assertion(s) failed.\n",
+			"%d ImageLayout + %d merger + %d AI model status + %d thread safety + %d tag autocomplete + %d suggestion vocab + %d attribute db identity + %d catalog schema + %d attribute quick input + %d sqlite tag store + %d tag store path + %d logging + %d heatmap + %d media file type + %d AI media support + %d audio cover art + %d video thumbnail + %d open default app + %d tag embedding + %d WD tag name test assertion(s) failed.\n",
 			g_nFailures,
 			nMergerFailures,
 			nAiModelStatusFailures,
@@ -191,6 +194,7 @@ int main()
 			nTagAutocompleteFailures,
 			nSuggestionVocabFailures,
 			nAttributeDbIdentityFailures,
+			nCatalogSchemaFailures,
 			nAttributeQuickInputFailures,
 			nSqliteTagStoreFailures,
 			nTagStorePathFailures,

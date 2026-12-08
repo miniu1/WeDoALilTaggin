@@ -291,6 +291,9 @@
     <ClCompile Include="src\AttributeDbIdentity.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\CatalogSchema.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\AttributeQuickInput.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -774,6 +777,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\AttributeDbIdentity.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\CatalogSchema.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\AttributeQuickInput.h">

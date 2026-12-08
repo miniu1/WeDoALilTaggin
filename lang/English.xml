@@ -7,6 +7,8 @@
   <string key="STR_ADD_FILE_FILTER_ALL_FILES">All files</string>
   <string key="STR_MEDIA_KIND_IMAGES">Images</string>
   <string key="STR_MEDIA_KIND_AUDIO">Audio</string>
+  <string key="STR_MEDIA_KIND_VIDEO">Video</string>
+  <string key="STR_MEDIA_KIND_DOCUMENTS">Documents</string>
   <string key="STR_APP_TITLE">Taggin</string>
   <string key="STR_ATTR_CREATION_NAME_PLACEHOLDER">Enter Attribute Name...</string>
   <string key="STR_ATTR_CREATION_NAME_LABEL">Name:</string>

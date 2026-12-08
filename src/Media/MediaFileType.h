@@ -11,7 +11,7 @@
 /* ========================================================================= */
 /* Extension-based media classification. A single table (kMediaKinds in the
    .cpp) drives classification and the Add File dialog filter, so adding a new
-   kind (e.g. Video, Document) is one enum value plus one table row.
+   kind (e.g. Video) is one enum value plus one table row.
    No wxWidgets / localization dependency: callers supply display labels. */
 /* ========================================================================= */
 
@@ -19,7 +19,9 @@ enum class EMediaKind
 {
 	Unknown,
 	Image,
-	Audio
+	Audio,
+	Video,
+	Document
 };
 
 struct CMediaKindInfo

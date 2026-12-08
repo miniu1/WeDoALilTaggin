@@ -1,10 +1,13 @@
 #include "Media/ThumbnailProviders.h"
 
 #include "Media/AudioCoverArt.h"
+#include "Media/VideoThumbnail.h"
 
 #include <wx/log.h>
 #include <wx/mstream.h>
 
+#include <cstdlib>
+#include <cstring>
 #include <mutex>
 
 namespace {
@@ -63,6 +66,78 @@ bool CAudioCoverArtThumbnailProvider::Load(const std::string& sUtf8Path, wxImage
 	return bOk;
 }
 
+/* ---------------------------- CVideoThumbnailProvider -------------------- */
+
+bool CVideoThumbnailProvider::Supports(EMediaKind eKind) const
+{
+	return EMediaKind::Video == eKind;
+}
+
+bool CVideoThumbnailProvider::Load(const std::string& sUtf8Path, wxImage& rOut) const
+{
+	bool bOk = false;
+	rOut = wxImage();
+
+	/* Prefer an embedded poster (MP4 covr / attached pic) when TagLib finds one. */
+	std::vector<unsigned char> posterBytes;
+	if (AudioCoverArt::ExtractAudioCoverArt(sUtf8Path, posterBytes) && !posterBytes.empty())
+	{
+		wxLogNull noLog;
+		wxMemoryInputStream stream(&posterBytes[0], posterBytes.size());
+		if (rOut.LoadFile(stream, wxBITMAP_TYPE_ANY) && rOut.IsOk())
+		{
+			bOk = true;
+		}
+		else
+		{
+			rOut = wxImage();
+		}
+	}
+
+	if (!bOk)
+	{
+		std::vector<unsigned char> rgb;
+		int nWidth = 0;
+		int nHeight = 0;
+		if (!VideoThumbnail::ExtractShellThumbnailRgb(
+				sUtf8Path,
+				VideoThumbnail::kDefaultMaxEdgePx,
+				rgb,
+				&nWidth,
+				&nHeight))
+		{
+		}
+		else if ((nWidth < 1) || (nHeight < 1) || rgb.empty())
+		{
+		}
+		else
+		{
+			/* wxImage takes ownership when static_data is false. */
+			unsigned char* const pData = static_cast<unsigned char*>(
+				malloc(rgb.size()));
+			if (NULL == pData)
+			{
+			}
+			else
+			{
+				memcpy(pData, &rgb[0], rgb.size());
+				rOut = wxImage(nWidth, nHeight, pData, false);
+				if (rOut.IsOk())
+				{
+					bOk = true;
+				}
+				else
+				{
+					free(pData);
+					rOut = wxImage();
+				}
+			}
+		}
+	}
+
+	return bOk;
+}
+
 /* --------------------------- CThumbnailProviderRegistry ------------------ */
 
 CThumbnailProviderRegistry& CThumbnailProviderRegistry::instance()
@@ -92,8 +167,10 @@ void CThumbnailProviderRegistry::EnsureDefaultProviders()
 	{
 		static CImageThumbnailProvider         s_image;
 		static CAudioCoverArtThumbnailProvider s_audioCoverArt;
+		static CVideoThumbnailProvider         s_video;
 		Register(&s_image);
 		Register(&s_audioCoverArt);
+		Register(&s_video);
 		m_bDefaultsRegistered = true;
 	}
 }

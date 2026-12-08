@@ -44,6 +44,16 @@ public:
 	bool Load(const std::string& sUtf8Path, wxImage& rOut) const override;
 };
 
+/* Video still: embedded poster (TagLib PICTURE / covr) when present, else a
+   Shell-extracted frame. Failure leaves the image invalid so views keep the
+   film-strip placeholder. */
+class CVideoThumbnailProvider : public IThumbnailProvider
+{
+public:
+	bool Supports(EMediaKind eKind) const override;
+	bool Load(const std::string& sUtf8Path, wxImage& rOut) const override;
+};
+
 class CThumbnailProviderRegistry
 {
 public:

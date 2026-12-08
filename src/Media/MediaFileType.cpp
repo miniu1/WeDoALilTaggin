@@ -16,9 +16,28 @@ const char* const kAudioExtensions[] = {
 	NULL
 };
 
+const char* const kVideoExtensions[] = {
+	"mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "mpg", "mpeg", "m2ts",
+	"ts", "flv",
+	NULL
+};
+
+/* Text and office-style documents. No renderer in v1 — catalog uses the
+   document placeholder glyph until PDF/Word thumbs land. */
+const char* const kDocumentExtensions[] = {
+	"txt", "md", "markdown", "rtf", "pdf",
+	"doc", "docx", "odt", "ods", "odp",
+	"csv", "tsv", "log", "json", "xml",
+	"html", "htm", "tex", "epub",
+	"ppt", "pptx", "xls", "xlsx",
+	NULL
+};
+
 const CMediaKindInfo kMediaKinds[] = {
-	{ EMediaKind::Image, "STR_MEDIA_KIND_IMAGES", kImageExtensions },
-	{ EMediaKind::Audio, "STR_MEDIA_KIND_AUDIO",  kAudioExtensions },
+	{ EMediaKind::Image,    "STR_MEDIA_KIND_IMAGES",    kImageExtensions },
+	{ EMediaKind::Audio,    "STR_MEDIA_KIND_AUDIO",     kAudioExtensions },
+	{ EMediaKind::Video,    "STR_MEDIA_KIND_VIDEO",     kVideoExtensions },
+	{ EMediaKind::Document, "STR_MEDIA_KIND_DOCUMENTS", kDocumentExtensions },
 };
 
 const size_t kMediaKindCount = sizeof(kMediaKinds) / sizeof(kMediaKinds[0]);

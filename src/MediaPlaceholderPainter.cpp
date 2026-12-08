@@ -26,6 +26,19 @@ const double kNoteLeftStemTopY  = 0.20;
 const double kNoteRightStemTopY = 0.10;
 const double kNoteBeamThickness = 0.12;
 
+/* ---- Video: film-strip frame with sprocket holes ---- */
+const double kFilmLeft          = 0.12;
+const double kFilmRight         = 0.88;
+const double kFilmTop           = 0.18;
+const double kFilmBottom        = 0.82;
+const double kFilmHoleInsetX    = 0.04;
+const double kFilmHoleW         = 0.08;
+const double kFilmHoleH         = 0.10;
+const double kFilmHoleGap       = 0.16;
+const double kFilmHoleStartY    = 0.28;
+const int    kFilmHoleCount     = 3;
+const double kFilmWindowInset   = 0.14;
+
 /* ---- Generic document: page with a folded corner and text lines ---- */
 const double kDocLeft         = 0.18;
 const double kDocRight        = 0.82;
@@ -90,6 +103,42 @@ void PaintAudioGlyph(wxGraphicsContext& rGc, const CGlyphBox& rBox, const wxColo
 	rGc.FillPath(beam);
 }
 
+void PaintVideoGlyph(wxGraphicsContext& rGc, const CGlyphBox& rBox, const wxColour& rColour)
+{
+	const double dStroke = std::max(1.0, rBox.L(0.05));
+	rGc.SetPen(rGc.CreatePen(wxGraphicsPenInfo(rColour).Width(dStroke)));
+	rGc.SetBrush(*wxTRANSPARENT_BRUSH);
+
+	rGc.DrawRectangle(
+		rBox.X(kFilmLeft),
+		rBox.Y(kFilmTop),
+		rBox.L(kFilmRight - kFilmLeft),
+		rBox.L(kFilmBottom - kFilmTop));
+
+	rGc.DrawRectangle(
+		rBox.X(kFilmLeft + kFilmWindowInset),
+		rBox.Y(kFilmTop + kFilmWindowInset),
+		rBox.L(kFilmRight - kFilmLeft - 2.0 * kFilmWindowInset),
+		rBox.L(kFilmBottom - kFilmTop - 2.0 * kFilmWindowInset));
+
+	rGc.SetPen(*wxTRANSPARENT_PEN);
+	rGc.SetBrush(wxBrush(rColour));
+	for (int i = 0; i < kFilmHoleCount; ++i)
+	{
+		const double dY = kFilmHoleStartY + static_cast<double>(i) * kFilmHoleGap;
+		rGc.DrawRectangle(
+			rBox.X(kFilmLeft - kFilmHoleInsetX),
+			rBox.Y(dY),
+			rBox.L(kFilmHoleW),
+			rBox.L(kFilmHoleH));
+		rGc.DrawRectangle(
+			rBox.X(kFilmRight - kFilmHoleW + kFilmHoleInsetX),
+			rBox.Y(dY),
+			rBox.L(kFilmHoleW),
+			rBox.L(kFilmHoleH));
+	}
+}
+
 void PaintDocumentGlyph(wxGraphicsContext& rGc, const CGlyphBox& rBox, const wxColour& rColour)
 {
 	const double dStroke = std::max(1.0, rBox.L(kDocStrokeWidth));
@@ -127,7 +176,9 @@ struct CGlyphEntry
 };
 
 const CGlyphEntry kGlyphs[] = {
-	{ EMediaKind::Audio, PaintAudioGlyph },
+	{ EMediaKind::Audio,    PaintAudioGlyph },
+	{ EMediaKind::Video,    PaintVideoGlyph },
+	{ EMediaKind::Document, PaintDocumentGlyph },
 };
 
 GlyphPainterFn GlyphFor(EMediaKind eKind)

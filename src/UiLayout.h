@@ -68,4 +68,11 @@
 #define UI_TAG_SPAN_POPUP_PAD_PX             8
 #define UI_TAG_SPAN_POPUP_GAP_PX             4
 
+/* Floating background mini player (picture-in-picture). */
+#define UI_MINI_PLAYER_WIDTH_PX            320
+#define UI_MINI_PLAYER_VIDEO_HEIGHT_PX     220
+#define UI_MINI_PLAYER_AUDIO_HEIGHT_PX     180
+#define UI_MINI_PLAYER_MARGIN_PX            16
+#define UI_MINI_PLAYER_TITLE_BAR_H_PX       28
+
 #endif

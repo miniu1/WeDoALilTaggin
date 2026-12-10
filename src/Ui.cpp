@@ -28,6 +28,7 @@
 #include <wx/artprov.h>
 #include <wx/bmpbuttn.h>
 #include <wx/busyinfo.h>
+#include <wx/timer.h>
 
 #include <algorithm>
 #include <vector>
@@ -67,6 +68,7 @@
 #include "TagDetailsView.h"
 #include "ViewManager.h"
 #include "ViewLayout.h"
+#include "BackgroundMiniPlayer.h"
 #include "IModelProvider.h"
 #include "ModelProvider.h"
 
@@ -191,6 +193,12 @@ private:
 	   the SearchResultsView tag rows. */
 	void ShowTagDetails(PTag pTag);
 
+	/* Agent/screenshot hook: open first Video/Audio in File Details, then
+	   dismiss so the background mini player appears (TAGGIN_DEMO_MINI_PLAYER=1). */
+	void StartMiniPlayerDemo();
+	void OnMiniPlayerDemoOpen(wxTimerEvent& rEvent);
+	void OnMiniPlayerDemoDismiss(wxTimerEvent& rEvent);
+
 	// TODO: ideally the frame doesn't own any views. if it needs to modify or update a view, a message should be sent instead.
 	/* Frame owns only frame-level chrome now: the menu bar (+ handlers), the
 	   status bar, and the application-wide search bar. The content views and
@@ -216,6 +224,8 @@ private:
 	IModelProvider*    m_pModels;
 	LanguageListenerId m_languageListenerId;
 	ThemeListenerId    m_themeListenerId;
+	wxTimer*           m_pMiniPlayerDemoOpenTimer;
+	wxTimer*           m_pMiniPlayerDemoDismissTimer;
 };
 
 /* CatalogView is declared in CatalogView.h (included above) and implemented
@@ -392,7 +402,9 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	  m_pLayout(NULL),
 	  m_pModels(NULL),
 	  m_languageListenerId(0),
-	  m_themeListenerId(0)
+	  m_themeListenerId(0),
+	  m_pMiniPlayerDemoOpenTimer(NULL),
+	  m_pMiniPlayerDemoDismissTimer(NULL)
 {
 	const wxSize defaultFrame(TAGGIN_FRAME_MIN_SIZE_DIM_PX, TAGGIN_FRAME_MIN_SIZE_DIM_PX);
 	SetMinSize(defaultFrame);
@@ -565,6 +577,12 @@ TagginFrame::TagginFrame(wxWindow* parent)
 				m_pSearchBarPanel->Hide();
 			}
 			Layout();
+			if ((NULL != m_pLayout)
+				&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
+				&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
+			{
+				m_pLayout->GetBackgroundMiniPlayer()->Raise();
+			}
 		}
 	);
 
@@ -619,6 +637,8 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	m_languageListenerId = Localization::instance().AddLanguageChangedListener(
 		[this]() { UpdateFrameLabels(); });
 	UpdateFrameLabels();
+
+	StartMiniPlayerDemo();
 }
 
 void TagginFrame::ApplyFrameTheme()
@@ -781,10 +801,98 @@ TagginFrame::~TagginFrame()
 		Theme::instance().RemoveThemeChangedListener(m_themeListenerId);
 		m_themeListenerId = 0;
 	}
+	if (NULL != m_pMiniPlayerDemoOpenTimer)
+	{
+		m_pMiniPlayerDemoOpenTimer->Stop();
+		delete m_pMiniPlayerDemoOpenTimer;
+		m_pMiniPlayerDemoOpenTimer = NULL;
+	}
+	if (NULL != m_pMiniPlayerDemoDismissTimer)
+	{
+		m_pMiniPlayerDemoDismissTimer->Stop();
+		delete m_pMiniPlayerDemoDismissTimer;
+		m_pMiniPlayerDemoDismissTimer = NULL;
+	}
+	if ((NULL != m_pLayout)
+		&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
+		&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
+	{
+		FileDetailsView* const pDetails = m_pLayout->GetFileDetailsView();
+		wxWindow* const pHost =
+			(NULL != pDetails) ? pDetails->GetMediaPlayerHost() : NULL;
+		m_pLayout->GetBackgroundMiniPlayer()->CloseAndReturnPlayerTo(pHost);
+	}
 	delete m_pLayout;
 	m_pLayout = NULL;
 	delete m_pModels;
 	m_pModels = NULL;
+}
+
+void TagginFrame::StartMiniPlayerDemo()
+{
+	wxString sDemo;
+	if (!wxGetEnv(wxT("TAGGIN_DEMO_MINI_PLAYER"), &sDemo) || (sDemo != wxT("1")))
+	{
+		return;
+	}
+
+	/* Also enable autoplay so PromotePlayingMediaToMiniPlayer sees an active
+	   session without clicking DirectShow chrome. */
+	wxSetEnv(wxT("TAGGIN_MEDIA_AUTOPLAY"), wxT("1"));
+
+	m_pMiniPlayerDemoOpenTimer = new wxTimer(this);
+	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoOpen, this,
+		m_pMiniPlayerDemoOpenTimer->GetId());
+	m_pMiniPlayerDemoOpenTimer->StartOnce(1200);
+}
+
+void TagginFrame::OnMiniPlayerDemoOpen(wxTimerEvent& /*rEvent*/)
+{
+	if (NULL == m_pModels)
+	{
+		return;
+	}
+
+	PFile pMedia = NULL;
+	const std::vector<PFile>& rFiles = m_pModels->Catalog().Files();
+	for (size_t i = 0; i < rFiles.size(); ++i)
+	{
+		if (NULL == rFiles[i])
+		{
+			continue;
+		}
+		const EMediaKind eKind = rFiles[i]->GetMediaKind();
+		if ((EMediaKind::Video == eKind) || (EMediaKind::Audio == eKind))
+		{
+			pMedia = rFiles[i];
+			break;
+		}
+	}
+	if (NULL == pMedia)
+	{
+		LOGERR("Mini player demo: no Video/Audio file in catalog");
+		return;
+	}
+
+	FileDetailsArgs args;
+	args.pFile = pMedia;
+	ViewManager::instance().RequestView(AppView::FileDetails, &args);
+
+	m_pMiniPlayerDemoDismissTimer = new wxTimer(this);
+	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoDismiss, this,
+		m_pMiniPlayerDemoDismissTimer->GetId());
+	m_pMiniPlayerDemoDismissTimer->StartOnce(2800);
+}
+
+void TagginFrame::OnMiniPlayerDemoDismiss(wxTimerEvent& /*rEvent*/)
+{
+	ViewManager::instance().DismissCurrentView();
+	if ((NULL != m_pLayout)
+		&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
+		&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
+	{
+		m_pLayout->GetBackgroundMiniPlayer()->Raise();
+	}
 }
 
 void TagginFrame::ShowTagDetails(PTag pTag)

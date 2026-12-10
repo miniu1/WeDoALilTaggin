@@ -11,6 +11,7 @@
 #include "EntityDetailsView.h"
 #include "FileDetailsView.h"
 #include "SettingsView.h"
+#include "BackgroundMiniPlayer.h"
 #include "ViewFactory.h"
 #include "IModelProvider.h"
 
@@ -25,7 +26,8 @@ ViewLayout::ViewLayout(wxWindow* pParent, IModelProvider* pModels)
 	  m_pAttrDetailsView(NULL),
 	  m_pEntityDetailsView(NULL),
 	  m_pFileDetailsView(NULL),
-	  m_pSettingsView(NULL)
+	  m_pSettingsView(NULL),
+	  m_pMiniPlayer(NULL)
 {
 }
 
@@ -56,6 +58,11 @@ void ViewLayout::Init()
 		static_cast<FileDetailsView*>(ViewFactory::Create(AppView::FileDetails, m_pParent, m_pModels));
 	m_pSettingsView =
 		static_cast<SettingsView*>(ViewFactory::Create(AppView::Settings, m_pParent, m_pModels));
+
+	/* Floating overlay — not in the content sizer; parented to the frame. */
+	m_pMiniPlayer = new BackgroundMiniPlayer(m_pParent);
+	m_pMiniPlayer->FinishInit(m_pModels);
+	m_pMiniPlayer->Hide();
 
 	/* All views share a single sizer slot; only one is shown at a time. */
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);

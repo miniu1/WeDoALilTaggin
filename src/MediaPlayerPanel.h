@@ -10,13 +10,16 @@
 
 #include <wx/mediactrl.h>
 
+class wxButton;
 class wxStaticBitmap;
 
 /* ========================================================================= */
 /* =========================== MediaPlayerPanel ============================ */
 /* ========================================================================= */
 /* Embedded Windows-native media player (wxMediaCtrl / DirectShow) for Video
-   and Audio preview. Audio shows cover art (or a placeholder) above controls. */
+   and Audio preview. Audio shows cover art (or a placeholder) above controls.
+   May be reparented into BackgroundMiniPlayer without creating a second
+   backend instance. */
 class MediaPlayerPanel : public BaseView
 {
 public:
@@ -36,6 +39,15 @@ public:
 	void SetOnMaximize(ActionCallback fn);
 
 	bool IsLoaded() const { return m_bLoaded; }
+	bool IsPlaying() const;
+	bool IsPaused() const;
+	/* Playing or paused mid-stream — keep a background mini player. */
+	bool ShouldPersistInBackground() const;
+	wxFileOffset Tell() const;
+	void RestorePlayback(wxFileOffset nPos, bool bPlay);
+
+	/* Compact chrome for the floating mini player (smaller cover reserve). */
+	void SetCompactMode(bool bCompact);
 
 private:
 	void SyncLayoutForKind();
@@ -50,6 +62,8 @@ private:
 	PFile            m_pFile;
 	EMediaKind       m_eMediaKind;
 	bool             m_bLoaded;
+	bool             m_bCompactMode;
+	CThumbnail       m_LastThumbnail;
 	ActionCallback   m_fnOnMaximize;
 };
 

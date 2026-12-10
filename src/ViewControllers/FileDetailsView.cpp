@@ -6,11 +6,15 @@
 #include "EntityJson.h"
 #include "ImagePreviewPanel.h"
 #include "ImagePreviewViewer.h"
+#include "BackgroundMiniPlayer.h"
 #include "MediaPlayerPanel.h"
 #include "Models/Thumbnail.h"
 #include "TemporalTimeFormat.h"
 #include "UiIds.h"
 #include "UiLayout.h"
+#include "ViewLayout.h"
+#include "ViewManager.h"
+#include "logging/Logging.h"
 
 #include <functional>
 #include <map>
@@ -18,6 +22,7 @@
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/font.h>
+#include <wx/panel.h>
 #include <wx/scrolwin.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
@@ -29,7 +34,8 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pFile(pFile),
 	  m_pImagePanel(new ImagePreviewPanel(this)),
 	  m_pImage(NULL),
-	  m_pMediaPlayer(new MediaPlayerPanel(this)),
+	  m_pMediaHost(new wxPanel(this)),
+	  m_pMediaPlayer(NULL),
 	  m_pOpenMediaBtn(NULL),
 	  m_pTimeline(NULL),
 	  m_pTagSpanPopup(NULL),
@@ -53,6 +59,10 @@ void FileDetailsView::FinishInit(IModelProvider* pModels)
 	if (NULL != m_pImagePanel)
 	{
 		m_pImagePanel->FinishInit(pModels);
+	}
+	if (NULL == m_pMediaPlayer)
+	{
+		m_pMediaPlayer = new MediaPlayerPanel(m_pMediaHost);
 	}
 	if (NULL != m_pMediaPlayer)
 	{
@@ -96,17 +106,17 @@ void FileDetailsView::BuildWidgets()
 
 	wxBoxSizer* const pPreviewCol = new wxBoxSizer(wxVERTICAL);
 	pPreviewCol->Add(m_pImagePanel, 1, wxEXPAND);
-	if (NULL != m_pMediaPlayer)
+	if (NULL != m_pMediaHost)
 	{
-		m_pMediaPlayer->SetOnMaximize([this]() {
-			FileDetailsViewController* const pController = GetController();
-			if (NULL != pController)
-			{
-				pController->HandleShowImagePreview();
-			}
-		});
-		m_pMediaPlayer->Hide();
-		pPreviewCol->Add(m_pMediaPlayer, 1, wxEXPAND);
+		wxBoxSizer* const pHostSizer = new wxBoxSizer(wxVERTICAL);
+		if (NULL != m_pMediaPlayer)
+		{
+			SyncMediaPlayerMaximizeCallback();
+			pHostSizer->Add(m_pMediaPlayer, 1, wxEXPAND);
+		}
+		m_pMediaHost->SetSizer(pHostSizer);
+		m_pMediaHost->Hide();
+		pPreviewCol->Add(m_pMediaHost, 1, wxEXPAND);
 	}
 	m_pOpenMediaBtn = new wxButton(
 		this,
@@ -216,6 +226,14 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 {
 	const FileDetailsArgs* const pFileArgs =
 		dynamic_cast<const FileDetailsArgs*>(pArgs);
+	PFile pIncoming = m_pFile;
+	if (NULL != pFileArgs)
+	{
+		pIncoming = pFileArgs->pFile;
+	}
+
+	ReclaimOrReleaseMiniPlayerForFile(pIncoming);
+
 	if (NULL != pFileArgs)
 	{
 		SetFile(pFileArgs->pFile);
@@ -229,6 +247,13 @@ void FileDetailsView::Activate(const ViewArgs* pArgs)
 	{
 		pController->FetchHeatmapData(m_pFile);
 	}
+}
+
+void FileDetailsView::Deactivate()
+{
+	DismissTagSpanHoverPopup();
+	PromotePlayingMediaToMiniPlayer();
+	BaseView::Deactivate();
 }
 
 void FileDetailsView::SetTagChipHighlights(const std::vector<std::string>& rHotTagNames)
@@ -787,9 +812,106 @@ void FileDetailsView::UpdateOpenMediaButton()
 
 void FileDetailsView::PauseEmbeddedMedia()
 {
-	if (NULL != m_pMediaPlayer)
+	if (IsMediaPlayerOnHost() && (NULL != m_pMediaPlayer))
 	{
 		m_pMediaPlayer->ClearMedia();
+	}
+}
+
+void FileDetailsView::OnMiniPlayerClosed()
+{
+	SyncMediaPlayerMaximizeCallback();
+	UpdateEmbeddedMediaPreview();
+	Layout();
+}
+
+bool FileDetailsView::IsMediaPlayerOnHost() const
+{
+	return (NULL != m_pMediaPlayer)
+		&& (NULL != m_pMediaHost)
+		&& (m_pMediaPlayer->GetParent() == m_pMediaHost);
+}
+
+void FileDetailsView::SyncMediaPlayerMaximizeCallback()
+{
+	if (NULL == m_pMediaPlayer)
+	{
+		return;
+	}
+
+	m_pMediaPlayer->SetOnMaximize([this]() {
+		FileDetailsViewController* const pController = GetController();
+		if (NULL != pController)
+		{
+			pController->HandleShowImagePreview();
+		}
+	});
+}
+
+void FileDetailsView::PromotePlayingMediaToMiniPlayer()
+{
+	const bool bOnHost = IsMediaPlayerOnHost();
+	const bool bPersist =
+		(NULL != m_pMediaPlayer) && m_pMediaPlayer->ShouldPersistInBackground();
+	LOGDBG(
+		"PromotePlayingMediaToMiniPlayer onHost=%d persist=%d loaded=%d playing=%d",
+		bOnHost ? 1 : 0,
+		bPersist ? 1 : 0,
+		(NULL != m_pMediaPlayer && m_pMediaPlayer->IsLoaded()) ? 1 : 0,
+		(NULL != m_pMediaPlayer && m_pMediaPlayer->IsPlaying()) ? 1 : 0);
+
+	if (!bOnHost || (NULL == m_pMediaPlayer) || !bPersist)
+	{
+		if (bOnHost)
+		{
+			PauseEmbeddedMedia();
+		}
+		return;
+	}
+
+	ViewLayout* const pLayout = ViewManager::instance().GetLayout();
+	BackgroundMiniPlayer* const pMini =
+		(NULL != pLayout) ? pLayout->GetBackgroundMiniPlayer() : NULL;
+	if (NULL == pMini)
+	{
+		LOGERR("PromotePlayingMediaToMiniPlayer: mini player missing");
+		PauseEmbeddedMedia();
+		return;
+	}
+
+	pMini->TakePlayer(m_pMediaPlayer);
+	if (NULL != m_pMediaHost)
+	{
+		m_pMediaHost->Hide();
+	}
+}
+
+void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
+{
+	ViewLayout* const pLayout = ViewManager::instance().GetLayout();
+	BackgroundMiniPlayer* const pMini =
+		(NULL != pLayout) ? pLayout->GetBackgroundMiniPlayer() : NULL;
+	if ((NULL == pMini) || !pMini->IsActive())
+	{
+		return;
+	}
+
+	if (pMini->GetFile() == pIncoming)
+	{
+		pMini->ReturnPlayerTo(m_pMediaHost);
+		SyncMediaPlayerMaximizeCallback();
+		return;
+	}
+
+	const bool bIncomingMedia =
+		(NULL != pIncoming)
+		&& ((EMediaKind::Video == pIncoming->GetMediaKind())
+			|| (EMediaKind::Audio == pIncoming->GetMediaKind()));
+	if (bIncomingMedia)
+	{
+		/* Opening another playable file replaces the background session. */
+		pMini->CloseAndReturnPlayerTo(m_pMediaHost);
+		SyncMediaPlayerMaximizeCallback();
 	}
 }
 
@@ -798,6 +920,21 @@ void FileDetailsView::UpdateEmbeddedMediaPreview()
 	FileDetailsViewController* const pController = GetController();
 	const bool bEmbed =
 		(NULL != pController) && pController->CanEmbedMediaPlayer();
+
+	if (!IsMediaPlayerOnHost())
+	{
+		/* Player is still in the floating mini player for another file. */
+		if (NULL != m_pImagePanel)
+		{
+			m_pImagePanel->Show(true);
+		}
+		if (NULL != m_pMediaHost)
+		{
+			m_pMediaHost->Hide();
+		}
+		Layout();
+		return;
+	}
 
 	if (NULL != m_pImagePanel)
 	{
@@ -812,7 +949,25 @@ void FileDetailsView::UpdateEmbeddedMediaPreview()
 	if (!bEmbed)
 	{
 		m_pMediaPlayer->ClearMedia();
-		m_pMediaPlayer->Hide();
+		if (NULL != m_pMediaHost)
+		{
+			m_pMediaHost->Hide();
+		}
+		Layout();
+		return;
+	}
+
+	/* Same file already loaded (e.g. reclaimed from mini player) — keep
+	   playback position instead of reloading. */
+	if ((m_pMediaPlayer->GetFile() == m_pFile) && m_pMediaPlayer->IsLoaded())
+	{
+		m_pMediaPlayer->SetCompactMode(false);
+		SyncMediaPlayerMaximizeCallback();
+		if (NULL != m_pMediaHost)
+		{
+			m_pMediaHost->Show(true);
+		}
+		m_pMediaPlayer->Show(true);
 		Layout();
 		return;
 	}
@@ -823,6 +978,12 @@ void FileDetailsView::UpdateEmbeddedMediaPreview()
 		Thumb = pController->LoadThumbnail(m_pFile);
 	}
 	m_pMediaPlayer->SetMedia(m_pFile, Thumb);
+	m_pMediaPlayer->SetCompactMode(false);
+	SyncMediaPlayerMaximizeCallback();
+	if (NULL != m_pMediaHost)
+	{
+		m_pMediaHost->Show(true);
+	}
 	m_pMediaPlayer->Show(true);
 	Layout();
 }

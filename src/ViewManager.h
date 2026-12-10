@@ -92,6 +92,9 @@ public:
 
 	AppView CurrentView() const;
 
+	/* Non-owning layout used for frame-level overlays (mini player). */
+	ViewLayout* GetLayout() const { return m_pLayout; }
+
 private:
 	ViewManager();
 	~ViewManager() = default;

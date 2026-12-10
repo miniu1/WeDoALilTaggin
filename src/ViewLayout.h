@@ -18,6 +18,7 @@ class AttributeDetailsView;
 class EntityDetailsView;
 class FileDetailsView;
 class SettingsView;
+class BackgroundMiniPlayer;
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */
@@ -66,6 +67,7 @@ public:
 	EntityDetailsView*    GetEntityDetailsView()    const { return m_pEntityDetailsView; }
 	FileDetailsView*      GetFileDetailsView()      const { return m_pFileDetailsView; }
 	SettingsView*         GetSettingsView()         const { return m_pSettingsView; }
+	BackgroundMiniPlayer* GetBackgroundMiniPlayer() const { return m_pMiniPlayer; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
 	   any view-specific payload). Used by ViewManager. No-op for unknown id. */
@@ -87,6 +89,7 @@ private:
 	EntityDetailsView*    m_pEntityDetailsView;
 	FileDetailsView*      m_pFileDetailsView;
 	SettingsView*         m_pSettingsView;
+	BackgroundMiniPlayer* m_pMiniPlayer;
 };
 
 #endif // VIEW_LAYOUT_H

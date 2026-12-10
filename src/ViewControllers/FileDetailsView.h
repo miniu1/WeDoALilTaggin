@@ -16,6 +16,7 @@
 /** Forward Declarations */
 class wxButton;
 class wxCheckBox;
+class wxPanel;
 class wxScrolledWindow;
 class wxStaticText;
 class wxTextCtrl;
@@ -42,9 +43,16 @@ public:
 	FileDetailsView(wxWindow* pParent, PFile pFile = NULL);
 
 	void Activate(const ViewArgs* pArgs) wxOVERRIDE;
+	void Deactivate() wxOVERRIDE;
 
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
+
+	/* Host panel that normally parents MediaPlayerPanel (may be empty while
+	   the player is detached into BackgroundMiniPlayer). */
+	wxWindow* GetMediaPlayerHost() const { return m_pMediaHost; }
+	/* Called when the floating mini player is closed by the user. */
+	void OnMiniPlayerClosed();
 	void SetTagChipHighlights(const std::vector<std::string>& rHotTagNames);
 	/* Paint tag heatmaps on the preview (palette order) with a tag tooltip. */
 	void ShowImageTagHeatmaps(const std::vector<CTagHeatmapOverlay>& rOverlays);
@@ -100,11 +108,16 @@ private:
 	void OnImageHeatmapMotion(int nClientX, int nClientY, bool bInsideImage);
 	void OnOpenMediaClicked(wxCommandEvent& rEvent);
 	void UpdateOpenMediaButton();
+	void SyncMediaPlayerMaximizeCallback();
+	void PromotePlayingMediaToMiniPlayer();
+	void ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming);
+	bool IsMediaPlayerOnHost() const;
 
 	PFile                        m_pFile;
 
 	ImagePreviewPanel*           m_pImagePanel;
 	ImagePreviewViewer*          m_pImage;
+	wxPanel*                     m_pMediaHost;
 	MediaPlayerPanel*            m_pMediaPlayer;
 	wxButton*                    m_pOpenMediaBtn;
 	TemporalTimelineView*        m_pTimeline;

@@ -196,6 +196,19 @@ wxFileOffset MediaPlayerPanel::Tell() const
 	return nPos;
 }
 
+void MediaPlayerPanel::PausePlayback()
+{
+	if ((NULL == m_pMediaCtrl) || !m_bLoaded)
+	{
+		return;
+	}
+
+	if (wxMEDIASTATE_PLAYING == m_pMediaCtrl->GetState())
+	{
+		m_pMediaCtrl->Pause();
+	}
+}
+
 void MediaPlayerPanel::RestorePlayback(wxFileOffset nPos, bool bPlay)
 {
 	if ((NULL == m_pMediaCtrl) || !m_bLoaded)

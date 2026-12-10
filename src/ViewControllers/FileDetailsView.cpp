@@ -898,8 +898,19 @@ void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
 
 	if (pMini->GetFile() == pIncoming)
 	{
+		/* Show the host before reparent so ActiveMovie attaches to a visible
+		   HWND hierarchy (hidden-host reclaim after a mini drag froze ~5s). */
+		if (NULL != m_pMediaHost)
+		{
+			m_pMediaHost->Show(true);
+		}
+		if (NULL != m_pImagePanel)
+		{
+			m_pImagePanel->Hide();
+		}
 		pMini->ReturnPlayerTo(m_pMediaHost);
 		SyncMediaPlayerMaximizeCallback();
+		Layout();
 		return;
 	}
 
@@ -910,6 +921,10 @@ void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
 	if (bIncomingMedia)
 	{
 		/* Opening another playable file replaces the background session. */
+		if (NULL != m_pMediaHost)
+		{
+			m_pMediaHost->Show(true);
+		}
 		pMini->CloseAndReturnPlayerTo(m_pMediaHost);
 		SyncMediaPlayerMaximizeCallback();
 	}

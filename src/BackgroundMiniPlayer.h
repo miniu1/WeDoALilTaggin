@@ -49,6 +49,15 @@ private:
 	void ExpandToFileDetails();
 	void DetachPlayerFromCurrentParent(MediaPlayerPanel* pPlayer);
 	void AttachPlayerToHost(MediaPlayerPanel* pPlayer, wxWindow* pHost);
+	void EndDragCapture();
+	void SnapshotAndPausePlayback(
+		MediaPlayerPanel* pPlayer,
+		wxFileOffset& rnPos,
+		bool& rbWasPlaying);
+	void ScheduleRestorePlayback(
+		MediaPlayerPanel* pPlayer,
+		wxFileOffset nPos,
+		bool bWasPlaying);
 
 	wxWindow*         m_pOwner;
 	wxPanel*          m_pChrome;

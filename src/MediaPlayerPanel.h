@@ -44,6 +44,8 @@ public:
 	/* Playing or paused mid-stream — keep a background mini player. */
 	bool ShouldPersistInBackground() const;
 	wxFileOffset Tell() const;
+	/* Pause without seeking to 0 (unlike Stop). Used before HWND reparent. */
+	void PausePlayback();
 	void RestorePlayback(wxFileOffset nPos, bool bPlay);
 
 	/* Compact chrome for the floating mini player (smaller cover reserve). */

@@ -29,6 +29,7 @@
 #include <wx/bmpbuttn.h>
 #include <wx/busyinfo.h>
 #include <wx/timer.h>
+#include <wx/stopwatch.h>
 
 #include <algorithm>
 #include <vector>
@@ -194,10 +195,14 @@ private:
 	void ShowTagDetails(PTag pTag);
 
 	/* Agent/screenshot hook: open first Video/Audio in File Details, then
-	   dismiss so the background mini player appears (TAGGIN_DEMO_MINI_PLAYER=1). */
+	   dismiss so the background mini player appears (TAGGIN_DEMO_MINI_PLAYER=1).
+	   Prefer Audio when TAGGIN_DEMO_MINI_PLAYER_AUDIO=1. Optional reclaim stress:
+	   TAGGIN_DEMO_AUDIO_RECLAIM=1 moves the mini frame then reopens File Details. */
 	void StartMiniPlayerDemo();
 	void OnMiniPlayerDemoOpen(wxTimerEvent& rEvent);
 	void OnMiniPlayerDemoDismiss(wxTimerEvent& rEvent);
+	void OnMiniPlayerDemoMove(wxTimerEvent& rEvent);
+	void OnMiniPlayerDemoReclaim(wxTimerEvent& rEvent);
 
 	// TODO: ideally the frame doesn't own any views. if it needs to modify or update a view, a message should be sent instead.
 	/* Frame owns only frame-level chrome now: the menu bar (+ handlers), the
@@ -226,6 +231,9 @@ private:
 	ThemeListenerId    m_themeListenerId;
 	wxTimer*           m_pMiniPlayerDemoOpenTimer;
 	wxTimer*           m_pMiniPlayerDemoDismissTimer;
+	wxTimer*           m_pMiniPlayerDemoMoveTimer;
+	wxTimer*           m_pMiniPlayerDemoReclaimTimer;
+	PFile              m_pMiniPlayerDemoFile;
 };
 
 /* CatalogView is declared in CatalogView.h (included above) and implemented
@@ -404,7 +412,10 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	  m_languageListenerId(0),
 	  m_themeListenerId(0),
 	  m_pMiniPlayerDemoOpenTimer(NULL),
-	  m_pMiniPlayerDemoDismissTimer(NULL)
+	  m_pMiniPlayerDemoDismissTimer(NULL),
+	  m_pMiniPlayerDemoMoveTimer(NULL),
+	  m_pMiniPlayerDemoReclaimTimer(NULL),
+	  m_pMiniPlayerDemoFile(NULL)
 {
 	const wxSize defaultFrame(TAGGIN_FRAME_MIN_SIZE_DIM_PX, TAGGIN_FRAME_MIN_SIZE_DIM_PX);
 	SetMinSize(defaultFrame);
@@ -813,6 +824,19 @@ TagginFrame::~TagginFrame()
 		delete m_pMiniPlayerDemoDismissTimer;
 		m_pMiniPlayerDemoDismissTimer = NULL;
 	}
+	if (NULL != m_pMiniPlayerDemoMoveTimer)
+	{
+		m_pMiniPlayerDemoMoveTimer->Stop();
+		delete m_pMiniPlayerDemoMoveTimer;
+		m_pMiniPlayerDemoMoveTimer = NULL;
+	}
+	if (NULL != m_pMiniPlayerDemoReclaimTimer)
+	{
+		m_pMiniPlayerDemoReclaimTimer->Stop();
+		delete m_pMiniPlayerDemoReclaimTimer;
+		m_pMiniPlayerDemoReclaimTimer = NULL;
+	}
+	m_pMiniPlayerDemoFile = NULL;
 	if ((NULL != m_pLayout)
 		&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
 		&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
@@ -828,22 +852,45 @@ TagginFrame::~TagginFrame()
 	m_pModels = NULL;
 }
 
+namespace {
+
+const int kMiniPlayerDemoOpenDelayMs = 1200;
+const int kMiniPlayerDemoDismissDelayMs = 2800;
+const int kMiniPlayerDemoMoveDelayMs = 900;
+const int kMiniPlayerDemoReclaimDelayMs = 900;
+const int kMiniPlayerDemoMoveDeltaPx = 48;
+const wxChar* const kEnvDemoMiniPlayer = wxT("TAGGIN_DEMO_MINI_PLAYER");
+const wxChar* const kEnvDemoMiniPlayerAudio = wxT("TAGGIN_DEMO_MINI_PLAYER_AUDIO");
+const wxChar* const kEnvDemoAudioReclaim = wxT("TAGGIN_DEMO_AUDIO_RECLAIM");
+const wxChar* const kEnvMediaAutoplay = wxT("TAGGIN_MEDIA_AUTOPLAY");
+
+bool EnvFlagIsSet(const wxChar* pszName)
+{
+	wxString sValue;
+	return wxGetEnv(pszName, &sValue) && (sValue == wxT("1"));
+}
+
+} /* anonymous namespace */
+
 void TagginFrame::StartMiniPlayerDemo()
 {
-	wxString sDemo;
-	if (!wxGetEnv(wxT("TAGGIN_DEMO_MINI_PLAYER"), &sDemo) || (sDemo != wxT("1")))
+	if (!EnvFlagIsSet(kEnvDemoMiniPlayer) && !EnvFlagIsSet(kEnvDemoAudioReclaim))
 	{
 		return;
 	}
 
 	/* Also enable autoplay so PromotePlayingMediaToMiniPlayer sees an active
 	   session without clicking DirectShow chrome. */
-	wxSetEnv(wxT("TAGGIN_MEDIA_AUTOPLAY"), wxT("1"));
+	wxSetEnv(kEnvMediaAutoplay, wxT("1"));
+	if (EnvFlagIsSet(kEnvDemoAudioReclaim))
+	{
+		wxSetEnv(kEnvDemoMiniPlayerAudio, wxT("1"));
+	}
 
 	m_pMiniPlayerDemoOpenTimer = new wxTimer(this);
 	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoOpen, this,
 		m_pMiniPlayerDemoOpenTimer->GetId());
-	m_pMiniPlayerDemoOpenTimer->StartOnce(1200);
+	m_pMiniPlayerDemoOpenTimer->StartOnce(kMiniPlayerDemoOpenDelayMs);
 }
 
 void TagginFrame::OnMiniPlayerDemoOpen(wxTimerEvent& /*rEvent*/)
@@ -853,7 +900,10 @@ void TagginFrame::OnMiniPlayerDemoOpen(wxTimerEvent& /*rEvent*/)
 		return;
 	}
 
+	const bool bPreferAudio =
+		EnvFlagIsSet(kEnvDemoMiniPlayerAudio) || EnvFlagIsSet(kEnvDemoAudioReclaim);
 	PFile pMedia = NULL;
+	PFile pFallback = NULL;
 	const std::vector<PFile>& rFiles = m_pModels->Catalog().Files();
 	for (size_t i = 0; i < rFiles.size(); ++i)
 	{
@@ -862,7 +912,20 @@ void TagginFrame::OnMiniPlayerDemoOpen(wxTimerEvent& /*rEvent*/)
 			continue;
 		}
 		const EMediaKind eKind = rFiles[i]->GetMediaKind();
-		if ((EMediaKind::Video == eKind) || (EMediaKind::Audio == eKind))
+		if ((EMediaKind::Video != eKind) && (EMediaKind::Audio != eKind))
+		{
+			continue;
+		}
+		if (NULL == pFallback)
+		{
+			pFallback = rFiles[i];
+		}
+		if (bPreferAudio && (EMediaKind::Audio == eKind))
+		{
+			pMedia = rFiles[i];
+			break;
+		}
+		if (!bPreferAudio)
 		{
 			pMedia = rFiles[i];
 			break;
@@ -870,10 +933,15 @@ void TagginFrame::OnMiniPlayerDemoOpen(wxTimerEvent& /*rEvent*/)
 	}
 	if (NULL == pMedia)
 	{
+		pMedia = pFallback;
+	}
+	if (NULL == pMedia)
+	{
 		LOGERR("Mini player demo: no Video/Audio file in catalog");
 		return;
 	}
 
+	m_pMiniPlayerDemoFile = pMedia;
 	FileDetailsArgs args;
 	args.pFile = pMedia;
 	ViewManager::instance().RequestView(AppView::FileDetails, &args);
@@ -881,7 +949,7 @@ void TagginFrame::OnMiniPlayerDemoOpen(wxTimerEvent& /*rEvent*/)
 	m_pMiniPlayerDemoDismissTimer = new wxTimer(this);
 	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoDismiss, this,
 		m_pMiniPlayerDemoDismissTimer->GetId());
-	m_pMiniPlayerDemoDismissTimer->StartOnce(2800);
+	m_pMiniPlayerDemoDismissTimer->StartOnce(kMiniPlayerDemoDismissDelayMs);
 }
 
 void TagginFrame::OnMiniPlayerDemoDismiss(wxTimerEvent& /*rEvent*/)
@@ -893,6 +961,58 @@ void TagginFrame::OnMiniPlayerDemoDismiss(wxTimerEvent& /*rEvent*/)
 	{
 		m_pLayout->GetBackgroundMiniPlayer()->Raise();
 	}
+
+	if (!EnvFlagIsSet(kEnvDemoAudioReclaim))
+	{
+		return;
+	}
+
+	m_pMiniPlayerDemoMoveTimer = new wxTimer(this);
+	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoMove, this,
+		m_pMiniPlayerDemoMoveTimer->GetId());
+	m_pMiniPlayerDemoMoveTimer->StartOnce(kMiniPlayerDemoMoveDelayMs);
+}
+
+void TagginFrame::OnMiniPlayerDemoMove(wxTimerEvent& /*rEvent*/)
+{
+	BackgroundMiniPlayer* const pMini =
+		(NULL != m_pLayout) ? m_pLayout->GetBackgroundMiniPlayer() : NULL;
+	if ((NULL == pMini) || !pMini->IsActive())
+	{
+		LOGERR("Mini player audio reclaim demo: mini inactive before move");
+		return;
+	}
+
+	const wxPoint pt = pMini->GetPosition();
+	pMini->Move(pt.x - kMiniPlayerDemoMoveDeltaPx, pt.y - kMiniPlayerDemoMoveDeltaPx);
+	pMini->Raise();
+	LOGDBG(
+		"Mini player audio reclaim demo: moved to %d,%d",
+		pMini->GetPosition().x,
+		pMini->GetPosition().y);
+
+	m_pMiniPlayerDemoReclaimTimer = new wxTimer(this);
+	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoReclaim, this,
+		m_pMiniPlayerDemoReclaimTimer->GetId());
+	m_pMiniPlayerDemoReclaimTimer->StartOnce(kMiniPlayerDemoReclaimDelayMs);
+}
+
+void TagginFrame::OnMiniPlayerDemoReclaim(wxTimerEvent& /*rEvent*/)
+{
+	if (NULL == m_pMiniPlayerDemoFile)
+	{
+		LOGERR("Mini player audio reclaim demo: missing file");
+		return;
+	}
+
+	wxStopWatch reclaimWatch;
+	FileDetailsArgs args;
+	args.pFile = m_pMiniPlayerDemoFile;
+	ViewManager::instance().RequestView(AppView::FileDetails, &args);
+	LOGDBG(
+		"Mini player audio reclaim demo: RequestView FileDetails elapsedMs=%ld file=%s",
+		reclaimWatch.Time(),
+		m_pMiniPlayerDemoFile->GetBaseName().c_str());
 }
 
 void TagginFrame::ShowTagDetails(PTag pTag)

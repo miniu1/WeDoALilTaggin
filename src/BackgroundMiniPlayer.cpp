@@ -13,6 +13,7 @@
 #include <wx/button.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
+#include <wx/stopwatch.h>
 
 namespace {
 
@@ -111,6 +112,9 @@ void BackgroundMiniPlayer::BuildWidgets()
 	m_pTitle->Bind(wxEVT_LEFT_DOWN, &BackgroundMiniPlayer::OnTitleBarLeftDown, this);
 	m_pTitle->Bind(wxEVT_LEFT_UP, &BackgroundMiniPlayer::OnTitleBarLeftUp, this);
 	m_pTitle->Bind(wxEVT_MOTION, &BackgroundMiniPlayer::OnTitleBarMotion, this);
+	/* Safety net: if capture lands on the frame, still receive drag end. */
+	Bind(wxEVT_LEFT_UP, &BackgroundMiniPlayer::OnTitleBarLeftUp, this);
+	Bind(wxEVT_MOTION, &BackgroundMiniPlayer::OnTitleBarMotion, this);
 
 	wxBoxSizer* const pChromeSizer = new wxBoxSizer(wxHORIZONTAL);
 	pChromeSizer->Add(m_pTitle, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, UI_DETAIL_VIEW_MARGIN_PX);
@@ -176,6 +180,60 @@ void BackgroundMiniPlayer::UpdateLabels()
 	}
 }
 
+void BackgroundMiniPlayer::EndDragCapture()
+{
+	wxWindow* const apCaptureWindows[] = { this, m_pChrome, m_pTitle };
+	const size_t unCount =
+		sizeof(apCaptureWindows) / sizeof(apCaptureWindows[0]);
+	for (size_t i = 0; i < unCount; ++i)
+	{
+		wxWindow* const pWindow = apCaptureWindows[i];
+		if ((NULL != pWindow) && pWindow->HasCapture())
+		{
+			pWindow->ReleaseMouse();
+		}
+	}
+	m_bDragging = false;
+}
+
+void BackgroundMiniPlayer::SnapshotAndPausePlayback(
+	MediaPlayerPanel* pPlayer,
+	wxFileOffset& rnPos,
+	bool& rbWasPlaying)
+{
+	rnPos = 0;
+	rbWasPlaying = false;
+	if (NULL == pPlayer)
+	{
+		return;
+	}
+
+	rnPos = pPlayer->Tell();
+	rbWasPlaying = pPlayer->IsPlaying();
+	/* ActiveMovie/DirectShow hangs on Reparent while still Running — especially
+	   after the floating HWND has been moved. Pause first; restore after the
+	   new host is shown and laid out. */
+	if (rbWasPlaying)
+	{
+		pPlayer->PausePlayback();
+	}
+}
+
+void BackgroundMiniPlayer::ScheduleRestorePlayback(
+	MediaPlayerPanel* pPlayer,
+	wxFileOffset nPos,
+	bool bWasPlaying)
+{
+	if (NULL == pPlayer)
+	{
+		return;
+	}
+
+	pPlayer->CallAfter([pPlayer, nPos, bWasPlaying]() {
+		pPlayer->RestorePlayback(nPos, bWasPlaying);
+	});
+}
+
 void BackgroundMiniPlayer::DetachPlayerFromCurrentParent(MediaPlayerPanel* pPlayer)
 {
 	if (NULL == pPlayer)
@@ -202,7 +260,10 @@ void BackgroundMiniPlayer::AttachPlayerToHost(MediaPlayerPanel* pPlayer, wxWindo
 	DetachPlayerFromCurrentParent(pPlayer);
 	pPlayer->Reparent(pHost);
 	pHost->GetSizer()->Add(pPlayer, 1, wxEXPAND);
-	pHost->Layout();
+	if (pHost->IsShown())
+	{
+		pHost->Layout();
+	}
 }
 
 void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
@@ -212,8 +273,11 @@ void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
 		return;
 	}
 
-	const wxFileOffset nPos = pPlayer->Tell();
-	const bool bWasPlaying = pPlayer->IsPlaying();
+	EndDragCapture();
+
+	wxFileOffset nPos = 0;
+	bool bWasPlaying = false;
+	SnapshotAndPausePlayback(pPlayer, nPos, bWasPlaying);
 
 	AttachPlayerToHost(pPlayer, m_pPlayerHost);
 	m_pPlayer = pPlayer;
@@ -243,11 +307,13 @@ void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
 		sz.y,
 		(NULL != m_pFile) ? m_pFile->GetBaseName().c_str() : "(null)");
 
-	pPlayer->RestorePlayback(nPos, bWasPlaying);
+	ScheduleRestorePlayback(pPlayer, nPos, bWasPlaying);
 }
 
 void BackgroundMiniPlayer::ReturnPlayerTo(wxWindow* pHost)
 {
+	EndDragCapture();
+
 	if ((NULL == m_pPlayer) || (NULL == pHost))
 	{
 		m_bActive = false;
@@ -255,31 +321,55 @@ void BackgroundMiniPlayer::ReturnPlayerTo(wxWindow* pHost)
 		return;
 	}
 
-	const wxFileOffset nPos = m_pPlayer->Tell();
-	const bool bWasPlaying = m_pPlayer->IsPlaying();
+	wxStopWatch reclaimWatch;
+	MediaPlayerPanel* const pPlayer = m_pPlayer;
+	wxFileOffset nPos = 0;
+	bool bWasPlaying = false;
+	SnapshotAndPausePlayback(pPlayer, nPos, bWasPlaying);
+	const long nAfterPauseMs = reclaimWatch.Time();
 
-	m_pPlayer->SetCompactMode(false);
-	AttachPlayerToHost(m_pPlayer, pHost);
-	m_pPlayer->RestorePlayback(nPos, bWasPlaying);
+	/* Compact/layout only after reparent into the (preferably shown) host —
+	   SetCompactMode before Reparent was freezing ActiveMovie after the mini
+	   frame had been dragged. */
+	AttachPlayerToHost(pPlayer, pHost);
+	const long nAfterReparentMs = reclaimWatch.Time();
+	pPlayer->SetCompactMode(false);
+	pHost->Layout();
+	const long nAfterLayoutMs = reclaimWatch.Time();
 
 	m_pPlayer = NULL;
 	m_pFile = NULL;
 	m_bActive = false;
 	Hide();
+
+	ScheduleRestorePlayback(pPlayer, nPos, bWasPlaying);
+	LOGDBG(
+		"BackgroundMiniPlayer::ReturnPlayerTo hostShown=%d pauseMs=%ld reparentMs=%ld layoutMs=%ld totalMs=%ld",
+		pHost->IsShown() ? 1 : 0,
+		nAfterPauseMs,
+		nAfterReparentMs,
+		nAfterLayoutMs,
+		reclaimWatch.Time());
 }
 
 void BackgroundMiniPlayer::CloseAndReturnPlayerTo(wxWindow* pHost)
 {
+	EndDragCapture();
+
 	if (NULL != m_pPlayer)
 	{
 		m_pPlayer->ClearMedia();
-		m_pPlayer->SetCompactMode(false);
 		m_pPlayer->SetOnMaximize(MediaPlayerPanel::ActionCallback());
 	}
 
 	if ((NULL != m_pPlayer) && (NULL != pHost))
 	{
 		AttachPlayerToHost(m_pPlayer, pHost);
+		m_pPlayer->SetCompactMode(false);
+	}
+	else if (NULL != m_pPlayer)
+	{
+		m_pPlayer->SetCompactMode(false);
 	}
 
 	m_pPlayer = NULL;
@@ -369,8 +459,11 @@ void BackgroundMiniPlayer::ExpandToFileDetails()
 
 void BackgroundMiniPlayer::OnTitleBarLeftDown(wxMouseEvent& rEvent)
 {
+	EndDragCapture();
 	m_bDragging = true;
 	wxWindow* const pSrc = dynamic_cast<wxWindow*>(rEvent.GetEventObject());
+	wxWindow* const pCaptureTarget =
+		(NULL != pSrc) ? pSrc : static_cast<wxWindow*>(this);
 	if (NULL != pSrc)
 	{
 		m_ptDragOffset = ScreenToClient(pSrc->ClientToScreen(rEvent.GetPosition()));
@@ -379,16 +472,15 @@ void BackgroundMiniPlayer::OnTitleBarLeftDown(wxMouseEvent& rEvent)
 	{
 		m_ptDragOffset = rEvent.GetPosition();
 	}
-	CaptureMouse();
+	/* Capture on the same window that owns the motion/up handlers so drag
+	   end is delivered (capturing the frame while only chrome is bound left
+	   mouse capture stuck across reclaim). */
+	pCaptureTarget->CaptureMouse();
 }
 
 void BackgroundMiniPlayer::OnTitleBarLeftUp(wxMouseEvent& /*rEvent*/)
 {
-	if (m_bDragging && HasCapture())
-	{
-		ReleaseMouse();
-	}
-	m_bDragging = false;
+	EndDragCapture();
 }
 
 void BackgroundMiniPlayer::OnTitleBarMotion(wxMouseEvent& rEvent)

@@ -19,6 +19,7 @@
 #include "ImagePreviewDialog.h"
 #include "ImagePreviewViewer.h"
 #include "Localization.h"
+#include "MediaPreviewDialog.h"
 #include "Media/MediaFileType.h"
 #include "Media/OpenWithDefaultApp.h"
 #include "Models/IModelProvider.h"
@@ -82,6 +83,11 @@ void FileDetailsViewController::HandleNavigate(ENTITY_TYPE_T kind, PGenEntity pO
 
 bool FileDetailsViewController::CanOpenWithDefaultApp() const
 {
+	return CanEmbedMediaPlayer();
+}
+
+bool FileDetailsViewController::CanEmbedMediaPlayer() const
+{
 	bool bCan = false;
 	FileDetailsView* const pView = GetView();
 	if (NULL != pView)
@@ -134,9 +140,14 @@ void FileDetailsViewController::HandleShowImagePreview()
 		return;
 	}
 
-	if (CanOpenWithDefaultApp())
+	if (CanEmbedMediaPlayer())
 	{
-		HandleOpenWithDefaultApp();
+		pView->PauseEmbeddedMedia();
+		{
+			MediaPreviewDialog dlg(pView, pFile, LoadThumbnail(pFile));
+			dlg.ShowModal();
+		}
+		pView->UpdateEmbeddedMediaPreview();
 	}
 	else
 	{

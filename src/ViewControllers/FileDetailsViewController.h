@@ -50,12 +50,14 @@ public:
 	/* Inline + chip: attach existing entity by name, or create name-only. */
 	void HandleQuickAddEntity(const wxString& sEntityName);
 	void BindTagAutocomplete(wxTextCtrl* pInput);
-	/* Image: in-app preview dialog. Video/Audio: OS default app (Explorer Open). */
+	/* Image: ImagePreviewDialog. Video/Audio: MediaPreviewDialog (embedded). */
 	void HandleShowImagePreview();
-	/* Launch Video/Audio with the Windows default handler. */
+	/* Launch Video/Audio with the Windows default handler (secondary). */
 	void HandleOpenWithDefaultApp();
 	/* True when the shown file is Video or Audio (external open makes sense). */
 	bool CanOpenWithDefaultApp() const;
+	/* True when File Details should host the in-app media player. */
+	bool CanEmbedMediaPlayer() const;
 	void FetchHeatmapData(PFile pFile);
 	void HandleTagHover(PTag pTag, bool bEnter);
 	/* fImageU/fImageV are [0,1] coords within the displayed image. */

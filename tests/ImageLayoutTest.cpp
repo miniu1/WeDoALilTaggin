@@ -112,6 +112,54 @@ void TestMaximizeButtonClampsNegativeOrigin()
 	ExpectEq(ButtonRect.nY, 4, "button y keeps margin when margin fits");
 }
 
+void TestZoomedLayoutScalesFromFit()
+{
+	const ImageLayout::ScaledImageLayout Fit =
+		ImageLayout::ComputeScaledImageLayout(200, 100, 400, 200);
+	const ImageLayout::ScaledImageLayout Zoomed =
+		ImageLayout::ComputeZoomedImageLayout(200, 100, 400, 200, 2.0, 0, 0);
+
+	ExpectEq(Zoomed.nDrawW, Fit.nDrawW * 2, "2x zoom doubles fit width");
+	ExpectEq(Zoomed.nDrawH, Fit.nDrawH * 2, "2x zoom doubles fit height");
+}
+
+void TestClampZoomFactorBounds()
+{
+	ExpectTrue(
+		ImageLayout::ClampZoomFactor(0.5, 1.0, 8.0) == 1.0,
+		"zoom clamps to min");
+	ExpectTrue(
+		ImageLayout::ClampZoomFactor(20.0, 1.0, 8.0) == 8.0,
+		"zoom clamps to max");
+	ExpectTrue(
+		ImageLayout::ClampZoomFactor(3.0, 1.0, 8.0) == 3.0,
+		"zoom in range unchanged");
+}
+
+void TestAdjustPanKeepsFocusPoint()
+{
+	const ImageLayout::Point Pan = ImageLayout::AdjustPanForZoomAtPoint(
+		200,
+		200,
+		100,
+		100,
+		1.0,
+		2.0,
+		0,
+		0,
+		100,
+		100);
+	const ImageLayout::ScaledImageLayout Layout =
+		ImageLayout::ComputeZoomedImageLayout(200, 200, 100, 100, 2.0, Pan.nX, Pan.nY);
+
+	ExpectTrue(
+		Layout.nDrawX <= 100 && (Layout.nDrawX + Layout.nDrawW) >= 100,
+		"focus x remains inside zoomed image");
+	ExpectTrue(
+		Layout.nDrawY <= 100 && (Layout.nDrawY + Layout.nDrawH) >= 100,
+		"focus y remains inside zoomed image");
+}
+
 } /* anonymous namespace */
 
 int RunAiSuggestionMergerTests();
@@ -143,6 +191,9 @@ int main()
 	TestMaximizeButtonRectPlacement();
 	TestMaximizeHitTest();
 	TestMaximizeButtonClampsNegativeOrigin();
+	TestZoomedLayoutScalesFromFit();
+	TestClampZoomFactorBounds();
+	TestAdjustPanKeepsFocusPoint();
 
 	const int nMergerFailures = RunAiSuggestionMergerTests();
 	const int nAiModelStatusFailures = RunAiModelStatusTests();

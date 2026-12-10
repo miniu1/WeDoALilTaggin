@@ -21,6 +21,7 @@ class wxStaticText;
 class wxTextCtrl;
 class ImagePreviewPanel;
 class ImagePreviewViewer;
+class MediaPlayerPanel;
 class FileDetailsViewController;
 class IModelProvider;
 class TagSpanHoverPopup;
@@ -68,6 +69,10 @@ public:
 	wxWindow* FindTagChipWindow(PTag pTag) const;
 
 	void Rebuild();
+	/* Stop inline player before opening the expanded MediaPreviewDialog. */
+	void PauseEmbeddedMedia();
+	/* Show image vs embedded player for the current file kind. */
+	void UpdateEmbeddedMediaPreview();
 
 	void UpdateLabels() override;
 
@@ -100,6 +105,7 @@ private:
 
 	ImagePreviewPanel*           m_pImagePanel;
 	ImagePreviewViewer*          m_pImage;
+	MediaPlayerPanel*            m_pMediaPlayer;
 	wxButton*                    m_pOpenMediaBtn;
 	TemporalTimelineView*        m_pTimeline;
 	TagSpanHoverPopup*           m_pTagSpanPopup;

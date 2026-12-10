@@ -46,6 +46,7 @@ ImagePreviewDialog::ImagePreviewDialog(wxWindow* pParent, PFile pFile)
 {
 	m_pImageViewer = new ImageViewer(this);
 	m_pImageViewer->ApplyTheme();
+	m_pImageViewer->SetInteractiveView(true);
 	if (NULL != pFile)
 	{
 		m_pImageViewer->SetFile(pFile);
@@ -71,6 +72,7 @@ ImagePreviewDialog::ImagePreviewDialog(
 {
 	m_pImageViewer = new ImageViewer(this);
 	m_pImageViewer->ApplyTheme();
+	m_pImageViewer->SetInteractiveView(true);
 	if (NULL != pFile)
 	{
 		m_pImageViewer->SetFile(pFile);
@@ -86,11 +88,9 @@ void ImagePreviewDialog::BuildLayout()
 	SetSizer(pRoot);
 
 	Bind(wxEVT_CHAR_HOOK, &ImagePreviewDialog::OnCharHook, this);
+	/* Click-outside dismiss stays on the dialog chrome only. The image viewer
+	   uses left-drag for pan when interactive, so do not bind dismiss there. */
 	Bind(wxEVT_LEFT_UP, &ImagePreviewDialog::OnDismiss, this);
-	if (NULL != m_pImageViewer)
-	{
-		m_pImageViewer->Bind(wxEVT_LEFT_UP, &ImagePreviewDialog::OnDismiss, this);
-	}
 
 	CentreOnParent();
 }
@@ -102,10 +102,24 @@ void ImagePreviewDialog::OnCharHook(wxKeyEvent& rEvent)
 		EndModal(wxID_CANCEL);
 		return;
 	}
+	if ((NULL != m_pImageViewer) && m_pImageViewer->IsInteractiveView())
+	{
+		const int nKey = rEvent.GetKeyCode();
+		if (('0' == nKey) || (WXK_HOME == nKey) || ('F' == nKey) || ('f' == nKey))
+		{
+			m_pImageViewer->ResetViewTransform();
+			m_pImageViewer->Refresh(false);
+			return;
+		}
+	}
 	rEvent.Skip();
 }
 
 void ImagePreviewDialog::OnDismiss(wxMouseEvent& /*rEvent*/)
 {
+	if ((NULL != m_pImageViewer) && m_pImageViewer->DidPanDrag())
+	{
+		return;
+	}
 	EndModal(wxID_CANCEL);
 }

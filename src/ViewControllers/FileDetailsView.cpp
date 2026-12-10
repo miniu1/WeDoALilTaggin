@@ -6,6 +6,8 @@
 #include "EntityJson.h"
 #include "ImagePreviewPanel.h"
 #include "ImagePreviewViewer.h"
+#include "MediaPlayerPanel.h"
+#include "Models/Thumbnail.h"
 #include "TemporalTimeFormat.h"
 #include "UiIds.h"
 #include "UiLayout.h"
@@ -27,6 +29,7 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pFile(pFile),
 	  m_pImagePanel(new ImagePreviewPanel(this)),
 	  m_pImage(NULL),
+	  m_pMediaPlayer(new MediaPlayerPanel(this)),
 	  m_pOpenMediaBtn(NULL),
 	  m_pTimeline(NULL),
 	  m_pTagSpanPopup(NULL),
@@ -50,6 +53,10 @@ void FileDetailsView::FinishInit(IModelProvider* pModels)
 	if (NULL != m_pImagePanel)
 	{
 		m_pImagePanel->FinishInit(pModels);
+	}
+	if (NULL != m_pMediaPlayer)
+	{
+		m_pMediaPlayer->FinishInit(pModels);
 	}
 	Base::FinishInit(pModels);
 }
@@ -89,6 +96,18 @@ void FileDetailsView::BuildWidgets()
 
 	wxBoxSizer* const pPreviewCol = new wxBoxSizer(wxVERTICAL);
 	pPreviewCol->Add(m_pImagePanel, 1, wxEXPAND);
+	if (NULL != m_pMediaPlayer)
+	{
+		m_pMediaPlayer->SetOnMaximize([this]() {
+			FileDetailsViewController* const pController = GetController();
+			if (NULL != pController)
+			{
+				pController->HandleShowImagePreview();
+			}
+		});
+		m_pMediaPlayer->Hide();
+		pPreviewCol->Add(m_pMediaPlayer, 1, wxEXPAND);
+	}
 	m_pOpenMediaBtn = new wxButton(
 		this,
 		GUI_ID_FILE_DETAILS_OPEN_MEDIA,
@@ -436,7 +455,7 @@ void FileDetailsView::Rebuild()
 	{
 		m_pImagePanel->SetThumbnail(m_pFile, pController->LoadThumbnail(m_pFile));
 	}
-
+	UpdateEmbeddedMediaPreview();
 	UpdateOpenMediaButton();
 	UpdateJson();
 	DismissTagSpanHoverPopup();
@@ -764,4 +783,46 @@ void FileDetailsView::UpdateOpenMediaButton()
 		(NULL != pController) && pController->CanOpenWithDefaultApp();
 	m_pOpenMediaBtn->SetLabel(GetString(STRING_ID::STR_OPEN_MEDIA_BUTTON));
 	m_pOpenMediaBtn->Show(bShow);
+}
+
+void FileDetailsView::PauseEmbeddedMedia()
+{
+	if (NULL != m_pMediaPlayer)
+	{
+		m_pMediaPlayer->ClearMedia();
+	}
+}
+
+void FileDetailsView::UpdateEmbeddedMediaPreview()
+{
+	FileDetailsViewController* const pController = GetController();
+	const bool bEmbed =
+		(NULL != pController) && pController->CanEmbedMediaPlayer();
+
+	if (NULL != m_pImagePanel)
+	{
+		m_pImagePanel->Show(!bEmbed);
+	}
+
+	if (NULL == m_pMediaPlayer)
+	{
+		return;
+	}
+
+	if (!bEmbed)
+	{
+		m_pMediaPlayer->ClearMedia();
+		m_pMediaPlayer->Hide();
+		Layout();
+		return;
+	}
+
+	CThumbnail Thumb;
+	if (NULL != pController)
+	{
+		Thumb = pController->LoadThumbnail(m_pFile);
+	}
+	m_pMediaPlayer->SetMedia(m_pFile, Thumb);
+	m_pMediaPlayer->Show(true);
+	Layout();
 }

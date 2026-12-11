@@ -12,6 +12,7 @@
 #include "FileDetailsView.h"
 #include "SettingsView.h"
 #include "BackgroundMiniPlayer.h"
+#include "MediaPlaybackSession.h"
 
 #ifdef __WXMSW__
 #include <wx/msw/wrapwin.h>
@@ -58,8 +59,17 @@ ViewLayout::ViewLayout(wxWindow* pParent, IModelProvider* pModels)
 	  m_pEntityDetailsView(NULL),
 	  m_pFileDetailsView(NULL),
 	  m_pSettingsView(NULL),
-	  m_pMiniPlayer(NULL)
+	  m_pMiniPlayer(NULL),
+	  m_pMediaSession(NULL)
 {
+}
+
+ViewLayout::~ViewLayout()
+{
+	/* wx owns child windows; only the session wrapper is heap-owned here. */
+	delete m_pMediaSession;
+	m_pMediaSession = NULL;
+	m_pMiniPlayer = NULL;
 }
 
 void ViewLayout::Init()
@@ -90,10 +100,16 @@ void ViewLayout::Init()
 	m_pSettingsView =
 		static_cast<SettingsView*>(ViewFactory::Create(AppView::Settings, m_pParent, m_pModels));
 
-	/* Non-modal overlay panel — not in the content sizer; child of the frame
-	   so it tracks main-window moves and keeps ActiveMovie in one HWND tree. */
+	/* Frame-owned media session: one MediaPlayerPanel / ActiveMovie that is
+	   never reparented. File Details and mini chrome only bind presentation. */
+	m_pMediaSession = new MediaPlaybackSession(m_pParent);
+	m_pMediaSession->FinishInit(m_pModels);
+
+	/* Non-modal chrome overlay — not in the content sizer; child of the frame.
+	   Session surface is placed over the chrome's player host while mini is active. */
 	m_pMiniPlayer = new BackgroundMiniPlayer(m_pParent);
 	m_pMiniPlayer->FinishInit(m_pModels);
+	m_pMiniPlayer->SetSession(m_pMediaSession);
 	m_pMiniPlayer->Hide();
 
 	/* CLIPSIBLINGS so full-client content views do not paint over the mini
@@ -107,6 +123,7 @@ void ViewLayout::Init()
 		m_pEntityDetailsView,
 		m_pFileDetailsView,
 		m_pSettingsView,
+		m_pMediaSession->GetSurface(),
 		m_pMiniPlayer,
 		m_pParent
 	};
@@ -211,10 +228,16 @@ void ViewLayout::ShowView(AppView view, const ViewArgs* pArgs)
 		pView->Activate(pArgs);
 	}
 	/* Full-client content views sit above later-created siblings unless the
-	   mini overlay re-raises after every ShowView. */
+	   mini / session surface re-raises after every ShowView. */
 	if ((NULL != m_pMiniPlayer) && m_pMiniPlayer->IsActive())
 	{
 		m_pMiniPlayer->BringOverlayToFront();
+	}
+	else if ((NULL != m_pMediaSession)
+		&& (MediaPlaybackSession::EPresentMode::Details
+			== m_pMediaSession->GetPresentMode()))
+	{
+		m_pMediaSession->RaiseSurface();
 	}
 }
 

@@ -7,6 +7,7 @@
 #include "Detail/DetailWidgets.h"
 #include "Detail/TemporalTimelineView.h"
 #include "ImageHeatmapLayout.h"
+#include "MediaPlaybackSession.h"
 #include "TemporalAnnotation.h"
 
 #include <cstdint>
@@ -22,7 +23,6 @@ class wxStaticText;
 class wxTextCtrl;
 class ImagePreviewPanel;
 class ImagePreviewViewer;
-class MediaPlayerPanel;
 class FileDetailsViewController;
 class IModelProvider;
 class TagSpanHoverPopup;
@@ -48,8 +48,7 @@ public:
 	void SetFile(PFile pFile);
 	PFile GetFile() const { return m_pFile; }
 
-	/* Host panel that normally parents MediaPlayerPanel (may be empty while
-	   the player is detached into BackgroundMiniPlayer). */
+	/* Layout placeholder that the frame-owned media session surfaces over. */
 	wxWindow* GetMediaPlayerHost() const { return m_pMediaHost; }
 	/* Called when the floating mini player is closed by the user. */
 	void OnMiniPlayerClosed();
@@ -108,17 +107,17 @@ private:
 	void OnImageHeatmapMotion(int nClientX, int nClientY, bool bInsideImage);
 	void OnOpenMediaClicked(wxCommandEvent& rEvent);
 	void UpdateOpenMediaButton();
-	void SyncMediaPlayerMaximizeCallback();
+	MediaPlaybackSession::ActionCallback MakeDetailsMaximizeCallback();
 	void PromotePlayingMediaToMiniPlayer();
 	void ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming);
-	bool IsMediaPlayerOnHost() const;
+	bool IsSessionPresentingHere() const;
+	MediaPlaybackSession* GetMediaSession() const;
 
 	PFile                        m_pFile;
 
 	ImagePreviewPanel*           m_pImagePanel;
 	ImagePreviewViewer*          m_pImage;
 	wxPanel*                     m_pMediaHost;
-	MediaPlayerPanel*            m_pMediaPlayer;
 	wxButton*                    m_pOpenMediaBtn;
 	TemporalTimelineView*        m_pTimeline;
 	TagSpanHoverPopup*           m_pTagSpanPopup;

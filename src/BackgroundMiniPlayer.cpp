@@ -2,7 +2,8 @@
 
 #include "FileDetailsView.h"
 #include "Localization.h"
-#include "MediaPlayerPanel.h"
+#include "Media/MediaFileType.h"
+#include "MediaPlaybackSession.h"
 #include "ThemeWidgets.h"
 #include "UiIds.h"
 #include "UiLayout.h"
@@ -13,7 +14,6 @@
 #include <wx/button.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
-#include <wx/stopwatch.h>
 
 #ifdef __WXMSW__
 #include <wx/msw/wrapwin.h>
@@ -22,15 +22,6 @@
 namespace {
 
 const int kMiniPlayerChromeBtnWidthPx = 28;
-
-void EnsureVerticalHostSizer(wxWindow* pHost)
-{
-	if ((NULL == pHost) || (NULL != pHost->GetSizer()))
-	{
-		return;
-	}
-	pHost->SetSizer(new wxBoxSizer(wxVERTICAL));
-}
 
 } /* anonymous namespace */
 
@@ -46,7 +37,7 @@ BackgroundMiniPlayer::BackgroundMiniPlayer(wxWindow* pParent)
 	  m_pExpandBtn(NULL),
 	  m_pCloseBtn(NULL),
 	  m_pPlayerHost(NULL),
-	  m_pPlayer(NULL),
+	  m_pSession(NULL),
 	  m_pFile(NULL),
 	  m_bActive(false),
 	  m_bDragging(false),
@@ -63,7 +54,7 @@ BackgroundMiniPlayer::~BackgroundMiniPlayer()
 		Theme::instance().RemoveThemeChangedListener(m_themeListenerId);
 		m_themeListenerId = 0;
 	}
-	m_pPlayer = NULL;
+	m_pSession = NULL;
 }
 
 void BackgroundMiniPlayer::FinishInit(IModelProvider* /*pModels*/)
@@ -73,6 +64,11 @@ void BackgroundMiniPlayer::FinishInit(IModelProvider* /*pModels*/)
 	UpdateLabels();
 	m_themeListenerId = Theme::instance().AddThemeChangedListener(
 		[this]() { ApplyTheme(); });
+}
+
+void BackgroundMiniPlayer::SetSession(MediaPlaybackSession* pSession)
+{
+	m_pSession = pSession;
 }
 
 void BackgroundMiniPlayer::BuildWidgets()
@@ -118,7 +114,7 @@ void BackgroundMiniPlayer::BuildWidgets()
 	m_pChrome->SetMinSize(wxSize(-1, UI_MINI_PLAYER_TITLE_BAR_H_PX));
 
 	m_pPlayerHost = new wxPanel(this, wxID_ANY);
-	EnsureVerticalHostSizer(m_pPlayerHost);
+	m_pPlayerHost->SetSizer(new wxBoxSizer(wxVERTICAL));
 
 	wxBoxSizer* const pRoot = new wxBoxSizer(wxVERTICAL);
 	pRoot->Add(m_pChrome, 0, wxEXPAND);
@@ -189,108 +185,36 @@ void BackgroundMiniPlayer::EndDragCapture()
 	m_bDragging = false;
 }
 
-void BackgroundMiniPlayer::SnapshotAndPausePlayback(
-	MediaPlayerPanel* pPlayer,
-	wxFileOffset& rnPos,
-	bool& rbWasPlaying)
+void BackgroundMiniPlayer::NotifySessionMoved()
 {
-	rnPos = 0;
-	rbWasPlaying = false;
-	if (NULL == pPlayer)
+	if ((NULL != m_pSession) && m_bActive)
 	{
-		return;
-	}
-
-	rnPos = pPlayer->Tell();
-	rbWasPlaying = pPlayer->IsPlaying();
-	/* ActiveMovie/DirectShow can hang on Reparent while still Running.
-	   Pause first; restore after the new host is shown and laid out. */
-	if (rbWasPlaying)
-	{
-		pPlayer->PausePlayback();
+		m_pSession->SyncSurfaceToCurrentAnchor();
 	}
 }
 
-void BackgroundMiniPlayer::ScheduleRestorePlayback(
-	MediaPlayerPanel* pPlayer,
-	wxFileOffset nPos,
-	bool bWasPlaying)
+void BackgroundMiniPlayer::PrepareChromeForFile(PFile pFile)
 {
-	if (NULL == pPlayer)
-	{
-		return;
-	}
-
-	pPlayer->CallAfter([pPlayer, nPos, bWasPlaying]() {
-		pPlayer->RestorePlayback(nPos, bWasPlaying);
-	});
-}
-
-void BackgroundMiniPlayer::DetachPlayerFromCurrentParent(MediaPlayerPanel* pPlayer)
-{
-	if (NULL == pPlayer)
-	{
-		return;
-	}
-
-	wxWindow* const pOldParent = pPlayer->GetParent();
-	if ((NULL != pOldParent) && (NULL != pOldParent->GetSizer()))
-	{
-		pOldParent->GetSizer()->Detach(pPlayer);
-		pOldParent->Layout();
-	}
-}
-
-void BackgroundMiniPlayer::AttachPlayerToHost(MediaPlayerPanel* pPlayer, wxWindow* pHost)
-{
-	if ((NULL == pPlayer) || (NULL == pHost))
-	{
-		return;
-	}
-
-	EnsureVerticalHostSizer(pHost);
-	DetachPlayerFromCurrentParent(pPlayer);
-	pPlayer->Reparent(pHost);
-	pHost->GetSizer()->Add(pPlayer, 1, wxEXPAND);
-	if (pHost->IsShown())
-	{
-		pHost->Layout();
-	}
-}
-
-void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
-{
-	if ((NULL == pPlayer) || (NULL == m_pPlayerHost))
-	{
-		return;
-	}
-
-	EndDragCapture();
-
-	wxFileOffset nPos = 0;
-	bool bWasPlaying = false;
-	SnapshotAndPausePlayback(pPlayer, nPos, bWasPlaying);
-
-	AttachPlayerToHost(pPlayer, m_pPlayerHost);
-	m_pPlayer = pPlayer;
-	m_pFile = pPlayer->GetFile();
-
-	pPlayer->SetCompactMode(true);
-	pPlayer->SetOnMaximize([this]() {
-		ExpandToFileDetails();
-	});
-
+	m_pFile = pFile;
 	UpdateLabels();
 	SyncSizeForMedia();
 	PositionInOwnerCorner();
+}
+
+void BackgroundMiniPlayer::ShowChrome()
+{
+	EndDragCapture();
 	m_bActive = true;
+	SyncSizeForMedia();
+	PositionInOwnerCorner();
 	BringOverlayToFront();
 	Layout();
+	NotifySessionMoved();
 
 	const wxPoint pt = GetPosition();
 	const wxSize sz = GetSize();
 	LOGDBG(
-		"BackgroundMiniPlayer::TakePlayer active=%d client=%d,%d size=%dx%d file=%s",
+		"BackgroundMiniPlayer::ShowChrome active=%d client=%d,%d size=%dx%d file=%s",
 		m_bActive ? 1 : 0,
 		pt.x,
 		pt.y,
@@ -298,14 +222,21 @@ void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
 		sz.y,
 		(NULL != m_pFile) ? m_pFile->GetBaseName().c_str() : "(null)");
 
-	ScheduleRestorePlayback(pPlayer, nPos, bWasPlaying);
-	/* Content views often Show/Raise after dismiss — re-assert Z-order next tick. */
 	CallAfter([this]() {
 		if (m_bActive)
 		{
 			BringOverlayToFront();
+			NotifySessionMoved();
 		}
 	});
+}
+
+void BackgroundMiniPlayer::HideChrome()
+{
+	EndDragCapture();
+	m_bActive = false;
+	m_pFile = NULL;
+	Hide();
 }
 
 void BackgroundMiniPlayer::BringOverlayToFront()
@@ -322,8 +253,6 @@ void BackgroundMiniPlayer::BringOverlayToFront()
 	if (NULL != hWnd)
 	{
 		HWND const hNative = reinterpret_cast<HWND>(hWnd);
-		/* Without WS_CLIPSIBLINGS, full-client sibling views repaint over this
-		   overlay even when it is topmost in Z-order. */
 		const LONG nStyle = ::GetWindowLong(hNative, GWL_STYLE);
 		if (0 == (nStyle & WS_CLIPSIBLINGS))
 		{
@@ -341,80 +270,14 @@ void BackgroundMiniPlayer::BringOverlayToFront()
 		::UpdateWindow(hNative);
 	}
 #endif
-}
-
-void BackgroundMiniPlayer::ReturnPlayerTo(wxWindow* pHost)
-{
-	EndDragCapture();
-
-	if ((NULL == m_pPlayer) || (NULL == pHost))
-	{
-		m_bActive = false;
-		Hide();
-		return;
-	}
-
-	wxStopWatch reclaimWatch;
-	MediaPlayerPanel* const pPlayer = m_pPlayer;
-	wxFileOffset nPos = 0;
-	bool bWasPlaying = false;
-	SnapshotAndPausePlayback(pPlayer, nPos, bWasPlaying);
-	const long nAfterPauseMs = reclaimWatch.Time();
-
-	/* Compact/layout only after reparent into the (preferably shown) host.
-	   Both hosts are now under the same top-level frame, so ActiveMovie is not
-	   moved across top-level HWNDs (the previous floating tool-window path). */
-	AttachPlayerToHost(pPlayer, pHost);
-	const long nAfterReparentMs = reclaimWatch.Time();
-	pPlayer->SetCompactMode(false);
-	pHost->Layout();
-	const long nAfterLayoutMs = reclaimWatch.Time();
-
-	m_pPlayer = NULL;
-	m_pFile = NULL;
-	m_bActive = false;
-	Hide();
-
-	ScheduleRestorePlayback(pPlayer, nPos, bWasPlaying);
-	LOGDBG(
-		"BackgroundMiniPlayer::ReturnPlayerTo hostShown=%d pauseMs=%ld reparentMs=%ld layoutMs=%ld totalMs=%ld",
-		pHost->IsShown() ? 1 : 0,
-		nAfterPauseMs,
-		nAfterReparentMs,
-		nAfterLayoutMs,
-		reclaimWatch.Time());
-}
-
-void BackgroundMiniPlayer::CloseAndReturnPlayerTo(wxWindow* pHost)
-{
-	EndDragCapture();
-
-	if (NULL != m_pPlayer)
-	{
-		m_pPlayer->ClearMedia();
-		m_pPlayer->SetOnMaximize(MediaPlayerPanel::ActionCallback());
-	}
-
-	if ((NULL != m_pPlayer) && (NULL != pHost))
-	{
-		AttachPlayerToHost(m_pPlayer, pHost);
-		m_pPlayer->SetCompactMode(false);
-	}
-	else if (NULL != m_pPlayer)
-	{
-		m_pPlayer->SetCompactMode(false);
-	}
-
-	m_pPlayer = NULL;
-	m_pFile = NULL;
-	m_bActive = false;
-	Hide();
+	NotifySessionMoved();
 }
 
 void BackgroundMiniPlayer::SyncSizeForMedia()
 {
 	int nHeight = UI_MINI_PLAYER_AUDIO_HEIGHT_PX;
-	if ((NULL != m_pPlayer) && (EMediaKind::Video == m_pPlayer->GetMediaKind()))
+	if ((NULL != m_pSession)
+		&& (EMediaKind::Video == m_pSession->GetMediaKind()))
 	{
 		nHeight = UI_MINI_PLAYER_VIDEO_HEIGHT_PX;
 	}
@@ -478,8 +341,8 @@ void BackgroundMiniPlayer::OnOwnerSize(wxSizeEvent& rEvent)
 {
 	if (m_bActive)
 	{
-		/* Keep anchored to the bottom-right of the main frame client area. */
 		PositionInOwnerCorner();
+		NotifySessionMoved();
 	}
 	rEvent.Skip();
 }
@@ -493,12 +356,15 @@ void BackgroundMiniPlayer::OnCloseClicked(wxCommandEvent& /*rEvent*/)
 		pDetails = pLayout->GetFileDetailsView();
 	}
 
-	wxWindow* pHost = NULL;
-	if (NULL != pDetails)
+	if (NULL != m_pSession)
 	{
-		pHost = pDetails->GetMediaPlayerHost();
+		m_pSession->Stop();
 	}
-	CloseAndReturnPlayerTo(pHost);
+	else
+	{
+		HideChrome();
+	}
+
 	if (NULL != pDetails)
 	{
 		pDetails->OnMiniPlayerClosed();
@@ -558,4 +424,5 @@ void BackgroundMiniPlayer::OnTitleBarMotion(wxMouseEvent& rEvent)
 		ptOwnerClient.x - m_ptDragOffset.x,
 		ptOwnerClient.y - m_ptDragOffset.y));
 	ClampToOwnerClient();
+	NotifySessionMoved();
 }

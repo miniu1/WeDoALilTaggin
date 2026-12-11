@@ -8,16 +8,15 @@
 
 class wxButton;
 class wxStaticText;
-class MediaPlayerPanel;
+class MediaPlaybackSession;
 class IModelProvider;
 
 /* ========================================================================= */
 /* ========================= BackgroundMiniPlayer ========================== */
 /* ========================================================================= */
-/* Non-modal overlay panel parented to the main frame (not a floating tool
-   window). Reparents an existing MediaPlayerPanel so playback continues after
-   File Details is hidden, while staying in the same top-level HWND tree so
-   ActiveMovie/DirectShow is not moved across top-level windows. */
+/* Non-modal chrome overlay parented to the main frame. Does not own or
+   reparent MediaPlayerPanel — MediaPlaybackSession places its long-lived
+   surface over GetPlayerHost() while mini mode is active. */
 class BackgroundMiniPlayer : public wxPanel
 {
 public:
@@ -30,11 +29,14 @@ public:
 
 	bool IsActive() const { return m_bActive; }
 	PFile GetFile() const { return m_pFile; }
-	MediaPlayerPanel* GetPlayer() const { return m_pPlayer; }
+	wxWindow* GetPlayerHost() const { return m_pPlayerHost; }
 
-	void TakePlayer(MediaPlayerPanel* pPlayer);
-	void ReturnPlayerTo(wxWindow* pHost);
-	void CloseAndReturnPlayerTo(wxWindow* pHost);
+	void SetSession(MediaPlaybackSession* pSession);
+	void PrepareChromeForFile(PFile pFile);
+	void ShowChrome();
+	void HideChrome();
+	void ExpandToFileDetails();
+
 	/* Keep the overlay above full-client content views after Show/Activate. */
 	void BringOverlayToFront();
 
@@ -49,31 +51,21 @@ private:
 	void OnTitleBarLeftUp(wxMouseEvent& rEvent);
 	void OnTitleBarMotion(wxMouseEvent& rEvent);
 	void OnOwnerSize(wxSizeEvent& rEvent);
-	void ExpandToFileDetails();
-	void DetachPlayerFromCurrentParent(MediaPlayerPanel* pPlayer);
-	void AttachPlayerToHost(MediaPlayerPanel* pPlayer, wxWindow* pHost);
 	void EndDragCapture();
-	void SnapshotAndPausePlayback(
-		MediaPlayerPanel* pPlayer,
-		wxFileOffset& rnPos,
-		bool& rbWasPlaying);
-	void ScheduleRestorePlayback(
-		MediaPlayerPanel* pPlayer,
-		wxFileOffset nPos,
-		bool bWasPlaying);
+	void NotifySessionMoved();
 
-	wxWindow*         m_pOwner;
-	wxPanel*          m_pChrome;
-	wxStaticText*     m_pTitle;
-	wxButton*         m_pExpandBtn;
-	wxButton*         m_pCloseBtn;
-	wxPanel*          m_pPlayerHost;
-	MediaPlayerPanel* m_pPlayer;
-	PFile             m_pFile;
-	bool              m_bActive;
-	bool              m_bDragging;
-	wxPoint           m_ptDragOffset;
-	ThemeListenerId   m_themeListenerId;
+	wxWindow*              m_pOwner;
+	wxPanel*               m_pChrome;
+	wxStaticText*          m_pTitle;
+	wxButton*              m_pExpandBtn;
+	wxButton*              m_pCloseBtn;
+	wxPanel*               m_pPlayerHost;
+	MediaPlaybackSession*  m_pSession;
+	PFile                  m_pFile;
+	bool                   m_bActive;
+	bool                   m_bDragging;
+	wxPoint                m_ptDragOffset;
+	ThemeListenerId        m_themeListenerId;
 };
 
 #endif

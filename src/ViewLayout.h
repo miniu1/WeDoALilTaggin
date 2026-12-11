@@ -18,7 +18,8 @@ class AttributeDetailsView;
 class EntityDetailsView;
 class FileDetailsView;
 class SettingsView;
-class BackgroundMiniPlayer; /* child overlay panel of the main frame */
+class BackgroundMiniPlayer; /* child overlay chrome of the main frame */
+class MediaPlaybackSession; /* frame-owned long-lived media engine/panel */
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */
@@ -44,6 +45,7 @@ class ViewLayout
 {
 public:
 	explicit ViewLayout(wxWindow* pParent, IModelProvider* pModels);
+	~ViewLayout();
 
 	/* Construct every view and add them (hidden) to the content sizer. Call
 	   exactly once, after construction and before the first ShowView. */
@@ -68,6 +70,7 @@ public:
 	FileDetailsView*      GetFileDetailsView()      const { return m_pFileDetailsView; }
 	SettingsView*         GetSettingsView()         const { return m_pSettingsView; }
 	BackgroundMiniPlayer* GetBackgroundMiniPlayer() const { return m_pMiniPlayer; }
+	MediaPlaybackSession* GetMediaPlaybackSession() const { return m_pMediaSession; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
 	   any view-specific payload). Used by ViewManager. No-op for unknown id. */
@@ -90,6 +93,7 @@ private:
 	FileDetailsView*      m_pFileDetailsView;
 	SettingsView*         m_pSettingsView;
 	BackgroundMiniPlayer* m_pMiniPlayer;
+	MediaPlaybackSession* m_pMediaSession;
 };
 
 #endif // VIEW_LAYOUT_H

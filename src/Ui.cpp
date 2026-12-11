@@ -70,6 +70,7 @@
 #include "ViewManager.h"
 #include "ViewLayout.h"
 #include "BackgroundMiniPlayer.h"
+#include "MediaPlaybackSession.h"
 #include "IModelProvider.h"
 #include "ModelProvider.h"
 
@@ -837,14 +838,9 @@ TagginFrame::~TagginFrame()
 		m_pMiniPlayerDemoReclaimTimer = NULL;
 	}
 	m_pMiniPlayerDemoFile = NULL;
-	if ((NULL != m_pLayout)
-		&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
-		&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
+	if ((NULL != m_pLayout) && (NULL != m_pLayout->GetMediaPlaybackSession()))
 	{
-		FileDetailsView* const pDetails = m_pLayout->GetFileDetailsView();
-		wxWindow* const pHost =
-			(NULL != pDetails) ? pDetails->GetMediaPlayerHost() : NULL;
-		m_pLayout->GetBackgroundMiniPlayer()->CloseAndReturnPlayerTo(pHost);
+		m_pLayout->GetMediaPlaybackSession()->Stop();
 	}
 	delete m_pLayout;
 	m_pLayout = NULL;

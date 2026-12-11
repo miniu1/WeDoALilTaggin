@@ -7,7 +7,7 @@
 #include "ImagePreviewPanel.h"
 #include "ImagePreviewViewer.h"
 #include "BackgroundMiniPlayer.h"
-#include "MediaPlayerPanel.h"
+#include "MediaPlaybackSession.h"
 #include "Models/Thumbnail.h"
 #include "TemporalTimeFormat.h"
 #include "UiIds.h"
@@ -35,7 +35,6 @@ FileDetailsView::FileDetailsView(wxWindow* pParent, PFile pFile)
 	  m_pImagePanel(new ImagePreviewPanel(this)),
 	  m_pImage(NULL),
 	  m_pMediaHost(new wxPanel(this)),
-	  m_pMediaPlayer(NULL),
 	  m_pOpenMediaBtn(NULL),
 	  m_pTimeline(NULL),
 	  m_pTagSpanPopup(NULL),
@@ -60,14 +59,7 @@ void FileDetailsView::FinishInit(IModelProvider* pModels)
 	{
 		m_pImagePanel->FinishInit(pModels);
 	}
-	if (NULL == m_pMediaPlayer)
-	{
-		m_pMediaPlayer = new MediaPlayerPanel(m_pMediaHost);
-	}
-	if (NULL != m_pMediaPlayer)
-	{
-		m_pMediaPlayer->FinishInit(pModels);
-	}
+	/* MediaPlayerPanel is owned by MediaPlaybackSession (frame), not this view. */
 	Base::FinishInit(pModels);
 }
 
@@ -108,13 +100,8 @@ void FileDetailsView::BuildWidgets()
 	pPreviewCol->Add(m_pImagePanel, 1, wxEXPAND);
 	if (NULL != m_pMediaHost)
 	{
-		wxBoxSizer* const pHostSizer = new wxBoxSizer(wxVERTICAL);
-		if (NULL != m_pMediaPlayer)
-		{
-			SyncMediaPlayerMaximizeCallback();
-			pHostSizer->Add(m_pMediaPlayer, 1, wxEXPAND);
-		}
-		m_pMediaHost->SetSizer(pHostSizer);
+		/* Empty placeholder — session surface is Move/Sized over this rect. */
+		m_pMediaHost->SetSizer(new wxBoxSizer(wxVERTICAL));
 		m_pMediaHost->Hide();
 		pPreviewCol->Add(m_pMediaHost, 1, wxEXPAND);
 	}
@@ -812,57 +799,63 @@ void FileDetailsView::UpdateOpenMediaButton()
 
 void FileDetailsView::PauseEmbeddedMedia()
 {
-	if (IsMediaPlayerOnHost() && (NULL != m_pMediaPlayer))
+	MediaPlaybackSession* const pSession = GetMediaSession();
+	if (NULL != pSession)
 	{
-		m_pMediaPlayer->ClearMedia();
+		pSession->ClearIfPresentingInDetails();
 	}
 }
 
 void FileDetailsView::OnMiniPlayerClosed()
 {
-	SyncMediaPlayerMaximizeCallback();
 	UpdateEmbeddedMediaPreview();
 	Layout();
 }
 
-bool FileDetailsView::IsMediaPlayerOnHost() const
+MediaPlaybackSession* FileDetailsView::GetMediaSession() const
 {
-	return (NULL != m_pMediaPlayer)
-		&& (NULL != m_pMediaHost)
-		&& (m_pMediaPlayer->GetParent() == m_pMediaHost);
+	MediaPlaybackSession* pSession = NULL;
+	ViewLayout* const pLayout = ViewManager::instance().GetLayout();
+	if (NULL != pLayout)
+	{
+		pSession = pLayout->GetMediaPlaybackSession();
+	}
+	return pSession;
 }
 
-void FileDetailsView::SyncMediaPlayerMaximizeCallback()
+bool FileDetailsView::IsSessionPresentingHere() const
 {
-	if (NULL == m_pMediaPlayer)
-	{
-		return;
-	}
+	MediaPlaybackSession* const pSession = GetMediaSession();
+	return (NULL != pSession)
+		&& (MediaPlaybackSession::EPresentMode::Details == pSession->GetPresentMode());
+}
 
-	m_pMediaPlayer->SetOnMaximize([this]() {
+MediaPlaybackSession::ActionCallback FileDetailsView::MakeDetailsMaximizeCallback()
+{
+	return [this]() {
 		FileDetailsViewController* const pController = GetController();
 		if (NULL != pController)
 		{
 			pController->HandleShowImagePreview();
 		}
-	});
+	};
 }
 
 void FileDetailsView::PromotePlayingMediaToMiniPlayer()
 {
-	const bool bOnHost = IsMediaPlayerOnHost();
+	MediaPlaybackSession* const pSession = GetMediaSession();
+	const bool bHere = IsSessionPresentingHere();
 	const bool bPersist =
-		(NULL != m_pMediaPlayer) && m_pMediaPlayer->ShouldPersistInBackground();
+		(NULL != pSession) && pSession->ShouldPersistInBackground();
 	LOGDBG(
-		"PromotePlayingMediaToMiniPlayer onHost=%d persist=%d loaded=%d playing=%d",
-		bOnHost ? 1 : 0,
+		"PromotePlayingMediaToMiniPlayer here=%d persist=%d loaded=%d",
+		bHere ? 1 : 0,
 		bPersist ? 1 : 0,
-		(NULL != m_pMediaPlayer && m_pMediaPlayer->IsLoaded()) ? 1 : 0,
-		(NULL != m_pMediaPlayer && m_pMediaPlayer->IsPlaying()) ? 1 : 0);
+		(NULL != pSession && pSession->HasLoadedMedia()) ? 1 : 0);
 
-	if (!bOnHost || (NULL == m_pMediaPlayer) || !bPersist)
+	if (!bHere || (NULL == pSession) || !bPersist)
 	{
-		if (bOnHost)
+		if (bHere)
 		{
 			PauseEmbeddedMedia();
 		}
@@ -879,7 +872,8 @@ void FileDetailsView::PromotePlayingMediaToMiniPlayer()
 		return;
 	}
 
-	pMini->TakePlayer(m_pMediaPlayer);
+	/* Continuous: park session surface over mini host — no pause/reparent. */
+	pSession->ParkInMini(pMini);
 	if (NULL != m_pMediaHost)
 	{
 		m_pMediaHost->Hide();
@@ -888,18 +882,17 @@ void FileDetailsView::PromotePlayingMediaToMiniPlayer()
 
 void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
 {
+	MediaPlaybackSession* const pSession = GetMediaSession();
 	ViewLayout* const pLayout = ViewManager::instance().GetLayout();
 	BackgroundMiniPlayer* const pMini =
 		(NULL != pLayout) ? pLayout->GetBackgroundMiniPlayer() : NULL;
-	if ((NULL == pMini) || !pMini->IsActive())
+	if ((NULL == pSession) || (NULL == pMini) || !pMini->IsActive())
 	{
 		return;
 	}
 
 	if (pMini->GetFile() == pIncoming)
 	{
-		/* Show the host before reparent so ActiveMovie attaches to a visible
-		   HWND hierarchy (hidden-host reclaim after a mini drag froze ~5s). */
 		if (NULL != m_pMediaHost)
 		{
 			m_pMediaHost->Show(true);
@@ -908,8 +901,7 @@ void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
 		{
 			m_pImagePanel->Hide();
 		}
-		pMini->ReturnPlayerTo(m_pMediaHost);
-		SyncMediaPlayerMaximizeCallback();
+		pSession->ReclaimToDetails(m_pMediaHost, MakeDetailsMaximizeCallback());
 		Layout();
 		return;
 	}
@@ -921,12 +913,7 @@ void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
 	if (bIncomingMedia)
 	{
 		/* Opening another playable file replaces the background session. */
-		if (NULL != m_pMediaHost)
-		{
-			m_pMediaHost->Show(true);
-		}
-		pMini->CloseAndReturnPlayerTo(m_pMediaHost);
-		SyncMediaPlayerMaximizeCallback();
+		pSession->Stop();
 	}
 }
 
@@ -935,10 +922,13 @@ void FileDetailsView::UpdateEmbeddedMediaPreview()
 	FileDetailsViewController* const pController = GetController();
 	const bool bEmbed =
 		(NULL != pController) && pController->CanEmbedMediaPlayer();
+	MediaPlaybackSession* const pSession = GetMediaSession();
 
-	if (!IsMediaPlayerOnHost())
+	if ((NULL != pSession)
+		&& (MediaPlaybackSession::EPresentMode::Mini == pSession->GetPresentMode())
+		&& (pSession->GetFile() != m_pFile))
 	{
-		/* Player is still in the floating mini player for another file. */
+		/* Mini is playing another file — leave it alone; show image column. */
 		if (NULL != m_pImagePanel)
 		{
 			m_pImagePanel->Show(true);
@@ -956,33 +946,21 @@ void FileDetailsView::UpdateEmbeddedMediaPreview()
 		m_pImagePanel->Show(!bEmbed);
 	}
 
-	if (NULL == m_pMediaPlayer)
+	if (NULL == pSession)
 	{
 		return;
 	}
 
 	if (!bEmbed)
 	{
-		m_pMediaPlayer->ClearMedia();
+		if (IsSessionPresentingHere())
+		{
+			pSession->ClearIfPresentingInDetails();
+		}
 		if (NULL != m_pMediaHost)
 		{
 			m_pMediaHost->Hide();
 		}
-		Layout();
-		return;
-	}
-
-	/* Same file already loaded (e.g. reclaimed from mini player) — keep
-	   playback position instead of reloading. */
-	if ((m_pMediaPlayer->GetFile() == m_pFile) && m_pMediaPlayer->IsLoaded())
-	{
-		m_pMediaPlayer->SetCompactMode(false);
-		SyncMediaPlayerMaximizeCallback();
-		if (NULL != m_pMediaHost)
-		{
-			m_pMediaHost->Show(true);
-		}
-		m_pMediaPlayer->Show(true);
 		Layout();
 		return;
 	}
@@ -992,13 +970,15 @@ void FileDetailsView::UpdateEmbeddedMediaPreview()
 	{
 		Thumb = pController->LoadThumbnail(m_pFile);
 	}
-	m_pMediaPlayer->SetMedia(m_pFile, Thumb);
-	m_pMediaPlayer->SetCompactMode(false);
-	SyncMediaPlayerMaximizeCallback();
 	if (NULL != m_pMediaHost)
 	{
 		m_pMediaHost->Show(true);
 	}
-	m_pMediaPlayer->Show(true);
+	pSession->PresentInDetails(
+		m_pMediaHost,
+		m_pFile,
+		Thumb,
+		MakeDetailsMaximizeCallback());
 	Layout();
+	pSession->SyncSurfaceToCurrentAnchor();
 }

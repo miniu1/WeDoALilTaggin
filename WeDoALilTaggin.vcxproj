@@ -103,6 +103,7 @@
     <ClCompile Include="src\ImagePreviewDialog.cpp" />
     <ClCompile Include="src\ImagePreviewPanel.cpp" />
     <ClCompile Include="src\MediaPlayerPanel.cpp" />
+    <ClCompile Include="src\MediaPlaybackSession.cpp" />
     <ClCompile Include="src\MediaPreviewDialog.cpp" />
     <ClCompile Include="src\BackgroundMiniPlayer.cpp" />
     <ClCompile Include="src\Localization.cpp" />
@@ -266,6 +267,7 @@
     <ClInclude Include="src\ImagePreviewDialog.h" />
     <ClInclude Include="src\ImagePreviewPanel.h" />
     <ClInclude Include="src\MediaPlayerPanel.h" />
+    <ClInclude Include="src\MediaPlaybackSession.h" />
     <ClInclude Include="src\MediaPreviewDialog.h" />
     <ClInclude Include="src\BackgroundMiniPlayer.h" />
     <ClInclude Include="src\Localization.h" />

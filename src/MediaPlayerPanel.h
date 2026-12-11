@@ -22,8 +22,8 @@ class wxStaticText;
 /* ========================================================================= */
 /* Embedded Windows-native media player (wxMediaCtrl / DirectShow) for Video
    and Audio preview. Audio shows cover art (or a placeholder) above controls.
-   Includes a seek scrubber. May be reparented into BackgroundMiniPlayer
-   without creating a second backend instance. */
+   Includes a seek scrubber. Owned by MediaPlaybackSession for the main
+   window; the panel/HWND must not be reparented while playing. */
 class MediaPlayerPanel : public BaseView
 {
 public:

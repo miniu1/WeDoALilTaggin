@@ -4,7 +4,6 @@
 #include "File.h"
 #include "Theme.h"
 
-#include <wx/frame.h>
 #include <wx/panel.h>
 
 class wxButton;
@@ -15,10 +14,11 @@ class IModelProvider;
 /* ========================================================================= */
 /* ========================= BackgroundMiniPlayer ========================== */
 /* ========================================================================= */
-/* Top-level tool-window PiP host. Reparents an existing MediaPlayerPanel so
-   playback can continue after File Details is hidden. Not a BaseView — it
-   must float above the content sizer as its own HWND. */
-class BackgroundMiniPlayer : public wxFrame
+/* Non-modal overlay panel parented to the main frame (not a floating tool
+   window). Reparents an existing MediaPlayerPanel so playback continues after
+   File Details is hidden, while staying in the same top-level HWND tree so
+   ActiveMovie/DirectShow is not moved across top-level windows. */
+class BackgroundMiniPlayer : public wxPanel
 {
 public:
 	explicit BackgroundMiniPlayer(wxWindow* pParent);
@@ -35,10 +35,13 @@ public:
 	void TakePlayer(MediaPlayerPanel* pPlayer);
 	void ReturnPlayerTo(wxWindow* pHost);
 	void CloseAndReturnPlayerTo(wxWindow* pHost);
+	/* Keep the overlay above full-client content views after Show/Activate. */
+	void BringOverlayToFront();
 
 private:
 	void BuildWidgets();
 	void PositionInOwnerCorner();
+	void ClampToOwnerClient();
 	void SyncSizeForMedia();
 	void OnCloseClicked(wxCommandEvent& rEvent);
 	void OnExpandClicked(wxCommandEvent& rEvent);

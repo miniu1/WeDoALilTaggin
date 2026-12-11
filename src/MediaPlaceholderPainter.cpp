@@ -247,4 +247,63 @@ void Paint(
 	}
 }
 
+void PaintKindBadge(
+	wxDC&           rDc,
+	const wxRect&   rTileBounds,
+	EMediaKind      eKind,
+	const wxColour& rFg,
+	const wxColour& rBg)
+{
+	if ((EMediaKind::Image == eKind) || (EMediaKind::Unknown == eKind))
+	{
+		return;
+	}
+	if ((rTileBounds.width < UI_THUMB_KIND_BADGE_SIZE_PX)
+		|| (rTileBounds.height < UI_THUMB_KIND_BADGE_SIZE_PX))
+	{
+		return;
+	}
+
+	const int nSize = UI_THUMB_KIND_BADGE_SIZE_PX;
+	const int nX =
+		rTileBounds.GetRight() - nSize - UI_THUMB_KIND_BADGE_MARGIN_PX + 1;
+	const int nY =
+		rTileBounds.GetBottom() - nSize - UI_THUMB_KIND_BADGE_MARGIN_PX + 1;
+	const wxRect BadgeRect(nX, nY, nSize, nSize);
+
+	wxColour Bg = rBg;
+	if (!Bg.IsOk())
+	{
+		Bg = wxColour(0, 0, 0, UI_THUMB_KIND_BADGE_BG_ALPHA);
+	}
+	else if (Bg.Alpha() == wxALPHA_OPAQUE)
+	{
+		Bg = wxColour(Bg.Red(), Bg.Green(), Bg.Blue(), UI_THUMB_KIND_BADGE_BG_ALPHA);
+	}
+
+	rDc.SetPen(*wxTRANSPARENT_PEN);
+	rDc.SetBrush(wxBrush(Bg));
+	rDc.DrawRoundedRectangle(
+		BadgeRect,
+		static_cast<double>(UI_THUMB_KIND_BADGE_PAD_PX));
+
+	wxRect GlyphRect = BadgeRect;
+	GlyphRect.Deflate(UI_THUMB_KIND_BADGE_PAD_PX);
+	if ((GlyphRect.width > 0) && (GlyphRect.height > 0))
+	{
+		std::unique_ptr<wxGraphicsContext> pGc(wxGraphicsContext::CreateFromUnknownDC(rDc));
+		if (pGc)
+		{
+			pGc->SetAntialiasMode(wxANTIALIAS_DEFAULT);
+			CGlyphBox box;
+			box.dSize = static_cast<double>(std::min(GlyphRect.width, GlyphRect.height));
+			box.dX = static_cast<double>(GlyphRect.x)
+				+ (static_cast<double>(GlyphRect.width) - box.dSize) / 2.0;
+			box.dY = static_cast<double>(GlyphRect.y)
+				+ (static_cast<double>(GlyphRect.height) - box.dSize) / 2.0;
+			GlyphFor(eKind)(*pGc, box, rFg);
+		}
+	}
+}
+
 } /* namespace MediaPlaceholderPainter */

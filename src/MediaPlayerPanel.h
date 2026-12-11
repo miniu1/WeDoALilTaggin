@@ -9,17 +9,21 @@
 #include <functional>
 
 #include <wx/mediactrl.h>
+#include <wx/timer.h>
 
 class wxButton;
+class wxPanel;
+class wxSlider;
 class wxStaticBitmap;
+class wxStaticText;
 
 /* ========================================================================= */
 /* =========================== MediaPlayerPanel ============================ */
 /* ========================================================================= */
 /* Embedded Windows-native media player (wxMediaCtrl / DirectShow) for Video
    and Audio preview. Audio shows cover art (or a placeholder) above controls.
-   May be reparented into BackgroundMiniPlayer without creating a second
-   backend instance. */
+   Includes a seek scrubber. May be reparented into BackgroundMiniPlayer
+   without creating a second backend instance. */
 class MediaPlayerPanel : public BaseView
 {
 public:
@@ -44,6 +48,7 @@ public:
 	/* Playing or paused mid-stream — keep a background mini player. */
 	bool ShouldPersistInBackground() const;
 	wxFileOffset Tell() const;
+	wxFileOffset Length() const;
 	/* Pause without seeking to 0 (unlike Stop). Used before HWND reparent. */
 	void PausePlayback();
 	void RestorePlayback(wxFileOffset nPos, bool bPlay);
@@ -54,17 +59,29 @@ public:
 private:
 	void SyncLayoutForKind();
 	void UpdateCoverArt(const CThumbnail& rThumbnail);
+	void UpdateScrubberFromMedia();
+	void SeekFromScrubber();
+	wxString FormatTimeMs(wxFileOffset nMs) const;
 	void OnMaximizeClicked(wxCommandEvent& rEvent);
 	void OnMediaLoaded(wxMediaEvent& rEvent);
 	void OnMediaFinished(wxMediaEvent& rEvent);
+	void OnScrubberChanging(wxCommandEvent& rEvent);
+	void OnScrubberChanged(wxCommandEvent& rEvent);
+	void OnScrubberTimer(wxTimerEvent& rEvent);
 
 	wxMediaCtrl*     m_pMediaCtrl;
 	wxStaticBitmap*  m_pCoverBitmap;
 	wxButton*        m_pMaximizeBtn;
+	wxPanel*         m_pScrubberBar;
+	wxStaticText*    m_pTimeCurrent;
+	wxSlider*        m_pSeekSlider;
+	wxStaticText*    m_pTimeDuration;
+	wxTimer          m_scrubberTimer;
 	PFile            m_pFile;
 	EMediaKind       m_eMediaKind;
 	bool             m_bLoaded;
 	bool             m_bCompactMode;
+	bool             m_bScrubbing;
 	CThumbnail       m_LastThumbnail;
 	ActionCallback   m_fnOnMaximize;
 };

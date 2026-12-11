@@ -10,8 +10,11 @@
 #include <wx/button.h>
 #include <wx/dcmemory.h>
 #include <wx/mediactrl.h>
+#include <wx/panel.h>
 #include <wx/sizer.h>
+#include <wx/slider.h>
 #include <wx/statbmp.h>
+#include <wx/stattext.h>
 #include <wx/utils.h>
 
 namespace {
@@ -19,6 +22,8 @@ namespace {
 const int kAudioCoverMinHeightPx = 120;
 const int kMediaControlsReservePx = 48;
 const int kMaximizeButtonWidthPx = 28;
+const wxFileOffset kMsPerSecond = 1000;
+const wxFileOffset kSecondsPerMinute = 60;
 const wxChar* const kEnvAutoplayMiniPlayer = wxT("TAGGIN_MEDIA_AUTOPLAY");
 
 wxImage MakeCoverImage(const CThumbnail& rThumbnail, EMediaKind eKind, int nWidth, int nHeight)
@@ -54,16 +59,22 @@ MediaPlayerPanel::MediaPlayerPanel(wxWindow* pParent)
 	  m_pMediaCtrl(NULL),
 	  m_pCoverBitmap(NULL),
 	  m_pMaximizeBtn(NULL),
+	  m_pScrubberBar(NULL),
+	  m_pTimeCurrent(NULL),
+	  m_pSeekSlider(NULL),
+	  m_pTimeDuration(NULL),
 	  m_pFile(NULL),
 	  m_eMediaKind(EMediaKind::Unknown),
 	  m_bLoaded(false),
 	  m_bCompactMode(false),
+	  m_bScrubbing(false),
 	  m_LastThumbnail()
 {
 }
 
 MediaPlayerPanel::~MediaPlayerPanel()
 {
+	m_scrubberTimer.Stop();
 	ClearMedia();
 }
 
@@ -106,6 +117,46 @@ void MediaPlayerPanel::BuildWidgets()
 	m_pMaximizeBtn->Bind(wxEVT_BUTTON, &MediaPlayerPanel::OnMaximizeClicked, this);
 	m_pMaximizeBtn->Hide();
 
+	m_pScrubberBar = new wxPanel(this, wxID_ANY);
+	m_pTimeCurrent = new wxStaticText(
+		m_pScrubberBar,
+		wxID_ANY,
+		wxT("0:00"),
+		wxDefaultPosition,
+		wxSize(UI_MEDIA_TIME_LABEL_MIN_WIDTH_PX, -1),
+		wxALIGN_RIGHT | wxST_NO_AUTORESIZE);
+	m_pSeekSlider = new wxSlider(
+		m_pScrubberBar,
+		wxID_ANY,
+		0,
+		0,
+		UI_MEDIA_SCRUBBER_RANGE_MAX,
+		wxDefaultPosition,
+		wxDefaultSize,
+		wxSL_HORIZONTAL);
+	m_pTimeDuration = new wxStaticText(
+		m_pScrubberBar,
+		wxID_ANY,
+		wxT("0:00"),
+		wxDefaultPosition,
+		wxSize(UI_MEDIA_TIME_LABEL_MIN_WIDTH_PX, -1),
+		wxALIGN_LEFT | wxST_NO_AUTORESIZE);
+
+	m_pSeekSlider->Bind(wxEVT_SCROLL_THUMBTRACK, &MediaPlayerPanel::OnScrubberChanging, this);
+	m_pSeekSlider->Bind(wxEVT_SCROLL_CHANGED, &MediaPlayerPanel::OnScrubberChanged, this);
+	m_pSeekSlider->Bind(wxEVT_SCROLL_THUMBRELEASE, &MediaPlayerPanel::OnScrubberChanged, this);
+	m_scrubberTimer.SetOwner(this);
+	Bind(wxEVT_TIMER, &MediaPlayerPanel::OnScrubberTimer, this, m_scrubberTimer.GetId());
+
+	wxBoxSizer* const pScrubSizer = new wxBoxSizer(wxHORIZONTAL);
+	pScrubSizer->Add(m_pTimeCurrent, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, UI_LABEL_TIGHT_BOTTOM_PX);
+	/* Horizontal box sizer: proportion expands width; do not combine with
+	   wxEXPAND + vertical align (wx asserts). */
+	pScrubSizer->Add(m_pSeekSlider, 1, wxALIGN_CENTER_VERTICAL);
+	pScrubSizer->Add(m_pTimeDuration, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, UI_LABEL_TIGHT_BOTTOM_PX);
+	m_pScrubberBar->SetSizer(pScrubSizer);
+	m_pScrubberBar->SetMinSize(wxSize(-1, UI_MEDIA_SCRUBBER_HEIGHT_PX));
+
 	wxBoxSizer* const pTopBar = new wxBoxSizer(wxHORIZONTAL);
 	pTopBar->AddStretchSpacer(1);
 	pTopBar->Add(m_pMaximizeBtn, 0, wxALIGN_TOP);
@@ -114,6 +165,7 @@ void MediaPlayerPanel::BuildWidgets()
 	pSizer->Add(pTopBar, 0, wxEXPAND);
 	pSizer->Add(m_pCoverBitmap, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
 	pSizer->Add(m_pMediaCtrl, 1, wxEXPAND | wxALL, UI_DETAIL_VIEW_MARGIN_PX);
+	pSizer->Add(m_pScrubberBar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, UI_DETAIL_VIEW_MARGIN_PX);
 	SetSizer(pSizer);
 }
 
@@ -196,6 +248,16 @@ wxFileOffset MediaPlayerPanel::Tell() const
 	return nPos;
 }
 
+wxFileOffset MediaPlayerPanel::Length() const
+{
+	wxFileOffset nLen = 0;
+	if ((NULL != m_pMediaCtrl) && m_bLoaded)
+	{
+		nLen = m_pMediaCtrl->Length();
+	}
+	return nLen;
+}
+
 void MediaPlayerPanel::PausePlayback()
 {
 	if ((NULL == m_pMediaCtrl) || !m_bLoaded)
@@ -224,6 +286,7 @@ void MediaPlayerPanel::RestorePlayback(wxFileOffset nPos, bool bPlay)
 	{
 		m_pMediaCtrl->Play();
 	}
+	UpdateScrubberFromMedia();
 }
 
 void MediaPlayerPanel::SetCompactMode(bool bCompact)
@@ -321,6 +384,76 @@ void MediaPlayerPanel::UpdateCoverArt(const CThumbnail& rThumbnail)
 	}
 }
 
+wxString MediaPlayerPanel::FormatTimeMs(wxFileOffset nMs) const
+{
+	if (nMs < 0)
+	{
+		nMs = 0;
+	}
+	const wxFileOffset nTotalSeconds = nMs / kMsPerSecond;
+	const wxFileOffset nMinutes = nTotalSeconds / kSecondsPerMinute;
+	const wxFileOffset nSeconds = nTotalSeconds % kSecondsPerMinute;
+	return wxString::Format(wxT("%lld:%02lld"),
+		static_cast<long long>(nMinutes),
+		static_cast<long long>(nSeconds));
+}
+
+void MediaPlayerPanel::UpdateScrubberFromMedia()
+{
+	if (m_bScrubbing
+		|| (NULL == m_pSeekSlider)
+		|| (NULL == m_pTimeCurrent)
+		|| (NULL == m_pTimeDuration))
+	{
+		return;
+	}
+
+	const wxFileOffset nLen = Length();
+	const wxFileOffset nPos = Tell();
+	m_pTimeDuration->SetLabel(FormatTimeMs(nLen));
+	m_pTimeCurrent->SetLabel(FormatTimeMs(nPos));
+
+	int nValue = 0;
+	if (nLen > 0)
+	{
+		nValue = static_cast<int>(
+			(nPos * static_cast<wxFileOffset>(UI_MEDIA_SCRUBBER_RANGE_MAX)) / nLen);
+		if (nValue < 0)
+		{
+			nValue = 0;
+		}
+		else if (nValue > UI_MEDIA_SCRUBBER_RANGE_MAX)
+		{
+			nValue = UI_MEDIA_SCRUBBER_RANGE_MAX;
+		}
+	}
+	m_pSeekSlider->SetValue(nValue);
+}
+
+void MediaPlayerPanel::SeekFromScrubber()
+{
+	if ((NULL == m_pMediaCtrl) || !m_bLoaded || (NULL == m_pSeekSlider))
+	{
+		return;
+	}
+
+	const wxFileOffset nLen = Length();
+	if (nLen <= 0)
+	{
+		return;
+	}
+
+	const int nValue = m_pSeekSlider->GetValue();
+	const wxFileOffset nPos =
+		(static_cast<wxFileOffset>(nValue) * nLen)
+		/ static_cast<wxFileOffset>(UI_MEDIA_SCRUBBER_RANGE_MAX);
+	m_pMediaCtrl->Seek(nPos);
+	if (NULL != m_pTimeCurrent)
+	{
+		m_pTimeCurrent->SetLabel(FormatTimeMs(nPos));
+	}
+}
+
 void MediaPlayerPanel::SetMedia(PFile pFile, const CThumbnail& rThumbnail)
 {
 	ClearMedia();
@@ -351,10 +484,17 @@ void MediaPlayerPanel::SetMedia(PFile pFile, const CThumbnail& rThumbnail)
 			"MediaPlayerPanel: failed to load %s",
 			pFile->GetFilePath().c_str());
 	}
+	else
+	{
+		m_scrubberTimer.Start(UI_MEDIA_SCRUBBER_TIMER_MS);
+		UpdateScrubberFromMedia();
+	}
 }
 
 void MediaPlayerPanel::ClearMedia()
 {
+	m_scrubberTimer.Stop();
+	m_bScrubbing = false;
 	m_bLoaded = false;
 	if (NULL != m_pMediaCtrl)
 	{
@@ -362,7 +502,6 @@ void MediaPlayerPanel::ClearMedia()
 		{
 			m_pMediaCtrl->Stop();
 		}
-		/* Load an empty path is not supported; stop is enough before destroy. */
 	}
 	m_pFile = NULL;
 	m_eMediaKind = EMediaKind::Unknown;
@@ -370,6 +509,18 @@ void MediaPlayerPanel::ClearMedia()
 	{
 		m_pCoverBitmap->SetBitmap(wxNullBitmap);
 		m_pCoverBitmap->Hide();
+	}
+	if (NULL != m_pSeekSlider)
+	{
+		m_pSeekSlider->SetValue(0);
+	}
+	if (NULL != m_pTimeCurrent)
+	{
+		m_pTimeCurrent->SetLabel(wxT("0:00"));
+	}
+	if (NULL != m_pTimeDuration)
+	{
+		m_pTimeDuration->SetLabel(wxT("0:00"));
 	}
 }
 
@@ -384,6 +535,11 @@ void MediaPlayerPanel::OnMaximizeClicked(wxCommandEvent& /*rEvent*/)
 void MediaPlayerPanel::OnMediaLoaded(wxMediaEvent& /*rEvent*/)
 {
 	m_bLoaded = true;
+	UpdateScrubberFromMedia();
+	if (!m_scrubberTimer.IsRunning())
+	{
+		m_scrubberTimer.Start(UI_MEDIA_SCRUBBER_TIMER_MS);
+	}
 	/* Optional test/agent hook: auto-start so background mini-player flows
 	   can be exercised without clicking native DirectShow chrome. */
 	wxString sAuto;
@@ -401,4 +557,32 @@ void MediaPlayerPanel::OnMediaFinished(wxMediaEvent& /*rEvent*/)
 	{
 		m_pMediaCtrl->Seek(0);
 	}
+	UpdateScrubberFromMedia();
+}
+
+void MediaPlayerPanel::OnScrubberChanging(wxCommandEvent& /*rEvent*/)
+{
+	m_bScrubbing = true;
+	if (NULL != m_pSeekSlider && NULL != m_pTimeCurrent)
+	{
+		const wxFileOffset nLen = Length();
+		if (nLen > 0)
+		{
+			const wxFileOffset nPos =
+				(static_cast<wxFileOffset>(m_pSeekSlider->GetValue()) * nLen)
+				/ static_cast<wxFileOffset>(UI_MEDIA_SCRUBBER_RANGE_MAX);
+			m_pTimeCurrent->SetLabel(FormatTimeMs(nPos));
+		}
+	}
+}
+
+void MediaPlayerPanel::OnScrubberChanged(wxCommandEvent& /*rEvent*/)
+{
+	SeekFromScrubber();
+	m_bScrubbing = false;
+}
+
+void MediaPlayerPanel::OnScrubberTimer(wxTimerEvent& /*rEvent*/)
+{
+	UpdateScrubberFromMedia();
 }

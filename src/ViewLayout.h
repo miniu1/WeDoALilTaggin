@@ -18,7 +18,7 @@ class AttributeDetailsView;
 class EntityDetailsView;
 class FileDetailsView;
 class SettingsView;
-class BackgroundMiniPlayer;
+class BackgroundMiniPlayer; /* child overlay panel of the main frame */
 
 /* ========================================================================= */
 /* =============================== ViewLayout ============================== */

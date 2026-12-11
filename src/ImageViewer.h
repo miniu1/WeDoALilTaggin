@@ -55,6 +55,7 @@ protected:
 	void EnsureScaledBitmap(int nWidth, int nHeight);
 	void EnsureSourceBitmap();
 	void RenderPlaceholder(wxDC& dc, int nWidth, int nHeight);
+	void RenderKindBadge(wxDC& dc, int nWidth, int nHeight);
 	void RenderSelection(wxDC& dc, int nWidth, int nHeight);
 	void RenderInteractiveImage(wxDC& dc, int nWidth, int nHeight);
 	void ClampCurrentPan(int nWidth, int nHeight);

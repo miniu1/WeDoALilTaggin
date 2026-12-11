@@ -23,6 +23,15 @@ namespace MediaPlaceholderPainter
 		EMediaKind      eKind,
 		const wxColour& rColour,
 		const wxString& sCaption);
+
+	/* Small corner badge (icon preferred) for catalog tiles that already have
+	   a thumbnail image, so audio/video/document kind stays visible. */
+	void PaintKindBadge(
+		wxDC&           rDc,
+		const wxRect&   rTileBounds,
+		EMediaKind      eKind,
+		const wxColour& rFg,
+		const wxColour& rBg);
 }
 
 #endif

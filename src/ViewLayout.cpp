@@ -12,8 +12,39 @@
 #include "FileDetailsView.h"
 #include "SettingsView.h"
 #include "BackgroundMiniPlayer.h"
+
+#ifdef __WXMSW__
+#include <wx/msw/wrapwin.h>
+#endif
 #include "ViewFactory.h"
 #include "IModelProvider.h"
+
+namespace {
+
+void EnableClipSiblings(wxWindow* pWindow)
+{
+#ifdef __WXMSW__
+	if (NULL == pWindow)
+	{
+		return;
+	}
+	const WXHWND hWnd = pWindow->GetHWND();
+	if (NULL == hWnd)
+	{
+		return;
+	}
+	HWND const hNative = reinterpret_cast<HWND>(hWnd);
+	const LONG nStyle = ::GetWindowLong(hNative, GWL_STYLE);
+	if (0 == (nStyle & WS_CLIPSIBLINGS))
+	{
+		::SetWindowLong(hNative, GWL_STYLE, nStyle | WS_CLIPSIBLINGS);
+	}
+#else
+	(void)pWindow;
+#endif
+}
+
+} /* anonymous namespace */
 
 ViewLayout::ViewLayout(wxWindow* pParent, IModelProvider* pModels)
 	: m_pParent(pParent),
@@ -59,10 +90,31 @@ void ViewLayout::Init()
 	m_pSettingsView =
 		static_cast<SettingsView*>(ViewFactory::Create(AppView::Settings, m_pParent, m_pModels));
 
-	/* Floating overlay — not in the content sizer; parented to the frame. */
+	/* Non-modal overlay panel — not in the content sizer; child of the frame
+	   so it tracks main-window moves and keeps ActiveMovie in one HWND tree. */
 	m_pMiniPlayer = new BackgroundMiniPlayer(m_pParent);
 	m_pMiniPlayer->FinishInit(m_pModels);
 	m_pMiniPlayer->Hide();
+
+	/* CLIPSIBLINGS so full-client content views do not paint over the mini
+	   overlay (and vice versa) regardless of creation order. */
+	wxWindow* const apClipWindows[] = {
+		m_pCatalogView,
+		m_pLibraryView,
+		m_pResultsView,
+		m_pTagDetailsView,
+		m_pAttrDetailsView,
+		m_pEntityDetailsView,
+		m_pFileDetailsView,
+		m_pSettingsView,
+		m_pMiniPlayer,
+		m_pParent
+	};
+	const size_t unClipCount = sizeof(apClipWindows) / sizeof(apClipWindows[0]);
+	for (size_t i = 0; i < unClipCount; ++i)
+	{
+		EnableClipSiblings(apClipWindows[i]);
+	}
 
 	/* All views share a single sizer slot; only one is shown at a time. */
 	m_pContentSizer = new wxBoxSizer(wxVERTICAL);
@@ -157,6 +209,12 @@ void ViewLayout::ShowView(AppView view, const ViewArgs* pArgs)
 	if (NULL != pView)
 	{
 		pView->Activate(pArgs);
+	}
+	/* Full-client content views sit above later-created siblings unless the
+	   mini overlay re-raises after every ShowView. */
+	if ((NULL != m_pMiniPlayer) && m_pMiniPlayer->IsActive())
+	{
+		m_pMiniPlayer->BringOverlayToFront();
 	}
 }
 

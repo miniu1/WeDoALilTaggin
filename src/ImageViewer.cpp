@@ -355,6 +355,7 @@ void ImageViewer::Render(wxDC& dc)
 		{
 			dc.DrawBitmap(m_bitmapImg, m_nImageDrawX, m_nImageDrawY, true);
 		}
+		RenderKindBadge(dc, nWidth, nHeight);
 	}
 
 	RenderSelection(dc, nWidth, nHeight);
@@ -378,6 +379,22 @@ void ImageViewer::RenderPlaceholder(wxDC& dc, int nWidth, int nHeight)
 		m_eMediaKind,
 		Theme::instance().Get(ColorRole::Text),
 		sCaption);
+}
+
+void ImageViewer::RenderKindBadge(wxDC& dc, int nWidth, int nHeight)
+{
+	if (m_bInteractiveView)
+	{
+		return;
+	}
+
+	const Theme& theme = Theme::instance();
+	MediaPlaceholderPainter::PaintKindBadge(
+		dc,
+		wxRect(0, 0, nWidth, nHeight),
+		m_eMediaKind,
+		theme.Get(ColorRole::Text),
+		theme.Get(ColorRole::PanelBg));
 }
 
 void ImageViewer::RenderSelection(wxDC& dc, int nWidth, int nHeight)

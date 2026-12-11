@@ -592,7 +592,7 @@ TagginFrame::TagginFrame(wxWindow* parent)
 				&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
 				&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
 			{
-				m_pLayout->GetBackgroundMiniPlayer()->Raise();
+				m_pLayout->GetBackgroundMiniPlayer()->BringOverlayToFront();
 			}
 		}
 	);
@@ -959,7 +959,7 @@ void TagginFrame::OnMiniPlayerDemoDismiss(wxTimerEvent& /*rEvent*/)
 		&& (NULL != m_pLayout->GetBackgroundMiniPlayer())
 		&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
 	{
-		m_pLayout->GetBackgroundMiniPlayer()->Raise();
+		m_pLayout->GetBackgroundMiniPlayer()->BringOverlayToFront();
 	}
 
 	if (!EnvFlagIsSet(kEnvDemoAudioReclaim))
@@ -985,7 +985,7 @@ void TagginFrame::OnMiniPlayerDemoMove(wxTimerEvent& /*rEvent*/)
 
 	const wxPoint pt = pMini->GetPosition();
 	pMini->Move(pt.x - kMiniPlayerDemoMoveDeltaPx, pt.y - kMiniPlayerDemoMoveDeltaPx);
-	pMini->Raise();
+	pMini->BringOverlayToFront();
 	LOGDBG(
 		"Mini player audio reclaim demo: moved to %d,%d",
 		pMini->GetPosition().x,

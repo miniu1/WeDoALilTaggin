@@ -15,11 +15,13 @@
 #include <wx/stattext.h>
 #include <wx/stopwatch.h>
 
+#ifdef __WXMSW__
+#include <wx/msw/wrapwin.h>
+#endif
+
 namespace {
 
 const int kMiniPlayerChromeBtnWidthPx = 28;
-const long kMiniPlayerFrameStyle =
-	wxFRAME_TOOL_WINDOW | wxFRAME_FLOAT_ON_PARENT | wxRESIZE_BORDER | wxCAPTION | wxCLOSE_BOX;
 
 void EnsureVerticalHostSizer(wxWindow* pHost)
 {
@@ -33,13 +35,11 @@ void EnsureVerticalHostSizer(wxWindow* pHost)
 } /* anonymous namespace */
 
 BackgroundMiniPlayer::BackgroundMiniPlayer(wxWindow* pParent)
-	: wxFrame(
+	: wxPanel(
 		pParent,
 		wxID_ANY,
-		wxEmptyString,
 		wxDefaultPosition,
-		wxSize(UI_MINI_PLAYER_WIDTH_PX, UI_MINI_PLAYER_VIDEO_HEIGHT_PX),
-		kMiniPlayerFrameStyle),
+		wxSize(UI_MINI_PLAYER_WIDTH_PX, UI_MINI_PLAYER_VIDEO_HEIGHT_PX)),
 	  m_pOwner(pParent),
 	  m_pChrome(NULL),
 	  m_pTitle(NULL),
@@ -100,11 +100,6 @@ void BackgroundMiniPlayer::BuildWidgets()
 
 	m_pExpandBtn->Bind(wxEVT_BUTTON, &BackgroundMiniPlayer::OnExpandClicked, this);
 	m_pCloseBtn->Bind(wxEVT_BUTTON, &BackgroundMiniPlayer::OnCloseClicked, this);
-	Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& rEvent) {
-		rEvent.Veto();
-		wxCommandEvent ev;
-		OnCloseClicked(ev);
-	});
 
 	m_pChrome->Bind(wxEVT_LEFT_DOWN, &BackgroundMiniPlayer::OnTitleBarLeftDown, this);
 	m_pChrome->Bind(wxEVT_LEFT_UP, &BackgroundMiniPlayer::OnTitleBarLeftUp, this);
@@ -112,7 +107,6 @@ void BackgroundMiniPlayer::BuildWidgets()
 	m_pTitle->Bind(wxEVT_LEFT_DOWN, &BackgroundMiniPlayer::OnTitleBarLeftDown, this);
 	m_pTitle->Bind(wxEVT_LEFT_UP, &BackgroundMiniPlayer::OnTitleBarLeftUp, this);
 	m_pTitle->Bind(wxEVT_MOTION, &BackgroundMiniPlayer::OnTitleBarMotion, this);
-	/* Safety net: if capture lands on the frame, still receive drag end. */
 	Bind(wxEVT_LEFT_UP, &BackgroundMiniPlayer::OnTitleBarLeftUp, this);
 	Bind(wxEVT_MOTION, &BackgroundMiniPlayer::OnTitleBarMotion, this);
 
@@ -173,7 +167,6 @@ void BackgroundMiniPlayer::UpdateLabels()
 	{
 		sTitle = wxString::FromUTF8(m_pFile->GetBaseName().c_str());
 	}
-	SetTitle(sTitle);
 	if (NULL != m_pTitle)
 	{
 		m_pTitle->SetLabel(sTitle);
@@ -210,9 +203,8 @@ void BackgroundMiniPlayer::SnapshotAndPausePlayback(
 
 	rnPos = pPlayer->Tell();
 	rbWasPlaying = pPlayer->IsPlaying();
-	/* ActiveMovie/DirectShow hangs on Reparent while still Running — especially
-	   after the floating HWND has been moved. Pause first; restore after the
-	   new host is shown and laid out. */
+	/* ActiveMovie/DirectShow can hang on Reparent while still Running.
+	   Pause first; restore after the new host is shown and laid out. */
 	if (rbWasPlaying)
 	{
 		pPlayer->PausePlayback();
@@ -291,15 +283,14 @@ void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
 	UpdateLabels();
 	SyncSizeForMedia();
 	PositionInOwnerCorner();
-	Show(true);
-	Raise();
-	Layout();
 	m_bActive = true;
+	BringOverlayToFront();
+	Layout();
 
 	const wxPoint pt = GetPosition();
 	const wxSize sz = GetSize();
 	LOGDBG(
-		"BackgroundMiniPlayer::TakePlayer active=%d screen=%d,%d size=%dx%d file=%s",
+		"BackgroundMiniPlayer::TakePlayer active=%d client=%d,%d size=%dx%d file=%s",
 		m_bActive ? 1 : 0,
 		pt.x,
 		pt.y,
@@ -308,6 +299,48 @@ void BackgroundMiniPlayer::TakePlayer(MediaPlayerPanel* pPlayer)
 		(NULL != m_pFile) ? m_pFile->GetBaseName().c_str() : "(null)");
 
 	ScheduleRestorePlayback(pPlayer, nPos, bWasPlaying);
+	/* Content views often Show/Raise after dismiss — re-assert Z-order next tick. */
+	CallAfter([this]() {
+		if (m_bActive)
+		{
+			BringOverlayToFront();
+		}
+	});
+}
+
+void BackgroundMiniPlayer::BringOverlayToFront()
+{
+	if (!m_bActive)
+	{
+		return;
+	}
+
+	Show(true);
+	Raise();
+#ifdef __WXMSW__
+	const WXHWND hWnd = GetHWND();
+	if (NULL != hWnd)
+	{
+		HWND const hNative = reinterpret_cast<HWND>(hWnd);
+		/* Without WS_CLIPSIBLINGS, full-client sibling views repaint over this
+		   overlay even when it is topmost in Z-order. */
+		const LONG nStyle = ::GetWindowLong(hNative, GWL_STYLE);
+		if (0 == (nStyle & WS_CLIPSIBLINGS))
+		{
+			::SetWindowLong(hNative, GWL_STYLE, nStyle | WS_CLIPSIBLINGS);
+		}
+		::SetWindowPos(
+			hNative,
+			HWND_TOP,
+			0,
+			0,
+			0,
+			0,
+			SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+		::InvalidateRect(hNative, NULL, TRUE);
+		::UpdateWindow(hNative);
+	}
+#endif
 }
 
 void BackgroundMiniPlayer::ReturnPlayerTo(wxWindow* pHost)
@@ -328,9 +361,9 @@ void BackgroundMiniPlayer::ReturnPlayerTo(wxWindow* pHost)
 	SnapshotAndPausePlayback(pPlayer, nPos, bWasPlaying);
 	const long nAfterPauseMs = reclaimWatch.Time();
 
-	/* Compact/layout only after reparent into the (preferably shown) host —
-	   SetCompactMode before Reparent was freezing ActiveMovie after the mini
-	   frame had been dragged. */
+	/* Compact/layout only after reparent into the (preferably shown) host.
+	   Both hosts are now under the same top-level frame, so ActiveMovie is not
+	   moved across top-level HWNDs (the previous floating tool-window path). */
 	AttachPlayerToHost(pPlayer, pHost);
 	const long nAfterReparentMs = reclaimWatch.Time();
 	pPlayer->SetCompactMode(false);
@@ -385,7 +418,7 @@ void BackgroundMiniPlayer::SyncSizeForMedia()
 	{
 		nHeight = UI_MINI_PLAYER_VIDEO_HEIGHT_PX;
 	}
-	SetClientSize(wxSize(UI_MINI_PLAYER_WIDTH_PX, nHeight));
+	SetSize(wxSize(UI_MINI_PLAYER_WIDTH_PX, nHeight));
 }
 
 void BackgroundMiniPlayer::PositionInOwnerCorner()
@@ -395,25 +428,57 @@ void BackgroundMiniPlayer::PositionInOwnerCorner()
 		return;
 	}
 
-	const wxRect rcOwner = m_pOwner->GetScreenRect();
+	const wxSize ownerClient = m_pOwner->GetClientSize();
 	const wxSize miniSize = GetSize();
-	int nX = rcOwner.GetRight() - miniSize.x - UI_MINI_PLAYER_MARGIN_PX;
-	int nY = rcOwner.GetBottom() - miniSize.y - UI_MINI_PLAYER_MARGIN_PX;
-	if (nX < rcOwner.GetLeft() + UI_MINI_PLAYER_MARGIN_PX)
+	int nX = ownerClient.x - miniSize.x - UI_MINI_PLAYER_MARGIN_PX;
+	int nY = ownerClient.y - miniSize.y - UI_MINI_PLAYER_MARGIN_PX;
+	if (nX < UI_MINI_PLAYER_MARGIN_PX)
 	{
-		nX = rcOwner.GetLeft() + UI_MINI_PLAYER_MARGIN_PX;
+		nX = UI_MINI_PLAYER_MARGIN_PX;
 	}
-	if (nY < rcOwner.GetTop() + UI_MINI_PLAYER_MARGIN_PX)
+	if (nY < UI_MINI_PLAYER_MARGIN_PX)
 	{
-		nY = rcOwner.GetTop() + UI_MINI_PLAYER_MARGIN_PX;
+		nY = UI_MINI_PLAYER_MARGIN_PX;
 	}
-	Move(nX, nY);
+	SetPosition(wxPoint(nX, nY));
+}
+
+void BackgroundMiniPlayer::ClampToOwnerClient()
+{
+	if (NULL == m_pOwner)
+	{
+		return;
+	}
+
+	const wxSize ownerClient = m_pOwner->GetClientSize();
+	const wxSize miniSize = GetSize();
+	wxPoint pt = GetPosition();
+	const int nMaxX = ownerClient.x - miniSize.x - UI_MINI_PLAYER_MARGIN_PX;
+	const int nMaxY = ownerClient.y - miniSize.y - UI_MINI_PLAYER_MARGIN_PX;
+	if (pt.x < UI_MINI_PLAYER_MARGIN_PX)
+	{
+		pt.x = UI_MINI_PLAYER_MARGIN_PX;
+	}
+	else if ((nMaxX > UI_MINI_PLAYER_MARGIN_PX) && (pt.x > nMaxX))
+	{
+		pt.x = nMaxX;
+	}
+	if (pt.y < UI_MINI_PLAYER_MARGIN_PX)
+	{
+		pt.y = UI_MINI_PLAYER_MARGIN_PX;
+	}
+	else if ((nMaxY > UI_MINI_PLAYER_MARGIN_PX) && (pt.y > nMaxY))
+	{
+		pt.y = nMaxY;
+	}
+	SetPosition(pt);
 }
 
 void BackgroundMiniPlayer::OnOwnerSize(wxSizeEvent& rEvent)
 {
 	if (m_bActive)
 	{
+		/* Keep anchored to the bottom-right of the main frame client area. */
 		PositionInOwnerCorner();
 	}
 	rEvent.Skip();
@@ -472,9 +537,6 @@ void BackgroundMiniPlayer::OnTitleBarLeftDown(wxMouseEvent& rEvent)
 	{
 		m_ptDragOffset = rEvent.GetPosition();
 	}
-	/* Capture on the same window that owns the motion/up handlers so drag
-	   end is delivered (capturing the frame while only chrome is bound left
-	   mouse capture stuck across reclaim). */
 	pCaptureTarget->CaptureMouse();
 }
 
@@ -485,11 +547,15 @@ void BackgroundMiniPlayer::OnTitleBarLeftUp(wxMouseEvent& /*rEvent*/)
 
 void BackgroundMiniPlayer::OnTitleBarMotion(wxMouseEvent& rEvent)
 {
-	if (!m_bDragging || !rEvent.Dragging() || !rEvent.LeftIsDown())
+	if (!m_bDragging || !rEvent.Dragging() || !rEvent.LeftIsDown() || (NULL == m_pOwner))
 	{
 		return;
 	}
 
 	const wxPoint ptScreen = wxGetMousePosition();
-	Move(ptScreen.x - m_ptDragOffset.x, ptScreen.y - m_ptDragOffset.y);
+	const wxPoint ptOwnerClient = m_pOwner->ScreenToClient(ptScreen);
+	SetPosition(wxPoint(
+		ptOwnerClient.x - m_ptDragOffset.x,
+		ptOwnerClient.y - m_ptDragOffset.y));
+	ClampToOwnerClient();
 }

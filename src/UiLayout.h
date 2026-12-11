@@ -68,11 +68,23 @@
 #define UI_TAG_SPAN_POPUP_PAD_PX             8
 #define UI_TAG_SPAN_POPUP_GAP_PX             4
 
-/* Floating background mini player (picture-in-picture). */
+/* Floating background mini player (picture-in-picture overlay on main frame). */
 #define UI_MINI_PLAYER_WIDTH_PX            320
 #define UI_MINI_PLAYER_VIDEO_HEIGHT_PX     220
 #define UI_MINI_PLAYER_AUDIO_HEIGHT_PX     180
 #define UI_MINI_PLAYER_MARGIN_PX            16
 #define UI_MINI_PLAYER_TITLE_BAR_H_PX       28
+
+/* Catalog thumbnail corner badge for non-image media kinds. */
+#define UI_THUMB_KIND_BADGE_SIZE_PX         18
+#define UI_THUMB_KIND_BADGE_MARGIN_PX        4
+#define UI_THUMB_KIND_BADGE_PAD_PX          3
+#define UI_THUMB_KIND_BADGE_BG_ALPHA      180
+
+/* Embedded media player seek scrubber. */
+#define UI_MEDIA_SCRUBBER_HEIGHT_PX         28
+#define UI_MEDIA_SCRUBBER_TIMER_MS         250
+#define UI_MEDIA_SCRUBBER_RANGE_MAX       1000
+#define UI_MEDIA_TIME_LABEL_MIN_WIDTH_PX    48
 
 #endif

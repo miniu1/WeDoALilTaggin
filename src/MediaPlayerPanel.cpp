@@ -67,6 +67,7 @@ MediaPlayerPanel::MediaPlayerPanel(wxWindow* pParent)
 	  m_eMediaKind(EMediaKind::Unknown),
 	  m_bLoaded(false),
 	  m_bCompactMode(false),
+	  m_bDockMode(false),
 	  m_bScrubbing(false),
 	  m_LastThumbnail()
 {
@@ -183,7 +184,9 @@ void MediaPlayerPanel::SetOnMaximize(ActionCallback fn)
 	m_fnOnMaximize = std::move(fn);
 	if (NULL != m_pMaximizeBtn)
 	{
-		m_pMaximizeBtn->Show(static_cast<bool>(m_fnOnMaximize));
+		const bool bShowMaximize =
+			static_cast<bool>(m_fnOnMaximize) && !m_bDockMode;
+		m_pMaximizeBtn->Show(bShowMaximize);
 		if (m_bCompactMode)
 		{
 			m_pMaximizeBtn->SetToolTip(
@@ -292,6 +295,10 @@ void MediaPlayerPanel::RestorePlayback(wxFileOffset nPos, bool bPlay)
 void MediaPlayerPanel::SetCompactMode(bool bCompact)
 {
 	m_bCompactMode = bCompact;
+	if (m_bCompactMode)
+	{
+		m_bDockMode = false;
+	}
 	SyncLayoutForKind();
 	if (m_bCompactMode && (EMediaKind::Audio == m_eMediaKind))
 	{
@@ -310,6 +317,44 @@ void MediaPlayerPanel::SetCompactMode(bool bCompact)
 	}
 }
 
+void MediaPlayerPanel::SetDockMode(bool bDock)
+{
+	m_bDockMode = bDock;
+	if (m_bDockMode)
+	{
+		m_bCompactMode = false;
+	}
+	SyncLayoutForKind();
+}
+
+double MediaPlayerPanel::GetVolume() const
+{
+	double dVolume = 1.0;
+	if (NULL != m_pMediaCtrl)
+	{
+		dVolume = m_pMediaCtrl->GetVolume();
+	}
+	return dVolume;
+}
+
+void MediaPlayerPanel::SetVolume(double dVolume)
+{
+	if (NULL == m_pMediaCtrl)
+	{
+		return;
+	}
+
+	if (dVolume < 0.0)
+	{
+		dVolume = 0.0;
+	}
+	else if (dVolume > 1.0)
+	{
+		dVolume = 1.0;
+	}
+	m_pMediaCtrl->SetVolume(dVolume);
+}
+
 void MediaPlayerPanel::SyncLayoutForKind()
 {
 	if ((NULL == m_pCoverBitmap) || (NULL == m_pMediaCtrl) || (NULL == GetSizer()))
@@ -317,11 +362,40 @@ void MediaPlayerPanel::SyncLayoutForKind()
 		return;
 	}
 
-	const bool bAudio = (EMediaKind::Audio == m_eMediaKind);
-	m_pCoverBitmap->Show(bAudio);
-
 	wxSizerItem* const pCoverItem = GetSizer()->GetItem(m_pCoverBitmap);
 	wxSizerItem* const pMediaItem = GetSizer()->GetItem(m_pMediaCtrl);
+	wxSizerItem* const pScrubItem =
+		(NULL != m_pScrubberBar) ? GetSizer()->GetItem(m_pScrubberBar) : NULL;
+
+	if (m_bDockMode)
+	{
+		m_pCoverBitmap->Hide();
+		if (NULL != m_pMaximizeBtn)
+		{
+			m_pMaximizeBtn->Hide();
+		}
+		if ((NULL != pCoverItem) && (NULL != pMediaItem))
+		{
+			pCoverItem->SetProportion(0);
+			pMediaItem->SetProportion(0);
+			m_pMediaCtrl->SetMinSize(wxSize(-1, UI_AUDIO_DOCK_MEDIA_CTRL_H_PX));
+		}
+		if (NULL != pScrubItem)
+		{
+			pScrubItem->SetFlag(wxEXPAND | wxLEFT | wxRIGHT | wxTOP);
+			pScrubItem->SetBorder(UI_LABEL_TIGHT_BOTTOM_PX);
+		}
+		Layout();
+		return;
+	}
+
+	const bool bAudio = (EMediaKind::Audio == m_eMediaKind);
+	m_pCoverBitmap->Show(bAudio);
+	if ((NULL != m_pMaximizeBtn) && static_cast<bool>(m_fnOnMaximize))
+	{
+		m_pMaximizeBtn->Show(true);
+	}
+
 	if ((NULL != pCoverItem) && (NULL != pMediaItem))
 	{
 		if (bAudio)
@@ -336,6 +410,11 @@ void MediaPlayerPanel::SyncLayoutForKind()
 			pMediaItem->SetProportion(1);
 			m_pMediaCtrl->SetMinSize(wxSize(-1, -1));
 		}
+	}
+	if (NULL != pScrubItem)
+	{
+		pScrubItem->SetFlag(wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM);
+		pScrubItem->SetBorder(UI_DETAIL_VIEW_MARGIN_PX);
 	}
 
 	Layout();

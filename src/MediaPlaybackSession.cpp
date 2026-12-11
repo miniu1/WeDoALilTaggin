@@ -1,5 +1,6 @@
 #include "MediaPlaybackSession.h"
 
+#include "AudioPlaybackDockBar.h"
 #include "BackgroundMiniPlayer.h"
 #include "MediaPlayerPanel.h"
 #include "Theme.h"
@@ -44,6 +45,7 @@ MediaPlaybackSession::MediaPlaybackSession(wxWindow* pFrame)
 	  m_pPlayer(NULL),
 	  m_pAnchor(NULL),
 	  m_pMini(NULL),
+	  m_pDock(NULL),
 	  m_eMode(EPresentMode::None),
 	  m_bAnchorSizeBound(false)
 {
@@ -56,6 +58,7 @@ MediaPlaybackSession::~MediaPlaybackSession()
 	m_pSurface = NULL;
 	m_pAnchor = NULL;
 	m_pMini = NULL;
+	m_pDock = NULL;
 }
 
 void MediaPlaybackSession::FinishInit(IModelProvider* pModels)
@@ -117,6 +120,27 @@ bool MediaPlaybackSession::ShouldPersistInBackground() const
 		bPersist = m_pPlayer->ShouldPersistInBackground();
 	}
 	return bPersist;
+}
+
+bool MediaPlaybackSession::IsBackgroundChromeActive() const
+{
+	const bool bMiniActive = (NULL != m_pMini) && m_pMini->IsActive();
+	const bool bDockActive = (NULL != m_pDock) && m_pDock->IsActive();
+	return bMiniActive || bDockActive;
+}
+
+void MediaPlaybackSession::HideBackgroundChrome()
+{
+	if (NULL != m_pMini)
+	{
+		m_pMini->HideChrome();
+		m_pMini = NULL;
+	}
+	if (NULL != m_pDock)
+	{
+		m_pDock->HideChrome();
+		m_pDock = NULL;
+	}
 }
 
 void MediaPlaybackSession::BindAnchorSize(wxWindow* pAnchor)
@@ -217,16 +241,13 @@ void MediaPlaybackSession::PresentInDetails(
 		return;
 	}
 
-	if (NULL != m_pMini)
-	{
-		m_pMini->HideChrome();
-		m_pMini = NULL;
-	}
+	HideBackgroundChrome();
 
 	m_pAnchor = pAnchorHost;
 	m_eMode = EPresentMode::Details;
 	BindAnchorSize(pAnchorHost);
 
+	m_pPlayer->SetDockMode(false);
 	m_pPlayer->SetCompactMode(false);
 	m_pPlayer->SetOnMaximize(std::move(fnOnMaximize));
 
@@ -250,42 +271,94 @@ void MediaPlaybackSession::PresentInDetails(
 		bSameLoaded ? 1 : 0);
 }
 
-void MediaPlaybackSession::ParkInMini(BackgroundMiniPlayer* pMini)
+void MediaPlaybackSession::ParkInMini(
+	BackgroundMiniPlayer* pMini,
+	AudioPlaybackDockBar* pDock)
 {
-	if ((NULL == m_pPlayer) || (NULL == pMini))
+	if (NULL == m_pPlayer)
 	{
 		return;
 	}
 
+	const bool bAudio = (EMediaKind::Audio == GetMediaKind());
+	if (bAudio && (NULL == pDock))
+	{
+		LOGERR("MediaPlaybackSession::ParkInMini: audio dock missing");
+		return;
+	}
+	if (!bAudio && (NULL == pMini))
+	{
+		LOGERR("MediaPlaybackSession::ParkInMini: video mini missing");
+		return;
+	}
+
 	/* Continuous audio/video: do not PausePlayback and never Reparent. */
-	m_pMini = pMini;
+	HideBackgroundChrome();
 	m_eMode = EPresentMode::Mini;
 
-	pMini->PrepareChromeForFile(m_pPlayer->GetFile());
-	wxWindow* const pHost = pMini->GetPlayerHost();
-	m_pAnchor = pHost;
-	BindAnchorSize(pHost);
+	if (bAudio)
+	{
+		m_pDock = pDock;
+		m_pMini = NULL;
 
-	m_pPlayer->SetCompactMode(true);
-	m_pPlayer->SetOnMaximize([pMini]() {
-		if (NULL != pMini)
-		{
-			pMini->ExpandToFileDetails();
-		}
-	});
+		pDock->PrepareChromeForFile(m_pPlayer->GetFile(), m_pPlayer->GetLastThumbnail());
+		wxWindow* const pHost = pDock->GetPlayerHost();
+		m_pAnchor = pHost;
+		BindAnchorSize(pHost);
 
-	pMini->ShowChrome();
-	PlaceSurfaceOver(pHost);
-	m_pSurface->Show(true);
-	m_pPlayer->Show(true);
-	m_pSurface->Layout();
-	pMini->BringOverlayToFront();
-	RaiseSurface();
+		m_pPlayer->SetCompactMode(false);
+		m_pPlayer->SetDockMode(true);
+		m_pPlayer->SetOnMaximize([pDock]() {
+			if (NULL != pDock)
+			{
+				pDock->ExpandToFileDetails();
+			}
+		});
 
-	LOGDBG(
-		"MediaPlaybackSession::ParkInMini file=%s playing=%d (no reparent)",
-		(NULL != m_pPlayer->GetFile()) ? m_pPlayer->GetFile()->GetBaseName().c_str() : "(null)",
-		m_pPlayer->IsPlaying() ? 1 : 0);
+		pDock->ShowChrome();
+		PlaceSurfaceOver(pHost);
+		m_pSurface->Show(true);
+		m_pPlayer->Show(true);
+		m_pSurface->Layout();
+		RaiseSurface();
+
+		LOGDBG(
+			"MediaPlaybackSession::ParkInMini audio-dock file=%s playing=%d (no reparent)",
+			(NULL != m_pPlayer->GetFile()) ? m_pPlayer->GetFile()->GetBaseName().c_str() : "(null)",
+			m_pPlayer->IsPlaying() ? 1 : 0);
+	}
+	else
+	{
+		m_pMini = pMini;
+		m_pDock = NULL;
+
+		pMini->PrepareChromeForFile(m_pPlayer->GetFile());
+		wxWindow* const pHost = pMini->GetPlayerHost();
+		m_pAnchor = pHost;
+		BindAnchorSize(pHost);
+
+		m_pPlayer->SetDockMode(false);
+		m_pPlayer->SetCompactMode(true);
+		m_pPlayer->SetOnMaximize([pMini]() {
+			if (NULL != pMini)
+			{
+				pMini->ExpandToFileDetails();
+			}
+		});
+
+		pMini->ShowChrome();
+		PlaceSurfaceOver(pHost);
+		m_pSurface->Show(true);
+		m_pPlayer->Show(true);
+		m_pSurface->Layout();
+		pMini->BringOverlayToFront();
+		RaiseSurface();
+
+		LOGDBG(
+			"MediaPlaybackSession::ParkInMini video-mini file=%s playing=%d (no reparent)",
+			(NULL != m_pPlayer->GetFile()) ? m_pPlayer->GetFile()->GetBaseName().c_str() : "(null)",
+			m_pPlayer->IsPlaying() ? 1 : 0);
+	}
 }
 
 void MediaPlaybackSession::ReclaimToDetails(
@@ -297,16 +370,13 @@ void MediaPlaybackSession::ReclaimToDetails(
 		return;
 	}
 
-	if (NULL != m_pMini)
-	{
-		m_pMini->HideChrome();
-		m_pMini = NULL;
-	}
+	HideBackgroundChrome();
 
 	m_pAnchor = pAnchorHost;
 	m_eMode = EPresentMode::Details;
 	BindAnchorSize(pAnchorHost);
 
+	m_pPlayer->SetDockMode(false);
 	m_pPlayer->SetCompactMode(false);
 	m_pPlayer->SetOnMaximize(std::move(fnOnMaximize));
 
@@ -330,13 +400,10 @@ void MediaPlaybackSession::Stop()
 	{
 		m_pPlayer->ClearMedia();
 		m_pPlayer->SetOnMaximize(MediaPlayerPanel::ActionCallback());
+		m_pPlayer->SetDockMode(false);
 		m_pPlayer->SetCompactMode(false);
 	}
-	if (NULL != m_pMini)
-	{
-		m_pMini->HideChrome();
-		m_pMini = NULL;
-	}
+	HideBackgroundChrome();
 	HideSurface();
 	m_pAnchor = NULL;
 	m_eMode = EPresentMode::None;

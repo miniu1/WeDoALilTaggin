@@ -6,6 +6,7 @@
 #include "EntityJson.h"
 #include "ImagePreviewPanel.h"
 #include "ImagePreviewViewer.h"
+#include "AudioPlaybackDockBar.h"
 #include "BackgroundMiniPlayer.h"
 #include "MediaPlaybackSession.h"
 #include "Models/Thumbnail.h"
@@ -865,15 +866,17 @@ void FileDetailsView::PromotePlayingMediaToMiniPlayer()
 	ViewLayout* const pLayout = ViewManager::instance().GetLayout();
 	BackgroundMiniPlayer* const pMini =
 		(NULL != pLayout) ? pLayout->GetBackgroundMiniPlayer() : NULL;
-	if (NULL == pMini)
+	AudioPlaybackDockBar* const pDock =
+		(NULL != pLayout) ? pLayout->GetAudioPlaybackDockBar() : NULL;
+	if ((NULL == pMini) && (NULL == pDock))
 	{
-		LOGERR("PromotePlayingMediaToMiniPlayer: mini player missing");
+		LOGERR("PromotePlayingMediaToMiniPlayer: background chrome missing");
 		PauseEmbeddedMedia();
 		return;
 	}
 
-	/* Continuous: park session surface over mini host — no pause/reparent. */
-	pSession->ParkInMini(pMini);
+	/* Continuous: park session surface over mini/dock host — no pause/reparent. */
+	pSession->ParkInMini(pMini, pDock);
 	if (NULL != m_pMediaHost)
 	{
 		m_pMediaHost->Hide();
@@ -886,12 +889,26 @@ void FileDetailsView::ReclaimOrReleaseMiniPlayerForFile(PFile pIncoming)
 	ViewLayout* const pLayout = ViewManager::instance().GetLayout();
 	BackgroundMiniPlayer* const pMini =
 		(NULL != pLayout) ? pLayout->GetBackgroundMiniPlayer() : NULL;
-	if ((NULL == pSession) || (NULL == pMini) || !pMini->IsActive())
+	AudioPlaybackDockBar* const pDock =
+		(NULL != pLayout) ? pLayout->GetAudioPlaybackDockBar() : NULL;
+	const bool bMiniActive = (NULL != pMini) && pMini->IsActive();
+	const bool bDockActive = (NULL != pDock) && pDock->IsActive();
+	if ((NULL == pSession) || (!bMiniActive && !bDockActive))
 	{
 		return;
 	}
 
-	if (pMini->GetFile() == pIncoming)
+	PFile pBackgroundFile = NULL;
+	if (bDockActive)
+	{
+		pBackgroundFile = pDock->GetFile();
+	}
+	else if (bMiniActive)
+	{
+		pBackgroundFile = pMini->GetFile();
+	}
+
+	if (pBackgroundFile == pIncoming)
 	{
 		if (NULL != m_pMediaHost)
 		{

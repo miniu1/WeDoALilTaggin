@@ -69,6 +69,7 @@
 #include "TagDetailsView.h"
 #include "ViewManager.h"
 #include "ViewLayout.h"
+#include "AudioPlaybackDockBar.h"
 #include "BackgroundMiniPlayer.h"
 #include "MediaPlaybackSession.h"
 #include "IModelProvider.h"
@@ -567,6 +568,14 @@ TagginFrame::TagginFrame(wxWindow* parent)
 	pSizer->Add(pTopBar,           0, wxEXPAND);
 	pSizer->Add(m_pSearchBarPanel, 0, wxEXPAND);
 	pSizer->Add(m_pBodySizer,      1, wxEXPAND);
+	AudioPlaybackDockBar* const pAudioDock =
+		(NULL != m_pLayout) ? m_pLayout->GetAudioPlaybackDockBar() : NULL;
+	if (NULL != pAudioDock)
+	{
+		/* Slim dock sits above the wx status bar; shown only while audio parks. */
+		pSizer->Add(pAudioDock, 0, wxEXPAND);
+		pAudioDock->Hide();
+	}
 
 	SetSizer(pSizer);
 
@@ -594,6 +603,14 @@ TagginFrame::TagginFrame(wxWindow* parent)
 				&& m_pLayout->GetBackgroundMiniPlayer()->IsActive())
 			{
 				m_pLayout->GetBackgroundMiniPlayer()->BringOverlayToFront();
+			}
+			else if ((NULL != m_pLayout)
+				&& (NULL != m_pLayout->GetAudioPlaybackDockBar())
+				&& m_pLayout->GetAudioPlaybackDockBar()->IsActive()
+				&& (NULL != m_pLayout->GetMediaPlaybackSession()))
+			{
+				m_pLayout->GetMediaPlaybackSession()->SyncSurfaceToCurrentAnchor();
+				m_pLayout->GetMediaPlaybackSession()->RaiseSurface();
 			}
 		}
 	);
@@ -957,6 +974,14 @@ void TagginFrame::OnMiniPlayerDemoDismiss(wxTimerEvent& /*rEvent*/)
 	{
 		m_pLayout->GetBackgroundMiniPlayer()->BringOverlayToFront();
 	}
+	else if ((NULL != m_pLayout)
+		&& (NULL != m_pLayout->GetAudioPlaybackDockBar())
+		&& m_pLayout->GetAudioPlaybackDockBar()->IsActive()
+		&& (NULL != m_pLayout->GetMediaPlaybackSession()))
+	{
+		m_pLayout->GetMediaPlaybackSession()->SyncSurfaceToCurrentAnchor();
+		m_pLayout->GetMediaPlaybackSession()->RaiseSurface();
+	}
 
 	if (!EnvFlagIsSet(kEnvDemoAudioReclaim))
 	{
@@ -973,19 +998,28 @@ void TagginFrame::OnMiniPlayerDemoMove(wxTimerEvent& /*rEvent*/)
 {
 	BackgroundMiniPlayer* const pMini =
 		(NULL != m_pLayout) ? m_pLayout->GetBackgroundMiniPlayer() : NULL;
-	if ((NULL == pMini) || !pMini->IsActive())
+	AudioPlaybackDockBar* const pDock =
+		(NULL != m_pLayout) ? m_pLayout->GetAudioPlaybackDockBar() : NULL;
+	if ((NULL != pDock) && pDock->IsActive())
 	{
-		LOGERR("Mini player audio reclaim demo: mini inactive before move");
+		/* Docked audio has no floating position to stress; go straight to reclaim. */
+		LOGDBG("Audio dock reclaim demo: dock active, skipping float move");
+	}
+	else if ((NULL != pMini) && pMini->IsActive())
+	{
+		const wxPoint pt = pMini->GetPosition();
+		pMini->Move(pt.x - kMiniPlayerDemoMoveDeltaPx, pt.y - kMiniPlayerDemoMoveDeltaPx);
+		pMini->BringOverlayToFront();
+		LOGDBG(
+			"Mini player audio reclaim demo: moved to %d,%d",
+			pMini->GetPosition().x,
+			pMini->GetPosition().y);
+	}
+	else
+	{
+		LOGERR("Mini player audio reclaim demo: background chrome inactive before move");
 		return;
 	}
-
-	const wxPoint pt = pMini->GetPosition();
-	pMini->Move(pt.x - kMiniPlayerDemoMoveDeltaPx, pt.y - kMiniPlayerDemoMoveDeltaPx);
-	pMini->BringOverlayToFront();
-	LOGDBG(
-		"Mini player audio reclaim demo: moved to %d,%d",
-		pMini->GetPosition().x,
-		pMini->GetPosition().y);
 
 	m_pMiniPlayerDemoReclaimTimer = new wxTimer(this);
 	Bind(wxEVT_TIMER, &TagginFrame::OnMiniPlayerDemoReclaim, this,

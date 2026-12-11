@@ -19,6 +19,7 @@ class EntityDetailsView;
 class FileDetailsView;
 class SettingsView;
 class BackgroundMiniPlayer; /* child overlay chrome of the main frame */
+class AudioPlaybackDockBar; /* docked audio chrome under the body sizer */
 class MediaPlaybackSession; /* frame-owned long-lived media engine/panel */
 
 /* ========================================================================= */
@@ -70,6 +71,7 @@ public:
 	FileDetailsView*      GetFileDetailsView()      const { return m_pFileDetailsView; }
 	SettingsView*         GetSettingsView()         const { return m_pSettingsView; }
 	BackgroundMiniPlayer* GetBackgroundMiniPlayer() const { return m_pMiniPlayer; }
+	AudioPlaybackDockBar* GetAudioPlaybackDockBar() const { return m_pAudioDock; }
 	MediaPlaybackSession* GetMediaPlaybackSession() const { return m_pMediaSession; }
 
 	/* Make the given view visible (forwards to BaseView::Activate, passing
@@ -93,6 +95,7 @@ private:
 	FileDetailsView*      m_pFileDetailsView;
 	SettingsView*         m_pSettingsView;
 	BackgroundMiniPlayer* m_pMiniPlayer;
+	AudioPlaybackDockBar* m_pAudioDock;
 	MediaPlaybackSession* m_pMediaSession;
 };
 

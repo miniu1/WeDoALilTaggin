@@ -11,6 +11,7 @@
 #include "EntityDetailsView.h"
 #include "FileDetailsView.h"
 #include "SettingsView.h"
+#include "AudioPlaybackDockBar.h"
 #include "BackgroundMiniPlayer.h"
 #include "MediaPlaybackSession.h"
 
@@ -60,6 +61,7 @@ ViewLayout::ViewLayout(wxWindow* pParent, IModelProvider* pModels)
 	  m_pFileDetailsView(NULL),
 	  m_pSettingsView(NULL),
 	  m_pMiniPlayer(NULL),
+	  m_pAudioDock(NULL),
 	  m_pMediaSession(NULL)
 {
 }
@@ -70,6 +72,7 @@ ViewLayout::~ViewLayout()
 	delete m_pMediaSession;
 	m_pMediaSession = NULL;
 	m_pMiniPlayer = NULL;
+	m_pAudioDock = NULL;
 }
 
 void ViewLayout::Init()
@@ -112,6 +115,12 @@ void ViewLayout::Init()
 	m_pMiniPlayer->SetSession(m_pMediaSession);
 	m_pMiniPlayer->Hide();
 
+	/* Docked audio bar — frame inserts this into the outer vertical sizer. */
+	m_pAudioDock = new AudioPlaybackDockBar(m_pParent);
+	m_pAudioDock->FinishInit(m_pModels);
+	m_pAudioDock->SetSession(m_pMediaSession);
+	m_pAudioDock->Hide();
+
 	/* CLIPSIBLINGS so full-client content views do not paint over the mini
 	   overlay (and vice versa) regardless of creation order. */
 	wxWindow* const apClipWindows[] = {
@@ -125,6 +134,7 @@ void ViewLayout::Init()
 		m_pSettingsView,
 		m_pMediaSession->GetSurface(),
 		m_pMiniPlayer,
+		m_pAudioDock,
 		m_pParent
 	};
 	const size_t unClipCount = sizeof(apClipWindows) / sizeof(apClipWindows[0]);
@@ -228,10 +238,18 @@ void ViewLayout::ShowView(AppView view, const ViewArgs* pArgs)
 		pView->Activate(pArgs);
 	}
 	/* Full-client content views sit above later-created siblings unless the
-	   mini / session surface re-raises after every ShowView. */
+	   mini / dock session surface re-raises after every ShowView. */
 	if ((NULL != m_pMiniPlayer) && m_pMiniPlayer->IsActive())
 	{
 		m_pMiniPlayer->BringOverlayToFront();
+	}
+	else if ((NULL != m_pAudioDock) && m_pAudioDock->IsActive())
+	{
+		if (NULL != m_pMediaSession)
+		{
+			m_pMediaSession->SyncSurfaceToCurrentAnchor();
+			m_pMediaSession->RaiseSurface();
+		}
 	}
 	else if ((NULL != m_pMediaSession)
 		&& (MediaPlaybackSession::EPresentMode::Details

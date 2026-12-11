@@ -75,6 +75,13 @@
 #define UI_MINI_PLAYER_MARGIN_PX            16
 #define UI_MINI_PLAYER_TITLE_BAR_H_PX       28
 
+/* Docked audio now-playing bar (full-width under body, above status bar). */
+#define UI_AUDIO_DOCK_HEIGHT_PX             72
+#define UI_AUDIO_DOCK_ART_SIZE_PX           48
+#define UI_AUDIO_DOCK_META_MIN_WIDTH_PX    160
+#define UI_AUDIO_DOCK_MEDIA_CTRL_H_PX       36
+#define UI_AUDIO_DOCK_VOLUME_RANGE_MAX     100
+
 /* Catalog thumbnail corner badge for non-image media kinds. */
 #define UI_THUMB_KIND_BADGE_SIZE_PX         18
 #define UI_THUMB_KIND_BADGE_MARGIN_PX        4

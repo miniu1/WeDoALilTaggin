@@ -12,13 +12,15 @@
 class MediaPlayerPanel;
 class IModelProvider;
 class BackgroundMiniPlayer;
+class AudioPlaybackDockBar;
 
 /* ========================================================================= */
 /* ======================== MediaPlaybackSession =========================== */
 /* ========================================================================= */
 /* Frame-owned media session. Owns one long-lived MediaPlayerPanel / wxMediaCtrl
-   (ActiveMovie) that is never reparented. File Details and BackgroundMiniPlayer
-   only bind presentation: the surface is Move/Sized over a host rect. */
+   (ActiveMovie) that is never reparented. File Details, BackgroundMiniPlayer,
+   and AudioPlaybackDockBar only bind presentation: the surface is Move/Sized
+   over a host rect. */
 class MediaPlaybackSession
 {
 public:
@@ -43,6 +45,7 @@ public:
 	EPresentMode GetPresentMode() const { return m_eMode; }
 	bool HasLoadedMedia() const;
 	bool ShouldPersistInBackground() const;
+	bool IsBackgroundChromeActive() const;
 
 	/* Load (or keep) media and place the surface over the File Details host. */
 	void PresentInDetails(
@@ -51,13 +54,14 @@ public:
 		const CThumbnail& rThumbnail,
 		ActionCallback fnOnMaximize);
 
-	/* Park continuous playback in the mini overlay (no pause / no reparent). */
-	void ParkInMini(BackgroundMiniPlayer* pMini);
+	/* Park continuous playback in background chrome (no pause / no reparent).
+	   Video uses the floating mini player; audio uses the docked bar. */
+	void ParkInMini(BackgroundMiniPlayer* pMini, AudioPlaybackDockBar* pDock);
 
 	/* Return continuous playback into File Details (no pause / no reparent). */
 	void ReclaimToDetails(wxWindow* pAnchorHost, ActionCallback fnOnMaximize);
 
-	/* Stop playback and hide the surface (and mini chrome if active). */
+	/* Stop playback and hide the surface (and background chrome if active). */
 	void Stop();
 
 	/* Clear media only when presenting in details (e.g. open expanded dialog). */
@@ -69,19 +73,21 @@ public:
 	void RaiseSurface();
 
 private:
+	void HideBackgroundChrome();
 	void PlaceSurfaceOver(wxWindow* pAnchor);
 	void HideSurface();
 	void BindAnchorSize(wxWindow* pAnchor);
 	void UnbindAnchorSize();
 	void OnAnchorSize(wxSizeEvent& rEvent);
 
-	wxWindow*         m_pFrame;
-	wxPanel*          m_pSurface;
-	MediaPlayerPanel* m_pPlayer;
-	wxWindow*         m_pAnchor;
-	BackgroundMiniPlayer* m_pMini;
-	EPresentMode      m_eMode;
-	bool              m_bAnchorSizeBound;
+	wxWindow*              m_pFrame;
+	wxPanel*               m_pSurface;
+	MediaPlayerPanel*      m_pPlayer;
+	wxWindow*              m_pAnchor;
+	BackgroundMiniPlayer*  m_pMini;
+	AudioPlaybackDockBar*  m_pDock;
+	EPresentMode           m_eMode;
+	bool                   m_bAnchorSizeBound;
 };
 
 #endif

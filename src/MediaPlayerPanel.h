@@ -56,6 +56,13 @@ public:
 	/* Compact chrome for the floating mini player (smaller cover reserve). */
 	void SetCompactMode(bool bCompact);
 
+	/* Slim layout for the docked audio bar (no cover / maximize in panel). */
+	void SetDockMode(bool bDock);
+
+	const CThumbnail& GetLastThumbnail() const { return m_LastThumbnail; }
+	double GetVolume() const;
+	void SetVolume(double dVolume);
+
 private:
 	void SyncLayoutForKind();
 	void UpdateCoverArt(const CThumbnail& rThumbnail);
@@ -81,6 +88,7 @@ private:
 	EMediaKind       m_eMediaKind;
 	bool             m_bLoaded;
 	bool             m_bCompactMode;
+	bool             m_bDockMode;
 	bool             m_bScrubbing;
 	CThumbnail       m_LastThumbnail;
 	ActionCallback   m_fnOnMaximize;
